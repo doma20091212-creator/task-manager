@@ -1,0 +1,1034 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Hamada Ahmed Ali — نظام إدارة المهام</title>
+<link rel="icon" href="https://hamada-portal.onrender.com/assets/favicon.png">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+/* ═══════════════════ DESIGN TOKENS ═══════════════════ */
+:root{
+  --navy:#1b2a4a;--navy-deep:#0f1b33;--navy-light:#243b6a;
+  --gold:#c8a44e;--gold-light:#e2cc8a;--gold-dark:#a0822e;
+  --white:#ffffff;--off-white:#f7f5f0;--cream:#faf8f3;
+  --bg:#f3f1ec;--line:#ddd5c8;--muted:#7a7062;
+  --green:#1e8c56;--red:#c0392b;--amber:#b7791f;--blue-pill:#245b8f;
+  --radius:12px;--shadow:0 4px 24px rgba(15,27,51,.10);
+}
+*{box-sizing:border-box;margin:0}
+body{background:var(--bg);font-family:'Segoe UI',Tahoma,Arial,sans-serif;color:#1e1e1e;min-height:100vh}
+::selection{background:var(--gold-light);color:var(--navy-deep)}
+
+/* ═══════════════════ AUTH PAGES ═══════════════════ */
+.auth-wrapper{min-height:100vh;display:flex;flex-direction:column}
+.auth-banner{background:linear-gradient(135deg,var(--navy-deep) 0%,var(--navy) 50%,var(--navy-light) 100%);
+  padding:50px 40px 40px;position:relative;overflow:hidden}
+.auth-banner::after{content:'HAA';position:absolute;right:-30px;top:50%;transform:translateY(-50%);
+  font-size:220px;font-weight:900;color:rgba(255,255,255,.04);letter-spacing:10px;pointer-events:none}
+.auth-logo{height:72px;margin-bottom:18px;filter:drop-shadow(0 2px 8px rgba(0,0,0,.3))}
+.auth-banner h1{color:var(--white);font-size:30px;font-weight:700;margin-bottom:6px;letter-spacing:.5px}
+.auth-banner .tagline{color:var(--gold);font-size:13px;text-transform:uppercase;letter-spacing:3px;margin-bottom:14px}
+.gold-bar{width:50px;height:3px;background:var(--gold);border-radius:2px}
+
+.auth-body{flex:1;display:flex;align-items:flex-start;justify-content:center;padding:0 20px 40px;background:var(--cream)}
+.auth-card{background:var(--white);border-radius:var(--radius);padding:36px 32px;width:min(460px,100%);
+  margin-top:-20px;box-shadow:var(--shadow);border-top:3px solid var(--gold);position:relative;z-index:1}
+.auth-card h2{font-size:24px;color:var(--navy);margin-bottom:22px;font-weight:700}
+.auth-card label{display:block;font-size:13px;color:#4a4a4a;margin-bottom:5px;font-weight:600}
+.auth-card input[type="text"],.auth-card input[type="email"],.auth-card input[type="password"],.auth-card input[type="tel"]{
+  width:100%;padding:12px 14px;border:1.5px solid #d5d0c8;border-radius:8px;font-size:14px;font-family:inherit;
+  background:var(--cream);transition:border-color .2s;margin-bottom:16px;color:#1e1e1e}
+.auth-card input:focus{outline:none;border-color:var(--gold);background:var(--white)}
+.auth-btn{width:100%;padding:14px;background:var(--navy);color:var(--white);border:none;border-radius:8px;
+  font-size:15px;font-weight:600;cursor:pointer;transition:background .2s;font-family:inherit}
+.auth-btn:hover{background:var(--navy-light)}
+.auth-btn:disabled{opacity:.6;cursor:not-allowed}
+.auth-link{text-align:center;margin-top:16px;font-size:13px;color:var(--muted)}
+.auth-link a{color:var(--navy);font-weight:600;cursor:pointer;text-decoration:underline}
+.auth-link a:hover{color:var(--gold-dark)}
+.auth-footer{text-align:center;padding:16px;color:var(--muted);font-size:12px;background:var(--cream)}
+.auth-msg{padding:10px 14px;border-radius:8px;font-size:13px;margin-bottom:14px;display:none}
+.auth-msg.error{display:block;background:#fde8e8;color:#a52d24;border:1px solid #f5c6c6}
+.auth-msg.success{display:block;background:#e1f3e8;color:#167044;border:1px solid #b8e0c8}
+.auth-msg.warning{display:block;background:#fff8e7;color:#74551a;border:1px solid #f0dfb4}
+
+/* ═══════════════════ LOADING ═══════════════════ */
+.spinner{display:inline-block;width:18px;height:18px;border:2px solid rgba(255,255,255,.3);border-top-color:#fff;border-radius:50%;animation:spin .6s linear infinite;vertical-align:middle;margin-left:6px}
+@keyframes spin{to{transform:rotate(360deg)}}
+.loading-overlay{position:fixed;inset:0;background:rgba(15,27,51,.7);display:flex;align-items:center;justify-content:center;z-index:200}
+.loading-box{background:var(--white);border-radius:var(--radius);padding:30px 40px;text-align:center;box-shadow:var(--shadow)}
+.loading-box .big-spinner{width:40px;height:40px;border:3px solid var(--line);border-top-color:var(--gold);border-radius:50%;animation:spin .8s linear infinite;margin:0 auto 14px}
+
+/* ═══════════════════ SYNC INDICATOR ═══════════════════ */
+.sync-dot{width:8px;height:8px;border-radius:50%;display:inline-block;margin-left:6px;vertical-align:middle}
+.sync-dot.online{background:#22c55e;box-shadow:0 0 6px #22c55e55}
+.sync-dot.offline{background:var(--red)}
+
+/* ═══════════════════ APP SHELL ═══════════════════ */
+.app{display:none;min-height:100vh;flex-direction:column}
+.app.active{display:flex}
+.topbar{background:linear-gradient(135deg,var(--navy-deep),var(--navy));padding:0 24px;
+  display:flex;align-items:center;gap:16px;min-height:64px;box-shadow:0 2px 12px rgba(15,27,51,.15)}
+.topbar .logo-sm{height:38px;filter:drop-shadow(0 1px 4px rgba(0,0,0,.2))}
+.topbar .brand{color:var(--white);font-size:17px;font-weight:700;flex:1}
+.topbar .brand small{display:block;font-size:10px;color:var(--gold);text-transform:uppercase;letter-spacing:2px;font-weight:400}
+.topbar .user-pill{display:flex;align-items:center;gap:8px;background:rgba(255,255,255,.1);
+  padding:6px 14px;border-radius:20px;color:var(--white);font-size:13px}
+.topbar .user-pill .avatar{width:28px;height:28px;border-radius:50%;background:var(--gold);
+  display:flex;align-items:center;justify-content:center;font-weight:700;font-size:12px;color:var(--navy-deep)}
+.topbar .logout-btn{background:none;border:1px solid rgba(255,255,255,.25);color:var(--white);
+  padding:7px 14px;border-radius:8px;font-size:12px;cursor:pointer;font-family:inherit;transition:all .2s}
+.topbar .logout-btn:hover{background:var(--red);border-color:var(--red)}
+
+/* ═══════════════════ SIDEBAR + CONTENT ═══════════════════ */
+.app-body{display:flex;flex:1}
+.sidebar{width:240px;background:var(--white);border-left:1px solid var(--line);padding:16px 0;
+  display:flex;flex-direction:column;gap:4px}
+.sidebar .nav-item{display:flex;align-items:center;gap:10px;padding:11px 20px;font-size:13.5px;
+  color:#4a4a4a;cursor:pointer;border-right:3px solid transparent;transition:all .15s;font-weight:500}
+.sidebar .nav-item:hover{background:var(--cream);color:var(--navy)}
+.sidebar .nav-item.active{background:linear-gradient(90deg,transparent,rgba(200,164,78,.08));
+  color:var(--navy);border-right-color:var(--gold);font-weight:700}
+.sidebar .nav-item .icon{font-size:18px;min-width:22px;text-align:center}
+.sidebar .nav-item .badge{margin-right:auto;background:var(--red);color:white;font-size:10px;
+  padding:2px 7px;border-radius:10px;font-weight:700}
+.sidebar .nav-sep{height:1px;background:var(--line);margin:8px 20px}
+
+.main{flex:1;padding:24px;overflow-y:auto;background:var(--bg)}
+
+/* ═══════════════════ CARDS & PANELS ═══════════════════ */
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px;margin-bottom:20px}
+.stat{background:var(--white);border:1px solid var(--line);border-radius:var(--radius);padding:18px;
+  box-shadow:0 2px 8px rgba(15,27,51,.04);position:relative;overflow:hidden}
+.stat::before{content:'';position:absolute;top:0;right:0;width:4px;height:100%;background:var(--gold);border-radius:0 var(--radius) var(--radius) 0}
+.stat small{color:var(--muted);font-size:12px}
+.stat .num{font-size:30px;font-weight:800;color:var(--navy);margin-top:4px}
+
+.panel{background:var(--white);border:1px solid var(--line);border-radius:var(--radius);
+  padding:20px;box-shadow:0 2px 8px rgba(15,27,51,.04);margin-bottom:16px}
+.panel h2{font-size:17px;color:var(--navy);margin-bottom:14px;display:flex;align-items:center;gap:8px}
+.panel h2 .icon{color:var(--gold)}
+
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+
+/* ═══════════════════ BUTTONS ═══════════════════ */
+button,.btn{border:none;border-radius:8px;padding:9px 16px;cursor:pointer;font-family:inherit;font-size:13px;
+  transition:all .15s;font-weight:500}
+.btn-primary{background:var(--navy);color:var(--white)}.btn-primary:hover{background:var(--navy-light)}
+.btn-gold{background:var(--gold);color:var(--navy-deep)}.btn-gold:hover{background:var(--gold-dark);color:var(--white)}
+.btn-success{background:var(--green);color:var(--white)}.btn-success:hover{opacity:.85}
+.btn-danger{background:var(--red);color:var(--white)}.btn-danger:hover{opacity:.85}
+.btn-ghost{background:#eae6de;color:#4a4a4a}.btn-ghost:hover{background:#ddd8ce}
+.btn-sm{padding:6px 12px;font-size:12px;border-radius:6px}
+
+/* ═══════════════════ TABLES ═══════════════════ */
+.tablewrap{overflow-x:auto;border:1px solid var(--line);border-radius:var(--radius)}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{background:var(--navy);color:var(--white);text-align:right;white-space:nowrap;font-weight:600;font-size:12px}
+td,th{padding:11px 12px;border-bottom:1px solid var(--line);vertical-align:middle}
+tr:hover td{background:var(--cream)}
+tr:last-child td{border-bottom:none}
+
+.pill{display:inline-block;padding:4px 10px;border-radius:20px;font-size:11px;white-space:nowrap;font-weight:600}
+.p-open{background:#e6f0fb;color:#245b8f}
+.p-work{background:#fff2d8;color:#8a5a08}
+.p-wait{background:#f0eafe;color:#6842a0}
+.p-done{background:#e1f3e8;color:#167044}
+.p-late{background:#fde7e5;color:#a52d24}
+.p-pending{background:#fff8e7;color:#74551a}
+.p-approved{background:#e1f3e8;color:#167044}
+.p-rejected{background:#fde7e5;color:#a52d24}
+.p-admin{background:linear-gradient(135deg,var(--gold-light),var(--gold));color:var(--navy-deep)}
+
+/* ═══════════════════ FORMS ═══════════════════ */
+.form-group{margin-bottom:14px}
+.form-group label{display:block;font-size:13px;color:#4a4a4a;margin-bottom:5px;font-weight:600}
+input,select,textarea{width:100%;padding:10px 12px;border:1.5px solid #d5d0c8;border-radius:8px;
+  font-family:inherit;font-size:13px;background:var(--cream);color:#1e1e1e;transition:border-color .2s}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--gold);background:var(--white)}
+textarea{min-height:72px;resize:vertical}
+.formgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.formgrid .full{grid-column:1/-1}
+.filters{display:grid;grid-template-columns:2fr 1fr 1fr 1fr;gap:10px;margin-bottom:12px}
+
+/* ═══════════════════ MODAL ═══════════════════ */
+.modal{position:fixed;inset:0;background:rgba(15,27,51,.55);display:none;align-items:center;justify-content:center;
+  padding:15px;z-index:100;backdrop-filter:blur(4px)}
+.modal.show{display:flex}
+.modalbox{background:var(--white);border-radius:var(--radius);padding:24px;width:min(850px,100%);
+  max-height:94vh;overflow:auto;box-shadow:0 20px 60px rgba(15,27,51,.25);border-top:3px solid var(--gold)}
+.modalhead{display:flex;justify-content:space-between;align-items:center;margin-bottom:18px}
+.modalhead h2{color:var(--navy);font-size:18px}
+
+/* ═══════════════════ MISC ═══════════════════ */
+.empty{text-align:center;padding:30px;color:var(--muted);font-size:13px}
+.hidden{display:none!important}
+.muted{color:var(--muted);font-size:12px}
+.notice{padding:12px 14px;background:#fff8e7;border:1px solid #f0dfb4;border-radius:8px;color:#74551a;font-size:12px;margin:12px 0}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.section-title{font-size:20px;color:var(--navy);font-weight:700;margin-bottom:18px;display:flex;align-items:center;gap:10px}
+.section-title .accent{color:var(--gold)}
+.toast{position:fixed;top:20px;left:50%;transform:translateX(-50%);background:var(--navy);color:var(--white);
+  padding:10px 24px;border-radius:8px;font-size:13px;z-index:300;box-shadow:var(--shadow);opacity:0;transition:opacity .3s}
+.toast.show{opacity:1}
+
+/* ═══════════════════ RESPONSIVE ═══════════════════ */
+@media(max-width:900px){
+  .sidebar{display:none}
+  .mobile-nav{display:flex !important}
+  .stats{grid-template-columns:repeat(2,1fr)}
+  .grid2{grid-template-columns:1fr}
+  .formgrid{grid-template-columns:1fr 1fr}
+  .filters{grid-template-columns:1fr 1fr}
+}
+@media(max-width:520px){
+  .topbar{padding:0 12px;gap:8px}
+  .topbar .brand{font-size:14px}
+  .auth-banner{padding:30px 20px 25px}
+  .auth-banner h1{font-size:22px}
+  .auth-card{padding:28px 20px}
+  .stats{grid-template-columns:1fr 1fr}
+  .formgrid,.filters{grid-template-columns:1fr}
+  .main{padding:14px}
+}
+
+.mobile-nav{display:none;position:fixed;bottom:0;left:0;right:0;background:var(--white);
+  border-top:1px solid var(--line);padding:6px 0;z-index:50;justify-content:space-around}
+.mobile-nav .mob-item{display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 8px;
+  font-size:10px;color:var(--muted);cursor:pointer;border:none;background:none;font-family:inherit}
+.mobile-nav .mob-item.active{color:var(--navy)}
+.mobile-nav .mob-item .icon{font-size:18px}
+</style>
+</head>
+<body>
+
+<!-- ══════════════════════════════ TOAST ══════════════════════════════ -->
+<div class="toast" id="toast"></div>
+
+<!-- ══════════════════════════════ LOGIN PAGE ══════════════════════════════ -->
+<div id="loginPage" class="auth-wrapper">
+  <div class="auth-banner">
+    <img src="https://hamada-portal.onrender.com/assets/logo-white.png" alt="Logo" class="auth-logo">
+    <h1>Hamada Ahmed Ali</h1>
+    <div class="tagline">Accounting, Auditing and Taxation</div>
+    <div class="gold-bar"></div>
+  </div>
+  <div class="auth-body">
+    <div class="auth-card">
+      <h2>تسجيل الدخول</h2>
+      <div id="loginMsg" class="auth-msg"></div>
+      <label>البريد الإلكتروني أو اسم المستخدم</label>
+      <input type="text" id="loginEmail" placeholder="admin@example.com" autocomplete="username">
+      <label>كلمة المرور</label>
+      <input type="password" id="loginPass" placeholder="••••••••" autocomplete="current-password">
+      <button class="auth-btn" id="loginBtn" onclick="doLogin()">تسجيل الدخول</button>
+      <div class="auth-link">ليس لديك حساب؟ <a onclick="showPage('signupPage')">إنشاء حساب جديد</a></div>
+    </div>
+  </div>
+  <div class="auth-footer">Hamada Ahmed Ali — Accounting, Auditing and Taxation &copy; 2024 <span class="sync-dot online" title="متصل بقاعدة البيانات"></span></div>
+</div>
+
+<!-- ══════════════════════════════ SIGNUP PAGE ══════════════════════════════ -->
+<div id="signupPage" class="auth-wrapper" style="display:none">
+  <div class="auth-banner">
+    <img src="https://hamada-portal.onrender.com/assets/logo-white.png" alt="Logo" class="auth-logo">
+    <h1>Hamada Ahmed Ali</h1>
+    <div class="tagline">Accounting, Auditing and Taxation</div>
+    <div class="gold-bar"></div>
+  </div>
+  <div class="auth-body">
+    <div class="auth-card">
+      <h2>تسجيل حساب جديد</h2>
+      <div id="signupMsg" class="auth-msg"></div>
+      <label>الاسم الكامل *</label>
+      <input type="text" id="signupName" placeholder="أدخل اسمك الكامل">
+      <label>البريد الإلكتروني *</label>
+      <input type="email" id="signupEmail" placeholder="example@email.com">
+      <label>رقم الهاتف</label>
+      <input type="tel" id="signupPhone" placeholder="01xxxxxxxxx">
+      <label>كلمة المرور *</label>
+      <input type="password" id="signupPass" placeholder="6 أحرف على الأقل">
+      <label>تأكيد كلمة المرور *</label>
+      <input type="password" id="signupPass2" placeholder="أعد إدخال كلمة المرور">
+      <button class="auth-btn" id="signupBtn" onclick="doSignup()">إنشاء الحساب</button>
+      <div class="auth-link">لديك حساب بالفعل؟ <a onclick="showPage('loginPage')">تسجيل الدخول</a></div>
+    </div>
+  </div>
+  <div class="auth-footer">Hamada Ahmed Ali — Accounting, Auditing and Taxation &copy; 2024</div>
+</div>
+
+<!-- ══════════════════════════════ MAIN APP ══════════════════════════════ -->
+<div id="appShell" class="app">
+  <div class="topbar">
+    <img src="https://hamada-portal.onrender.com/assets/logo-white.png" alt="Logo" class="logo-sm">
+    <div class="brand">Hamada Ahmed Ali<small>Accounting, Auditing &amp; Taxation</small></div>
+    <div class="user-pill">
+      <div class="avatar" id="avatarInit">A</div>
+      <span id="userNameDisplay">المدير</span>
+      <span class="sync-dot online" id="syncDot" title="متصل"></span>
+    </div>
+    <button class="logout-btn" onclick="doLogout()">تسجيل الخروج ⏻</button>
+  </div>
+  <div class="app-body">
+    <div class="sidebar" id="sidebarNav"></div>
+    <div class="main" id="mainContent"><div class="empty">جاري التحميل...</div></div>
+  </div>
+  <div class="mobile-nav" id="mobileNav"></div>
+</div>
+
+<!-- ══════════════════════════════ TASK MODAL ══════════════════════════════ -->
+<div class="modal" id="taskModal">
+  <div class="modalbox">
+    <div class="modalhead">
+      <h2 id="formTitle">إضافة مهمة جديدة</h2>
+      <button class="btn-ghost btn-sm" onclick="closeForm()">إغلاق ✕</button>
+    </div>
+    <form id="taskForm" onsubmit="saveTask(event)">
+      <input type="hidden" id="editId">
+      <div class="formgrid">
+        <div class="form-group"><label>اسم العميل / الشركة *</label><input id="client" required placeholder="اسم العميل"></div>
+        <div class="form-group"><label>القسم / نوع الخدمة *</label>
+          <select id="category" required>
+            <option value="">اختر القسم</option><option>ضريبة الدخل</option><option>القيمة المضافة</option>
+            <option>الخصم والتحصيل</option><option>التأمينات الاجتماعية</option>
+            <option>تأسيس وتعديلات الشركات</option><option>الحسابات والمراجعة</option>
+            <option>أعمال إدارية</option><option>أخرى</option>
+          </select>
+        </div>
+        <div class="form-group"><label>اسم الإجراء / المهمة *</label><input id="title" required placeholder="مثال: تقديم إقرار القيمة المضافة"></div>
+        <div class="form-group"><label>الموظف المسؤول *</label><select id="assignee" required></select></div>
+        <div class="form-group"><label>تاريخ الإضافة</label><input id="created" type="date"></div>
+        <div class="form-group"><label>تاريخ الاستحقاق *</label><input id="due" type="date" required></div>
+        <div class="form-group"><label>الأولوية</label>
+          <select id="priority"><option>عالية</option><option selected>متوسطة</option><option>منخفضة</option></select>
+        </div>
+        <div class="form-group"><label>الحالة</label>
+          <select id="status"><option>جديد</option><option>قيد التنفيذ</option><option>بانتظار مستندات</option><option>مكتمل</option><option>مؤجل</option></select>
+        </div>
+        <div class="form-group"><label>تاريخ الإنجاز</label><input id="completedDate" type="date"></div>
+        <div class="form-group full"><label>ملاحظات / المطلوب من العميل</label><textarea id="notes" placeholder="تفاصيل الإجراء أو المستندات الناقصة..."></textarea></div>
+      </div>
+      <div class="actions">
+        <button class="btn-gold" type="submit">حفظ المهمة</button>
+        <button class="btn-ghost" type="button" onclick="closeForm()">إلغاء</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script>
+/* ═══════════════════ SUPABASE CONFIG ═══════════════════ */
+const SUPABASE_URL = 'https://hdyrhzcstbmqorlqyhaw.supabase.co';
+const SUPABASE_KEY = 'sb_publishable__oFIqrq5q9AsqpAeac0qOQ_9TU6DKxB';
+
+const { createClient } = supabase;
+const db = createClient(SUPABASE_URL, SUPABASE_KEY);
+
+/* ═══════════════════ STATE ═══════════════════ */
+let users = [];
+let tasks = [];
+let currentUser = null;
+let currentView = '';
+const SESSION_KEY = 'haa_session_v3';
+
+/* ═══════════════════ HELPERS ═══════════════════ */
+function todayStr() { return new Date().toISOString().slice(0, 10); }
+function esc(s) { return String(s ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c])); }
+function genId(prefix) { return prefix + '-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2500);
+}
+
+/* ═══════════════════ DATA LAYER (SUPABASE) ═══════════════════ */
+async function fetchUsers() {
+  const { data, error } = await db.from('app_users').select('*').order('created_at', { ascending: false });
+  if (error) { console.error('fetchUsers error:', error); return; }
+  users = data || [];
+}
+
+async function fetchTasks() {
+  const { data, error } = await db.from('tasks').select('*').order('created_date', { ascending: false });
+  if (error) { console.error('fetchTasks error:', error); return; }
+  tasks = data || [];
+}
+
+async function fetchAll() {
+  await Promise.all([fetchUsers(), fetchTasks()]);
+}
+
+/* ═══════════════════ REAL-TIME SUBSCRIPTIONS ═══════════════════ */
+function setupRealtime() {
+  db.channel('app-changes')
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'app_users' }, async () => {
+      await fetchUsers();
+      buildSidebar();
+      if (['dashboard','approvals','employees'].includes(currentView)) navigateTo(currentView);
+    })
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'tasks' }, async () => {
+      await fetchTasks();
+      if (['dashboard','tasks-all','tasks-today','completed','my-tasks','my-today','my-completed'].includes(currentView)) navigateTo(currentView);
+    })
+    .subscribe();
+}
+
+/* ═══════════════════ AUTH PAGES ═══════════════════ */
+function showPage(id) {
+  ['loginPage', 'signupPage'].forEach(p => {
+    document.getElementById(p).style.display = p === id ? '' : 'none';
+  });
+  document.getElementById('appShell').classList.remove('active');
+}
+
+function showMsg(elId, text, type) {
+  const el = document.getElementById(elId);
+  el.className = 'auth-msg ' + type;
+  el.textContent = text;
+}
+
+async function doLogin() {
+  const email = document.getElementById('loginEmail').value.trim().toLowerCase();
+  const pass = document.getElementById('loginPass').value;
+  if (!email || !pass) return showMsg('loginMsg', 'يرجى إدخال البريد وكلمة المرور', 'error');
+
+  const btn = document.getElementById('loginBtn');
+  btn.disabled = true; btn.innerHTML = 'جاري الدخول... <span class="spinner"></span>';
+
+  const { data, error } = await db.from('app_users').select('*')
+    .or(`email.eq.${email},name.eq.${email}`)
+    .eq('password', pass);
+
+  btn.disabled = false; btn.textContent = 'تسجيل الدخول';
+
+  if (error) return showMsg('loginMsg', 'خطأ في الاتصال بقاعدة البيانات: ' + error.message, 'error');
+  if (!data || data.length === 0) return showMsg('loginMsg', 'بيانات الدخول غير صحيحة', 'error');
+
+  const user = data[0];
+  if (user.status === 'pending') return showMsg('loginMsg', 'حسابك بانتظار موافقة المدير. يرجى الانتظار.', 'warning');
+  if (user.status === 'rejected') return showMsg('loginMsg', 'تم رفض طلب تسجيلك. تواصل مع إدارة المكتب.', 'error');
+
+  currentUser = user;
+  localStorage.setItem(SESSION_KEY, JSON.stringify({ id: user.id }));
+  await enterApp();
+}
+
+async function doSignup() {
+  const name = document.getElementById('signupName').value.trim();
+  const email = document.getElementById('signupEmail').value.trim().toLowerCase();
+  const phone = document.getElementById('signupPhone').value.trim();
+  const pass = document.getElementById('signupPass').value;
+  const pass2 = document.getElementById('signupPass2').value;
+
+  if (!name || !email || !pass) return showMsg('signupMsg', 'يرجى ملء جميع الحقول المطلوبة', 'error');
+  if (pass.length < 6) return showMsg('signupMsg', 'كلمة المرور يجب أن تكون 6 أحرف على الأقل', 'error');
+  if (pass !== pass2) return showMsg('signupMsg', 'كلمتا المرور غير متطابقتين', 'error');
+
+  const btn = document.getElementById('signupBtn');
+  btn.disabled = true; btn.innerHTML = 'جاري التسجيل... <span class="spinner"></span>';
+
+  // Check if email exists
+  const { data: existing } = await db.from('app_users').select('id').eq('email', email);
+  if (existing && existing.length > 0) {
+    btn.disabled = false; btn.textContent = 'إنشاء الحساب';
+    return showMsg('signupMsg', 'هذا البريد مسجل بالفعل', 'error');
+  }
+
+  const { error } = await db.from('app_users').insert({
+    id: genId('user'), name, email, phone, password: pass,
+    role: 'worker', status: 'pending', created_at: todayStr()
+  });
+
+  btn.disabled = false; btn.textContent = 'إنشاء الحساب';
+
+  if (error) return showMsg('signupMsg', 'خطأ في التسجيل: ' + error.message, 'error');
+
+  showMsg('signupMsg', 'تم إنشاء حسابك بنجاح! بانتظار موافقة المدير للدخول.', 'success');
+  document.getElementById('signupName').value = '';
+  document.getElementById('signupEmail').value = '';
+  document.getElementById('signupPhone').value = '';
+  document.getElementById('signupPass').value = '';
+  document.getElementById('signupPass2').value = '';
+}
+
+function doLogout() {
+  currentUser = null;
+  localStorage.removeItem(SESSION_KEY);
+  showPage('loginPage');
+  document.getElementById('loginMsg').className = 'auth-msg';
+  document.getElementById('loginEmail').value = '';
+  document.getElementById('loginPass').value = '';
+}
+
+/* ═══════════════════ APP INIT ═══════════════════ */
+async function enterApp() {
+  document.getElementById('loginPage').style.display = 'none';
+  document.getElementById('signupPage').style.display = 'none';
+  document.getElementById('appShell').classList.add('active');
+
+  document.getElementById('userNameDisplay').textContent = currentUser.name;
+  document.getElementById('avatarInit').textContent = currentUser.name.charAt(0);
+
+  await fetchAll();
+  buildSidebar();
+  setupRealtime();
+  navigateTo(currentUser.role === 'admin' ? 'dashboard' : 'my-tasks');
+}
+
+/* ═══════════════════ SIDEBAR / NAVIGATION ═══════════════════ */
+const adminNav = [
+  { id: 'dashboard', icon: '📊', label: 'لوحة التحكم' },
+  { id: 'approvals', icon: '👥', label: 'طلبات التسجيل', badge: true },
+  { id: 'employees', icon: '🏢', label: 'إدارة الموظفين' },
+  { id: 'tasks-all', icon: '📋', label: 'جميع المهام' },
+  { id: 'tasks-today', icon: '📅', label: 'متابعة اليوم' },
+  { id: 'completed', icon: '✅', label: 'سجل المنجزات' },
+  { sep: true },
+  { id: 'settings', icon: '⚙️', label: 'الإعدادات' },
+];
+const workerNav = [
+  { id: 'my-tasks', icon: '📋', label: 'مهامي' },
+  { id: 'my-today', icon: '📅', label: 'متابعة اليوم' },
+  { id: 'my-completed', icon: '✅', label: 'المنجزات' },
+];
+
+function buildSidebar() {
+  const nav = currentUser.role === 'admin' ? adminNav : workerNav;
+  const sidebar = document.getElementById('sidebarNav');
+  const mobile = document.getElementById('mobileNav');
+  const pendingCount = users.filter(u => u.status === 'pending').length;
+
+  sidebar.innerHTML = nav.map(n => {
+    if (n.sep) return '<div class="nav-sep"></div>';
+    const badge = n.badge && pendingCount > 0 ? `<span class="badge">${pendingCount}</span>` : '';
+    return `<div class="nav-item${currentView===n.id?' active':''}" data-view="${n.id}" onclick="navigateTo('${n.id}')">
+      <span class="icon">${n.icon}</span>${n.label}${badge}</div>`;
+  }).join('');
+
+  mobile.innerHTML = nav.filter(n => !n.sep).slice(0, 5).map(n => {
+    const badge = n.badge && pendingCount > 0 ? `<span class="badge" style="position:absolute;top:-2px;right:-2px">${pendingCount}</span>` : '';
+    return `<button class="mob-item${currentView===n.id?' active':''}" data-view="${n.id}" onclick="navigateTo('${n.id}')" style="position:relative">
+      <span class="icon">${n.icon}</span>${n.label}${badge}</button>`;
+  }).join('');
+}
+
+function navigateTo(view) {
+  currentView = view;
+  document.querySelectorAll('.nav-item,.mob-item').forEach(el => el.classList.toggle('active', el.dataset.view === view));
+  const main = document.getElementById('mainContent');
+
+  switch (view) {
+    case 'dashboard': renderAdminDashboard(main); break;
+    case 'approvals': renderApprovals(main); break;
+    case 'employees': renderEmployees(main); break;
+    case 'tasks-all': renderAllTasks(main); break;
+    case 'tasks-today': renderTodayTasks(main); break;
+    case 'completed': renderCompleted(main); break;
+    case 'settings': renderSettings(main); break;
+    case 'my-tasks': renderWorkerTasks(main); break;
+    case 'my-today': renderWorkerToday(main); break;
+    case 'my-completed': renderWorkerCompleted(main); break;
+    default: main.innerHTML = '<div class="empty">صفحة غير موجودة</div>';
+  }
+}
+
+/* ═══════════════════ TASK HELPERS ═══════════════════ */
+function isOpen(t) { return t.status !== 'مكتمل'; }
+function isLate(t) { return isOpen(t) && t.due_date && t.due_date < todayStr(); }
+function statusClass(t) {
+  if (t.status === 'مكتمل') return 'p-done';
+  if (isLate(t)) return 'p-late';
+  if (t.status === 'قيد التنفيذ') return 'p-work';
+  if (t.status === 'بانتظار مستندات') return 'p-wait';
+  return 'p-open';
+}
+function getApprovedWorkers() { return users.filter(u => u.status === 'approved'); }
+
+/* ═══════════════════ ADMIN DASHBOARD ═══════════════════ */
+function renderAdminDashboard(el) {
+  const open = tasks.filter(isOpen);
+  const done = tasks.filter(t => t.status === 'مكتمل');
+  const late = open.filter(isLate);
+  const todayTasks = open.filter(t => t.due_date === todayStr());
+  const waiting = open.filter(t => t.status === 'بانتظار مستندات');
+  const pending = users.filter(u => u.status === 'pending');
+  const approved = users.filter(u => u.status === 'approved' && u.role === 'worker');
+
+  el.innerHTML = `
+    <div class="section-title"><span class="accent">📊</span> لوحة التحكم الرئيسية <span class="sync-dot online" title="متصل — تحديث تلقائي"></span></div>
+    <div class="stats">
+      <div class="stat"><small>المهام المفتوحة</small><div class="num">${open.length}</div></div>
+      <div class="stat"><small>مستحقة اليوم</small><div class="num">${todayTasks.length}</div></div>
+      <div class="stat"><small>مهام متأخرة</small><div class="num" style="color:var(--red)">${late.length}</div></div>
+      <div class="stat"><small>بانتظار مستندات</small><div class="num">${waiting.length}</div></div>
+      <div class="stat"><small>تم إنجازها</small><div class="num" style="color:var(--green)">${done.length}</div></div>
+      <div class="stat"><small>الموظفين النشطين</small><div class="num">${approved.length}</div></div>
+    </div>
+    ${pending.length > 0 ? `<div class="panel" style="border-right:4px solid var(--gold)">
+      <h2><span class="icon">🔔</span> طلبات تسجيل بانتظار الموافقة (${pending.length})</h2>
+      <div class="tablewrap"><table><thead><tr><th>الاسم</th><th>البريد</th><th>الهاتف</th><th>التاريخ</th><th>إجراء</th></tr></thead>
+      <tbody>${pending.map(u => `<tr>
+        <td><b>${esc(u.name)}</b></td><td>${esc(u.email)}</td><td>${esc(u.phone || '—')}</td><td>${esc(u.created_at)}</td>
+        <td><button class="btn-success btn-sm" onclick="approveUser('${u.id}')">قبول ✓</button>
+        <button class="btn-danger btn-sm" onclick="rejectUser('${u.id}')">رفض ✗</button></td>
+      </tr>`).join('')}</tbody></table></div></div>` : ''}
+    <div class="grid2">
+      <div class="panel"><h2><span class="icon">👤</span> المهام حسب الموظف</h2>${renderByEmployee()}</div>
+      <div class="panel"><h2><span class="icon">📂</span> المهام حسب القسم</h2>${renderByCategory()}</div>
+    </div>
+    <div class="panel"><h2><span class="icon">⏰</span> أقرب المواعيد النهائية</h2>${renderUpcoming()}</div>`;
+}
+
+function renderByEmployee() {
+  const approved = users.filter(u => u.status === 'approved' && u.role !== 'admin');
+  if (!approved.length) return '<div class="muted">لا يوجد موظفون حالياً</div>';
+  return approved.map(u => {
+    const openC = tasks.filter(t => t.assignee === u.name && t.status !== 'مكتمل').length;
+    const doneC = tasks.filter(t => t.assignee === u.name && t.status === 'مكتمل').length;
+    return `<div style="display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)">
+      <div style="width:32px;height:32px;border-radius:50%;background:var(--navy);color:var(--gold);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:13px">${u.name.charAt(0)}</div>
+      <div style="flex:1"><b>${esc(u.name)}</b><div class="muted">مفتوحة: ${openC} | منتهية: ${doneC}</div></div></div>`;
+  }).join('');
+}
+
+function renderByCategory() {
+  const cats = [...new Set(tasks.map(t => t.category).filter(Boolean))];
+  if (!cats.length) return '<div class="muted">لا توجد بيانات بعد</div>';
+  return cats.map(c => {
+    const o = tasks.filter(t => t.category === c && t.status !== 'مكتمل').length;
+    const d = tasks.filter(t => t.category === c && t.status === 'مكتمل').length;
+    return `<div style="padding:8px 0;border-bottom:1px solid var(--line)"><b>${esc(c)}</b><span class="muted" style="margin-right:8px">${o} مفتوحة / ${d} منتهية</span></div>`;
+  }).join('');
+}
+
+function renderUpcoming() {
+  const open = tasks.filter(t => t.status !== 'مكتمل' && t.due_date).sort((a, b) => a.due_date.localeCompare(b.due_date)).slice(0, 8);
+  if (!open.length) return '<div class="empty">لا توجد مواعيد مسجلة</div>';
+  return `<div class="tablewrap"><table><thead><tr><th>العميل</th><th>الإجراء</th><th>الموظف</th><th>الاستحقاق</th><th>الحالة</th></tr></thead>
+    <tbody>${open.map(t => `<tr><td>${esc(t.client)}</td><td>${esc(t.title)}</td><td>${esc(t.assignee)}</td>
+    <td>${esc(t.due_date)}${isLate(t) ? ' <span class="pill p-late">متأخرة</span>' : ''}</td>
+    <td><span class="pill ${statusClass(t)}">${esc(t.status)}</span></td></tr>`).join('')}</tbody></table></div>`;
+}
+
+/* ═══════════════════ APPROVALS ═══════════════════ */
+function renderApprovals(el) {
+  const pending = users.filter(u => u.status === 'pending');
+  const rejected = users.filter(u => u.status === 'rejected');
+  el.innerHTML = `
+    <div class="section-title"><span class="accent">👥</span> طلبات التسجيل</div>
+    <div class="panel">
+      <h2><span class="icon">🔔</span> بانتظار الموافقة (${pending.length})</h2>
+      ${pending.length ? `<div class="tablewrap"><table><thead><tr><th>الاسم</th><th>البريد</th><th>الهاتف</th><th>تاريخ التسجيل</th><th>إجراء</th></tr></thead>
+      <tbody>${pending.map(u => `<tr>
+        <td><b>${esc(u.name)}</b></td><td>${esc(u.email)}</td><td>${esc(u.phone || '—')}</td><td>${esc(u.created_at)}</td>
+        <td><button class="btn-success btn-sm" onclick="approveUser('${u.id}')">قبول ✓</button>
+        <button class="btn-danger btn-sm" onclick="rejectUser('${u.id}')">رفض ✗</button></td>
+      </tr>`).join('')}</tbody></table></div>` : '<div class="empty">لا توجد طلبات معلقة حالياً 🎉</div>'}
+    </div>
+    ${rejected.length ? `<div class="panel">
+      <h2>الطلبات المرفوضة (${rejected.length})</h2>
+      <div class="tablewrap"><table><thead><tr><th>الاسم</th><th>البريد</th><th>التاريخ</th><th>إجراء</th></tr></thead>
+      <tbody>${rejected.map(u => `<tr><td>${esc(u.name)}</td><td>${esc(u.email)}</td><td>${esc(u.created_at)}</td>
+        <td><button class="btn-success btn-sm" onclick="approveUser('${u.id}')">قبول</button>
+        <button class="btn-danger btn-sm" onclick="deleteUser('${u.id}')">حذف</button></td></tr>`).join('')}</tbody></table></div>
+    </div>` : ''}`;
+}
+
+async function approveUser(id) {
+  const { error } = await db.from('app_users').update({ status: 'approved' }).eq('id', id);
+  if (error) return showToast('خطأ: ' + error.message);
+  showToast('تم قبول الموظف ✓');
+  await fetchUsers(); buildSidebar(); navigateTo(currentView);
+}
+
+async function rejectUser(id) {
+  const u = users.find(x => x.id === id);
+  if (!u || !confirm(`هل تريد رفض طلب "${u.name}"؟`)) return;
+  const { error } = await db.from('app_users').update({ status: 'rejected' }).eq('id', id);
+  if (error) return showToast('خطأ: ' + error.message);
+  showToast('تم رفض الطلب');
+  await fetchUsers(); buildSidebar(); navigateTo(currentView);
+}
+
+async function deleteUser(id) {
+  if (!confirm('هل تريد حذف هذا المستخدم نهائياً؟')) return;
+  const { error } = await db.from('app_users').delete().eq('id', id);
+  if (error) return showToast('خطأ: ' + error.message);
+  showToast('تم الحذف');
+  await fetchUsers(); buildSidebar(); navigateTo(currentView);
+}
+
+/* ═══════════════════ EMPLOYEES ═══════════════════ */
+function renderEmployees(el) {
+  const approved = users.filter(u => u.status === 'approved');
+  el.innerHTML = `
+    <div class="section-title"><span class="accent">🏢</span> إدارة الموظفين</div>
+    <div class="panel">
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:14px">
+        <h2 style="margin:0"><span class="icon">👤</span> الموظفون المعتمدون (${approved.length})</h2>
+        <button class="btn-gold btn-sm" onclick="openAddEmployee()">＋ إضافة موظف</button>
+      </div>
+      <div class="tablewrap"><table><thead><tr><th>الاسم</th><th>البريد</th><th>الهاتف</th><th>الدور</th><th>المهام المفتوحة</th><th>تاريخ الانضمام</th><th>إجراء</th></tr></thead>
+      <tbody>${approved.map(u => {
+        const openC = tasks.filter(t => t.assignee === u.name && t.status !== 'مكتمل').length;
+        return `<tr>
+          <td><b>${esc(u.name)}</b></td><td>${esc(u.email)}</td><td>${esc(u.phone || '—')}</td>
+          <td><span class="pill ${u.role === 'admin' ? 'p-admin' : 'p-approved'}">${u.role === 'admin' ? 'مدير' : 'موظف'}</span></td>
+          <td>${openC}</td><td>${esc(u.created_at)}</td>
+          <td>${u.id !== currentUser.id ? `<button class="btn-ghost btn-sm" onclick="toggleRole('${u.id}')">${u.role === 'admin' ? 'تحويل لموظف' : 'ترقية لمدير'}</button>
+          <button class="btn-danger btn-sm" onclick="removeEmployee('${u.id}')">إزالة</button>` : '<span class="muted">أنت</span>'}</td>
+        </tr>`;
+      }).join('')}</tbody></table></div>
+    </div>`;
+}
+
+async function toggleRole(id) {
+  const u = users.find(x => x.id === id);
+  if (!u) return;
+  const newRole = u.role === 'admin' ? 'worker' : 'admin';
+  const { error } = await db.from('app_users').update({ role: newRole }).eq('id', id);
+  if (error) return showToast('خطأ: ' + error.message);
+  showToast(newRole === 'admin' ? 'تمت الترقية لمدير' : 'تم التحويل لموظف');
+  await fetchUsers(); navigateTo(currentView);
+}
+
+async function removeEmployee(id) {
+  if (!confirm('هل تريد إزالة هذا الموظف؟')) return;
+  const { error } = await db.from('app_users').update({ status: 'rejected' }).eq('id', id);
+  if (error) return showToast('خطأ: ' + error.message);
+  showToast('تم إزالة الموظف');
+  await fetchUsers(); navigateTo(currentView);
+}
+
+async function openAddEmployee() {
+  const name = prompt('اسم الموظف:'); if (!name) return;
+  const email = prompt('البريد الإلكتروني:'); if (!email) return;
+  const pass = prompt('كلمة المرور:', '123456'); if (!pass) return;
+
+  const { data: existing } = await db.from('app_users').select('id').eq('email', email.trim().toLowerCase());
+  if (existing && existing.length > 0) return alert('هذا البريد مسجل بالفعل');
+
+  const { error } = await db.from('app_users').insert({
+    id: genId('user'), name: name.trim(), email: email.trim().toLowerCase(),
+    phone: '', password: pass, role: 'worker', status: 'approved', created_at: todayStr()
+  });
+  if (error) return showToast('خطأ: ' + error.message);
+  showToast('تم إضافة الموظف ✓');
+  await fetchUsers(); navigateTo(currentView);
+}
+
+/* ═══════════════════ TASK FORM ═══════════════════ */
+function populateAssignee() {
+  const sel = document.getElementById('assignee');
+  sel.innerHTML = getApprovedWorkers().map(u => `<option>${esc(u.name)}</option>`).join('');
+}
+
+function openForm(t = null) {
+  document.getElementById('taskForm').reset();
+  populateAssignee();
+  document.getElementById('editId').value = t?.id || '';
+  document.getElementById('formTitle').textContent = t ? 'تعديل المهمة' : 'إضافة مهمة جديدة';
+  document.getElementById('created').value = t?.created_date || todayStr();
+  if (t) {
+    document.getElementById('client').value = t.client || '';
+    document.getElementById('category').value = t.category || '';
+    document.getElementById('title').value = t.title || '';
+    document.getElementById('assignee').value = t.assignee || '';
+    document.getElementById('due').value = t.due_date || '';
+    document.getElementById('priority').value = t.priority || 'متوسطة';
+    document.getElementById('status').value = t.status || 'جديد';
+    document.getElementById('completedDate').value = t.completed_date || '';
+    document.getElementById('notes').value = t.notes || '';
+  }
+  if (currentUser.role === 'worker') {
+    document.getElementById('assignee').value = currentUser.name;
+    document.getElementById('assignee').disabled = true;
+  } else {
+    document.getElementById('assignee').disabled = false;
+  }
+  document.getElementById('taskModal').classList.add('show');
+}
+
+function closeForm() { document.getElementById('taskModal').classList.remove('show'); }
+
+async function saveTask(e) {
+  e.preventDefault();
+  const id = document.getElementById('editId').value || genId('T');
+  const status = document.getElementById('status').value;
+  const obj = {
+    id,
+    client: document.getElementById('client').value.trim(),
+    category: document.getElementById('category').value,
+    title: document.getElementById('title').value.trim(),
+    assignee: document.getElementById('assignee').value,
+    created_date: document.getElementById('created').value || todayStr(),
+    due_date: document.getElementById('due').value || null,
+    priority: document.getElementById('priority').value,
+    status,
+    completed_date: status === 'مكتمل' ? (document.getElementById('completedDate').value || todayStr()) : null,
+    notes: document.getElementById('notes').value.trim(),
+    updated_date: todayStr(),
+    created_by: currentUser.name
+  };
+
+  const isEdit = !!document.getElementById('editId').value;
+  let error;
+  if (isEdit) {
+    ({ error } = await db.from('tasks').update(obj).eq('id', id));
+  } else {
+    ({ error } = await db.from('tasks').insert(obj));
+  }
+  if (error) return showToast('خطأ في الحفظ: ' + error.message);
+
+  showToast(isEdit ? 'تم تحديث المهمة ✓' : 'تم إضافة المهمة ✓');
+  closeForm();
+  await fetchTasks(); navigateTo(currentView);
+}
+
+async function editTask(id) { const t = tasks.find(x => x.id === id); if (t) openForm(t); }
+
+async function completeTask(id) {
+  const { error } = await db.from('tasks').update({
+    status: 'مكتمل', completed_date: todayStr(), updated_date: todayStr()
+  }).eq('id', id);
+  if (error) return showToast('خطأ: ' + error.message);
+  showToast('تم إنهاء المهمة ✓');
+  await fetchTasks(); navigateTo(currentView);
+}
+
+async function reopenTask(id) {
+  const { error } = await db.from('tasks').update({
+    status: 'قيد التنفيذ', completed_date: null, updated_date: todayStr()
+  }).eq('id', id);
+  if (error) return showToast('خطأ: ' + error.message);
+  showToast('تم إعادة فتح المهمة');
+  await fetchTasks(); navigateTo(currentView);
+}
+
+async function deleteTask(id) {
+  if (!confirm('هل تريد حذف المهمة نهائياً؟')) return;
+  const { error } = await db.from('tasks').delete().eq('id', id);
+  if (error) return showToast('خطأ: ' + error.message);
+  showToast('تم حذف المهمة');
+  await fetchTasks(); navigateTo(currentView);
+}
+
+/* ═══════════════════ ALL TASKS (Admin) ═══════════════════ */
+function renderAllTasks(el) {
+  el.innerHTML = `
+    <div class="section-title"><span class="accent">📋</span> جميع المهام والإجراءات</div>
+    <div class="panel">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px">
+        <h2 style="margin:0">سجل المهام</h2>
+        <button class="btn-gold" onclick="openForm()">＋ إضافة مهمة جديدة</button>
+      </div>
+      <div class="filters">
+        <input id="q" placeholder="ابحث برقم المهمة أو العميل أو الإجراء..." oninput="filterTasks()">
+        <select id="fStatus" onchange="filterTasks()"><option value="">كل الحالات</option><option>جديد</option><option>قيد التنفيذ</option><option>بانتظار مستندات</option><option>مكتمل</option><option>مؤجل</option></select>
+        <select id="fEmployee" onchange="filterTasks()"><option value="">كل الموظفين</option>${getApprovedWorkers().map(u => `<option>${esc(u.name)}</option>`).join('')}</select>
+        <select id="fCategory" onchange="filterTasks()"><option value="">كل الأقسام</option>${[...new Set(tasks.map(t => t.category).filter(Boolean))].map(c => `<option>${esc(c)}</option>`).join('')}</select>
+      </div>
+      <div class="tablewrap"><table><thead><tr><th>رقم</th><th>العميل</th><th>الإجراء</th><th>الموظف</th><th>الاستحقاق</th><th>الأولوية</th><th>الحالة</th><th>إجراء</th></tr></thead>
+      <tbody id="allTaskRows"></tbody></table></div>
+    </div>`;
+  filterTasks();
+}
+
+function filterTasks() {
+  const q = (document.getElementById('q')?.value || '').toLowerCase();
+  const s = document.getElementById('fStatus')?.value || '';
+  const e = document.getElementById('fEmployee')?.value || '';
+  const c = document.getElementById('fCategory')?.value || '';
+  const arr = tasks.filter(t =>
+    (!q || [t.id, t.client, t.title, t.notes].join(' ').toLowerCase().includes(q)) &&
+    (!s || t.status === s) && (!e || t.assignee === e) && (!c || t.category === c)
+  );
+  const tbody = document.getElementById('allTaskRows');
+  if (!tbody) return;
+  tbody.innerHTML = arr.length ? arr.map(taskRow).join('') :
+    '<tr><td colspan="8" class="empty">لا توجد مهام مطابقة</td></tr>';
+}
+
+function taskRow(t) {
+  return `<tr>
+    <td><span class="muted">${esc(t.id)}</span></td>
+    <td><b>${esc(t.client)}</b><div class="muted">${esc(t.category)}</div></td>
+    <td>${esc(t.title)}${t.notes ? `<div class="muted">${esc(t.notes)}</div>` : ''}</td>
+    <td>${esc(t.assignee)}</td>
+    <td>${esc(t.due_date || '—')}${isLate(t) ? '<div><span class="pill p-late">متأخرة</span></div>' : ''}</td>
+    <td>${esc(t.priority)}</td>
+    <td><span class="pill ${statusClass(t)}">${esc(t.status)}</span></td>
+    <td style="white-space:nowrap">
+      <button class="btn-ghost btn-sm" onclick="editTask('${t.id}')">تعديل</button>
+      ${isOpen(t) ? `<button class="btn-success btn-sm" onclick="completeTask('${t.id}')">إنهاء</button>` :
+        `<button class="btn-ghost btn-sm" onclick="reopenTask('${t.id}')">إعادة فتح</button>`}
+      <button class="btn-danger btn-sm" onclick="deleteTask('${t.id}')">حذف</button>
+    </td></tr>`;
+}
+
+/* ═══════════════════ TODAY TASKS ═══════════════════ */
+function renderTodayTasks(el) {
+  const arr = tasks.filter(t => isOpen(t) && t.due_date && t.due_date <= todayStr()).sort((a, b) => a.due_date.localeCompare(b.due_date));
+  el.innerHTML = `
+    <div class="section-title"><span class="accent">📅</span> متابعة اليوم والمهام المتأخرة</div>
+    <div class="panel">
+      <p class="muted" style="margin-bottom:12px">تاريخ اليوم: ${todayStr()}</p>
+      <div class="tablewrap"><table><thead><tr><th>رقم</th><th>العميل</th><th>المهمة</th><th>الموظف</th><th>الاستحقاق</th><th>الحالة</th><th>إجراء</th></tr></thead>
+      <tbody>${arr.length ? arr.map(t => `<tr>
+        <td>${esc(t.id)}</td><td>${esc(t.client)}</td><td>${esc(t.title)}</td><td>${esc(t.assignee)}</td>
+        <td>${esc(t.due_date)}${isLate(t) ? ' <span class="pill p-late">متأخرة</span>' : ''}</td>
+        <td><span class="pill ${statusClass(t)}">${esc(t.status)}</span></td>
+        <td><button class="btn-ghost btn-sm" onclick="editTask('${t.id}')">تعديل</button>
+        <button class="btn-success btn-sm" onclick="completeTask('${t.id}')">إنهاء</button></td>
+      </tr>`).join('') : '<tr><td colspan="7" class="empty">لا توجد مهام مستحقة اليوم أو متأخرة 🎉</td></tr>'}</tbody></table></div>
+    </div>`;
+}
+
+/* ═══════════════════ COMPLETED ═══════════════════ */
+function renderCompleted(el) {
+  const arr = tasks.filter(t => t.status === 'مكتمل').sort((a, b) => (b.completed_date || '').localeCompare(a.completed_date || ''));
+  el.innerHTML = `
+    <div class="section-title"><span class="accent">✅</span> سجل الإجراءات المنتهية</div>
+    <div class="panel">
+      <div class="tablewrap"><table><thead><tr><th>رقم</th><th>العميل</th><th>الإجراء</th><th>الموظف</th><th>الاستحقاق</th><th>تاريخ الإنجاز</th><th>ملاحظات</th></tr></thead>
+      <tbody>${arr.length ? arr.map(t => `<tr>
+        <td>${esc(t.id)}</td><td>${esc(t.client)}</td><td>${esc(t.title)}</td><td>${esc(t.assignee)}</td>
+        <td>${esc(t.due_date)}</td><td>${esc(t.completed_date || '—')}</td><td>${esc(t.notes)}</td>
+      </tr>`).join('') : '<tr><td colspan="7" class="empty">لا توجد إجراءات منتهية حتى الآن</td></tr>'}</tbody></table></div>
+    </div>`;
+}
+
+/* ═══════════════════ SETTINGS ═══════════════════ */
+function renderSettings(el) {
+  el.innerHTML = `
+    <div class="section-title"><span class="accent">⚙️</span> الإعدادات</div>
+    <div class="grid2">
+      <div class="panel">
+        <h2><span class="icon">💾</span> تصدير البيانات</h2>
+        <p class="muted" style="margin-bottom:12px">تصدير بيانات المهام كملف</p>
+        <div class="actions">
+          <button class="btn-gold" onclick="exportCSV()">تصدير إلى Excel/CSV</button>
+          <button class="btn-ghost" onclick="exportJSON()">تصدير JSON</button>
+        </div>
+      </div>
+      <div class="panel">
+        <h2><span class="icon">🔐</span> تغيير كلمة المرور</h2>
+        <div class="form-group"><label>كلمة المرور الحالية</label><input type="password" id="oldPass"></div>
+        <div class="form-group"><label>كلمة المرور الجديدة</label><input type="password" id="newPass"></div>
+        <button class="btn-primary" onclick="changePassword()">تحديث كلمة المرور</button>
+      </div>
+    </div>
+    <div class="panel" style="margin-top:16px">
+      <h2><span class="icon">☁️</span> حالة قاعدة البيانات</h2>
+      <p style="font-size:13px">متصل بـ Supabase <span class="sync-dot online"></span></p>
+      <p class="muted">جميع البيانات محفوظة على السحابة ومتاحة من أي جهاز. التحديثات تظهر تلقائياً لجميع المستخدمين.</p>
+    </div>`;
+}
+
+async function changePassword() {
+  const old = document.getElementById('oldPass').value;
+  const newP = document.getElementById('newPass').value;
+  if (!old || !newP) return alert('يرجى ملء جميع الحقول');
+  if (old !== currentUser.password) return alert('كلمة المرور الحالية غير صحيحة');
+  if (newP.length < 6) return alert('كلمة المرور الجديدة يجب أن تكون 6 أحرف على الأقل');
+
+  const { error } = await db.from('app_users').update({ password: newP }).eq('id', currentUser.id);
+  if (error) return showToast('خطأ: ' + error.message);
+  currentUser.password = newP;
+  showToast('تم تحديث كلمة المرور بنجاح ✓');
+}
+
+function exportJSON() {
+  const blob = new Blob([JSON.stringify({ tasks, users }, null, 2)], { type: 'application/json' });
+  download(blob, 'haa_backup_' + todayStr() + '.json');
+}
+
+function exportCSV() {
+  const headers = ['رقم المهمة', 'العميل', 'القسم', 'الإجراء', 'الموظف', 'تاريخ الإضافة', 'تاريخ الاستحقاق', 'الأولوية', 'الحالة', 'تاريخ الإنجاز', 'ملاحظات'];
+  const rows = tasks.map(t => [t.id, t.client, t.category, t.title, t.assignee, t.created_date, t.due_date, t.priority, t.status, t.completed_date, t.notes]);
+  const csv = '\ufeff' + [headers, ...rows].map(r => r.map(x => '"' + String(x ?? '').replace(/"/g, '""') + '"').join(',')).join('\r\n');
+  download(new Blob([csv], { type: 'text/csv;charset=utf-8' }), 'office_tasks_' + todayStr() + '.csv');
+}
+
+function download(blob, name) { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; a.click(); URL.revokeObjectURL(a.href); }
+
+/* ═══════════════════ WORKER VIEWS ═══════════════════ */
+function renderWorkerTasks(el) {
+  const myTasks = tasks.filter(t => t.assignee === currentUser.name && isOpen(t));
+  const myDone = tasks.filter(t => t.assignee === currentUser.name && t.status === 'مكتمل');
+  el.innerHTML = `
+    <div class="section-title"><span class="accent">📋</span> مهامي الحالية</div>
+    <div class="stats">
+      <div class="stat"><small>مهام مفتوحة</small><div class="num">${myTasks.length}</div></div>
+      <div class="stat"><small>مستحقة اليوم</small><div class="num">${myTasks.filter(t => t.due_date === todayStr()).length}</div></div>
+      <div class="stat"><small>متأخرة</small><div class="num" style="color:var(--red)">${myTasks.filter(isLate).length}</div></div>
+      <div class="stat"><small>منتهية</small><div class="num" style="color:var(--green)">${myDone.length}</div></div>
+    </div>
+    <div class="panel">
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:14px">
+        <h2 style="margin:0">المهام المُسندة إليّ</h2>
+        <button class="btn-gold" onclick="openForm()">＋ إضافة مهمة</button>
+      </div>
+      <div class="tablewrap"><table><thead><tr><th>رقم</th><th>العميل</th><th>الإجراء</th><th>الاستحقاق</th><th>الأولوية</th><th>الحالة</th><th>إجراء</th></tr></thead>
+      <tbody>${myTasks.length ? myTasks.map(t => `<tr>
+        <td><span class="muted">${esc(t.id)}</span></td>
+        <td><b>${esc(t.client)}</b><div class="muted">${esc(t.category)}</div></td>
+        <td>${esc(t.title)}${t.notes ? `<div class="muted">${esc(t.notes)}</div>` : ''}</td>
+        <td>${esc(t.due_date || '—')}${isLate(t) ? '<div><span class="pill p-late">متأخرة</span></div>' : ''}</td>
+        <td>${esc(t.priority)}</td>
+        <td><span class="pill ${statusClass(t)}">${esc(t.status)}</span></td>
+        <td><button class="btn-ghost btn-sm" onclick="editTask('${t.id}')">تعديل</button>
+        <button class="btn-success btn-sm" onclick="completeTask('${t.id}')">إنهاء</button></td>
+      </tr>`).join('') : '<tr><td colspan="7" class="empty">لا توجد مهام مُسندة إليك حالياً 🎉</td></tr>'}</tbody></table></div>
+    </div>`;
+}
+
+function renderWorkerToday(el) {
+  const arr = tasks.filter(t => t.assignee === currentUser.name && isOpen(t) && t.due_date && t.due_date <= todayStr())
+    .sort((a, b) => a.due_date.localeCompare(b.due_date));
+  el.innerHTML = `
+    <div class="section-title"><span class="accent">📅</span> متابعة اليوم</div>
+    <div class="panel">
+      <p class="muted" style="margin-bottom:12px">تاريخ اليوم: ${todayStr()}</p>
+      <div class="tablewrap"><table><thead><tr><th>رقم</th><th>العميل</th><th>المهمة</th><th>الاستحقاق</th><th>الحالة</th><th>إجراء</th></tr></thead>
+      <tbody>${arr.length ? arr.map(t => `<tr>
+        <td>${esc(t.id)}</td><td>${esc(t.client)}</td><td>${esc(t.title)}</td>
+        <td>${esc(t.due_date)}${isLate(t) ? ' <span class="pill p-late">متأخرة</span>' : ''}</td>
+        <td><span class="pill ${statusClass(t)}">${esc(t.status)}</span></td>
+        <td><button class="btn-ghost btn-sm" onclick="editTask('${t.id}')">تعديل</button>
+        <button class="btn-success btn-sm" onclick="completeTask('${t.id}')">إنهاء</button></td>
+      </tr>`).join('') : '<tr><td colspan="6" class="empty">لا توجد مهام مستحقة اليوم 🎉</td></tr>'}</tbody></table></div>
+    </div>`;
+}
+
+function renderWorkerCompleted(el) {
+  const arr = tasks.filter(t => t.assignee === currentUser.name && t.status === 'مكتمل')
+    .sort((a, b) => (b.completed_date || '').localeCompare(a.completed_date || ''));
+  el.innerHTML = `
+    <div class="section-title"><span class="accent">✅</span> المهام المنجزة</div>
+    <div class="panel">
+      <div class="tablewrap"><table><thead><tr><th>رقم</th><th>العميل</th><th>الإجراء</th><th>الاستحقاق</th><th>تاريخ الإنجاز</th><th>ملاحظات</th></tr></thead>
+      <tbody>${arr.length ? arr.map(t => `<tr>
+        <td>${esc(t.id)}</td><td>${esc(t.client)}</td><td>${esc(t.title)}</td>
+        <td>${esc(t.due_date)}</td><td>${esc(t.completed_date || '—')}</td><td>${esc(t.notes)}</td>
+      </tr>`).join('') : '<tr><td colspan="6" class="empty">لا توجد إجراءات منتهية بعد</td></tr>'}</tbody></table></div>
+    </div>`;
+}
+
+/* ═══════════════════ AUTO-LOGIN ON LOAD ═══════════════════ */
+(async function init() {
+  const session = JSON.parse(localStorage.getItem(SESSION_KEY) || 'null');
+  if (session) {
+    const { data, error } = await db.from('app_users').select('*').eq('id', session.id).single();
+    if (!error && data && data.status === 'approved') {
+      currentUser = data;
+      await enterApp();
+      return;
+    }
+  }
+  showPage('loginPage');
+})();
+</script>
+</body>
+</html>
