@@ -172,6 +172,36 @@ textarea{min-height:72px;resize:vertical}
   padding:10px 24px;border-radius:8px;font-size:13px;z-index:300;box-shadow:var(--shadow);opacity:0;transition:opacity .3s}
 .toast.show{opacity:1}
 
+/* ═══════════════════ TASK STAGES MODAL & TABLE ═══════════════════ */
+.modalbox.wide{width:min(1060px,100%)}
+.stages-meta{display:flex;flex-wrap:wrap;gap:12px 20px;background:var(--cream);border:1px solid var(--line);
+  border-radius:10px;padding:12px 16px;margin-bottom:16px;font-size:13px}
+.stages-meta div b{color:var(--navy)}
+.stages-table th{background:var(--navy);color:var(--white);text-align:center;font-size:12.5px;padding:10px 8px}
+.stages-table td{padding:6px;vertical-align:top;background:var(--white)}
+.stages-table tr:hover td{background:var(--cream)}
+.stages-table input,.stages-table textarea{width:100%;padding:7px 9px;border:1px solid #d5d0c8;border-radius:6px;
+  font-size:12.5px;background:var(--white);min-height:unset}
+.stages-table textarea{min-height:54px;resize:vertical;line-height:1.5}
+.stages-table input:focus,.stages-table textarea:focus{border-color:var(--gold);background:#fffdf8}
+.stages-num{text-align:center;font-weight:700;color:var(--navy);padding-top:12px !important;width:38px}
+.btn-stages{background:#eef3fa;color:var(--navy);border:1px solid #c5d4e8}
+.btn-stages:hover{background:#dce7f5}
+.stages-count{display:inline-block;background:var(--gold);color:var(--navy-deep);font-weight:700;
+  font-size:10px;padding:1px 6px;border-radius:10px;margin-right:4px}
+.stages-add-box{background:var(--cream);border:1.5px dashed var(--gold);border-radius:10px;padding:14px;margin-top:14px}
+.stages-add-box h3{font-size:14px;color:var(--navy);margin-bottom:10px}
+.stages-add-grid{display:grid;grid-template-columns:150px 1fr 1fr 1fr;gap:10px}
+@media(max-width:900px){.stages-add-grid{grid-template-columns:1fr 1fr}}
+@media(max-width:520px){.stages-add-grid{grid-template-columns:1fr}}
+@media print{
+  body *{visibility:hidden}
+  #stagesModal,#stagesModal *{visibility:visible}
+  #stagesModal{position:static;background:none;padding:0;backdrop-filter:none}
+  #stagesModal .modalbox{box-shadow:none;border:none;max-height:none;width:100%}
+  #stagesModal .no-print{display:none !important}
+}
+
 /* ═══════════════════ RESPONSIVE ═══════════════════ */
 @media(max-width:900px){
   .sidebar{display:none}
@@ -316,6 +346,51 @@ textarea{min-height:72px;resize:vertical}
   </div>
 </div>
 
+<!-- ══════════════════════════════ STAGES MODAL ══════════════════════════════ -->
+<div class="modal" id="stagesModal">
+  <div class="modalbox wide">
+    <div class="modalhead">
+      <h2>📋 جدول مراحل الإجراء</h2>
+      <div style="display:flex;gap:8px" class="no-print">
+        <button class="btn-ghost btn-sm" onclick="window.print()">🖨️ طباعة</button>
+        <button class="btn-ghost btn-sm" onclick="closeStagesModal()">إغلاق ✕</button>
+      </div>
+    </div>
+    <div class="stages-meta" id="stagesMeta"></div>
+    <div class="tablewrap">
+      <table class="stages-table">
+        <thead>
+          <tr>
+            <th style="width:40px">#</th>
+            <th style="width:145px">التاريخ</th>
+            <th style="min-width:220px">الإجراء</th>
+            <th style="min-width:190px">المستندات المقدمة / المرسلة</th>
+            <th style="min-width:170px">ملاحظات</th>
+            <th class="no-print" style="width:58px">حذف</th>
+          </tr>
+        </thead>
+        <tbody id="stagesTableBody"></tbody>
+      </table>
+    </div>
+    <div class="stages-add-box no-print">
+      <h3>＋ إضافة مرحلة جديدة</h3>
+      <div class="stages-add-grid">
+        <div class="form-group" style="margin-bottom:0"><label>التاريخ</label><input type="date" id="newStageDate"></div>
+        <div class="form-group" style="margin-bottom:0"><label>الإجراء *</label><textarea id="newStageAction" placeholder="وصف المرحلة أو الإجراء الذي تم..."></textarea></div>
+        <div class="form-group" style="margin-bottom:0"><label>المستندات المقدمة / المرسلة</label><textarea id="newStageDocs" placeholder="المستندات التي تم تقديمها أو إرسالها..."></textarea></div>
+        <div class="form-group" style="margin-bottom:0"><label>ملاحظات</label><textarea id="newStageNotes" placeholder="ملاحظات إضافية..."></textarea></div>
+      </div>
+      <div class="actions">
+        <button class="btn-primary btn-sm" type="button" onclick="addStageRow()">＋ إضافة للجدول</button>
+      </div>
+    </div>
+    <div class="actions no-print" style="justify-content:flex-start;margin-top:16px">
+      <button class="btn-gold" type="button" id="saveStagesBtn" onclick="saveTaskStages()">💾 حفظ مراحل الإجراء</button>
+      <button class="btn-ghost" type="button" onclick="closeStagesModal()">إلغاء</button>
+    </div>
+  </div>
+</div>
+
 <script>
 /* ═══════════════════ SUPABASE CONFIG ═══════════════════ */
 const SUPABASE_URL = 'https://hdyrhzcstbmqorlqyhaw.supabase.co';
@@ -353,6 +428,9 @@ async function fetchTasks() {
   const { data, error } = await db.from('tasks').select('*').order('created_date', { ascending: false });
   if (error) { console.error('fetchTasks error:', error); return; }
   tasks = data || [];
+  if (tasks.length > 0 && hasStagesColumn === null) {
+    hasStagesColumn = Object.prototype.hasOwnProperty.call(tasks[0], 'stages');
+  }
 }
 
 async function fetchAll() {
@@ -533,6 +611,176 @@ function navigateTo(view) {
   }
 }
 
+/* ═══════════════════ TASK STAGES HELPERS & MODAL ═══════════════════ */
+let hasStagesColumn = null;
+let activeStagesTaskId = null;
+let editingStages = [];
+const STAGES_MARKER_RE = /\n?<!--STAGES_JSON:([\s\S]*?)-->/;
+
+function getTaskStages(t) {
+  if (!t) return [];
+  if (Array.isArray(t.stages) && t.stages.length > 0) return t.stages;
+  if (typeof t.stages === 'string') {
+    try { const p = JSON.parse(t.stages); if (Array.isArray(p) && p.length > 0) return p; } catch {}
+  }
+  const m = String(t.notes || '').match(STAGES_MARKER_RE);
+  if (m) {
+    try { const p = JSON.parse(m[1]); if (Array.isArray(p)) return p; } catch {}
+  }
+  return [];
+}
+
+function getCleanNotes(t) {
+  return String(t?.notes || '').replace(STAGES_MARKER_RE, '').trim();
+}
+
+function buildNotesWithStages(cleanNotes, stages) {
+  const base = String(cleanNotes || '').trim();
+  if (!stages || !stages.length) return base;
+  return (base ? base + '\n' : '') + `<!--STAGES_JSON:${JSON.stringify(stages)}-->`;
+}
+
+function stagesBtn(t) {
+  const count = getTaskStages(t).length;
+  return `<button class="btn-stages btn-sm" type="button" onclick="openStagesModal('${t.id}')">📋 المراحل${count > 0 ? `<span class="stages-count">${count}</span>` : ''}</button>`;
+}
+
+function openStagesModal(id) {
+  const t = tasks.find(x => x.id === id);
+  if (!t) return;
+  activeStagesTaskId = id;
+  editingStages = getTaskStages(t).map(s => ({
+    date: s.date || '',
+    action: s.action || '',
+    documents: s.documents || '',
+    notes: s.notes || ''
+  }));
+  document.getElementById('stagesMeta').innerHTML = `
+    <div><b>العميل:</b> ${esc(t.client)}</div>
+    <div><b>الإجراء:</b> ${esc(t.title)}</div>
+    <div><b>القسم:</b> ${esc(t.category || '—')}</div>
+    <div><b>الموظف:</b> ${esc(t.assignee || '—')}</div>
+    <div><b>الحالة:</b> <span class="pill ${statusClass(t)}">${esc(t.status)}</span></div>
+  `;
+  document.getElementById('newStageDate').value = todayStr();
+  document.getElementById('newStageAction').value = '';
+  document.getElementById('newStageDocs').value = '';
+  document.getElementById('newStageNotes').value = '';
+  renderStagesTable();
+  document.getElementById('stagesModal').classList.add('show');
+}
+
+function closeStagesModal() {
+  document.getElementById('stagesModal').classList.remove('show');
+  activeStagesTaskId = null;
+}
+
+function renderStagesTable() {
+  const tbody = document.getElementById('stagesTableBody');
+  if (!tbody) return;
+  if (!editingStages.length) {
+    tbody.innerHTML = '<tr><td colspan="6" class="empty">لا توجد مراحل مسجلة لهذا الإجراء بعد — أضف أول مرحلة من الأسفل</td></tr>';
+    return;
+  }
+  tbody.innerHTML = editingStages.map((s, idx) => `<tr>
+    <td class="stages-num">${idx + 1}</td>
+    <td><input type="date" value="${esc(s.date)}" oninput="updateStageField(${idx},'date',this.value)"></td>
+    <td><textarea oninput="updateStageField(${idx},'action',this.value)" placeholder="الإجراء...">${esc(s.action)}</textarea></td>
+    <td><textarea oninput="updateStageField(${idx},'documents',this.value)" placeholder="المستندات...">${esc(s.documents)}</textarea></td>
+    <td><textarea oninput="updateStageField(${idx},'notes',this.value)" placeholder="ملاحظات...">${esc(s.notes)}</textarea></td>
+    <td class="no-print" style="text-align:center;vertical-align:middle">
+      <button class="btn-danger btn-sm" type="button" onclick="removeStageRow(${idx})" title="حذف المرحلة">✕</button>
+    </td>
+  </tr>`).join('');
+}
+
+function updateStageField(idx, field, val) {
+  if (editingStages[idx]) editingStages[idx][field] = val;
+}
+
+function addStageRow() {
+  const date = document.getElementById('newStageDate').value || todayStr();
+  const action = document.getElementById('newStageAction').value.trim();
+  const documents = document.getElementById('newStageDocs').value.trim();
+  const notes = document.getElementById('newStageNotes').value.trim();
+  if (!action && !documents && !notes) {
+    return showToast('يرجى إدخال تفاصيل الإجراء أو المستندات أولاً');
+  }
+  editingStages.push({ date, action, documents, notes });
+  document.getElementById('newStageAction').value = '';
+  document.getElementById('newStageDocs').value = '';
+  document.getElementById('newStageNotes').value = '';
+  renderStagesTable();
+}
+
+function removeStageRow(idx) {
+  editingStages.splice(idx, 1);
+  renderStagesTable();
+}
+
+async function saveTaskStages() {
+  if (!activeStagesTaskId) return;
+  const t = tasks.find(x => x.id === activeStagesTaskId);
+  if (!t) return;
+
+  // Auto-include pending input in the add-box if user typed an action without clicking add
+  const pendingAction = document.getElementById('newStageAction').value.trim();
+  const pendingDocs = document.getElementById('newStageDocs').value.trim();
+  const pendingNotes = document.getElementById('newStageNotes').value.trim();
+  if (pendingAction || pendingDocs || pendingNotes) {
+    editingStages.push({
+      date: document.getElementById('newStageDate').value || todayStr(),
+      action: pendingAction,
+      documents: pendingDocs,
+      notes: pendingNotes
+    });
+  }
+
+  const cleaned = editingStages
+    .map(s => ({
+      date: (s.date || '').trim(),
+      action: (s.action || '').trim(),
+      documents: (s.documents || '').trim(),
+      notes: (s.notes || '').trim()
+    }))
+    .filter(s => s.date || s.action || s.documents || s.notes);
+
+  const btn = document.getElementById('saveStagesBtn');
+  btn.disabled = true;
+
+  const cleanNotes = getCleanNotes(t);
+  let error = null;
+
+  if (hasStagesColumn !== false) {
+    ({ error } = await db.from('tasks').update({
+      stages: cleaned,
+      notes: cleanNotes,
+      updated_date: todayStr()
+    }).eq('id', t.id));
+    if (error && /stages|column|schema/i.test(error.message)) {
+      hasStagesColumn = false;
+      error = null;
+    } else if (!error) {
+      hasStagesColumn = true;
+    }
+  }
+
+  if (hasStagesColumn === false) {
+    ({ error } = await db.from('tasks').update({
+      notes: buildNotesWithStages(cleanNotes, cleaned),
+      updated_date: todayStr()
+    }).eq('id', t.id));
+  }
+
+  btn.disabled = false;
+  if (error) return showToast('خطأ في حفظ المراحل: ' + error.message);
+
+  showToast('تم حفظ مراحل الإجراء ✓');
+  closeStagesModal();
+  await fetchTasks();
+  navigateTo(currentView);
+}
+
 /* ═══════════════════ TASK HELPERS ═══════════════════ */
 function isOpen(t) { return t.status !== 'مكتمل'; }
 function isLate(t) { return isOpen(t) && t.due_date && t.due_date < todayStr(); }
@@ -605,10 +853,11 @@ function renderByCategory() {
 function renderUpcoming() {
   const open = tasks.filter(t => t.status !== 'مكتمل' && t.due_date).sort((a, b) => a.due_date.localeCompare(b.due_date)).slice(0, 8);
   if (!open.length) return '<div class="empty">لا توجد مواعيد مسجلة</div>';
-  return `<div class="tablewrap"><table><thead><tr><th>العميل</th><th>الإجراء</th><th>الموظف</th><th>الاستحقاق</th><th>الحالة</th></tr></thead>
+  return `<div class="tablewrap"><table><thead><tr><th>العميل</th><th>الإجراء</th><th>الموظف</th><th>الاستحقاق</th><th>الحالة</th><th>المراحل</th></tr></thead>
     <tbody>${open.map(t => `<tr><td>${esc(t.client)}</td><td>${esc(t.title)}</td><td>${esc(t.assignee)}</td>
     <td>${esc(t.due_date)}${isLate(t) ? ' <span class="pill p-late">متأخرة</span>' : ''}</td>
-    <td><span class="pill ${statusClass(t)}">${esc(t.status)}</span></td></tr>`).join('')}</tbody></table></div>`;
+    <td><span class="pill ${statusClass(t)}">${esc(t.status)}</span></td>
+    <td>${stagesBtn(t)}</td></tr>`).join('')}</tbody></table></div>`;
 }
 
 /* ═══════════════════ APPROVALS ═══════════════════ */
@@ -739,7 +988,7 @@ function openForm(t = null) {
     document.getElementById('priority').value = t.priority || 'متوسطة';
     document.getElementById('status').value = t.status || 'جديد';
     document.getElementById('completedDate').value = t.completed_date || '';
-    document.getElementById('notes').value = t.notes || '';
+    document.getElementById('notes').value = getCleanNotes(t);
   }
   if (currentUser.role === 'worker') {
     document.getElementById('assignee').value = currentUser.name;
@@ -754,8 +1003,13 @@ function closeForm() { document.getElementById('taskModal').classList.remove('sh
 
 async function saveTask(e) {
   e.preventDefault();
-  const id = document.getElementById('editId').value || genId('T');
+  const editId = document.getElementById('editId').value;
+  const id = editId || genId('T');
   const status = document.getElementById('status').value;
+  const existingTask = editId ? tasks.find(x => x.id === editId) : null;
+  const existingStages = existingTask ? getTaskStages(existingTask) : [];
+  const cleanNotes = document.getElementById('notes').value.trim();
+
   const obj = {
     id,
     client: document.getElementById('client').value.trim(),
@@ -767,12 +1021,13 @@ async function saveTask(e) {
     priority: document.getElementById('priority').value,
     status,
     completed_date: status === 'مكتمل' ? (document.getElementById('completedDate').value || todayStr()) : null,
-    notes: document.getElementById('notes').value.trim(),
+    notes: hasStagesColumn === false ? buildNotesWithStages(cleanNotes, existingStages) : cleanNotes,
     updated_date: todayStr(),
     created_by: currentUser.name
   };
+  if (hasStagesColumn === true) obj.stages = existingStages;
 
-  const isEdit = !!document.getElementById('editId').value;
+  const isEdit = !!editId;
   let error;
   if (isEdit) {
     ({ error } = await db.from('tasks').update(obj).eq('id', id));
@@ -840,10 +1095,11 @@ function filterTasks() {
   const s = document.getElementById('fStatus')?.value || '';
   const e = document.getElementById('fEmployee')?.value || '';
   const c = document.getElementById('fCategory')?.value || '';
-  const arr = tasks.filter(t =>
-    (!q || [t.id, t.client, t.title, t.notes].join(' ').toLowerCase().includes(q)) &&
-    (!s || t.status === s) && (!e || t.assignee === e) && (!c || t.category === c)
-  );
+  const arr = tasks.filter(t => {
+    const stagesText = getTaskStages(t).map(st => [st.date, st.action, st.documents, st.notes].join(' ')).join(' ');
+    return (!q || [t.id, t.client, t.title, getCleanNotes(t), stagesText].join(' ').toLowerCase().includes(q)) &&
+      (!s || t.status === s) && (!e || t.assignee === e) && (!c || t.category === c);
+  });
   const tbody = document.getElementById('allTaskRows');
   if (!tbody) return;
   tbody.innerHTML = arr.length ? arr.map(taskRow).join('') :
@@ -851,15 +1107,17 @@ function filterTasks() {
 }
 
 function taskRow(t) {
+  const cleanNotes = getCleanNotes(t);
   return `<tr>
     <td><span class="muted">${esc(t.id)}</span></td>
     <td><b>${esc(t.client)}</b><div class="muted">${esc(t.category)}</div></td>
-    <td>${esc(t.title)}${t.notes ? `<div class="muted">${esc(t.notes)}</div>` : ''}</td>
+    <td>${esc(t.title)}${cleanNotes ? `<div class="muted">${esc(cleanNotes)}</div>` : ''}</td>
     <td>${esc(t.assignee)}</td>
     <td>${esc(t.due_date || '—')}${isLate(t) ? '<div><span class="pill p-late">متأخرة</span></div>' : ''}</td>
     <td>${esc(t.priority)}</td>
     <td><span class="pill ${statusClass(t)}">${esc(t.status)}</span></td>
     <td style="white-space:nowrap">
+      ${stagesBtn(t)}
       <button class="btn-ghost btn-sm" onclick="editTask('${t.id}')">تعديل</button>
       ${isOpen(t) ? `<button class="btn-success btn-sm" onclick="completeTask('${t.id}')">إنهاء</button>` :
         `<button class="btn-ghost btn-sm" onclick="reopenTask('${t.id}')">إعادة فتح</button>`}
@@ -879,7 +1137,8 @@ function renderTodayTasks(el) {
         <td>${esc(t.id)}</td><td>${esc(t.client)}</td><td>${esc(t.title)}</td><td>${esc(t.assignee)}</td>
         <td>${esc(t.due_date)}${isLate(t) ? ' <span class="pill p-late">متأخرة</span>' : ''}</td>
         <td><span class="pill ${statusClass(t)}">${esc(t.status)}</span></td>
-        <td><button class="btn-ghost btn-sm" onclick="editTask('${t.id}')">تعديل</button>
+        <td style="white-space:nowrap">${stagesBtn(t)}
+        <button class="btn-ghost btn-sm" onclick="editTask('${t.id}')">تعديل</button>
         <button class="btn-success btn-sm" onclick="completeTask('${t.id}')">إنهاء</button></td>
       </tr>`).join('') : '<tr><td colspan="7" class="empty">لا توجد مهام مستحقة اليوم أو متأخرة 🎉</td></tr>'}</tbody></table></div>
     </div>`;
@@ -891,11 +1150,12 @@ function renderCompleted(el) {
   el.innerHTML = `
     <div class="section-title"><span class="accent">✅</span> سجل الإجراءات المنتهية</div>
     <div class="panel">
-      <div class="tablewrap"><table><thead><tr><th>رقم</th><th>العميل</th><th>الإجراء</th><th>الموظف</th><th>الاستحقاق</th><th>تاريخ الإنجاز</th><th>ملاحظات</th></tr></thead>
+      <div class="tablewrap"><table><thead><tr><th>رقم</th><th>العميل</th><th>الإجراء</th><th>الموظف</th><th>الاستحقاق</th><th>تاريخ الإنجاز</th><th>ملاحظات</th><th>المراحل</th></tr></thead>
       <tbody>${arr.length ? arr.map(t => `<tr>
         <td>${esc(t.id)}</td><td>${esc(t.client)}</td><td>${esc(t.title)}</td><td>${esc(t.assignee)}</td>
-        <td>${esc(t.due_date)}</td><td>${esc(t.completed_date || '—')}</td><td>${esc(t.notes)}</td>
-      </tr>`).join('') : '<tr><td colspan="7" class="empty">لا توجد إجراءات منتهية حتى الآن</td></tr>'}</tbody></table></div>
+        <td>${esc(t.due_date)}</td><td>${esc(t.completed_date || '—')}</td><td>${esc(getCleanNotes(t))}</td>
+        <td>${stagesBtn(t)}</td>
+      </tr>`).join('') : '<tr><td colspan="8" class="empty">لا توجد إجراءات منتهية حتى الآن</td></tr>'}</tbody></table></div>
     </div>`;
 }
 
@@ -945,8 +1205,13 @@ function exportJSON() {
 }
 
 function exportCSV() {
-  const headers = ['رقم المهمة', 'العميل', 'القسم', 'الإجراء', 'الموظف', 'تاريخ الإضافة', 'تاريخ الاستحقاق', 'الأولوية', 'الحالة', 'تاريخ الإنجاز', 'ملاحظات'];
-  const rows = tasks.map(t => [t.id, t.client, t.category, t.title, t.assignee, t.created_date, t.due_date, t.priority, t.status, t.completed_date, t.notes]);
+  const headers = ['رقم المهمة', 'العميل', 'القسم', 'الإجراء', 'الموظف', 'تاريخ الإضافة', 'تاريخ الاستحقاق', 'الأولوية', 'الحالة', 'تاريخ الإنجاز', 'ملاحظات', 'مراحل الإجراء'];
+  const rows = tasks.map(t => {
+    const stagesSummary = getTaskStages(t).map((s, i) =>
+      `${i + 1}) [${s.date || '—'}] ${s.action}${s.documents ? ' | المستندات: ' + s.documents : ''}${s.notes ? ' | ملاحظات: ' + s.notes : ''}`
+    ).join(' || ');
+    return [t.id, t.client, t.category, t.title, t.assignee, t.created_date, t.due_date, t.priority, t.status, t.completed_date, getCleanNotes(t), stagesSummary];
+  });
   const csv = '\ufeff' + [headers, ...rows].map(r => r.map(x => '"' + String(x ?? '').replace(/"/g, '""') + '"').join(',')).join('\r\n');
   download(new Blob([csv], { type: 'text/csv;charset=utf-8' }), 'office_tasks_' + todayStr() + '.csv');
 }
@@ -971,16 +1236,20 @@ function renderWorkerTasks(el) {
         <button class="btn-gold" onclick="openForm()">＋ إضافة مهمة</button>
       </div>
       <div class="tablewrap"><table><thead><tr><th>رقم</th><th>العميل</th><th>الإجراء</th><th>الاستحقاق</th><th>الأولوية</th><th>الحالة</th><th>إجراء</th></tr></thead>
-      <tbody>${myTasks.length ? myTasks.map(t => `<tr>
+      <tbody>${myTasks.length ? myTasks.map(t => {
+        const cleanNotes = getCleanNotes(t);
+        return `<tr>
         <td><span class="muted">${esc(t.id)}</span></td>
         <td><b>${esc(t.client)}</b><div class="muted">${esc(t.category)}</div></td>
-        <td>${esc(t.title)}${t.notes ? `<div class="muted">${esc(t.notes)}</div>` : ''}</td>
+        <td>${esc(t.title)}${cleanNotes ? `<div class="muted">${esc(cleanNotes)}</div>` : ''}</td>
         <td>${esc(t.due_date || '—')}${isLate(t) ? '<div><span class="pill p-late">متأخرة</span></div>' : ''}</td>
         <td>${esc(t.priority)}</td>
         <td><span class="pill ${statusClass(t)}">${esc(t.status)}</span></td>
-        <td><button class="btn-ghost btn-sm" onclick="editTask('${t.id}')">تعديل</button>
+        <td style="white-space:nowrap">${stagesBtn(t)}
+        <button class="btn-ghost btn-sm" onclick="editTask('${t.id}')">تعديل</button>
         <button class="btn-success btn-sm" onclick="completeTask('${t.id}')">إنهاء</button></td>
-      </tr>`).join('') : '<tr><td colspan="7" class="empty">لا توجد مهام مُسندة إليك حالياً 🎉</td></tr>'}</tbody></table></div>
+      </tr>`;
+      }).join('') : '<tr><td colspan="7" class="empty">لا توجد مهام مُسندة إليك حالياً 🎉</td></tr>'}</tbody></table></div>
     </div>`;
 }
 
@@ -996,7 +1265,8 @@ function renderWorkerToday(el) {
         <td>${esc(t.id)}</td><td>${esc(t.client)}</td><td>${esc(t.title)}</td>
         <td>${esc(t.due_date)}${isLate(t) ? ' <span class="pill p-late">متأخرة</span>' : ''}</td>
         <td><span class="pill ${statusClass(t)}">${esc(t.status)}</span></td>
-        <td><button class="btn-ghost btn-sm" onclick="editTask('${t.id}')">تعديل</button>
+        <td style="white-space:nowrap">${stagesBtn(t)}
+        <button class="btn-ghost btn-sm" onclick="editTask('${t.id}')">تعديل</button>
         <button class="btn-success btn-sm" onclick="completeTask('${t.id}')">إنهاء</button></td>
       </tr>`).join('') : '<tr><td colspan="6" class="empty">لا توجد مهام مستحقة اليوم 🎉</td></tr>'}</tbody></table></div>
     </div>`;
@@ -1008,11 +1278,12 @@ function renderWorkerCompleted(el) {
   el.innerHTML = `
     <div class="section-title"><span class="accent">✅</span> المهام المنجزة</div>
     <div class="panel">
-      <div class="tablewrap"><table><thead><tr><th>رقم</th><th>العميل</th><th>الإجراء</th><th>الاستحقاق</th><th>تاريخ الإنجاز</th><th>ملاحظات</th></tr></thead>
+      <div class="tablewrap"><table><thead><tr><th>رقم</th><th>العميل</th><th>الإجراء</th><th>الاستحقاق</th><th>تاريخ الإنجاز</th><th>ملاحظات</th><th>المراحل</th></tr></thead>
       <tbody>${arr.length ? arr.map(t => `<tr>
         <td>${esc(t.id)}</td><td>${esc(t.client)}</td><td>${esc(t.title)}</td>
-        <td>${esc(t.due_date)}</td><td>${esc(t.completed_date || '—')}</td><td>${esc(t.notes)}</td>
-      </tr>`).join('') : '<tr><td colspan="6" class="empty">لا توجد إجراءات منتهية بعد</td></tr>'}</tbody></table></div>
+        <td>${esc(t.due_date)}</td><td>${esc(t.completed_date || '—')}</td><td>${esc(getCleanNotes(t))}</td>
+        <td>${stagesBtn(t)}</td>
+      </tr>`).join('') : '<tr><td colspan="7" class="empty">لا توجد إجراءات منتهية بعد</td></tr>'}</tbody></table></div>
     </div>`;
 }
 
