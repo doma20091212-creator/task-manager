@@ -81,6 +81,38 @@ body{background:var(--bg);font-family:'Segoe UI',Tahoma,Arial,sans-serif;color:#
   padding:7px 14px;border-radius:8px;font-size:12px;cursor:pointer;font-family:inherit;transition:all .2s}
 .topbar .logout-btn:hover{background:var(--red);border-color:var(--red)}
 
+/* ═══════════════════ NOTIFICATION CENTER ═══════════════════ */
+.notif-wrap{position:relative}
+.notif-btn{position:relative;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.2);
+  color:var(--white);width:38px;height:38px;border-radius:50%;display:flex;align-items:center;
+  justify-content:center;font-size:17px;cursor:pointer;padding:0;transition:background .2s}
+.notif-btn:hover{background:rgba(255,255,255,.22)}
+.notif-badge{position:absolute;top:-4px;left:-4px;background:var(--red);color:#fff;font-size:10px;
+  font-weight:700;min-width:18px;height:18px;line-height:18px;text-align:center;border-radius:999px;
+  padding:0 5px;border:2px solid var(--navy);display:none}
+.notif-badge.show{display:block}
+.notif-panel{position:absolute;top:46px;left:0;width:min(380px,92vw);max-height:72vh;background:var(--white);
+  border:1px solid var(--line);border-top:3px solid var(--gold);border-radius:var(--radius);
+  box-shadow:0 16px 48px rgba(15,27,51,.22);z-index:180;display:none;flex-direction:column;overflow:hidden}
+.notif-panel.show{display:flex}
+.notif-head{display:flex;align-items:center;justify-content:space-between;padding:12px 14px;
+  background:var(--cream);border-bottom:1px solid var(--line);gap:8px}
+.notif-head h3{font-size:14px;color:var(--navy);margin:0;display:flex;align-items:center;gap:6px}
+.notif-list{overflow-y:auto;max-height:58vh}
+.notif-item{display:flex;gap:10px;padding:11px 14px;border-bottom:1px solid var(--line);
+  cursor:pointer;transition:background .15s;align-items:flex-start}
+.notif-item:hover{background:var(--cream)}
+.notif-item.unread{background:#fdf9ee;border-right:3px solid var(--gold)}
+.notif-item:last-child{border-bottom:none}
+.notif-icon{width:30px;height:30px;border-radius:50%;background:var(--off-white);display:flex;
+  align-items:center;justify-content:center;font-size:14px;flex-shrink:0}
+.notif-body{flex:1;min-width:0}
+.notif-title{font-size:12.5px;color:#1e1e1e;line-height:1.45}
+.notif-title b{color:var(--navy)}
+.notif-details{font-size:11.5px;color:var(--muted);margin-top:2px;word-break:break-word}
+.notif-time{font-size:10.5px;color:#998f80;margin-top:4px}
+.notif-empty{padding:28px 16px;text-align:center;color:var(--muted);font-size:13px}
+
 /* ═══════════════════ SIDEBAR + CONTENT ═══════════════════ */
 .app-body{display:flex;flex:1}
 .sidebar{width:240px;background:var(--white);border-left:1px solid var(--line);padding:16px 0;
@@ -320,6 +352,21 @@ textarea{min-height:72px;resize:vertical}
   <div class="topbar">
     <img src="https://hamada-portal.onrender.com/assets/logo-white.png" alt="Logo" class="logo-sm">
     <div class="brand">Hamada Ahmed Ali<small>Accounting, Auditing &amp; Taxation</small></div>
+    <div class="notif-wrap" id="notifWrap">
+      <button class="notif-btn" type="button" onclick="toggleNotifPanel(event)" title="مركز الإشعارات">
+        🔔<span class="notif-badge" id="notifBadge">0</span>
+      </button>
+      <div class="notif-panel" id="notifPanel">
+        <div class="notif-head">
+          <h3>🔔 مركز الإشعارات</h3>
+          <div style="display:flex;gap:6px">
+            <button class="btn-ghost btn-sm" type="button" onclick="markAllNotifsRead()">تحديد كمقروء</button>
+            <button class="btn-ghost btn-sm" type="button" onclick="closeNotifPanel()">✕</button>
+          </div>
+        </div>
+        <div class="notif-list" id="notifList"><div class="notif-empty">لا توجد إشعارات بعد</div></div>
+      </div>
+    </div>
     <div class="user-pill">
       <div class="avatar" id="avatarInit">A</div>
       <span id="userNameDisplay">المدير</span>
@@ -465,8 +512,164 @@ async function fetchTasks() {
 }
 
 async function fetchAll() {
-  await Promise.all([fetchUsers(), fetchTasks()]);
+  await Promise.all([fetchUsers(), fetchTasks(), fetchNotifications()]);
 }
+
+/* ═══════════════════ NOTIFICATION CENTER ═══════════════════ */
+let notifications = [];
+let hasNotificationsTable = null;
+const LOCAL_NOTIFS_KEY = 'haa_local_notifications_v1';
+
+function getReadNotifsSet() {
+  if (!currentUser) return new Set();
+  try {
+    return new Set(JSON.parse(localStorage.getItem('haa_notif_read_' + currentUser.id) || '[]'));
+  } catch { return new Set(); }
+}
+
+function saveReadNotifsSet(set) {
+  if (!currentUser) return;
+  localStorage.setItem('haa_notif_read_' + currentUser.id, JSON.stringify([...set].slice(-200)));
+}
+
+async function fetchNotifications() {
+  if (hasNotificationsTable === false) {
+    try { notifications = JSON.parse(localStorage.getItem(LOCAL_NOTIFS_KEY) || '[]'); } catch { notifications = []; }
+    renderNotifCenter();
+    return;
+  }
+  const { data, error } = await db.from('notifications').select('*').order('created_at', { ascending: false }).limit(60);
+  if (error) {
+    if (/relation|does not exist|schema/i.test(error.message)) {
+      hasNotificationsTable = false;
+      try { notifications = JSON.parse(localStorage.getItem(LOCAL_NOTIFS_KEY) || '[]'); } catch { notifications = []; }
+      renderNotifCenter();
+    }
+    return;
+  }
+  hasNotificationsTable = true;
+  notifications = data || [];
+  renderNotifCenter();
+}
+
+async function logActivity(actionType, title, details = '', taskId = null) {
+  if (!currentUser) return;
+  const entry = {
+    id: genId('N'),
+    action_type: actionType,
+    title,
+    details,
+    actor_name: currentUser.name,
+    actor_id: currentUser.id,
+    task_id: taskId,
+    created_at: new Date().toISOString()
+  };
+
+  if (hasNotificationsTable !== false) {
+    const { error } = await db.from('notifications').insert(entry);
+    if (!error) {
+      hasNotificationsTable = true;
+      await fetchNotifications();
+      return;
+    }
+    if (/relation|does not exist|schema/i.test(error.message)) {
+      hasNotificationsTable = false;
+    } else {
+      console.error('logActivity error:', error);
+      return;
+    }
+  }
+
+  try {
+    const arr = JSON.parse(localStorage.getItem(LOCAL_NOTIFS_KEY) || '[]');
+    arr.unshift(entry);
+    localStorage.setItem(LOCAL_NOTIFS_KEY, JSON.stringify(arr.slice(0, 60)));
+    notifications = arr.slice(0, 60);
+    renderNotifCenter();
+  } catch {}
+}
+
+function notifIcon(type) {
+  return ({ add:'➕', edit:'✏️', complete:'✅', reopen:'🔄', delete:'🗑️', stages:'📋', user:'👤' }[type]) || '🔔';
+}
+
+function formatNotifTime(iso) {
+  if (!iso) return '';
+  const d = new Date(iso);
+  if (isNaN(d)) return String(iso);
+  const diffMin = Math.floor((Date.now() - d.getTime()) / 60000);
+  if (diffMin < 1) return 'الآن';
+  if (diffMin < 60) return `منذ ${diffMin} دقيقة`;
+  const diffHr = Math.floor(diffMin / 60);
+  if (diffHr < 24) return `منذ ${diffHr} ساعة`;
+  return d.toLocaleDateString('ar-EG') + ' ' + d.toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' });
+}
+
+function renderNotifCenter() {
+  const badge = document.getElementById('notifBadge');
+  const list = document.getElementById('notifList');
+  if (!badge || !list) return;
+  const readSet = getReadNotifsSet();
+  const unreadCount = notifications.filter(n => !readSet.has(n.id) && n.actor_id !== currentUser?.id).length;
+  badge.textContent = unreadCount > 99 ? '99+' : String(unreadCount);
+  badge.classList.toggle('show', unreadCount > 0);
+
+  if (!notifications.length) {
+    list.innerHTML = '<div class="notif-empty">لا توجد إشعارات مسجلة حتى الآن</div>';
+    return;
+  }
+  list.innerHTML = notifications.map(n => {
+    const isUnread = !readSet.has(n.id) && n.actor_id !== currentUser?.id;
+    return `<div class="notif-item${isUnread ? ' unread' : ''}" onclick="openNotifItem('${n.id}')">
+      <div class="notif-icon">${notifIcon(n.action_type)}</div>
+      <div class="notif-body">
+        <div class="notif-title"><b>${esc(n.actor_name)}</b> — ${esc(n.title)}</div>
+        ${n.details ? `<div class="notif-details">${esc(n.details)}</div>` : ''}
+        <div class="notif-time">${esc(formatNotifTime(n.created_at))}</div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function toggleNotifPanel(e) {
+  e.stopPropagation();
+  const p = document.getElementById('notifPanel');
+  if (!p) return;
+  p.classList.toggle('show');
+  if (p.classList.contains('show')) fetchNotifications();
+}
+
+function closeNotifPanel() {
+  document.getElementById('notifPanel')?.classList.remove('show');
+}
+
+function markAllNotifsRead() {
+  const readSet = getReadNotifsSet();
+  notifications.forEach(n => readSet.add(n.id));
+  saveReadNotifsSet(readSet);
+  renderNotifCenter();
+}
+
+function openNotifItem(id) {
+  const n = notifications.find(x => x.id === id);
+  const readSet = getReadNotifsSet();
+  readSet.add(id);
+  saveReadNotifsSet(readSet);
+  renderNotifCenter();
+  closeNotifPanel();
+  if (n && n.task_id) {
+    const t = tasks.find(x => x.id === n.task_id);
+    if (t) {
+      if (n.action_type === 'stages') openStagesModal(t.id);
+      else editTask(t.id);
+    }
+  }
+}
+
+document.addEventListener('click', (e) => {
+  const wrap = document.getElementById('notifWrap');
+  if (wrap && !wrap.contains(e.target)) closeNotifPanel();
+});
 
 /* ═══════════════════ REAL-TIME SUBSCRIPTIONS ═══════════════════ */
 function setupRealtime() {
@@ -479,6 +682,13 @@ function setupRealtime() {
     .on('postgres_changes', { event: '*', schema: 'public', table: 'tasks' }, async () => {
       await fetchTasks();
       if (['dashboard','tasks-all','tasks-today','completed','my-tasks','my-today','my-completed'].includes(currentView)) navigateTo(currentView);
+    })
+    .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'notifications' }, async (payload) => {
+      await fetchNotifications();
+      const n = payload?.new;
+      if (n && currentUser && n.actor_id !== currentUser.id) {
+        showToast(`🔔 ${n.actor_name}: ${n.title}`);
+      }
     })
     .subscribe();
 }
@@ -826,6 +1036,7 @@ async function saveTaskStages() {
   if (error) return showToast('خطأ في حفظ المراحل: ' + error.message);
 
   showToast('تم حفظ مراحل الإجراء ✓');
+  await logActivity('stages', 'تحديث مراحل الإجراء', `${getProcedureNo(t)} — ${t.client} (${t.title}) | عدد المراحل: ${cleaned.length}`, t.id);
   closeStagesModal();
   await fetchTasks();
   navigateTo(currentView);
@@ -935,9 +1146,11 @@ function renderApprovals(el) {
 }
 
 async function approveUser(id) {
+  const u = users.find(x => x.id === id);
   const { error } = await db.from('app_users').update({ status: 'approved' }).eq('id', id);
   if (error) return showToast('خطأ: ' + error.message);
   showToast('تم قبول الموظف ✓');
+  await logActivity('user', 'قبول طلب تسجيل موظف', u ? `${u.name} (${u.email})` : id);
   await fetchUsers(); buildSidebar(); navigateTo(currentView);
 }
 
@@ -947,14 +1160,17 @@ async function rejectUser(id) {
   const { error } = await db.from('app_users').update({ status: 'rejected' }).eq('id', id);
   if (error) return showToast('خطأ: ' + error.message);
   showToast('تم رفض الطلب');
+  await logActivity('user', 'رفض طلب تسجيل موظف', `${u.name} (${u.email})`);
   await fetchUsers(); buildSidebar(); navigateTo(currentView);
 }
 
 async function deleteUser(id) {
+  const u = users.find(x => x.id === id);
   if (!confirm('هل تريد حذف هذا المستخدم نهائياً؟')) return;
   const { error } = await db.from('app_users').delete().eq('id', id);
   if (error) return showToast('خطأ: ' + error.message);
   showToast('تم الحذف');
+  await logActivity('user', 'حذف مستخدم', u ? `${u.name} (${u.email})` : id);
   await fetchUsers(); buildSidebar(); navigateTo(currentView);
 }
 
@@ -989,14 +1205,17 @@ async function toggleRole(id) {
   const { error } = await db.from('app_users').update({ role: newRole }).eq('id', id);
   if (error) return showToast('خطأ: ' + error.message);
   showToast(newRole === 'admin' ? 'تمت الترقية لمدير' : 'تم التحويل لموظف');
+  await logActivity('user', newRole === 'admin' ? 'ترقية موظف لمدير' : 'تحويل مدير إلى موظف', u.name);
   await fetchUsers(); navigateTo(currentView);
 }
 
 async function removeEmployee(id) {
+  const u = users.find(x => x.id === id);
   if (!confirm('هل تريد إزالة هذا الموظف؟')) return;
   const { error } = await db.from('app_users').update({ status: 'rejected' }).eq('id', id);
   if (error) return showToast('خطأ: ' + error.message);
   showToast('تم إزالة الموظف');
+  await logActivity('user', 'إزالة موظف', u ? u.name : id);
   await fetchUsers(); navigateTo(currentView);
 }
 
@@ -1014,6 +1233,7 @@ async function openAddEmployee() {
   });
   if (error) return showToast('خطأ: ' + error.message);
   showToast('تم إضافة الموظف ✓');
+  await logActivity('user', 'إضافة موظف جديد', `${name.trim()} (${email.trim().toLowerCase()})`);
   await fetchUsers(); navigateTo(currentView);
 }
 
@@ -1097,8 +1317,15 @@ async function saveTask(e) {
   if (error) return showToast('خطأ في الحفظ: ' + error.message);
 
   const savedTask = savedRows && savedRows[0];
+  const procNo = savedTask?.procedure_no || getProcedureNo(existingTask || { id });
   const procLabel = savedTask?.procedure_no ? ` (${savedTask.procedure_no})` : '';
   showToast(isEdit ? 'تم تحديث المهمة ✓' : `تم إضافة المهمة${procLabel} ✓`);
+  await logActivity(
+    isEdit ? 'edit' : 'add',
+    isEdit ? 'تعديل إجراء' : 'إضافة إجراء جديد',
+    `${procNo} — ${obj.client} | ${obj.title} (${obj.status})`,
+    id
+  );
   closeForm();
   await fetchTasks(); navigateTo(currentView);
 }
@@ -1106,28 +1333,34 @@ async function saveTask(e) {
 async function editTask(id) { const t = tasks.find(x => x.id === id); if (t) openForm(t); }
 
 async function completeTask(id) {
+  const t = tasks.find(x => x.id === id);
   const { error } = await db.from('tasks').update({
     status: 'مكتمل', completed_date: todayStr(), updated_date: todayStr()
   }).eq('id', id);
   if (error) return showToast('خطأ: ' + error.message);
   showToast('تم إنهاء المهمة ✓');
+  await logActivity('complete', 'إنهاء إجراء', t ? `${getProcedureNo(t)} — ${t.client} | ${t.title}` : id, id);
   await fetchTasks(); navigateTo(currentView);
 }
 
 async function reopenTask(id) {
+  const t = tasks.find(x => x.id === id);
   const { error } = await db.from('tasks').update({
     status: 'قيد التنفيذ', completed_date: null, updated_date: todayStr()
   }).eq('id', id);
   if (error) return showToast('خطأ: ' + error.message);
   showToast('تم إعادة فتح المهمة');
+  await logActivity('reopen', 'إعادة فتح إجراء', t ? `${getProcedureNo(t)} — ${t.client} | ${t.title}` : id, id);
   await fetchTasks(); navigateTo(currentView);
 }
 
 async function deleteTask(id) {
+  const t = tasks.find(x => x.id === id);
   if (!confirm('هل تريد حذف المهمة نهائياً؟')) return;
   const { error } = await db.from('tasks').delete().eq('id', id);
   if (error) return showToast('خطأ: ' + error.message);
   showToast('تم حذف المهمة');
+  await logActivity('delete', 'حذف إجراء', t ? `${getProcedureNo(t)} — ${t.client} | ${t.title}` : id);
   await fetchTasks(); navigateTo(currentView);
 }
 
