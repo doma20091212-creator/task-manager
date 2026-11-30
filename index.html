@@ -5,6 +5,7 @@
 <title>Hamada Ahmed Ali — نظام إدارة المهام</title>
 <link rel="icon" href="https://hamada-portal.onrender.com/assets/favicon.png">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <style>
 /* ═══════════════════ DESIGN TOKENS ═══════════════════ */
 :root{
@@ -192,14 +193,41 @@ textarea{min-height:72px;resize:vertical}
 .stages-add-box{background:var(--cream);border:1.5px dashed var(--gold);border-radius:10px;padding:14px;margin-top:14px}
 .stages-add-box h3{font-size:14px;color:var(--navy);margin-bottom:10px}
 .stages-add-grid{display:grid;grid-template-columns:150px 1fr 1fr 1fr;gap:10px}
+.print-only-text{display:none}
+#pdfPrintArea{display:none}
 @media(max-width:900px){.stages-add-grid{grid-template-columns:1fr 1fr}}
 @media(max-width:520px){.stages-add-grid{grid-template-columns:1fr}}
+@page{
+  size:A4 landscape;
+  margin:12mm 10mm 16mm 10mm;
+  @bottom-center{
+    content:"صفحة " counter(page) " من " counter(pages);
+    font-family:'Segoe UI',Tahoma,Arial,sans-serif;
+    font-size:10px;
+    color:#5a5a5a;
+  }
+}
 @media print{
-  body *{visibility:hidden}
-  #stagesModal,#stagesModal *{visibility:visible}
-  #stagesModal{position:static;background:none;padding:0;backdrop-filter:none}
-  #stagesModal .modalbox{box-shadow:none;border:none;max-height:none;width:100%}
-  #stagesModal .no-print{display:none !important}
+  *{-webkit-print-color-adjust:exact !important;print-color-adjust:exact !important}
+  body{background:#fff !important;margin:0;padding:0}
+  #loginPage,#signupPage,#appShell,.toast,#taskModal,.no-print{display:none !important}
+  .modal:not(.show){display:none !important}
+  body.printing-report #stagesModal{display:none !important}
+  body.printing-report #pdfPrintArea{display:block !important;width:100%}
+  #stagesModal.show{display:block !important;position:static !important;background:none !important;padding:0 !important;backdrop-filter:none !important}
+  #stagesModal .modalbox{box-shadow:none !important;border:none !important;max-height:none !important;width:100% !important;max-width:none !important;overflow:visible !important;padding:0 !important}
+  #stagesModal .tablewrap,#pdfPrintArea .tablewrap{overflow:visible !important;border:1px solid #c8bfa8 !important;border-radius:6px !important}
+  #stagesModal table,#pdfPrintArea table{width:100% !important;border-collapse:collapse !important;font-size:10.5px !important;table-layout:fixed !important}
+  #stagesModal thead,#pdfPrintArea thead{display:table-header-group !important}
+  #stagesModal tr,#pdfPrintArea tr{break-inside:avoid !important;page-break-inside:avoid !important}
+  #stagesModal th,#pdfPrintArea th{background:#1b2a4a !important;color:#ffffff !important;border:1px solid #1b2a4a !important;padding:7px 6px !important;white-space:normal !important;word-break:break-word !important}
+  #stagesModal td,#pdfPrintArea td{border:1px solid #d5cdc0 !important;padding:6px !important;white-space:pre-wrap !important;word-break:break-word !important;overflow-wrap:anywhere !important;vertical-align:top !important}
+  .stages-table input,.stages-table textarea{display:none !important}
+  .print-only-text{display:block !important;white-space:pre-wrap;word-break:break-word;overflow-wrap:anywhere;line-height:1.45}
+  .pdf-header{display:flex;justify-content:space-between;align-items:center;border-bottom:3px solid #c8a44e;padding-bottom:8px;margin-bottom:12px;background:#1b2a4a;color:#fff;padding:10px 14px;border-radius:8px}
+  .pdf-header h1{font-size:16px;margin:0;color:#fff}
+  .pdf-header .sub{font-size:10px;color:#e2cc8a;letter-spacing:1.5px}
+  .pdf-header .meta{text-align:left;font-size:10.5px;color:#f7f5f0;line-height:1.5}
 }
 
 /* ═══════════════════ RESPONSIVE ═══════════════════ */
@@ -322,7 +350,7 @@ textarea{min-height:72px;resize:vertical}
             <option value="">اختر القسم</option><option>ضريبة الدخل</option><option>القيمة المضافة</option>
             <option>الخصم والتحصيل</option><option>التأمينات الاجتماعية</option>
             <option>تأسيس وتعديلات الشركات</option><option>الحسابات والمراجعة</option>
-            <option>أعمال إدارية</option><option>أخرى</option>
+            <option>أعمال إدارية</option><option>تجديدات المستندات</option><option>ضريبية المرتبات</option><option>أخرى</option>
           </select>
         </div>
         <div class="form-group"><label>اسم الإجراء / المهمة *</label><input id="title" required placeholder="مثال: تقديم إقرار القيمة المضافة"></div>
@@ -352,7 +380,7 @@ textarea{min-height:72px;resize:vertical}
     <div class="modalhead">
       <h2>📋 جدول مراحل الإجراء</h2>
       <div style="display:flex;gap:8px" class="no-print">
-        <button class="btn-ghost btn-sm" onclick="window.print()">🖨️ طباعة</button>
+        <button class="btn-ghost btn-sm" onclick="printStagesModal()">🖨️ طباعة / PDF</button>
         <button class="btn-ghost btn-sm" onclick="closeStagesModal()">إغلاق ✕</button>
       </div>
     </div>
@@ -391,6 +419,8 @@ textarea{min-height:72px;resize:vertical}
   </div>
 </div>
 
+<div id="pdfPrintArea"></div>
+
 <script>
 /* ═══════════════════ SUPABASE CONFIG ═══════════════════ */
 const SUPABASE_URL = 'https://hdyrhzcstbmqorlqyhaw.supabase.co';
@@ -428,8 +458,9 @@ async function fetchTasks() {
   const { data, error } = await db.from('tasks').select('*').order('created_date', { ascending: false });
   if (error) { console.error('fetchTasks error:', error); return; }
   tasks = data || [];
-  if (tasks.length > 0 && hasStagesColumn === null) {
-    hasStagesColumn = Object.prototype.hasOwnProperty.call(tasks[0], 'stages');
+  if (tasks.length > 0) {
+    if (hasStagesColumn === null) hasStagesColumn = Object.prototype.hasOwnProperty.call(tasks[0], 'stages');
+    if (hasProcedureNoColumn === null) hasProcedureNoColumn = Object.prototype.hasOwnProperty.call(tasks[0], 'procedure_no');
   }
 }
 
@@ -613,9 +644,19 @@ function navigateTo(view) {
 
 /* ═══════════════════ TASK STAGES HELPERS & MODAL ═══════════════════ */
 let hasStagesColumn = null;
+let hasProcedureNoColumn = null;
 let activeStagesTaskId = null;
 let editingStages = [];
 const STAGES_MARKER_RE = /\n?<!--STAGES_JSON:([\s\S]*?)-->/;
+const SERVICE_CATEGORIES = [
+  'ضريبة الدخل', 'القيمة المضافة', 'الخصم والتحصيل', 'التأمينات الاجتماعية',
+  'تأسيس وتعديلات الشركات', 'الحسابات والمراجعة', 'أعمال إدارية',
+  'تجديدات المستندات', 'ضريبية المرتبات', 'أخرى'
+];
+
+function getProcedureNo(t) {
+  return (t && t.procedure_no) ? t.procedure_no : (t?.id || '—');
+}
 
 function getTaskStages(t) {
   if (!t) return [];
@@ -656,6 +697,7 @@ function openStagesModal(id) {
     notes: s.notes || ''
   }));
   document.getElementById('stagesMeta').innerHTML = `
+    <div><b>رقم الإجراء:</b> ${esc(getProcedureNo(t))}</div>
     <div><b>العميل:</b> ${esc(t.client)}</div>
     <div><b>الإجراء:</b> ${esc(t.title)}</div>
     <div><b>القسم:</b> ${esc(t.category || '—')}</div>
@@ -684,18 +726,26 @@ function renderStagesTable() {
   }
   tbody.innerHTML = editingStages.map((s, idx) => `<tr>
     <td class="stages-num">${idx + 1}</td>
-    <td><input type="date" value="${esc(s.date)}" oninput="updateStageField(${idx},'date',this.value)"></td>
-    <td><textarea oninput="updateStageField(${idx},'action',this.value)" placeholder="الإجراء...">${esc(s.action)}</textarea></td>
-    <td><textarea oninput="updateStageField(${idx},'documents',this.value)" placeholder="المستندات...">${esc(s.documents)}</textarea></td>
-    <td><textarea oninput="updateStageField(${idx},'notes',this.value)" placeholder="ملاحظات...">${esc(s.notes)}</textarea></td>
+    <td><input type="date" value="${esc(s.date)}" oninput="updateStageField(${idx},'date',this.value,this)"><div class="print-only-text">${esc(s.date || '—')}</div></td>
+    <td><textarea oninput="updateStageField(${idx},'action',this.value,this)" placeholder="الإجراء...">${esc(s.action)}</textarea><div class="print-only-text">${esc(s.action || '—')}</div></td>
+    <td><textarea oninput="updateStageField(${idx},'documents',this.value,this)" placeholder="المستندات...">${esc(s.documents)}</textarea><div class="print-only-text">${esc(s.documents || '—')}</div></td>
+    <td><textarea oninput="updateStageField(${idx},'notes',this.value,this)" placeholder="ملاحظات...">${esc(s.notes)}</textarea><div class="print-only-text">${esc(s.notes || '—')}</div></td>
     <td class="no-print" style="text-align:center;vertical-align:middle">
       <button class="btn-danger btn-sm" type="button" onclick="removeStageRow(${idx})" title="حذف المرحلة">✕</button>
     </td>
   </tr>`).join('');
 }
 
-function updateStageField(idx, field, val) {
+function updateStageField(idx, field, val, el) {
   if (editingStages[idx]) editingStages[idx][field] = val;
+  if (el && el.nextElementSibling && el.nextElementSibling.classList.contains('print-only-text')) {
+    el.nextElementSibling.textContent = val || '—';
+  }
+}
+
+function printStagesModal() {
+  document.body.classList.remove('printing-report');
+  window.print();
 }
 
 function addStageRow() {
@@ -853,8 +903,8 @@ function renderByCategory() {
 function renderUpcoming() {
   const open = tasks.filter(t => t.status !== 'مكتمل' && t.due_date).sort((a, b) => a.due_date.localeCompare(b.due_date)).slice(0, 8);
   if (!open.length) return '<div class="empty">لا توجد مواعيد مسجلة</div>';
-  return `<div class="tablewrap"><table><thead><tr><th>العميل</th><th>الإجراء</th><th>الموظف</th><th>الاستحقاق</th><th>الحالة</th><th>المراحل</th></tr></thead>
-    <tbody>${open.map(t => `<tr><td>${esc(t.client)}</td><td>${esc(t.title)}</td><td>${esc(t.assignee)}</td>
+  return `<div class="tablewrap"><table><thead><tr><th>رقم الإجراء</th><th>العميل</th><th>الإجراء</th><th>الموظف</th><th>الاستحقاق</th><th>الحالة</th><th>المراحل</th></tr></thead>
+    <tbody>${open.map(t => `<tr><td><span class="muted">${esc(getProcedureNo(t))}</span></td><td>${esc(t.client)}</td><td>${esc(t.title)}</td><td>${esc(t.assignee)}</td>
     <td>${esc(t.due_date)}${isLate(t) ? ' <span class="pill p-late">متأخرة</span>' : ''}</td>
     <td><span class="pill ${statusClass(t)}">${esc(t.status)}</span></td>
     <td>${stagesBtn(t)}</td></tr>`).join('')}</tbody></table></div>`;
@@ -977,7 +1027,7 @@ function openForm(t = null) {
   document.getElementById('taskForm').reset();
   populateAssignee();
   document.getElementById('editId').value = t?.id || '';
-  document.getElementById('formTitle').textContent = t ? 'تعديل المهمة' : 'إضافة مهمة جديدة';
+  document.getElementById('formTitle').textContent = t ? `تعديل المهمة — ${getProcedureNo(t)}` : 'إضافة مهمة جديدة';
   document.getElementById('created').value = t?.created_date || todayStr();
   if (t) {
     document.getElementById('client').value = t.client || '';
@@ -1028,15 +1078,27 @@ async function saveTask(e) {
   if (hasStagesColumn === true) obj.stages = existingStages;
 
   const isEdit = !!editId;
-  let error;
+  let error, savedRows;
   if (isEdit) {
-    ({ error } = await db.from('tasks').update(obj).eq('id', id));
+    ({ data: savedRows, error } = await db.from('tasks').update(obj).eq('id', id).select());
   } else {
-    ({ error } = await db.from('tasks').insert(obj));
+    ({ data: savedRows, error } = await db.from('tasks').insert(obj).select());
+  }
+  if (error && /stages|column|schema/i.test(error.message)) {
+    delete obj.stages;
+    obj.notes = buildNotesWithStages(cleanNotes, existingStages);
+    hasStagesColumn = false;
+    if (isEdit) {
+      ({ data: savedRows, error } = await db.from('tasks').update(obj).eq('id', id).select());
+    } else {
+      ({ data: savedRows, error } = await db.from('tasks').insert(obj).select());
+    }
   }
   if (error) return showToast('خطأ في الحفظ: ' + error.message);
 
-  showToast(isEdit ? 'تم تحديث المهمة ✓' : 'تم إضافة المهمة ✓');
+  const savedTask = savedRows && savedRows[0];
+  const procLabel = savedTask?.procedure_no ? ` (${savedTask.procedure_no})` : '';
+  showToast(isEdit ? 'تم تحديث المهمة ✓' : `تم إضافة المهمة${procLabel} ✓`);
   closeForm();
   await fetchTasks(); navigateTo(currentView);
 }
@@ -1079,12 +1141,12 @@ function renderAllTasks(el) {
         <button class="btn-gold" onclick="openForm()">＋ إضافة مهمة جديدة</button>
       </div>
       <div class="filters">
-        <input id="q" placeholder="ابحث برقم المهمة أو العميل أو الإجراء..." oninput="filterTasks()">
+        <input id="q" placeholder="ابحث برقم الإجراء أو العميل أو الإجراء..." oninput="filterTasks()">
         <select id="fStatus" onchange="filterTasks()"><option value="">كل الحالات</option><option>جديد</option><option>قيد التنفيذ</option><option>بانتظار مستندات</option><option>مكتمل</option><option>مؤجل</option></select>
         <select id="fEmployee" onchange="filterTasks()"><option value="">كل الموظفين</option>${getApprovedWorkers().map(u => `<option>${esc(u.name)}</option>`).join('')}</select>
-        <select id="fCategory" onchange="filterTasks()"><option value="">كل الأقسام</option>${[...new Set(tasks.map(t => t.category).filter(Boolean))].map(c => `<option>${esc(c)}</option>`).join('')}</select>
+        <select id="fCategory" onchange="filterTasks()"><option value="">كل الأقسام</option>${[...new Set([...SERVICE_CATEGORIES, ...tasks.map(t => t.category).filter(Boolean)])].map(c => `<option>${esc(c)}</option>`).join('')}</select>
       </div>
-      <div class="tablewrap"><table><thead><tr><th>رقم</th><th>العميل</th><th>الإجراء</th><th>الموظف</th><th>الاستحقاق</th><th>الأولوية</th><th>الحالة</th><th>إجراء</th></tr></thead>
+      <div class="tablewrap"><table><thead><tr><th>رقم الإجراء</th><th>العميل</th><th>الإجراء</th><th>الموظف</th><th>الاستحقاق</th><th>الأولوية</th><th>الحالة</th><th>إجراء</th></tr></thead>
       <tbody id="allTaskRows"></tbody></table></div>
     </div>`;
   filterTasks();
@@ -1097,7 +1159,7 @@ function filterTasks() {
   const c = document.getElementById('fCategory')?.value || '';
   const arr = tasks.filter(t => {
     const stagesText = getTaskStages(t).map(st => [st.date, st.action, st.documents, st.notes].join(' ')).join(' ');
-    return (!q || [t.id, t.client, t.title, getCleanNotes(t), stagesText].join(' ').toLowerCase().includes(q)) &&
+    return (!q || [t.procedure_no, t.id, t.client, t.title, getCleanNotes(t), stagesText].join(' ').toLowerCase().includes(q)) &&
       (!s || t.status === s) && (!e || t.assignee === e) && (!c || t.category === c);
   });
   const tbody = document.getElementById('allTaskRows');
@@ -1109,7 +1171,7 @@ function filterTasks() {
 function taskRow(t) {
   const cleanNotes = getCleanNotes(t);
   return `<tr>
-    <td><span class="muted">${esc(t.id)}</span></td>
+    <td><span class="muted">${esc(getProcedureNo(t))}</span></td>
     <td><b>${esc(t.client)}</b><div class="muted">${esc(t.category)}</div></td>
     <td>${esc(t.title)}${cleanNotes ? `<div class="muted">${esc(cleanNotes)}</div>` : ''}</td>
     <td>${esc(t.assignee)}</td>
@@ -1132,9 +1194,9 @@ function renderTodayTasks(el) {
     <div class="section-title"><span class="accent">📅</span> متابعة اليوم والمهام المتأخرة</div>
     <div class="panel">
       <p class="muted" style="margin-bottom:12px">تاريخ اليوم: ${todayStr()}</p>
-      <div class="tablewrap"><table><thead><tr><th>رقم</th><th>العميل</th><th>المهمة</th><th>الموظف</th><th>الاستحقاق</th><th>الحالة</th><th>إجراء</th></tr></thead>
+      <div class="tablewrap"><table><thead><tr><th>رقم الإجراء</th><th>العميل</th><th>المهمة</th><th>الموظف</th><th>الاستحقاق</th><th>الحالة</th><th>إجراء</th></tr></thead>
       <tbody>${arr.length ? arr.map(t => `<tr>
-        <td>${esc(t.id)}</td><td>${esc(t.client)}</td><td>${esc(t.title)}</td><td>${esc(t.assignee)}</td>
+        <td>${esc(getProcedureNo(t))}</td><td>${esc(t.client)}</td><td>${esc(t.title)}</td><td>${esc(t.assignee)}</td>
         <td>${esc(t.due_date)}${isLate(t) ? ' <span class="pill p-late">متأخرة</span>' : ''}</td>
         <td><span class="pill ${statusClass(t)}">${esc(t.status)}</span></td>
         <td style="white-space:nowrap">${stagesBtn(t)}
@@ -1150,26 +1212,27 @@ function renderCompleted(el) {
   el.innerHTML = `
     <div class="section-title"><span class="accent">✅</span> سجل الإجراءات المنتهية</div>
     <div class="panel">
-      <div class="tablewrap"><table><thead><tr><th>رقم</th><th>العميل</th><th>الإجراء</th><th>الموظف</th><th>الاستحقاق</th><th>تاريخ الإنجاز</th><th>ملاحظات</th><th>المراحل</th></tr></thead>
+      <div class="tablewrap"><table><thead><tr><th>رقم الإجراء</th><th>العميل</th><th>الإجراء</th><th>الموظف</th><th>الاستحقاق</th><th>تاريخ الإنجاز</th><th>ملاحظات</th><th>المراحل</th></tr></thead>
       <tbody>${arr.length ? arr.map(t => `<tr>
-        <td>${esc(t.id)}</td><td>${esc(t.client)}</td><td>${esc(t.title)}</td><td>${esc(t.assignee)}</td>
+        <td>${esc(getProcedureNo(t))}</td><td>${esc(t.client)}</td><td>${esc(t.title)}</td><td>${esc(t.assignee)}</td>
         <td>${esc(t.due_date)}</td><td>${esc(t.completed_date || '—')}</td><td>${esc(getCleanNotes(t))}</td>
         <td>${stagesBtn(t)}</td>
       </tr>`).join('') : '<tr><td colspan="8" class="empty">لا توجد إجراءات منتهية حتى الآن</td></tr>'}</tbody></table></div>
     </div>`;
 }
 
-/* ═══════════════════ SETTINGS ═══════════════════ */
+/* ═══════════════════ SETTINGS & EXPORTS ═══════════════════ */
 function renderSettings(el) {
   el.innerHTML = `
     <div class="section-title"><span class="accent">⚙️</span> الإعدادات</div>
     <div class="grid2">
       <div class="panel">
         <h2><span class="icon">💾</span> تصدير البيانات</h2>
-        <p class="muted" style="margin-bottom:12px">تصدير بيانات المهام كملف</p>
+        <p class="muted" style="margin-bottom:12px">يتم جلب أحدث البيانات مباشرة من قاعدة البيانات عند التصدير</p>
         <div class="actions">
-          <button class="btn-gold" onclick="exportCSV()">تصدير إلى Excel/CSV</button>
-          <button class="btn-ghost" onclick="exportJSON()">تصدير JSON</button>
+          <button class="btn-gold" onclick="exportExcel()">📊 تصدير إلى Excel (.xlsx)</button>
+          <button class="btn-primary" onclick="exportPDF()">📄 تصدير إلى PDF (.pdf)</button>
+          <button class="btn-ghost" onclick="exportJSON()">تصدير JSON (نسخة احتياطية)</button>
         </div>
       </div>
       <div class="panel">
@@ -1182,7 +1245,7 @@ function renderSettings(el) {
     <div class="panel" style="margin-top:16px">
       <h2><span class="icon">☁️</span> حالة قاعدة البيانات</h2>
       <p style="font-size:13px">متصل بـ Supabase <span class="sync-dot online"></span></p>
-      <p class="muted">جميع البيانات محفوظة على السحابة ومتاحة من أي جهاز. التحديثات تظهر تلقائياً لجميع المستخدمين.</p>
+      <p class="muted" style="margin-top:4px">ترقيم الإجراءات التسلسلي: ${hasProcedureNoColumn ? 'مُفعّل على قاعدة البيانات ✓' : 'بانتظار تطبيق تحديث SQL في Supabase'} | جدول المراحل: ${hasStagesColumn ? 'عمود مخصص ✓' : 'وضع التوافق التلقائي ✓'}</p>
     </div>`;
 }
 
@@ -1199,21 +1262,133 @@ async function changePassword() {
   showToast('تم تحديث كلمة المرور بنجاح ✓');
 }
 
-function exportJSON() {
+async function exportJSON() {
+  await fetchAll();
   const blob = new Blob([JSON.stringify({ tasks, users }, null, 2)], { type: 'application/json' });
   download(blob, 'haa_backup_' + todayStr() + '.json');
+  showToast('تم تصدير النسخة الاحتياطية JSON ✓');
 }
 
-function exportCSV() {
-  const headers = ['رقم المهمة', 'العميل', 'القسم', 'الإجراء', 'الموظف', 'تاريخ الإضافة', 'تاريخ الاستحقاق', 'الأولوية', 'الحالة', 'تاريخ الإنجاز', 'ملاحظات', 'مراحل الإجراء'];
-  const rows = tasks.map(t => {
-    const stagesSummary = getTaskStages(t).map((s, i) =>
-      `${i + 1}) [${s.date || '—'}] ${s.action}${s.documents ? ' | المستندات: ' + s.documents : ''}${s.notes ? ' | ملاحظات: ' + s.notes : ''}`
-    ).join(' || ');
-    return [t.id, t.client, t.category, t.title, t.assignee, t.created_date, t.due_date, t.priority, t.status, t.completed_date, getCleanNotes(t), stagesSummary];
-  });
-  const csv = '\ufeff' + [headers, ...rows].map(r => r.map(x => '"' + String(x ?? '').replace(/"/g, '""') + '"').join(',')).join('\r\n');
-  download(new Blob([csv], { type: 'text/csv;charset=utf-8' }), 'office_tasks_' + todayStr() + '.csv');
+function formatStagesText(t) {
+  const st = getTaskStages(t);
+  if (!st.length) return '';
+  return st.map((s, i) =>
+    `${i + 1}) [${s.date || '—'}] ${s.action || ''}${s.documents ? ' | المستندات: ' + s.documents : ''}${s.notes ? ' | ملاحظات: ' + s.notes : ''}`
+  ).join('\n');
+}
+
+async function exportExcel() {
+  showToast('جاري تجهيز ملف Excel...');
+  await fetchTasks();
+  const headers = [
+    'رقم الإجراء', 'العميل / الشركة', 'القسم / نوع الخدمة', 'الإجراء / المهمة',
+    'الموظف المسؤول', 'تاريخ الإضافة', 'تاريخ الاستحقاق', 'الأولوية',
+    'الحالة', 'تاريخ الإنجاز', 'ملاحظات', 'مراحل الإجراء والمستندات'
+  ];
+  const rows = tasks.map(t => [
+    getProcedureNo(t),
+    t.client || '',
+    t.category || '',
+    t.title || '',
+    t.assignee || '',
+    t.created_date || '',
+    t.due_date || '',
+    t.priority || '',
+    t.status || '',
+    t.completed_date || '',
+    getCleanNotes(t),
+    formatStagesText(t)
+  ]);
+
+  if (typeof XLSX === 'undefined') {
+    const csv = '\ufeff' + [headers, ...rows].map(r => r.map(x => '"' + String(x ?? '').replace(/"/g, '""') + '"').join(',')).join('\r\n');
+    download(new Blob([csv], { type: 'text/csv;charset=utf-8' }), 'office_tasks_' + todayStr() + '.csv');
+    return showToast('تعذر تحميل مكتبة Excel — تم التصدير بصيغة CSV');
+  }
+
+  const wb = XLSX.utils.book_new();
+  wb.Workbook = { Views: [{ RTL: true }] };
+  const ws = XLSX.utils.aoa_to_sheet([headers, ...rows]);
+  ws['!views'] = [{ rightToLeft: true }];
+  ws['!cols'] = [
+    { wch: 15 }, { wch: 24 }, { wch: 22 }, { wch: 30 },
+    { wch: 18 }, { wch: 13 }, { wch: 13 }, { wch: 10 },
+    { wch: 16 }, { wch: 13 }, { wch: 28 }, { wch: 48 }
+  ];
+  XLSX.utils.book_append_sheet(wb, ws, 'سجل المهام');
+  XLSX.writeFile(wb, `office_tasks_${todayStr()}.xlsx`);
+  showToast('تم تصدير ملف Excel (.xlsx) بنجاح ✓');
+}
+
+async function exportPDF() {
+  showToast('جاري تجهيز التقرير للطباعة / PDF...');
+  await fetchTasks();
+  const area = document.getElementById('pdfPrintArea');
+  const rowsHtml = tasks.map(t => {
+    const cleanNotes = getCleanNotes(t);
+    const stagesText = formatStagesText(t);
+    const details = [cleanNotes, stagesText].filter(Boolean).join('\n──────────\n');
+    return `<tr>
+      <td><b>${esc(getProcedureNo(t))}</b></td>
+      <td><b>${esc(t.client)}</b><br><span style="color:#666;font-size:9.5px">${esc(t.category || '—')}</span></td>
+      <td>${esc(t.title)}</td>
+      <td>${esc(t.assignee || '—')}</td>
+      <td>${esc(t.created_date || '—')}</td>
+      <td>${esc(t.due_date || '—')}</td>
+      <td>${esc(t.priority || '—')}</td>
+      <td>${esc(t.status || '—')}${t.completed_date ? `<br><span style="color:#1e8c56;font-size:9px">${esc(t.completed_date)}</span>` : ''}</td>
+      <td>${esc(details || '—')}</td>
+    </tr>`;
+  }).join('');
+
+  area.innerHTML = `
+    <div class="pdf-header">
+      <div>
+        <h1>Hamada Ahmed Ali — سجل المهام والإجراءات</h1>
+        <div class="sub">ACCOUNTING, AUDITING AND TAXATION</div>
+      </div>
+      <div class="meta">
+        <div>تاريخ التقرير: ${todayStr()}</div>
+        <div>إجمالي الإجراءات: ${tasks.length}</div>
+      </div>
+    </div>
+    <div class="tablewrap">
+      <table>
+        <colgroup>
+          <col style="width:9%">
+          <col style="width:13%">
+          <col style="width:14%">
+          <col style="width:9%">
+          <col style="width:7.5%">
+          <col style="width:7.5%">
+          <col style="width:6%">
+          <col style="width:9%">
+          <col style="width:25%">
+        </colgroup>
+        <thead>
+          <tr>
+            <th>رقم الإجراء</th>
+            <th>العميل / القسم</th>
+            <th>الإجراء / المهمة</th>
+            <th>الموظف</th>
+            <th>الإضافة</th>
+            <th>الاستحقاق</th>
+            <th>الأولوية</th>
+            <th>الحالة / الإنجاز</th>
+            <th>ملاحظات ومراحل الإجراء</th>
+          </tr>
+        </thead>
+        <tbody>${rowsHtml || '<tr><td colspan="9" class="empty">لا توجد مهام مسجلة</td></tr>'}</tbody>
+      </table>
+    </div>`;
+
+  document.body.classList.add('printing-report');
+  const cleanup = () => document.body.classList.remove('printing-report');
+  window.addEventListener('afterprint', cleanup, { once: true });
+  setTimeout(() => {
+    window.print();
+    setTimeout(cleanup, 1000);
+  }, 150);
 }
 
 function download(blob, name) { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; a.click(); URL.revokeObjectURL(a.href); }
@@ -1235,11 +1410,11 @@ function renderWorkerTasks(el) {
         <h2 style="margin:0">المهام المُسندة إليّ</h2>
         <button class="btn-gold" onclick="openForm()">＋ إضافة مهمة</button>
       </div>
-      <div class="tablewrap"><table><thead><tr><th>رقم</th><th>العميل</th><th>الإجراء</th><th>الاستحقاق</th><th>الأولوية</th><th>الحالة</th><th>إجراء</th></tr></thead>
+      <div class="tablewrap"><table><thead><tr><th>رقم الإجراء</th><th>العميل</th><th>الإجراء</th><th>الاستحقاق</th><th>الأولوية</th><th>الحالة</th><th>إجراء</th></tr></thead>
       <tbody>${myTasks.length ? myTasks.map(t => {
         const cleanNotes = getCleanNotes(t);
         return `<tr>
-        <td><span class="muted">${esc(t.id)}</span></td>
+        <td><span class="muted">${esc(getProcedureNo(t))}</span></td>
         <td><b>${esc(t.client)}</b><div class="muted">${esc(t.category)}</div></td>
         <td>${esc(t.title)}${cleanNotes ? `<div class="muted">${esc(cleanNotes)}</div>` : ''}</td>
         <td>${esc(t.due_date || '—')}${isLate(t) ? '<div><span class="pill p-late">متأخرة</span></div>' : ''}</td>
@@ -1260,9 +1435,9 @@ function renderWorkerToday(el) {
     <div class="section-title"><span class="accent">📅</span> متابعة اليوم</div>
     <div class="panel">
       <p class="muted" style="margin-bottom:12px">تاريخ اليوم: ${todayStr()}</p>
-      <div class="tablewrap"><table><thead><tr><th>رقم</th><th>العميل</th><th>المهمة</th><th>الاستحقاق</th><th>الحالة</th><th>إجراء</th></tr></thead>
+      <div class="tablewrap"><table><thead><tr><th>رقم الإجراء</th><th>العميل</th><th>المهمة</th><th>الاستحقاق</th><th>الحالة</th><th>إجراء</th></tr></thead>
       <tbody>${arr.length ? arr.map(t => `<tr>
-        <td>${esc(t.id)}</td><td>${esc(t.client)}</td><td>${esc(t.title)}</td>
+        <td>${esc(getProcedureNo(t))}</td><td>${esc(t.client)}</td><td>${esc(t.title)}</td>
         <td>${esc(t.due_date)}${isLate(t) ? ' <span class="pill p-late">متأخرة</span>' : ''}</td>
         <td><span class="pill ${statusClass(t)}">${esc(t.status)}</span></td>
         <td style="white-space:nowrap">${stagesBtn(t)}
@@ -1278,9 +1453,9 @@ function renderWorkerCompleted(el) {
   el.innerHTML = `
     <div class="section-title"><span class="accent">✅</span> المهام المنجزة</div>
     <div class="panel">
-      <div class="tablewrap"><table><thead><tr><th>رقم</th><th>العميل</th><th>الإجراء</th><th>الاستحقاق</th><th>تاريخ الإنجاز</th><th>ملاحظات</th><th>المراحل</th></tr></thead>
+      <div class="tablewrap"><table><thead><tr><th>رقم الإجراء</th><th>العميل</th><th>الإجراء</th><th>الاستحقاق</th><th>تاريخ الإنجاز</th><th>ملاحظات</th><th>المراحل</th></tr></thead>
       <tbody>${arr.length ? arr.map(t => `<tr>
-        <td>${esc(t.id)}</td><td>${esc(t.client)}</td><td>${esc(t.title)}</td>
+        <td>${esc(getProcedureNo(t))}</td><td>${esc(t.client)}</td><td>${esc(t.title)}</td>
         <td>${esc(t.due_date)}</td><td>${esc(t.completed_date || '—')}</td><td>${esc(getCleanNotes(t))}</td>
         <td>${stagesBtn(t)}</td>
       </tr>`).join('') : '<tr><td colspan="7" class="empty">لا توجد إجراءات منتهية بعد</td></tr>'}</tbody></table></div>
