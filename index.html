@@ -863,6 +863,7 @@ const adminNav = [
   { group: 'المالية والتقارير' },
   { id: 'custody', icon: '💰', label: 'العهدة' },
   { id: 'financial', icon: '📒', label: 'الإدارة المالية' },
+  { id: 'clients-data', icon: '👥', label: 'بيانات العملاء' },
   { id: 'invoices', icon: '🧾', label: 'الفواتير' },
   { id: 'reports', icon: '📑', label: 'التقارير' },
   { sep: true },
@@ -948,6 +949,7 @@ function navigateTo(view) {
     case 'my-today': renderWorkerToday(main); break;
     case 'my-completed': renderWorkerCompleted(main); break;
     case 'financial': pending = renderFinancialCenter(main); break;
+    case 'clients-data': pending = renderClientsData(main); break;
     case 'invoices': pending = renderInvoices(main); break;
     case 'reports': pending = renderReportsHub(main); break;
     case 'daily-report': renderDailyActivityReport(main); break;
@@ -1680,6 +1682,18 @@ async function runGenerateInvoices() {
 }
 
 /* ── جدول أتعاب الممولين ── */
+async function renderClientsData(el) {
+  if (!isAdmin()) return;
+  await fetchBilling();
+  const by = {}; billingServices.forEach(s => { (by[s.client_id] = by[s.client_id] || {})[s.service_code] = s; });
+  const labelFor = code => BILLING_SERVICE_COLS.find(x => x.code === code)?.label || code;
+  const serviceSummary = c => Object.values(by[c.id] || {}).map(s => `${labelFor(s.service_code)} (${fmtMoney(s.amount)} ج.م — ${FREQ_LABEL[s.frequency] || '—'})`).join('، ') || 'لا توجد خدمات مسجلة';
+  el.innerHTML = `<div class="section-title"><span class="accent">👥</span> بيانات العملاء وجدول الأتعاب
+    <span style="margin-right:auto;display:flex;gap:6px;flex-wrap:wrap"><button class="btn-success btn-sm" onclick="openBillingClientForm()">＋ عميل جديد</button><button class="btn-ghost btn-sm" onclick="document.getElementById('billingImportFileClients').click()">📥 استيراد Excel</button><input type="file" id="billingImportFileClients" accept=".xlsx,.xls" style="display:none" onchange="handleBillingImport(this)"></span></div>
+    ${billingReady===false?'<div class="panel" style="border-right:4px solid var(--red);margin-bottom:14px">شغّل <code>sql/billing.sql</code> في Supabase لإتاحة بيانات العملاء.</div>':''}
+    <div class="panel">${billingClients.length?`<div class="tablewrap"><table><thead><tr><th>العميل</th><th>الكيان</th><th>الحساب المركزي</th><th>الخدمات والأتعاب</th><th>إجراء</th></tr></thead><tbody>${billingClients.map(c=>`<tr${c.active?'':' style="opacity:.5"'}><td><b>${esc(c.name)}</b></td><td>${esc(c.legal_entity||'—')}</td><td>${esc(c.central_account||'—')}</td><td>${esc(serviceSummary(c))}</td><td><button class="btn-ghost btn-sm" onclick="openBillingClientForm('${c.id}')">تعديل</button></td></tr>`).join('')}</tbody></table></div>`:'<div class="empty">لا توجد بيانات عملاء بعد — أضف عميلاً أو استورد ملف Excel.</div>'}</div>`;
+}
+
 function renderScheduleTab() {
   const by = {}; billingServices.forEach(s => { (by[s.client_id] = by[s.client_id] || {})[s.service_code] = s; });
   const cell = (c, code) => { const s = (by[c.id] || {})[code]; return s ? `${fmtMoney(s.amount)}<br><small class="muted">${FREQ_LABEL[s.frequency]}</small>` : '<span class="muted">—</span>'; };
@@ -1731,7 +1745,7 @@ async function saveBillingClient(id) {
   showToast('تم حفظ الممول ✓');
   document.getElementById('bcForm').remove();
   await fetchBilling();
-  renderDashboardClients();
+  navigateTo('clients-data');
 }
 
 /* ── استيراد دليل الحسابات من Excel ── */
@@ -1781,7 +1795,7 @@ async function confirmBillingImport() {
   pendingBillingImport = null;
   document.getElementById('impPrev').remove();
   await fetchBilling();
-  renderDashboardClients();
+  navigateTo('clients-data');
 }
 
 /* ═══════════════════ TASK HELPERS ═══════════════════ */
@@ -1891,9 +1905,7 @@ function renderAdminDashboard(el) {
       <div class="panel"><h2><span class="icon">👤</span> المهام حسب الموظف</h2>${renderByEmployee()}</div>
       <div class="panel"><h2><span class="icon">📂</span> المهام حسب القسم</h2>${renderByCategory()}</div>
     </div>
-    <div class="panel"><h2><span class="icon">⏰</span> أقرب المواعيد النهائية</h2>${renderUpcoming()}</div>
-    <div id="dashboardClients"></div>`;
-  renderDashboardClients();
+    <div class="panel"><h2><span class="icon">⏰</span> أقرب المواعيد النهائية</h2>${renderUpcoming()}</div>`;
 }
 
 async function renderDashboardClients() {
