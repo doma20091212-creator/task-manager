@@ -80,6 +80,10 @@ body{background:var(--bg);font-family:'Segoe UI',Tahoma,Arial,sans-serif;color:#
 .topbar .logout-btn{background:none;border:1px solid rgba(255,255,255,.25);color:var(--white);
   padding:7px 14px;border-radius:8px;font-size:12px;cursor:pointer;font-family:inherit;transition:all .2s}
 .topbar .logout-btn:hover{background:var(--red);border-color:var(--red)}
+.topbar .act-as{background:rgba(255,255,255,.1);color:var(--white);border:1px solid rgba(200,164,78,.6);border-radius:20px;padding:6px 10px;font-family:inherit;font-size:12.5px;cursor:pointer;max-width:200px}
+.topbar .act-as option{color:#1b2a4a;background:#fff}
+.topbar .user-pill.acting{background:var(--gold);color:var(--navy-deep)}
+.acting-banner{display:flex;align-items:center;gap:10px;background:#fff6df;border:1px solid var(--gold);border-radius:var(--radius);padding:10px 14px;margin-bottom:16px;font-size:13px;color:var(--navy)}
 
 /* ═══════════════════ NOTIFICATION CENTER ═══════════════════ */
 .notif-wrap{position:relative}
@@ -378,7 +382,8 @@ textarea{min-height:72px;resize:vertical}
         <div class="notif-list" id="notifList"><div class="notif-empty">لا توجد إشعارات بعد</div></div>
       </div>
     </div>
-    <div class="user-pill">
+    <select id="actAsSelect" class="act-as" style="display:none" onchange="switchActingUser(this.value)" title="العمل بصفة موظف"></select>
+    <div class="user-pill" id="userPill">
       <div class="avatar" id="avatarInit">A</div>
       <span id="userNameDisplay">المدير</span>
       <span class="sync-dot online" id="syncDot" title="متصل"></span>
@@ -524,6 +529,7 @@ const db = createClient(SUPABASE_URL, SUPABASE_KEY);
 let users = [];
 let tasks = [];
 let currentUser = null;
+let realUser = null; // the logged-in account; differs from currentUser while an admin acts as an employee
 let currentView = '';
 const SESSION_KEY = 'haa_session_v3';
 
@@ -603,7 +609,7 @@ async function logActivity(actionType, title, details = '', taskId = null) {
     action_type: actionType,
     title,
     details,
-    actor_name: currentUser.name,
+    actor_name: isActing() ? `${currentUser.name} (بواسطة ${realUser.name})` : currentUser.name,
     actor_id: currentUser.id,
     task_id: taskId,
     created_at: new Date().toISOString()
@@ -817,6 +823,7 @@ async function doSignup() {
 
 function doLogout() {
   currentUser = null;
+  realUser = null;
   localStorage.removeItem(SESSION_KEY);
   showPage('loginPage');
   document.getElementById('loginMsg').className = 'auth-msg';
@@ -830,8 +837,8 @@ async function enterApp() {
   document.getElementById('signupPage').style.display = 'none';
   document.getElementById('appShell').classList.add('active');
 
-  document.getElementById('userNameDisplay').textContent = currentUser.name;
-  document.getElementById('avatarInit').textContent = currentUser.name.charAt(0);
+  realUser = currentUser;
+  updateUserPill();
 
   await fetchAll();
   buildSidebar();
@@ -858,7 +865,40 @@ const workerNav = [
   { id: 'my-completed', icon: '✅', label: 'المنجزات' },
 ];
 
+/* ═══════════════════ ACT AS EMPLOYEE (admin only) ═══════════════════ */
+function isActing() { return !!(realUser && currentUser && realUser.id !== currentUser.id); }
+
+function updateUserPill() {
+  document.getElementById('userNameDisplay').textContent = isActing() ? `بصفة: ${currentUser.name}` : currentUser.name;
+  document.getElementById('avatarInit').textContent = currentUser.name.charAt(0);
+  document.getElementById('userPill').classList.toggle('acting', isActing());
+}
+
+function renderActAsSelect() {
+  const sel = document.getElementById('actAsSelect');
+  if (!realUser || realUser.role !== 'admin') { sel.style.display = 'none'; return; }
+  const emps = users.filter(u => u.status === 'approved' && u.id !== realUser.id);
+  sel.innerHTML = `<option value="">👤 حسابي (${esc(realUser.name)})</option>` +
+    emps.map(u => `<option value="${u.id}">🔁 العمل بصفة: ${esc(u.name)}</option>`).join('');
+  sel.value = isActing() ? currentUser.id : '';
+  sel.style.display = '';
+}
+
+function switchActingUser(id) {
+  if (!realUser || realUser.role !== 'admin') return;
+  const target = id ? users.find(u => u.id === id && u.status === 'approved') : realUser;
+  if (!target) return;
+  currentUser = target;
+  custodyViewUserId = null;
+  closeNotifPanel();
+  updateUserPill();
+  buildSidebar();
+  navigateTo(currentUser.role === 'admin' ? 'dashboard' : 'my-tasks');
+  showToast(isActing() ? `تعمل الآن بصفة ${target.name}` : 'رجعت لحسابك');
+}
+
 function buildSidebar() {
+  renderActAsSelect();
   const nav = currentUser.role === 'admin' ? adminNav : workerNav;
   const sidebar = document.getElementById('sidebarNav');
   const mobile = document.getElementById('mobileNav');
@@ -882,6 +922,7 @@ function navigateTo(view) {
   currentView = view;
   document.querySelectorAll('.nav-item,.mob-item').forEach(el => el.classList.toggle('active', el.dataset.view === view));
   const main = document.getElementById('mainContent');
+  let pending = null;
 
   switch (view) {
     case 'dashboard': renderAdminDashboard(main); break;
@@ -894,9 +935,15 @@ function navigateTo(view) {
     case 'my-tasks': renderWorkerTasks(main); break;
     case 'my-today': renderWorkerToday(main); break;
     case 'my-completed': renderWorkerCompleted(main); break;
-    case 'custody': currentUser.role === 'admin' ? renderCustodyAdmin(main) : renderCustodyEmployee(main, currentUser); break;
-    case 'my-custody': renderCustodyEmployee(main, currentUser); break;
+    case 'custody': pending = currentUser.role === 'admin' ? renderCustodyAdmin(main) : renderCustodyEmployee(main, currentUser); break;
+    case 'my-custody': pending = renderCustodyEmployee(main, currentUser); break;
     default: main.innerHTML = '<div class="empty">صفحة غير موجودة</div>';
+  }
+  if (isActing()) {
+    const addBanner = () => { if (!main.querySelector('.acting-banner')) main.insertAdjacentHTML('afterbegin',
+      `<div class="acting-banner">🔁 أنت تعمل الآن بصفة <b>${esc(currentUser.name)}</b> — أي إضافة أو تعديل هيتسجل باسمه
+        <button class="btn-gold btn-sm" style="margin-right:auto" onclick="switchActingUser('')">رجوع لحسابي</button></div>`); };
+    Promise.resolve(pending).then(addBanner); // custody views render after an async fetch
   }
 }
 
