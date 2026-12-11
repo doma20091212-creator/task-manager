@@ -1149,6 +1149,7 @@ const PAY_METHODS = [
   { id: 'instapay', label: '⚡ إنستاباي', ref: 'رقم عملية إنستاباي' },
 ];
 let depMethod = 'cash';
+let custodyViewUserId = null; // null = all employees (admin list)
 
 async function fetchCustody() {
   const { data, error } = await db.from('custody_deposits').select('*').order('deposit_date', { ascending: true });
@@ -1198,7 +1199,9 @@ async function renderCustodyEmployee(el, user, backToAdmin = false) {
   el.innerHTML = `
     <div class="section-title"><span class="accent">💰</span> العهدة — ${esc(user.name)}
       ${backToAdmin ? `<button class="btn-ghost btn-sm" style="margin-right:auto" onclick="navigateTo('custody')">→ كل الموظفين</button>` : ''}
-      ${currentUser.role === 'admin' ? `<button class="btn-success btn-sm" ${backToAdmin ? '' : 'style="margin-right:auto"'} onclick="openDepositModal('${user.id}')">＋ إيداع عهدة</button>` : ''}</div>
+      ${currentUser.role === 'admin' ? `<button class="btn-success btn-sm" ${backToAdmin ? '' : 'style="margin-right:auto"'} onclick="openDepositModal('${user.id}')">＋ إيداع عهدة</button>
+      <button class="btn-gold btn-sm" onclick="exportCustodyExcel()">📊 Excel</button>
+      <button class="btn-primary btn-sm" onclick="exportCustodyPDF()">📄 PDF</button>` : ''}</div>
     ${custodyMissingNotice()}
     <div class="stats">
       <div class="stat"><small>إجمالي العهدة المستلمة</small><div class="num">${fmtMoney(L.deposited)}</div></div>
@@ -1217,13 +1220,16 @@ async function renderCustodyEmployee(el, user, backToAdmin = false) {
 
 async function renderCustodyAdmin(el) {
   if (currentUser.role !== 'admin') return renderCustodyEmployee(el, currentUser);
+  custodyViewUserId = null;
   await fetchCustody();
   const emps = users.filter(u => u.status === 'approved');
   const rows = emps.map(u => ({ u, L: custodyLedger(u) }));
   const sum = k => rows.reduce((a, r) => a + r.L[k], 0);
   el.innerHTML = `
     <div class="section-title"><span class="accent">💰</span> العهدة — كل الموظفين
-      <button class="btn-success btn-sm" style="margin-right:auto" onclick="openDepositModal()">＋ إيداع عهدة</button></div>
+      <button class="btn-success btn-sm" style="margin-right:auto" onclick="openDepositModal()">＋ إيداع عهدة</button>
+      <button class="btn-gold btn-sm" onclick="exportCustodyExcel()">📊 Excel</button>
+      <button class="btn-primary btn-sm" onclick="exportCustodyPDF()">📄 PDF</button></div>
     ${custodyMissingNotice()}
     <div class="stats">
       <div class="stat"><small>إجمالي العهد المسلّمة</small><div class="num">${fmtMoney(sum('deposited'))}</div></div>
@@ -1242,6 +1248,7 @@ async function renderCustodyAdmin(el) {
 
 function viewEmployeeCustody(id) {
   const u = users.find(x => x.id === id);
+  if (u && currentUser.role === 'admin') custodyViewUserId = id;
   if (u && currentUser.role === 'admin') renderCustodyEmployee(document.getElementById('mainContent'), u, true);
 }
 
@@ -1295,6 +1302,70 @@ async function saveDeposit() {
   await logActivity('user', 'إيداع عهدة', `${u.name} — ${fmtMoney(amount)} ج.م`);
   closeDepositModal();
   navigateTo(currentView);
+}
+
+function custodyExportScope() {
+  const all = users.filter(u => u.status === 'approved');
+  return custodyViewUserId ? all.filter(u => u.id === custodyViewUserId) : all;
+}
+const CUSTODY_KIND = { in: 'إيداع', exp: 'مصروف', fee: 'رسوم' };
+
+async function exportCustodyExcel() {
+  if (!currentUser || currentUser.role !== 'admin') return showToast('التصدير متاح للمدير فقط');
+  if (typeof XLSX === 'undefined') return showToast('تعذر تحميل مكتبة Excel');
+  await fetchCustody();
+  const emps = custodyExportScope();
+  const wb = XLSX.utils.book_new();
+  wb.Workbook = { Views: [{ RTL: true }] };
+  const addSheet = (name, rows, cols) => {
+    const ws = XLSX.utils.aoa_to_sheet(rows);
+    ws['!views'] = [{ rightToLeft: true }];
+    ws['!cols'] = cols.map(w => ({ wch: w }));
+    XLSX.utils.book_append_sheet(wb, ws, name);
+  };
+  const summary = emps.map(u => { const L = custodyLedger(u); return [u.name, L.deposited, L.spent, L.balance, L.lines.length ? L.lines[L.lines.length - 1].date : '']; });
+  addSheet('ملخص العهدة', [['الموظف', 'العهدة المستلمة', 'المصروف', 'الرصيد', 'آخر حركة'], ...summary], [24, 16, 14, 14, 13]);
+  const used = new Set(['ملخص العهدة']);
+  emps.forEach((u, i) => {
+    const L = custodyLedger(u);
+    let name = String(u.name).replace(/[\/?*[\]:]/g, '').slice(0, 28) || ('موظف ' + (i + 1));
+    while (used.has(name)) name = name.slice(0, 25) + ' ' + (i + 1);
+    used.add(name);
+    addSheet(name, [['التاريخ', 'الإجراء / البيان', 'البند', 'النوع', 'المبلغ', 'الرصيد بعده'],
+      ...L.lines.map(l => [l.date, l.ref, l.item, CUSTODY_KIND[l.kind], l.amount, l.balance]),
+      [], ['', '', '', 'الإجمالي', '', L.balance]], [12, 34, 24, 10, 12, 13]);
+  });
+  const who = emps.length === 1 ? '_' + emps[0].name : '';
+  XLSX.writeFile(wb, `custody${who}_${todayStr()}.xlsx`);
+  showToast('تم تصدير العهدة إلى Excel ✓');
+}
+
+async function exportCustodyPDF() {
+  if (!currentUser || currentUser.role !== 'admin') return showToast('التصدير متاح للمدير فقط');
+  await fetchCustody();
+  const emps = custodyExportScope();
+  const area = document.getElementById('pdfPrintArea');
+  const ledgers = emps.map(u => ({ u, L: custodyLedger(u) }));
+  const summary = emps.length > 1 ? `<div class="tablewrap" style="margin-bottom:14px"><table>
+    <thead><tr><th>الموظف</th><th>العهدة المستلمة</th><th>المصروف</th><th>الرصيد</th></tr></thead>
+    <tbody>${ledgers.map(({ u, L }) => `<tr><td><b>${esc(u.name)}</b></td><td>${fmtMoney(L.deposited)}</td><td>${fmtMoney(L.spent)}</td><td><b>${fmtMoney(L.balance)}</b></td></tr>`).join('')}</tbody></table></div>` : '';
+  const details = ledgers.map(({ u, L }) => `
+    <h3 style="margin:14px 0 6px;color:#1b2a4a;font-size:13px">${esc(u.name)} — مستلم ${fmtMoney(L.deposited)} | مصروف ${fmtMoney(L.spent)} | رصيد ${fmtMoney(L.balance)} ج.م</h3>
+    <div class="tablewrap"><table>
+      <colgroup><col style="width:12%"><col style="width:32%"><col style="width:22%"><col style="width:10%"><col style="width:12%"><col style="width:12%"></colgroup>
+      <thead><tr><th>التاريخ</th><th>الإجراء / البيان</th><th>البند</th><th>النوع</th><th>المبلغ</th><th>الرصيد بعده</th></tr></thead>
+      <tbody>${L.lines.map(l => `<tr><td>${esc(l.date || '—')}</td><td>${esc(l.ref)}</td><td>${esc(l.item)}</td><td>${CUSTODY_KIND[l.kind]}</td>
+        <td>${l.amount >= 0 ? '+' : '−'} ${fmtMoney(Math.abs(l.amount))}</td><td><b>${fmtMoney(l.balance)}</b></td></tr>`).join('') || '<tr><td colspan="6">لا توجد حركات</td></tr>'}</tbody>
+    </table></div>`).join('');
+  area.innerHTML = `
+    <div class="pdf-header">
+      <div><h1>Hamada Ahmed Ali — تقرير العهدة</h1><div class="sub">ACCOUNTING, AUDITING AND TAXATION</div></div>
+      <div class="meta"><div>تاريخ التقرير: ${todayStr()}</div><div>عدد الموظفين: ${emps.length}</div></div>
+    </div>${summary}${details}`;
+  document.body.classList.add('printing-report');
+  const cleanup = () => document.body.classList.remove('printing-report');
+  window.addEventListener('afterprint', cleanup, { once: true });
+  setTimeout(() => { window.print(); setTimeout(cleanup, 1000); }, 150);
 }
 
 /* ═══════════════════ TASK HELPERS ═══════════════════ */
@@ -1751,6 +1822,7 @@ async function changePassword() {
 }
 
 async function exportJSON() {
+  if (!currentUser || currentUser.role !== 'admin') return showToast('التصدير متاح للمدير فقط');
   await fetchAll();
   const blob = new Blob([JSON.stringify({ tasks, users }, null, 2)], { type: 'application/json' });
   download(blob, 'haa_backup_' + todayStr() + '.json');
@@ -1761,11 +1833,12 @@ function formatStagesText(t) {
   const st = getTaskStages(t);
   if (!st.length) return '';
   return st.map((s, i) =>
-    `${i + 1}) [${s.date || '—'}] ${s.action || ''}${s.documents ? ' | المستندات: ' + s.documents : ''}${s.notes ? ' | ملاحظات: ' + s.notes : ''}`
+    `${i + 1}) [${s.date || '—'}] ${s.action || ''}${s.documents ? ' | المستندات: ' + s.documents : ''}${s.notes ? ' | ملاحظات: ' + s.notes : ''}${toAmount(s.expense_amount) ? ' | مصروف: ' + (s.expense_type || '') + ' ' + fmtMoney(s.expense_amount) : ''}${toAmount(s.fee_amount) ? ' | رسوم: ' + (s.fee_type || '') + ' ' + fmtMoney(s.fee_amount) : ''}`
   ).join('\n');
 }
 
 async function exportExcel() {
+  if (!currentUser || currentUser.role !== 'admin') return showToast('التصدير متاح للمدير فقط');
   showToast('جاري تجهيز ملف Excel...');
   await fetchTasks();
   const headers = [
@@ -1809,6 +1882,7 @@ async function exportExcel() {
 }
 
 async function exportPDF() {
+  if (!currentUser || currentUser.role !== 'admin') return showToast('التصدير متاح للمدير فقط');
   showToast('جاري تجهيز التقرير للطباعة / PDF...');
   await fetchTasks();
   const area = document.getElementById('pdfPrintArea');
