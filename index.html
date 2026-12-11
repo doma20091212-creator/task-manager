@@ -130,6 +130,10 @@ body{background:var(--bg);font-family:'Segoe UI',Tahoma,Arial,sans-serif;color:#
 .sidebar .nav-item .badge{margin-right:auto;background:var(--red);color:white;font-size:10px;
   padding:2px 7px;border-radius:10px;font-weight:700}
 .sidebar .nav-sep{height:1px;background:var(--line);margin:8px 20px}
+.sidebar .nav-group{padding:10px 20px 4px;color:var(--gold-dark);font-size:10px;font-weight:800;letter-spacing:.7px;text-transform:uppercase}
+.report-tabs{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 18px}
+.report-tabs button{font-family:inherit;border:1px solid var(--line);background:var(--white);color:var(--navy);padding:9px 12px;border-radius:8px;cursor:pointer;font-weight:600}
+.report-tabs button.active,.report-tabs button:hover{background:var(--navy);color:var(--white);border-color:var(--navy)}
 
 .main{flex:1;padding:24px;overflow-y:auto;background:var(--bg)}
 
@@ -848,18 +852,20 @@ async function enterApp() {
 
 /* ═══════════════════ SIDEBAR / NAVIGATION ═══════════════════ */
 const adminNav = [
+  { group: 'الإدارة والمتابعة' },
   { id: 'dashboard', icon: '📊', label: 'لوحة التحكم' },
   { id: 'approvals', icon: '👥', label: 'طلبات التسجيل', badge: true },
   { id: 'employees', icon: '🏢', label: 'إدارة الموظفين' },
   { id: 'tasks-all', icon: '📋', label: 'جميع المهام' },
-  { id: 'custody', icon: '💰', label: 'العهدة' },
-  { id: 'financial', icon: '📒', label: 'الإدارة المالية' },
-  { id: 'daily-report', icon: '🗓️', label: 'تقرير نشاط الموظفين' },
-  { id: 'office-expenses', icon: '🏢', label: 'مصروفات المكتب' },
-  { id: 'client-statement', icon: '🧾', label: 'كشف حساب الممول' },
   { id: 'tasks-today', icon: '📅', label: 'متابعة اليوم' },
   { id: 'completed', icon: '✅', label: 'سجل المنجزات' },
   { sep: true },
+  { group: 'المالية والتقارير' },
+  { id: 'custody', icon: '💰', label: 'العهدة' },
+  { id: 'financial', icon: '📒', label: 'الإدارة المالية' },
+  { id: 'reports', icon: '📑', label: 'التقارير' },
+  { sep: true },
+  { group: 'النظام' },
   { id: 'settings', icon: '⚙️', label: 'الإعدادات' },
 ];
 const workerNav = [
@@ -910,12 +916,13 @@ function buildSidebar() {
 
   sidebar.innerHTML = nav.map(n => {
     if (n.sep) return '<div class="nav-sep"></div>';
+    if (n.group) return `<div class="nav-group">${n.group}</div>`;
     const badge = n.badge && pendingCount > 0 ? `<span class="badge">${pendingCount}</span>` : '';
     return `<div class="nav-item${currentView===n.id?' active':''}" data-view="${n.id}" onclick="navigateTo('${n.id}')">
       <span class="icon">${n.icon}</span>${n.label}${badge}</div>`;
   }).join('');
 
-  mobile.innerHTML = nav.filter(n => !n.sep).slice(0, 5).map(n => {
+  mobile.innerHTML = nav.filter(n => !n.sep && !n.group).slice(0, 5).map(n => {
     const badge = n.badge && pendingCount > 0 ? `<span class="badge" style="position:absolute;top:-2px;right:-2px">${pendingCount}</span>` : '';
     return `<button class="mob-item${currentView===n.id?' active':''}" data-view="${n.id}" onclick="navigateTo('${n.id}')" style="position:relative">
       <span class="icon">${n.icon}</span>${n.label}${badge}</button>`;
@@ -940,6 +947,7 @@ function navigateTo(view) {
     case 'my-today': renderWorkerToday(main); break;
     case 'my-completed': renderWorkerCompleted(main); break;
     case 'financial': pending = renderFinancialCenter(main); break;
+    case 'reports': pending = renderReportsHub(main); break;
     case 'daily-report': renderDailyActivityReport(main); break;
     case 'office-expenses': pending = renderOfficeExpenses(main); break;
     case 'client-statement': pending = renderClientStatement(main); break;
@@ -1436,6 +1444,27 @@ async function exportCustodyPDF() {
 
 /* ═══════════════════ TASK HELPERS ═══════════════════ */
 /* ═══════════════════ FINANCIAL MANAGEMENT ═══════════════════ */
+let activeReport = 'accomplishments';
+function renderReportsHub(el) {
+  if (!isAdmin()) return;
+  el.innerHTML = `<div class="section-title"><span class="accent">📑</span> التقارير</div>
+    <div class="panel"><p class="muted">اختر التقرير المطلوب. جميع التقارير المالية والتشغيلية متاحة هنا في صفحة واحدة.</p>
+      <div class="report-tabs">
+        <button class="${activeReport==='accomplishments'?'active':''}" onclick="selectReport('accomplishments')">إنجازات الموظفين</button>
+        <button class="${activeReport==='procedure-expenses'?'active':''}" onclick="selectReport('procedure-expenses')">مصروفات الإجراءات</button>
+        <button class="${activeReport==='office-expenses'?'active':''}" onclick="selectReport('office-expenses')">مصروفات المكتب</button>
+        <button class="${activeReport==='client-statement'?'active':''}" onclick="selectReport('client-statement')">كشف حساب الممولين</button>
+      </div></div><div id="reportBody"></div>`;
+  renderSelectedReport();
+}
+function selectReport(name) { activeReport=name; renderReportsHub(document.getElementById('mainContent')); }
+function renderSelectedReport() {
+  const body=document.getElementById('reportBody'); if(!body) return;
+  if(activeReport==='accomplishments') return renderDailyActivityReport(body);
+  if(activeReport==='procedure-expenses') return renderFinancialCenter(body);
+  if(activeReport==='office-expenses') return renderOfficeExpenses(body);
+  return renderClientStatement(body);
+}
 function openDisbursementForm(userId='') { if(!isAdmin()) return showToast('الصرف متاح للمدير فقط'); const opts=users.filter(u=>u.status==='approved').map(u=>`<option value="${u.id}" ${u.id===userId?'selected':''}>${esc(u.name)}</option>`).join(''); document.getElementById('mainContent').insertAdjacentHTML('beforeend',`<div class="modal show" id="disbForm"><div class="modalbox"><div class="modalhead"><h2>صرف مستقل للموظف</h2><button class="btn-ghost btn-sm" onclick="document.getElementById('disbForm').remove()">إغلاق</button></div><p class="muted" style="margin-bottom:12px">لا يرتبط هذا الصرف بإجراء، وسيُخصم من رصيد العهدة.</p><div class="form-group"><label>الموظف *</label><select id="disbUser">${opts}</select></div><div class="grid2"><div class="form-group"><label>التاريخ *</label><input id="disbDate" type="date" value="${todayStr()}"></div><div class="form-group"><label>المبلغ *</label><input id="disbAmt" type="number" min="0" step="0.01"></div></div><div class="form-group"><label>وصف المصروف *</label><input id="disbDesc" placeholder="مثلاً: انتقالات أو مشتريات مكتبية"></div><div class="form-group"><label>مرجع / مرفق اختياري</label><input id="disbRef" placeholder="رقم إيصال أو رابط مرفق"></div><div class="form-group"><label>ملاحظات</label><textarea id="disbNotes"></textarea></div><button class="btn-primary" onclick="saveDisbursement()">حفظ الصرف</button></div></div>`); }
 async function saveDisbursement(){const u=users.find(x=>x.id===document.getElementById('disbUser').value), amount=toAmount(document.getElementById('disbAmt').value), description=document.getElementById('disbDesc').value.trim();if(!u||!amount||!description)return showToast('أكمل الموظف والوصف والمبلغ');const row={id:genId('DISB'),employee_id:u.id,employee_name:u.name,transaction_date:document.getElementById('disbDate').value||todayStr(),amount,description,reference:document.getElementById('disbRef').value.trim(),notes:document.getElementById('disbNotes').value.trim(),created_by:currentUser.name};const {error}=await db.from('employee_disbursements').insert(row);if(error)return showToast('خطأ في حفظ الصرف: '+error.message);await logActivity('user','صرف مستقل',`${u.name} — ${fmtMoney(amount)} ج.م`);document.getElementById('disbForm').remove();navigateTo(currentView);}
 let employeeDisbursements = [], officeExpenses = [], professionalFees = [];
