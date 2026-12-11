@@ -1899,7 +1899,12 @@ function renderAdminDashboard(el) {
 async function renderDashboardClients() {
   const holder = document.getElementById('dashboardClients');
   if (!holder || !isAdmin()) return;
-  await fetchBilling();
+  // يظهر القسم فوراً، ثم تُحمّل البيانات؛ لا يختفي إذا كانت جداول الفواتير لم تُنفّذ بعد.
+  holder.innerHTML = `<div class="panel" style="margin-top:16px"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><h2 style="margin:0"><span class="icon">👥</span> بيانات العملاء وجدول الأتعاب</h2><span><button class="btn-success btn-sm" onclick="openBillingClientForm()">＋ عميل جديد</button><button class="btn-ghost btn-sm" onclick="document.getElementById('billingImportFileDash').click()">📥 استيراد Excel</button><input type="file" id="billingImportFileDash" accept=".xlsx,.xls" style="display:none" onchange="handleBillingImport(this)"></span></div><div class="empty">جاري تحميل بيانات العملاء...</div></div>`;
+  try { await fetchBilling(); } catch (err) {
+    holder.querySelector('.empty').textContent = 'تعذر تحميل بيانات العملاء — تأكد من تشغيل ملف sql/billing.sql في Supabase.';
+    return;
+  }
   if (!document.getElementById('dashboardClients')) return;
   const by = {}; billingServices.forEach(s => { (by[s.client_id] = by[s.client_id] || {})[s.service_code] = s; });
   const serviceSummary = c => Object.values(by[c.id] || {}).map(s => `${s.service_code} (${fmtMoney(s.amount)})`).join('، ') || 'لا توجد خدمات مسجلة';
