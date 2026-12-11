@@ -881,7 +881,7 @@ const adminNav = [
 const workerNav = [
   { id: 'my-tasks', icon: '📋', label: 'مهامي' },
   { id: 'my-custody', icon: '💰', label: 'عهدتي' },
-  { id: 'cash-vouchers', icon: '💵', label: 'إذن صرف / توريد نقدية' },
+  { id: 'cash-vouchers', icon: '💵', label: 'إذن صرف نقدية' },
   { id: 'my-today', icon: '📅', label: 'متابعة اليوم' },
   { id: 'my-completed', icon: '✅', label: 'المنجزات' },
 ];
@@ -1471,7 +1471,7 @@ const BILLING_SERVICE_COLS = [
 // يمكن إضافة مجموعات أو أنواع جديدة هنا دون تغيير منطق الفاتورة.
 const INVOICE_ITEM_CATALOG = {
   examinations: { label: 'الفحوصات', items: [
-    'فحص القيمة المضافة', 'فحص ضريبة الدخل', 'فحص المرتبات', 'فحص الدخل', 'مكافحة التهرب الضريبي'
+    'فحص القيمة المضافة', 'فحص ضريبة الدخل', 'فحص المرتبات', 'فحص الدخل', 'فحص الدمغة', 'مكافحة التهرب الضريبي'
   ]},
   tax_consulting: { label: 'استشارات ضريبية', items: ['استشارات ضريبية'] },
   final_accounts: { label: 'مراجعة الحسابات الختامية', items: ['مراجعة الحسابات الختامية'] },
@@ -1863,7 +1863,7 @@ async function fetchVoucherData() {
   const [, c, r] = await Promise.all([
     fetchCustody(),                                     // بيملأ employeeDisbursements (إذون الصرف) ورصيد العهدة
     fetchAllRows('chart_accounts', ['id']),
-    isAdmin() ? rq : rq.eq('received_by_id', currentUser.id)
+    isAdmin() ? rq : Promise.resolve({ data: [], error: null })   // إذن التوريد للمدير العام فقط
   ]);
   voucherReady = !(c.error || r.error);
   chartAccounts = c.data || []; cashReceipts = r.data || [];
@@ -1885,17 +1885,17 @@ async function renderCashVouchers(el) {
   await fetchVoucherData();
   const pv = employeeDisbursements.filter(x => x.voucher_no).slice().reverse().slice(0, 200);
   const rc = cashReceipts.slice(0, 200);
-  el.innerHTML = `<div class="section-title"><span class="accent">💵</span> إذن صرف / توريد نقدية
+  el.innerHTML = `<div class="section-title"><span class="accent">💵</span> ${isAdmin() ? 'إذن صرف / توريد نقدية' : 'إذن صرف نقدية'}
       <span style="margin-right:auto;display:flex;gap:6px;flex-wrap:wrap">
         <button class="btn-danger btn-sm" onclick="openDisbursementVoucher()">− إذن صرف نقدية</button>
-        <button class="btn-success btn-sm" onclick="openReceiptVoucher()">＋ إذن توريد نقدية</button></span></div>
+        ${isAdmin() ? '<button class="btn-success btn-sm" onclick="openReceiptVoucher()">＋ إذن توريد نقدية</button>' : ''}</span></div>
     ${voucherNotice()}
     <div class="panel"><h2><span class="icon">−</span> أذون الصرف</h2>${vTable(['رقم الإذن', 'التاريخ', 'الموظف', 'بند المصروف', 'المبلغ', ''],
       pv.map(v => `<tr><td><b>${esc(v.voucher_no)}</b></td><td>${esc(v.transaction_date)}</td><td>${esc(v.employee_name)}</td><td style="text-align:right">${esc(v.expense_item || v.description)}</td><td class="custody-amt-out">${fmtMoney(v.amount)}</td><td><button class="btn-ghost btn-sm" onclick="printDisbursementVoucher('${v.id}')">🖨 طباعة</button></td></tr>`),
       'لا توجد أذون صرف بعد')}</div>
-    <div class="panel"><h2><span class="icon">＋</span> أذون التوريد</h2>${vTable(['رقم الإذن', 'التاريخ', 'الممول', 'النوع', 'المبلغ', 'المستلم', ''],
+    ${!isAdmin() ? '' : `<div class="panel"><h2><span class="icon">＋</span> أذون التوريد</h2>${vTable(['رقم الإذن', 'التاريخ', 'الممول', 'النوع', 'المبلغ', 'المستلم', ''],
       rc.map(r => `<tr><td><b>${esc(r.receipt_no)}</b></td><td>${esc(r.receipt_date)}</td><td style="text-align:right">${esc(r.client_name)}</td><td>${r.mode === 'procedure' ? 'مقابل إجراء ' + esc(r.procedure_no) : 'تحت الحساب'}</td><td class="custody-amt-in">${fmtMoney(r.amount)}</td><td>${esc(r.received_by_name)}</td><td><button class="btn-ghost btn-sm" onclick="printReceiptVoucher('${r.id}')">🖨 طباعة</button></td></tr>`),
-      'لا توجد أذون توريد بعد')}</div>`;
+      'لا توجد أذون توريد بعد')}</div>`}`;
 }
 
 /* ── إذن صرف نقدية: بيتخصم من عهدة الموظف تلقائياً ── */
@@ -1949,6 +1949,7 @@ function printDisbursementVoucher(id) {
 
 /* ── إذن توريد نقدية: تحت الحساب أو مقابل إجراء مفتوح ── */
 function openReceiptVoucher(clientId = '') {
+  if (!isAdmin()) return showToast('إذن التوريد متاح للمدير العام فقط');
   const clients = billingClients.filter(c => c.active);
   if (!clients.length) return showToast('أضف الممولين من "دليل الحسابات" أولاً');
   const emps = isAdmin() ? users.filter(u => u.status === 'approved') : [currentUser];
@@ -1991,6 +1992,7 @@ function updateReceiptInfo() {
     : `<span>رصيد التوريدات تحت الحساب لهذا الممول</span><b>${fmtMoney(sum(mine.filter(r => r.mode === 'on_account')))} ج.م</b>`;
 }
 async function saveReceiptVoucher() {
+  if (!isAdmin()) return showToast('إذن التوريد متاح للمدير العام فقط');
   const c = billingClients.find(x => x.id === document.getElementById('rcClient').value), amount = toAmount(document.getElementById('rcAmt').value);
   const t = rcMode === 'procedure' ? tasks.find(x => x.id === document.getElementById('rcTask').value) : null;
   if (!c || !amount) return showToast('اختر الممول وأدخل المبلغ');
@@ -2004,12 +2006,12 @@ async function saveReceiptVoucher() {
   }).select().single();
   btn.disabled = false;
   if (error) return showToast('خطأ: ' + error.message + (/relation|exist/i.test(error.message) ? ' — شغّل sql/vouchers.sql' : ''));
-  await logActivity('user', 'إذن توريد نقدية', `${data.receipt_no} — ${c.name} — ${fmtMoney(amount)} ج.م — ${t ? 'مقابل إجراء ' + data.procedure_no : 'تحت الحساب'}`);
   showToast('تم تسجيل إذن التوريد ✓');
   document.getElementById('rcForm').remove();
   navigateTo(currentView);
 }
 function printReceiptVoucher(id) {
+  if (!isAdmin()) return showToast('إذن التوريد متاح للمدير العام فقط');
   const r = cashReceipts.find(x => x.id === id); if (!r) return;
   const m = PAY_METHODS.find(x => x.id === r.method);
   printFinancial(`إذن توريد نقدية رقم ${r.receipt_no}`, voucherMeta([['رقم الإذن', r.receipt_no], ['التاريخ', r.receipt_date], ['الممول', r.client_name], ['المبلغ', fmtMoney(r.amount) + ' ج.م'],
@@ -2031,12 +2033,39 @@ async function renderChartAccounts(el) {
       <div id="chartDetail"></div></div>`;
   renderChartList(); renderChartDetail();
 }
+const CHART_ORDER = ['النقدية', 'الممولين', 'الإيرادات', 'المصروفات'];
+const REVENUE_TYPE_RE = /إيراد/;
+// ربط كود بند الفاتورة بحساب الإيراد في الدليل (بالاسم زي ما هو في الإكسل)
+const REVENUE_BY_CODE = { income_return: 'اقرارات الدخل السنوية', vat_return: 'اقرارات القيمة المضافة', payroll_return: 'اقرارات المرتبات',
+  e_invoice: 'الفاتورة الالكترونية', system_follow: 'متابعة المنظومة', archiving: 'ارشفة الملفات', exam_vat: 'فحص القيمة المضافة',
+  exam_income: 'فحص ضريبة الدخل', exam_payroll: 'فحص المرتبات', exam_evasion: 'مكافحة التهرب الضريبي', tax_consulting: 'استشارات ضريبية',
+  final_accounts_review: 'مراجعة الميزانيات', final_accounts: 'مراجعة الميزانيات', procedures: 'تعديلات وإجراءات', other_revenue: 'اخري' };
+function itemRevenueName(it) {
+  const parts = String(it.code || '').split(':'), head = parts[0];
+  if (head === 'examinations') return (parts[1] || '').trim();   // اسم الفحص نفسه = اسم حساب الإيراد
+  return REVENUE_BY_CODE[head] || '';
+}
+function revenueItems() {
+  const out = [];
+  invoicesList.filter(i => i.status !== 'cancelled').forEach(i => (i.items || []).forEach(it => {
+    const name = itemRevenueName(it);
+    if (name) out.push({ name, amount: Number(it.amount) || 0, invoice_no: i.invoice_no, date: i.issue_date, client: i.client_name });
+  }));
+  return out;
+}
 function chartGroups() {
   const q = chartQ.trim().toLowerCase(), hit = n => !q || String(n).toLowerCase().includes(q);
+  const rev = {}, spent = {};
+  revenueItems().forEach(x => { rev[x.name] = (rev[x.name] || 0) + x.amount; });
+  employeeDisbursements.forEach(x => { if (x.expense_account_id) spent[x.expense_account_id] = (spent[x.expense_account_id] || 0) + Number(x.amount); });
   const g = [{ type: 'الممولين', rows: billingClients.filter(c => hit(c.name)).map(c => ({ key: 'c:' + c.id, name: c.name, sub: c.legal_entity, off: !c.active })) }], by = {};
-  chartAccounts.filter(a => hit(a.name)).forEach(a => (by[a.account_type] = by[a.account_type] || []).push({ key: 'a:' + a.id, name: a.name, sub: a.central_account, off: !a.active }));
+  chartAccounts.filter(a => hit(a.name)).forEach(a => {
+    const tot = REVENUE_TYPE_RE.test(a.account_type) ? rev[a.name.trim()] : EXPENSE_TYPE_RE.test(a.account_type) ? spent[a.id] : 0;
+    (by[a.account_type] = by[a.account_type] || []).push({ key: 'a:' + a.id, name: a.name.trim(), sub: tot ? fmtMoney(tot) : (a.central_account || ''), off: !a.active });
+  });
   Object.entries(by).forEach(([type, rows]) => g.push({ type, rows }));
-  return g;
+  const pos = t => { const i = CHART_ORDER.indexOf(t); return i < 0 ? 99 : i; };
+  return g.sort((a, b) => pos(a.type) - pos(b.type));
 }
 function renderChartList() {
   document.getElementById('chartList').innerHTML = chartGroups().map(g => `<div class="chart-type">${esc(g.type)} <span class="muted">(${g.rows.length})</span></div>`
@@ -2069,10 +2098,20 @@ function renderChartDetail() {
     return;
   }
   const a = chartAccounts.find(x => x.id === id); if (!a) { box.innerHTML = '<div class="panel empty">الحساب غير موجود</div>'; return; }
-  const rows = employeeDisbursements.filter(x => x.expense_account_id === a.id);
-  box.innerHTML = `<div class="panel"><h2><span class="icon">📄</span> ${esc(a.name)}</h2><p class="muted">${esc(a.account_type)}${a.central_account ? ' · ' + esc(a.central_account) : ''}</p></div>
-    <div class="stats"><div class="stat"><small>إجمالي المصروف على البند</small><div class="num" style="color:var(--red)">${fmtMoney(sum(rows))}</div></div><div class="stat"><small>عدد أذون الصرف</small><div class="num">${rows.length}</div></div></div>
-    <div class="panel"><h2>آخر أذون الصرف</h2>${vTable(['الإذن', 'التاريخ', 'الموظف', 'المبلغ'], rows.slice().reverse().slice(0, 20).map(v => `<tr><td>${esc(v.voucher_no || '—')}</td><td>${esc(v.transaction_date)}</td><td>${esc(v.employee_name)}</td><td>${fmtMoney(v.amount)}</td></tr>`), 'لا توجد أذون صرف على هذا البند')}</div>`;
+  const head = `<div class="panel"><h2><span class="icon">📄</span> ${esc(a.name.trim())}</h2><p class="muted">${esc(a.account_type)}${a.central_account ? ' · ' + esc(a.central_account) : ''}</p></div>`;
+  if (REVENUE_TYPE_RE.test(a.account_type)) {
+    const rows = revenueItems().filter(x => x.name === a.name.trim());
+    box.innerHTML = head + `<div class="stats"><div class="stat"><small>إجمالي الإيراد (فواتير غير ملغاة)</small><div class="num" style="color:var(--green)">${fmtMoney(sum(rows))}</div></div><div class="stat"><small>عدد البنود</small><div class="num">${rows.length}</div></div></div>
+      <div class="panel"><h2>آخر الفواتير على هذا الإيراد</h2>${vTable(['الفاتورة', 'التاريخ', 'الممول', 'المبلغ'], rows.slice(0, 20).map(x => `<tr><td>${esc(x.invoice_no)}</td><td>${esc(x.date)}</td><td style="text-align:right">${esc(x.client)}</td><td>${fmtMoney(x.amount)}</td></tr>`), 'لا توجد فواتير على هذا الإيراد')}</div>`;
+    return;
+  }
+  if (EXPENSE_TYPE_RE.test(a.account_type)) {
+    const rows = employeeDisbursements.filter(x => x.expense_account_id === a.id);
+    box.innerHTML = head + `<div class="stats"><div class="stat"><small>إجمالي المصروف على البند</small><div class="num" style="color:var(--red)">${fmtMoney(sum(rows))}</div></div><div class="stat"><small>عدد أذون الصرف</small><div class="num">${rows.length}</div></div></div>
+      <div class="panel"><h2>آخر أذون الصرف</h2>${vTable(['الإذن', 'التاريخ', 'الموظف', 'المبلغ'], rows.slice().reverse().slice(0, 20).map(v => `<tr><td>${esc(v.voucher_no || '—')}</td><td>${esc(v.transaction_date)}</td><td>${esc(v.employee_name)}</td><td>${fmtMoney(v.amount)}</td></tr>`), 'لا توجد أذون صرف على هذا البند')}</div>`;
+    return;
+  }
+  box.innerHTML = head;
 }
 
 /* ── استيراد شيت الإكسل: الممولين → billing_clients (نفس المنطق القديم)، باقي الصفوف → chart_accounts ── */
