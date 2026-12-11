@@ -1454,6 +1454,16 @@ const BILLING_SERVICE_COLS = [
   { code: 'system_follow', label: 'متابعة المنظومة', freq: 12, val: 13 },
   { code: 'archiving', label: 'أرشفة الملفات', freq: 14, val: 15 }
 ];
+// تصنيف بنود الفواتير: اختر المجموعة أولاً ثم النوع التفصيلي.
+// يمكن إضافة مجموعات أو أنواع جديدة هنا دون تغيير منطق الفاتورة.
+const INVOICE_ITEM_CATALOG = {
+  examinations: { label: 'الفحوصات', items: [
+    'فحص القيمة المضافة', 'فحص ضريبة الدخل', 'فحص المرتبات', 'فحص الدخل', 'مكافحة التهرب الضريبي'
+  ]},
+  tax_consulting: { label: 'استشارات ضريبية', items: ['استشارات ضريبية'] },
+  final_accounts: { label: 'مراجعة الحسابات الختامية', items: ['مراجعة الحسابات الختامية'] },
+  other_revenue: { label: 'إيرادات أخرى', items: ['بند يدوي / اكتب نوع الإيراد'] }
+};
 function parseBillingSheet(rows) {
   const clean = v => String(v ?? '').replace(/\s+/g, ' ').trim();
   const FREQ = { 'شهري': 'monthly', 'ربع سنوي': 'quarterly' };
@@ -1483,7 +1493,7 @@ function parseBillingSheet(rows) {
   return { clients, warnings };
 }
 
-let billingClients = [], billingServices = [], invoicesList = [], billingReady = null, billingTab = 'invoices';
+let billingClients = [], billingServices = [], invoicesList = [], billingReady = null;
 let invFilter = { q: '', status: '', month: '' }, invDraft = null, pendingBillingImport = null;
 const FREQ_LABEL = { monthly: 'شهري', quarterly: 'ربع سنوي', annual: 'سنوي', none: '—' };
 const INV_STATUS = { issued: ['صادرة', 'p-work'], paid: ['مدفوعة', 'p-done'], cancelled: ['ملغاة', 'p-wait'] };
@@ -1523,16 +1533,10 @@ async function renderInvoices(el) {
       <span style="margin-right:auto;display:flex;gap:6px;flex-wrap:wrap">
         <button class="btn-success btn-sm" onclick="openInvoiceBuilder()">＋ فاتورة جديدة</button>
         <button class="btn-gold btn-sm" onclick="openGenerateInvoices()">⚙ توليد فواتير شهر</button>
-        <button class="btn-ghost btn-sm" onclick="document.getElementById('billingImportFile').click()">📥 استيراد من Excel</button>
-        <input type="file" id="billingImportFile" accept=".xlsx,.xls" style="display:none" onchange="handleBillingImport(this)">
       </span></div>
     ${notice}
-    <div class="report-tabs">
-      <button class="${billingTab === 'invoices' ? 'active' : ''}" onclick="billingTab='invoices';renderInvoices(document.getElementById('mainContent'))">الفواتير (${invoicesList.length})</button>
-      <button class="${billingTab === 'schedule' ? 'active' : ''}" onclick="billingTab='schedule';renderInvoices(document.getElementById('mainContent'))">جدول أتعاب الممولين (${billingClients.length})</button>
-    </div>
     <div id="invoicesBody"></div>`;
-  billingTab === 'invoices' ? renderInvoicesTab() : renderScheduleTab();
+  renderInvoicesTab();
 }
 
 function filteredInvoices() {
@@ -1600,6 +1604,7 @@ function openInvoiceBuilder() {
       <div class="form-group"><label>تاريخ الإصدار</label><input type="date" id="invDate" value="${todayStr()}"></div>
       <div class="form-group"><label>الشهر</label><input type="month" id="invMonth" value="${ym}" onchange="invDraft.month=this.value"></div>
       <div class="form-group"><label>وصف الفترة (يظهر في الفاتورة)</label><input type="text" id="invPeriod" placeholder="مثلاً: ديسمبر 2026"></div></div>
+    <div class="panel" style="margin:12px 0;background:var(--cream)"><h2 style="font-size:14px">إضافة بند من أنواع الإجراءات</h2><div class="grid2" style="gap:10px;margin-top:8px"><div class="form-group"><label>نوع الإجراء</label><select id="invItemGroup" onchange="renderInvoiceItemTypes()"><option value="">اختر النوع</option>${Object.entries(INVOICE_ITEM_CATALOG).map(([k,v])=>`<option value="${k}">${v.label}</option>`).join('')}</select></div><div class="form-group"><label>البند التفصيلي</label><select id="invItemType" disabled><option>اختر النوع أولاً</option></select></div></div><button class="btn-success btn-sm" onclick="addCatalogInvoiceItem()">＋ إضافة البند للفاتورة</button></div>
     <div style="margin-bottom:10px"><button class="btn-gold btn-sm" onclick="suggestInvoiceItems()">✨ اقتراح البنود من جدول الأتعاب</button>
       <button class="btn-ghost btn-sm" onclick="addInvoiceLine()">＋ بند يدوي</button></div>
     <div class="tablewrap"><table><thead><tr><th>البيان</th><th style="width:130px">المبلغ</th><th style="width:50px"></th></tr></thead><tbody id="invItems"></tbody></table></div>
@@ -1622,6 +1627,8 @@ async function suggestInvoiceItems() {
   renderInvItems();
 }
 
+function renderInvoiceItemTypes() { const g=document.getElementById('invItemGroup').value, s=document.getElementById('invItemType'); const items=INVOICE_ITEM_CATALOG[g]?.items||[]; s.disabled=!items.length; s.innerHTML=items.length?`<option value="">اختر البند</option>${items.map(x=>`<option value="${esc(x)}">${esc(x)}</option>`).join('')}`:'<option>اختر النوع أولاً</option>'; }
+function addCatalogInvoiceItem() { const g=document.getElementById('invItemGroup').value, type=document.getElementById('invItemType').value; if(!g||!type)return showToast('اختر نوع الإجراء والبند التفصيلي'); const desc=type==='بند يدوي / اكتب نوع الإيراد'?'':`${INVOICE_ITEM_CATALOG[g].label} — ${type}`; invDraft.items.push({ code:`${g}:${type}`, description:desc, amount:'' }); renderInvItems(); }
 function addInvoiceLine() { invDraft.items.push({ description: '', amount: '' }); renderInvItems(); }
 function renderInvItems() {
   document.getElementById('invItems').innerHTML = invDraft.items.map((it, i) => `<tr>
@@ -1668,7 +1675,7 @@ async function runGenerateInvoices() {
   if (error) return showToast('خطأ: ' + error.message);
   await logActivity('user', 'توليد فواتير', `${m}: ${data} فاتورة جديدة`);
   showToast(data ? `تم توليد ${data} فاتورة ✓` : 'كل فواتير الشهر ده متولّدة بالفعل');
-  invFilter.month = m; billingTab = 'invoices';
+  invFilter.month = m;
   await renderInvoices(document.getElementById('mainContent'));
 }
 
@@ -1722,8 +1729,9 @@ async function saveBillingClient(id) {
   if (del.error) return showToast('خطأ: ' + del.error.message);
   if (rows.length) { const ins = await db.from('billing_services').insert(rows); if (ins.error) return showToast('خطأ: ' + ins.error.message); }
   showToast('تم حفظ الممول ✓');
-  billingTab = 'schedule';
-  renderInvoices(document.getElementById('mainContent'));
+  document.getElementById('bcForm').remove();
+  await fetchBilling();
+  renderDashboardClients();
 }
 
 /* ── استيراد دليل الحسابات من Excel ── */
@@ -1770,8 +1778,10 @@ async function confirmBillingImport() {
   for (let i = 0; i < sv.length; i += 200) { const r = await db.from('billing_services').insert(sv.slice(i, i + 200)); if (r.error) return fail(r.error.message); }
   await logActivity('user', 'استيراد ممولين', `${cl.length} ممول / ${sv.length} خدمة`);
   showToast(`تم استيراد ${cl.length} ممول ✓`);
-  pendingBillingImport = null; billingTab = 'schedule';
-  renderInvoices(document.getElementById('mainContent'));
+  pendingBillingImport = null;
+  document.getElementById('impPrev').remove();
+  await fetchBilling();
+  renderDashboardClients();
 }
 
 /* ═══════════════════ TASK HELPERS ═══════════════════ */
@@ -1881,7 +1891,19 @@ function renderAdminDashboard(el) {
       <div class="panel"><h2><span class="icon">👤</span> المهام حسب الموظف</h2>${renderByEmployee()}</div>
       <div class="panel"><h2><span class="icon">📂</span> المهام حسب القسم</h2>${renderByCategory()}</div>
     </div>
-    <div class="panel"><h2><span class="icon">⏰</span> أقرب المواعيد النهائية</h2>${renderUpcoming()}</div>`;
+    <div class="panel"><h2><span class="icon">⏰</span> أقرب المواعيد النهائية</h2>${renderUpcoming()}</div>
+    <div id="dashboardClients"></div>`;
+  renderDashboardClients();
+}
+
+async function renderDashboardClients() {
+  const holder = document.getElementById('dashboardClients');
+  if (!holder || !isAdmin()) return;
+  await fetchBilling();
+  if (!document.getElementById('dashboardClients')) return;
+  const by = {}; billingServices.forEach(s => { (by[s.client_id] = by[s.client_id] || {})[s.service_code] = s; });
+  const serviceSummary = c => Object.values(by[c.id] || {}).map(s => `${s.service_code} (${fmtMoney(s.amount)})`).join('، ') || 'لا توجد خدمات مسجلة';
+  holder.innerHTML = `<div class="panel" style="margin-top:16px"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><h2 style="margin:0"><span class="icon">👥</span> بيانات العملاء وجدول الأتعاب</h2><span><button class="btn-success btn-sm" onclick="openBillingClientForm()">＋ عميل جديد</button><button class="btn-ghost btn-sm" onclick="document.getElementById('billingImportFileDash').click()">📥 استيراد Excel</button><input type="file" id="billingImportFileDash" accept=".xlsx,.xls" style="display:none" onchange="handleBillingImport(this)"></span></div>${billingClients.length?`<div class="tablewrap" style="margin-top:12px"><table><thead><tr><th>العميل</th><th>الكيان</th><th>الحساب المركزي</th><th>الخدمات والأتعاب</th><th>إجراء</th></tr></thead><tbody>${billingClients.map(c=>`<tr${c.active?'':' style="opacity:.5"'}><td><b>${esc(c.name)}</b></td><td>${esc(c.legal_entity||'—')}</td><td>${esc(c.central_account||'—')}</td><td>${esc(serviceSummary(c))}</td><td><button class="btn-ghost btn-sm" onclick="openBillingClientForm('${c.id}')">تعديل</button></td></tr>`).join('')}</tbody></table></div>`:'<div class="empty">لا توجد بيانات عملاء بعد — أضف عميلاً أو استورد ملف Excel.</div>'}</div>`;
 }
 
 function renderByEmployee() {

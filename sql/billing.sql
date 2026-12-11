@@ -4,6 +4,9 @@
 create table if not exists public.billing_service_types (
   code text primary key, label text not null, sort int not null
 );
+-- تصنيف فرعي اختياري لبنود الفواتير (مثال: الفحوصات ثم نوع الفحص).
+-- الإضافة توافقية مع قاعدة البيانات الموجودة ولا تغيّر الخدمات السابقة.
+alter table public.billing_service_types add column if not exists group_code text default 'regular';
 insert into public.billing_service_types(code,label,sort) values
   ('income_return','إقرار الدخل السنوي',1),
   ('vat_return','إقرار القيمة المضافة',2),
@@ -12,6 +15,17 @@ insert into public.billing_service_types(code,label,sort) values
   ('system_follow','متابعة المنظومة',5),
   ('archiving','أرشفة الملفات',6)
 on conflict (code) do update set label = excluded.label, sort = excluded.sort;
+
+insert into public.billing_service_types(code,label,sort,group_code) values
+  ('exam_vat','فحص القيمة المضافة',20,'examinations'),
+  ('exam_income','فحص ضريبة الدخل',21,'examinations'),
+  ('exam_payroll','فحص المرتبات',22,'examinations'),
+  ('exam_revenue','فحص الدخل',23,'examinations'),
+  ('exam_evasion','مكافحة التهرب الضريبي',24,'examinations'),
+  ('tax_consulting','استشارات ضريبية',30,'tax_consulting'),
+  ('final_accounts_review','مراجعة الحسابات الختامية',40,'final_accounts'),
+  ('other_revenue','إيرادات أخرى',50,'other_revenue')
+on conflict (code) do update set label = excluded.label, sort = excluded.sort, group_code = excluded.group_code;
 
 create table if not exists public.billing_clients (
   id text primary key,
