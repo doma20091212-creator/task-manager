@@ -1328,7 +1328,7 @@ async function exportCustodyExcel() {
   const used = new Set(['ملخص العهدة']);
   emps.forEach((u, i) => {
     const L = custodyLedger(u);
-    let name = String(u.name).replace(/[\/?*[\]:]/g, '').slice(0, 28) || ('موظف ' + (i + 1));
+    let name = String(u.name).replace(/[\\\/?*:\[\]]/g, '').slice(0, 28) || ('موظف ' + (i + 1));
     while (used.has(name)) name = name.slice(0, 25) + ' ' + (i + 1);
     used.add(name);
     addSheet(name, [['التاريخ', 'الإجراء / البيان', 'البند', 'النوع', 'المبلغ', 'الرصيد بعده'],
