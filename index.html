@@ -228,6 +228,17 @@ textarea{min-height:72px;resize:vertical}
 .print-only-text{display:none}
 #pdfPrintArea{display:none}
 @media(max-width:900px){.stages-add-grid{grid-template-columns:1fr 1fr}}
+.stages-money-grid{display:grid;grid-template-columns:1.3fr .8fr 1.3fr .8fr;gap:10px;margin-top:10px}
+@media(max-width:700px){.stages-money-grid{grid-template-columns:1fr 1fr}}
+.stages-table th.sub{background:var(--navy-light);font-size:11.5px;padding:6px}
+.stages-table input.money{text-align:center;font-weight:700}
+.stages-total td{background:#fff6df !important;font-weight:700;color:var(--navy);text-align:center;padding:10px 6px !important}
+.custody-amt-in{color:var(--green);font-weight:700}.custody-amt-out{color:var(--red);font-weight:700}
+.custody-neg td{background:#fdecea !important}
+.pay-methods{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.pay-methods button{padding:8px 6px;border:1px solid #d5d0c8;border-radius:6px;background:var(--white);cursor:pointer;font-family:inherit;font-size:12.5px}
+.pay-methods button.on{background:#eef3fa;border-color:var(--navy);color:var(--navy);font-weight:700}
+.dep-box{border-radius:8px;padding:10px 12px;display:flex;justify-content:space-between;margin-bottom:12px;font-size:13px}
 @media(max-width:520px){.stages-add-grid{grid-template-columns:1fr}}
 @page{
   size:A4 landscape;
@@ -423,7 +434,7 @@ textarea{min-height:72px;resize:vertical}
 
 <!-- ══════════════════════════════ STAGES MODAL ══════════════════════════════ -->
 <div class="modal" id="stagesModal">
-  <div class="modalbox wide">
+  <div class="modalbox wide" style="width:min(1400px,100%)">
     <div class="modalhead">
       <h2>📋 جدول مراحل الإجراء</h2>
       <div style="display:flex;gap:8px" class="no-print">
@@ -436,15 +447,22 @@ textarea{min-height:72px;resize:vertical}
       <table class="stages-table">
         <thead>
           <tr>
-            <th style="width:40px">#</th>
-            <th style="width:145px">التاريخ</th>
-            <th style="min-width:220px">الإجراء</th>
-            <th style="min-width:190px">المستندات المقدمة / المرسلة</th>
-            <th style="min-width:170px">ملاحظات</th>
-            <th class="no-print" style="width:58px">حذف</th>
+            <th style="width:40px" rowspan="2">#</th>
+            <th style="width:145px" rowspan="2">التاريخ</th>
+            <th style="min-width:220px" rowspan="2">الإجراء</th>
+            <th style="min-width:190px" rowspan="2">المستندات المقدمة / المرسلة</th>
+            <th colspan="2">المصاريف</th>
+            <th colspan="2">الرسوم</th>
+            <th style="min-width:150px" rowspan="2">ملاحظات</th>
+            <th class="no-print" style="width:58px" rowspan="2">حذف</th>
+          </tr>
+          <tr>
+            <th class="sub" style="min-width:120px">النوع</th><th class="sub" style="width:95px">القيمة</th>
+            <th class="sub" style="min-width:120px">النوع</th><th class="sub" style="width:95px">القيمة</th>
           </tr>
         </thead>
         <tbody id="stagesTableBody"></tbody>
+        <tfoot id="stagesTableFoot"></tfoot>
       </table>
     </div>
     <div class="stages-add-box no-print">
@@ -455,6 +473,12 @@ textarea{min-height:72px;resize:vertical}
         <div class="form-group" style="margin-bottom:0"><label>المستندات المقدمة / المرسلة</label><textarea id="newStageDocs" placeholder="المستندات التي تم تقديمها أو إرسالها..."></textarea></div>
         <div class="form-group" style="margin-bottom:0"><label>ملاحظات</label><textarea id="newStageNotes" placeholder="ملاحظات إضافية..."></textarea></div>
       </div>
+      <div class="stages-money-grid">
+        <div class="form-group" style="margin-bottom:0"><label>نوع المصروف</label><input type="text" id="newStageExpType" placeholder="مثلاً: انتقالات"></div>
+        <div class="form-group" style="margin-bottom:0"><label>قيمة المصروف</label><input type="number" min="0" step="0.01" id="newStageExpAmt" placeholder="0.00"></div>
+        <div class="form-group" style="margin-bottom:0"><label>نوع الرسوم</label><input type="text" id="newStageFeeType" placeholder="مثلاً: رسوم توثيق"></div>
+        <div class="form-group" style="margin-bottom:0"><label>قيمة الرسوم</label><input type="number" min="0" step="0.01" id="newStageFeeAmt" placeholder="0.00"></div>
+      </div>
       <div class="actions">
         <button class="btn-primary btn-sm" type="button" onclick="addStageRow()">＋ إضافة للجدول</button>
       </div>
@@ -462,6 +486,26 @@ textarea{min-height:72px;resize:vertical}
     <div class="actions no-print" style="justify-content:flex-start;margin-top:16px">
       <button class="btn-gold" type="button" id="saveStagesBtn" onclick="saveTaskStages()">💾 حفظ مراحل الإجراء</button>
       <button class="btn-ghost" type="button" onclick="closeStagesModal()">إلغاء</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal" id="depositModal">
+  <div class="modalbox" style="width:min(460px,100%);border-top:4px solid var(--gold)">
+    <div class="modalhead"><h2>💵 إيداع عهدة</h2><button class="btn-ghost btn-sm" onclick="closeDepositModal()">إغلاق ✕</button></div>
+    <div class="form-group"><label>الموظف *</label><select id="depUser" onchange="updateDepositPreview()"></select></div>
+    <div class="dep-box" style="background:#f3f0ea"><span>الرصيد الحالي</span><b id="depCurrent">0</b></div>
+    <div class="grid2" style="gap:10px">
+      <div class="form-group"><label>المبلغ *</label><input type="number" min="0" step="0.01" id="depAmount" oninput="updateDepositPreview()"></div>
+      <div class="form-group"><label>التاريخ</label><input type="date" id="depDate"></div>
+    </div>
+    <div class="form-group"><label>طريقة التسليم</label><div class="pay-methods" id="depMethods"></div></div>
+    <div class="form-group" id="depRefGroup" style="display:none"><label id="depRefLabel">رقم المرجع</label><input type="text" id="depRef"></div>
+    <div class="form-group"><label>ملاحظات</label><textarea id="depNotes" placeholder="مثلاً: عهدة لإجراءات الأسبوع..."></textarea></div>
+    <div class="dep-box" style="background:#e1f3e8;color:#167044;font-weight:700"><span>الرصيد بعد الإيداع</span><span id="depAfter">0</span></div>
+    <div class="actions" style="justify-content:flex-start">
+      <button class="btn-primary" id="depSaveBtn" onclick="saveDeposit()">✓ تأكيد الإيداع</button>
+      <button class="btn-ghost" onclick="closeDepositModal()">إلغاء</button>
     </div>
   </div>
 </div>
@@ -801,6 +845,7 @@ const adminNav = [
   { id: 'approvals', icon: '👥', label: 'طلبات التسجيل', badge: true },
   { id: 'employees', icon: '🏢', label: 'إدارة الموظفين' },
   { id: 'tasks-all', icon: '📋', label: 'جميع المهام' },
+  { id: 'custody', icon: '💰', label: 'العهدة' },
   { id: 'tasks-today', icon: '📅', label: 'متابعة اليوم' },
   { id: 'completed', icon: '✅', label: 'سجل المنجزات' },
   { sep: true },
@@ -808,6 +853,7 @@ const adminNav = [
 ];
 const workerNav = [
   { id: 'my-tasks', icon: '📋', label: 'مهامي' },
+  { id: 'my-custody', icon: '💰', label: 'عهدتي' },
   { id: 'my-today', icon: '📅', label: 'متابعة اليوم' },
   { id: 'my-completed', icon: '✅', label: 'المنجزات' },
 ];
@@ -848,6 +894,8 @@ function navigateTo(view) {
     case 'my-tasks': renderWorkerTasks(main); break;
     case 'my-today': renderWorkerToday(main); break;
     case 'my-completed': renderWorkerCompleted(main); break;
+    case 'custody': currentUser.role === 'admin' ? renderCustodyAdmin(main) : renderCustodyEmployee(main, currentUser); break;
+    case 'my-custody': renderCustodyEmployee(main, currentUser); break;
     default: main.innerHTML = '<div class="empty">صفحة غير موجودة</div>';
   }
 }
@@ -904,7 +952,12 @@ function openStagesModal(id) {
     date: s.date || '',
     action: s.action || '',
     documents: s.documents || '',
-    notes: s.notes || ''
+    notes: s.notes || '',
+    expense_type: s.expense_type || '',
+    expense_amount: s.expense_amount ?? '',
+    fee_type: s.fee_type || '',
+    fee_amount: s.fee_amount ?? '',
+    by: s.by || ''
   }));
   document.getElementById('stagesMeta').innerHTML = `
     <div><b>رقم الإجراء:</b> ${esc(getProcedureNo(t))}</div>
@@ -918,6 +971,7 @@ function openStagesModal(id) {
   document.getElementById('newStageAction').value = '';
   document.getElementById('newStageDocs').value = '';
   document.getElementById('newStageNotes').value = '';
+  clearStageMoneyInputs();
   renderStagesTable();
   document.getElementById('stagesModal').classList.add('show');
 }
@@ -931,7 +985,8 @@ function renderStagesTable() {
   const tbody = document.getElementById('stagesTableBody');
   if (!tbody) return;
   if (!editingStages.length) {
-    tbody.innerHTML = '<tr><td colspan="6" class="empty">لا توجد مراحل مسجلة لهذا الإجراء بعد — أضف أول مرحلة من الأسفل</td></tr>';
+    document.getElementById('stagesTableFoot').innerHTML = '';
+    tbody.innerHTML = '<tr><td colspan="10" class="empty">لا توجد مراحل مسجلة لهذا الإجراء بعد — أضف أول مرحلة من الأسفل</td></tr>';
     return;
   }
   tbody.innerHTML = editingStages.map((s, idx) => `<tr>
@@ -939,11 +994,42 @@ function renderStagesTable() {
     <td><input type="date" value="${esc(s.date)}" oninput="updateStageField(${idx},'date',this.value,this)"><div class="print-only-text">${esc(s.date || '—')}</div></td>
     <td><textarea oninput="updateStageField(${idx},'action',this.value,this)" placeholder="الإجراء...">${esc(s.action)}</textarea><div class="print-only-text">${esc(s.action || '—')}</div></td>
     <td><textarea oninput="updateStageField(${idx},'documents',this.value,this)" placeholder="المستندات...">${esc(s.documents)}</textarea><div class="print-only-text">${esc(s.documents || '—')}</div></td>
+    <td><input type="text" value="${esc(s.expense_type)}" oninput="updateStageField(${idx},'expense_type',this.value,this)" placeholder="نوع المصروف"><div class="print-only-text">${esc(s.expense_type || '—')}</div></td>
+    <td><input type="number" min="0" step="0.01" class="money" value="${esc(s.expense_amount)}" oninput="updateStageField(${idx},'expense_amount',this.value,this);renderStagesTotals()" placeholder="0"><div class="print-only-text">${s.expense_amount !== '' ? fmtMoney(s.expense_amount) : '—'}</div></td>
+    <td><input type="text" value="${esc(s.fee_type)}" oninput="updateStageField(${idx},'fee_type',this.value,this)" placeholder="نوع الرسوم"><div class="print-only-text">${esc(s.fee_type || '—')}</div></td>
+    <td><input type="number" min="0" step="0.01" class="money" value="${esc(s.fee_amount)}" oninput="updateStageField(${idx},'fee_amount',this.value,this);renderStagesTotals()" placeholder="0"><div class="print-only-text">${s.fee_amount !== '' ? fmtMoney(s.fee_amount) : '—'}</div></td>
     <td><textarea oninput="updateStageField(${idx},'notes',this.value,this)" placeholder="ملاحظات...">${esc(s.notes)}</textarea><div class="print-only-text">${esc(s.notes || '—')}</div></td>
     <td class="no-print" style="text-align:center;vertical-align:middle">
       <button class="btn-danger btn-sm" type="button" onclick="removeStageRow(${idx})" title="حذف المرحلة">✕</button>
     </td>
   </tr>`).join('');
+  renderStagesTotals();
+}
+
+function fmtMoney(n) { return Number(n || 0).toLocaleString('en-US', { maximumFractionDigits: 2 }); }
+function toAmount(v) { const n = parseFloat(v); return isFinite(n) && n > 0 ? Math.round(n * 100) / 100 : 0; }
+
+function renderStagesTotals() {
+  const exp = editingStages.reduce((a, s) => a + toAmount(s.expense_amount), 0);
+  const fee = editingStages.reduce((a, s) => a + toAmount(s.fee_amount), 0);
+  document.getElementById('stagesTableFoot').innerHTML = `<tr class="stages-total">
+    <td colspan="4" style="text-align:left">الإجمالي</td>
+    <td colspan="2">مصاريف: ${fmtMoney(exp)} ج.م</td>
+    <td colspan="2">رسوم: ${fmtMoney(fee)} ج.م</td>
+    <td colspan="2">الكل: ${fmtMoney(exp + fee)} ج.م</td></tr>`;
+}
+
+function clearStageMoneyInputs() {
+  ['newStageExpType','newStageExpAmt','newStageFeeType','newStageFeeAmt'].forEach(id => document.getElementById(id).value = '');
+}
+
+function readStageMoneyInputs() {
+  return {
+    expense_type: document.getElementById('newStageExpType').value.trim(),
+    expense_amount: document.getElementById('newStageExpAmt').value.trim(),
+    fee_type: document.getElementById('newStageFeeType').value.trim(),
+    fee_amount: document.getElementById('newStageFeeAmt').value.trim()
+  };
 }
 
 function updateStageField(idx, field, val, el) {
@@ -963,13 +1049,15 @@ function addStageRow() {
   const action = document.getElementById('newStageAction').value.trim();
   const documents = document.getElementById('newStageDocs').value.trim();
   const notes = document.getElementById('newStageNotes').value.trim();
-  if (!action && !documents && !notes) {
+  const money = readStageMoneyInputs();
+  if (!action && !documents && !notes && !money.expense_amount && !money.fee_amount) {
     return showToast('يرجى إدخال تفاصيل الإجراء أو المستندات أولاً');
   }
-  editingStages.push({ date, action, documents, notes });
+  editingStages.push({ date, action, documents, notes, ...money, by: currentUser.name });
   document.getElementById('newStageAction').value = '';
   document.getElementById('newStageDocs').value = '';
   document.getElementById('newStageNotes').value = '';
+  clearStageMoneyInputs();
   renderStagesTable();
 }
 
@@ -987,12 +1075,15 @@ async function saveTaskStages() {
   const pendingAction = document.getElementById('newStageAction').value.trim();
   const pendingDocs = document.getElementById('newStageDocs').value.trim();
   const pendingNotes = document.getElementById('newStageNotes').value.trim();
-  if (pendingAction || pendingDocs || pendingNotes) {
+  const pendingMoney = readStageMoneyInputs();
+  if (pendingAction || pendingDocs || pendingNotes || pendingMoney.expense_amount || pendingMoney.fee_amount) {
     editingStages.push({
       date: document.getElementById('newStageDate').value || todayStr(),
       action: pendingAction,
       documents: pendingDocs,
-      notes: pendingNotes
+      notes: pendingNotes,
+      ...pendingMoney,
+      by: currentUser.name
     });
   }
 
@@ -1001,9 +1092,14 @@ async function saveTaskStages() {
       date: (s.date || '').trim(),
       action: (s.action || '').trim(),
       documents: (s.documents || '').trim(),
-      notes: (s.notes || '').trim()
+      notes: (s.notes || '').trim(),
+      expense_type: (s.expense_type || '').trim(),
+      expense_amount: toAmount(s.expense_amount),
+      fee_type: (s.fee_type || '').trim(),
+      fee_amount: toAmount(s.fee_amount),
+      by: s.by || t.assignee || currentUser.name
     }))
-    .filter(s => s.date || s.action || s.documents || s.notes);
+    .filter(s => s.date || s.action || s.documents || s.notes || s.expense_amount || s.fee_amount);
 
   const btn = document.getElementById('saveStagesBtn');
   btn.disabled = true;
@@ -1039,6 +1135,165 @@ async function saveTaskStages() {
   await logActivity('stages', 'تحديث مراحل الإجراء', `${getProcedureNo(t)} — ${t.client} (${t.title}) | عدد المراحل: ${cleaned.length}`, t.id);
   closeStagesModal();
   await fetchTasks();
+  navigateTo(currentView);
+}
+
+/* ═══════════════════ CUSTODY (العهدة) ═══════════════════ */
+let custodyDeposits = [];
+let hasCustodyTable = null;
+const PAY_METHODS = [
+  { id: 'cash', label: '💵 نقدي', ref: '' },
+  { id: 'bank', label: '🏦 تحويل بنكي', ref: 'رقم التحويل' },
+  { id: 'wallet', label: '📱 محفظة', ref: 'رقم المحفظة' },
+  { id: 'visa', label: '💳 فيزا', ref: 'آخر 4 أرقام من الكارت' },
+  { id: 'instapay', label: '⚡ إنستاباي', ref: 'رقم عملية إنستاباي' },
+];
+let depMethod = 'cash';
+
+async function fetchCustody() {
+  const { data, error } = await db.from('custody_deposits').select('*').order('deposit_date', { ascending: true });
+  if (error) { hasCustodyTable = false; custodyDeposits = []; return; }
+  hasCustodyTable = true;
+  custodyDeposits = data || [];
+}
+
+// Every expense/fee line from procedure stages, attributed to the employee who recorded it
+function custodySpendLines(name) {
+  const lines = [];
+  tasks.forEach(t => getTaskStages(t).forEach(s => {
+    const who = s.by || t.assignee;
+    if (who !== name) return;
+    const ref = `${getProcedureNo(t)} · ${t.client || ''}`;
+    if (toAmount(s.expense_amount)) lines.push({ date: s.date || '', ref, item: s.expense_type || 'مصروف', kind: 'exp', amount: -toAmount(s.expense_amount) });
+    if (toAmount(s.fee_amount)) lines.push({ date: s.date || '', ref, item: s.fee_type || 'رسوم', kind: 'fee', amount: -toAmount(s.fee_amount) });
+  }));
+  return lines;
+}
+
+function custodyLedger(user) {
+  const deps = custodyDeposits.filter(d => d.user_id === user.id).map(d => ({
+    date: d.deposit_date || '', ref: 'إيداع عهدة' + (d.notes ? ' — ' + d.notes : ''),
+    item: (PAY_METHODS.find(m => m.id === d.method)?.label || d.method || '') + (d.reference ? ' (' + d.reference + ')' : ''),
+    kind: 'in', amount: Number(d.amount) || 0
+  }));
+  // deposits first within the same day so balance doesn't dip artificially
+  const all = [...deps, ...custodySpendLines(user.name)].sort((a, b) => a.date === b.date ? (a.kind === 'in' ? -1 : 1) : (a.date < b.date ? -1 : 1));
+  let bal = 0;
+  all.forEach(l => { bal = Math.round((bal + l.amount) * 100) / 100; l.balance = bal; });
+  const deposited = deps.reduce((a, l) => a + l.amount, 0);
+  const spent = -all.filter(l => l.kind !== 'in').reduce((a, l) => a + l.amount, 0);
+  return { lines: all, deposited, spent, balance: bal };
+}
+
+function custodyMissingNotice() {
+  return hasCustodyTable === false ? `<div class="panel" style="border-right:4px solid var(--red)"><b>جدول العهدة غير موجود في قاعدة البيانات.</b>
+    <p class="muted" style="margin-top:6px">شغّل ملف <code>sql/custody.sql</code> في Supabase SQL Editor ثم أعد تحميل الصفحة. المصروفات من مراحل الإجراءات ظاهرة، لكن الإيداعات لن تُحفظ قبل ذلك.</p></div>` : '';
+}
+
+async function renderCustodyEmployee(el, user, backToAdmin = false) {
+  if (currentUser.role !== 'admin' && user.id !== currentUser.id) user = currentUser; // employees only see their own
+  await fetchCustody();
+  const L = custodyLedger(user);
+  const kindPill = { in: '<span class="pill p-done">إيداع</span>', exp: '<span class="pill p-work">مصروف</span>', fee: '<span class="pill p-wait">رسوم</span>' };
+  el.innerHTML = `
+    <div class="section-title"><span class="accent">💰</span> العهدة — ${esc(user.name)}
+      ${backToAdmin ? `<button class="btn-ghost btn-sm" style="margin-right:auto" onclick="navigateTo('custody')">→ كل الموظفين</button>` : ''}
+      ${currentUser.role === 'admin' ? `<button class="btn-success btn-sm" ${backToAdmin ? '' : 'style="margin-right:auto"'} onclick="openDepositModal('${user.id}')">＋ إيداع عهدة</button>` : ''}</div>
+    ${custodyMissingNotice()}
+    <div class="stats">
+      <div class="stat"><small>إجمالي العهدة المستلمة</small><div class="num">${fmtMoney(L.deposited)}</div></div>
+      <div class="stat"><small>إجمالي المصروف</small><div class="num" style="color:var(--red)">${fmtMoney(L.spent)}</div></div>
+      <div class="stat"><small>الرصيد المتبقي</small><div class="num" style="color:${L.balance < 0 ? 'var(--red)' : 'var(--green)'}">${fmtMoney(L.balance)}</div></div>
+    </div>
+    <div class="panel"><h2><span class="icon">🧾</span> حركة العهدة</h2>
+    ${L.lines.length ? `<div class="tablewrap"><table><thead><tr><th>التاريخ</th><th>الإجراء / البيان</th><th>البند</th><th>النوع</th><th>المبلغ</th><th>الرصيد بعده</th></tr></thead>
+    <tbody>${L.lines.slice().reverse().map(l => `<tr${l.balance < 0 ? ' class="custody-neg"' : ''}>
+      <td>${esc(l.date || '—')}</td><td>${esc(l.ref)}</td><td>${esc(l.item)}</td><td>${kindPill[l.kind]}</td>
+      <td class="${l.amount >= 0 ? 'custody-amt-in' : 'custody-amt-out'}">${l.amount >= 0 ? '+' : '−'} ${fmtMoney(Math.abs(l.amount))}</td>
+      <td><b>${fmtMoney(l.balance)}</b></td></tr>`).join('')}</tbody></table></div>`
+    : '<div class="empty">لا توجد حركات بعد — المصاريف والرسوم المسجلة في مراحل الإجراءات تظهر هنا تلقائياً</div>'}
+    </div>`;
+}
+
+async function renderCustodyAdmin(el) {
+  if (currentUser.role !== 'admin') return renderCustodyEmployee(el, currentUser);
+  await fetchCustody();
+  const emps = users.filter(u => u.status === 'approved');
+  const rows = emps.map(u => ({ u, L: custodyLedger(u) }));
+  const sum = k => rows.reduce((a, r) => a + r.L[k], 0);
+  el.innerHTML = `
+    <div class="section-title"><span class="accent">💰</span> العهدة — كل الموظفين
+      <button class="btn-success btn-sm" style="margin-right:auto" onclick="openDepositModal()">＋ إيداع عهدة</button></div>
+    ${custodyMissingNotice()}
+    <div class="stats">
+      <div class="stat"><small>إجمالي العهد المسلّمة</small><div class="num">${fmtMoney(sum('deposited'))}</div></div>
+      <div class="stat"><small>إجمالي المصروف</small><div class="num" style="color:var(--red)">${fmtMoney(sum('spent'))}</div></div>
+      <div class="stat"><small>الرصيد الكلي المتبقي</small><div class="num" style="color:var(--green)">${fmtMoney(sum('balance'))}</div></div>
+      <div class="stat"><small>موظفين رصيدهم سالب</small><div class="num" style="color:var(--red)">${rows.filter(r => r.L.balance < 0).length}</div></div>
+    </div>
+    <div class="panel"><div class="tablewrap"><table><thead><tr><th>الموظف</th><th>العهدة المستلمة</th><th>المصروف</th><th>الرصيد</th><th>آخر حركة</th><th>إجراء</th></tr></thead>
+    <tbody>${rows.map(({ u, L }) => `<tr${L.balance < 0 ? ' class="custody-neg"' : ''}>
+      <td><b>${esc(u.name)}</b></td><td>${fmtMoney(L.deposited)}</td><td>${fmtMoney(L.spent)}</td>
+      <td style="color:${L.balance < 0 ? 'var(--red)' : 'var(--green)'};font-weight:700">${fmtMoney(L.balance)}</td>
+      <td>${esc(L.lines.length ? L.lines[L.lines.length - 1].date : '—')}</td>
+      <td><button class="btn-ghost btn-sm" onclick="viewEmployeeCustody('${u.id}')">عرض</button>
+          <button class="btn-success btn-sm" onclick="openDepositModal('${u.id}')">إيداع</button></td></tr>`).join('')}</tbody></table></div></div>`;
+}
+
+function viewEmployeeCustody(id) {
+  const u = users.find(x => x.id === id);
+  if (u && currentUser.role === 'admin') renderCustodyEmployee(document.getElementById('mainContent'), u, true);
+}
+
+function openDepositModal(userId = '') {
+  if (currentUser.role !== 'admin') return showToast('الإيداع متاح للمدير فقط');
+  const sel = document.getElementById('depUser');
+  sel.innerHTML = users.filter(u => u.status === 'approved').map(u => `<option value="${u.id}">${esc(u.name)}</option>`).join('');
+  if (userId) sel.value = userId;
+  ['depAmount', 'depRef', 'depNotes'].forEach(id => document.getElementById(id).value = '');
+  document.getElementById('depDate').value = todayStr();
+  depMethod = 'cash';
+  renderPayMethods();
+  updateDepositPreview();
+  document.getElementById('depositModal').classList.add('show');
+}
+
+function closeDepositModal() { document.getElementById('depositModal').classList.remove('show'); }
+
+function renderPayMethods() {
+  document.getElementById('depMethods').innerHTML = PAY_METHODS.map(m =>
+    `<button type="button" class="${m.id === depMethod ? 'on' : ''}" onclick="depMethod='${m.id}';renderPayMethods()">${m.label}</button>`).join('');
+  const m = PAY_METHODS.find(x => x.id === depMethod);
+  document.getElementById('depRefGroup').style.display = m.ref ? 'block' : 'none';
+  document.getElementById('depRefLabel').textContent = m.ref;
+}
+
+function updateDepositPreview() {
+  const u = users.find(x => x.id === document.getElementById('depUser').value);
+  const cur = u ? custodyLedger(u).balance : 0;
+  document.getElementById('depCurrent').textContent = fmtMoney(cur) + ' ج.م';
+  document.getElementById('depAfter').textContent = fmtMoney(cur + toAmount(document.getElementById('depAmount').value)) + ' ج.م';
+}
+
+async function saveDeposit() {
+  if (currentUser.role !== 'admin') return showToast('الإيداع متاح للمدير فقط');
+  const u = users.find(x => x.id === document.getElementById('depUser').value);
+  const amount = toAmount(document.getElementById('depAmount').value);
+  if (!u) return showToast('اختر الموظف');
+  if (!amount) return showToast('أدخل مبلغ أكبر من صفر');
+  const btn = document.getElementById('depSaveBtn');
+  btn.disabled = true;
+  const { error } = await db.from('custody_deposits').insert({
+    id: genId('DEP'), user_id: u.id, user_name: u.name, amount, method: depMethod,
+    reference: depMethod === 'cash' ? '' : document.getElementById('depRef').value.trim(),
+    deposit_date: document.getElementById('depDate').value || todayStr(),
+    notes: document.getElementById('depNotes').value.trim(), created_by: currentUser.name
+  });
+  btn.disabled = false;
+  if (error) return showToast('خطأ في حفظ الإيداع: ' + error.message + (/relation|exist/i.test(error.message) ? ' — شغّل sql/custody.sql' : ''));
+  showToast('تم إيداع العهدة ✓');
+  await logActivity('user', 'إيداع عهدة', `${u.name} — ${fmtMoney(amount)} ج.م`);
+  closeDepositModal();
   navigateTo(currentView);
 }
 
