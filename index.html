@@ -315,6 +315,8 @@ textarea{min-height:72px;resize:vertical}
 @media(max-width:900px){.chart-layout{grid-template-columns:1fr}}
 .rec-nav{display:flex;gap:6px;align-items:center;justify-content:center;flex-wrap:wrap;margin-bottom:12px}
 .rec-pos{font-weight:700;font-size:13px;padding:0 8px}
+.stm-screen,.pv-paper{position:relative}
+.stm-screen .stmt-wm,.pv-paper .stmt-wm{position:absolute!important;top:340px!important;left:50%!important;transform:translateX(-50%)!important}
 </style>
 </head>
 <body>
@@ -1704,7 +1706,7 @@ async function renderClientsData(el) {
   const labelFor = code => BILLING_SERVICE_COLS.find(x => x.code === code)?.label || code;
   const serviceSummary = c => Object.values(by[c.id] || {}).map(s => `${labelFor(s.service_code)} (${fmtMoney(s.amount)} ج.م — ${FREQ_LABEL[s.frequency] || '—'})`).join('، ') || 'لا توجد خدمات مسجلة';
   el.innerHTML = `<div class="section-title"><span class="accent">👥</span> بيانات العملاء وجدول الأتعاب
-    <span style="margin-right:auto;display:flex;gap:6px;flex-wrap:wrap"><button class="btn-success btn-sm" onclick="openBillingClientForm()">＋ عميل جديد</button><button class="btn-ghost btn-sm" onclick="document.getElementById('billingImportFileClients').click()">📥 استيراد Excel</button><input type="file" id="billingImportFileClients" accept=".xlsx,.xls" style="display:none" onchange="handleBillingImport(this)"></span></div>
+    <span style="margin-right:auto;display:flex;gap:6px;flex-wrap:wrap"><button class="btn-success btn-sm" onclick="openNewAccount()">＋ حساب جديد</button><button class="btn-ghost btn-sm" onclick="document.getElementById('billingImportFileClients').click()">📥 استيراد Excel</button><input type="file" id="billingImportFileClients" accept=".xlsx,.xls" style="display:none" onchange="handleBillingImport(this)"></span></div>
     ${billingReady===false?'<div class="panel" style="border-right:4px solid var(--red);margin-bottom:14px">شغّل <code>sql/billing.sql</code> في Supabase لإتاحة بيانات العملاء.</div>':''}
     <div class="panel">${billingClients.length?`<div class="tablewrap"><table><thead><tr><th>العميل</th><th>الكيان</th><th>الحساب المركزي</th><th>الخدمات والأتعاب</th><th>إجراء</th></tr></thead><tbody>${billingClients.map(c=>`<tr${c.active?'':' style="opacity:.5"'}><td><b>${esc(c.name)}</b></td><td>${esc(c.legal_entity||'—')}</td><td>${esc(c.central_account||'—')}</td><td>${esc(serviceSummary(c))}</td><td><button class="btn-ghost btn-sm" onclick="openBillingClientForm('${c.id}')">تعديل</button></td></tr>`).join('')}</tbody></table></div>`:'<div class="empty">لا توجد بيانات عملاء بعد — أضف عميلاً أو استورد ملف Excel.</div>'}</div>`;
 }
@@ -1713,7 +1715,7 @@ function renderScheduleTab() {
   const by = {}; billingServices.forEach(s => { (by[s.client_id] = by[s.client_id] || {})[s.service_code] = s; });
   const cell = (c, code) => { const s = (by[c.id] || {})[code]; return s ? `${fmtMoney(s.amount)}<br><small class="muted">${FREQ_LABEL[s.frequency]}</small>` : '<span class="muted">—</span>'; };
   document.getElementById('invoicesBody').innerHTML = `<div class="panel">
-    <div style="display:flex;gap:8px;margin-bottom:12px"><button class="btn-success btn-sm" onclick="openBillingClientForm()">＋ ممول جديد</button></div>
+    <div style="display:flex;gap:8px;margin-bottom:12px"><button class="btn-success btn-sm" onclick="openNewAccount()">＋ حساب جديد</button></div>
     ${billingClients.length ? `<div class="tablewrap"><table><thead><tr><th>الممول</th><th>الكيان</th><th>المركزي</th>${BILLING_SERVICE_COLS.map(c => `<th>${c.label}</th>`).join('')}<th></th></tr></thead>
     <tbody>${billingClients.map(c => `<tr${c.active ? '' : ' style="opacity:.5"'}><td style="text-align:right"><b>${esc(c.name)}</b></td><td>${esc(c.legal_entity || '—')}</td><td>${esc(c.central_account || '—')}</td>
       ${BILLING_SERVICE_COLS.map(sc => `<td>${cell(c, sc.code)}</td>`).join('')}
@@ -2120,7 +2122,7 @@ function chartGroups() {
   return g.sort((a, b) => pos(a.type) - pos(b.type));
 }
 function renderChartList() {
-  document.getElementById('chartList').innerHTML = chartGroups().map(g => `<div class="chart-type">${esc(g.type)} <span class="muted">(${g.rows.length})</span></div>`
+  document.getElementById('chartList').innerHTML = chartGroups().map(g => `<div class="chart-type">${esc(g.type)} <span class="muted">(${g.rows.length})</span> <span title="إضافة حساب في هذا التصنيف" data-t="${esc(g.type)}" onclick="openNewAccount(this.dataset.t)" style="cursor:pointer;color:var(--green);font-size:15px;margin-right:6px">＋</span></div>`
     + (g.rows.slice(0, 300).map(r => `<div class="chart-item${chartSel === r.key ? ' sel' : ''}${r.off ? ' muted' : ''}" data-k="${esc(r.key)}" onclick="selectChart(this.dataset.k)"><span>${esc(r.name)}</span><span class="muted">${esc(r.sub || '')}</span></div>`).join('')
       + (g.rows.length > 300 ? '<div class="muted" style="padding:4px 10px">استخدم البحث لعرض الباقي</div>' : '') || '<div class="muted" style="padding:4px 10px">لا يوجد</div>')).join('');
 }
@@ -2261,17 +2263,61 @@ function stmtParts() {
 }
 const stmtTotals = parts => ({ billed: stmtSum(parts, 'billed'), received: stmtSum(parts, 'received'), balance: stmtSum(parts, 'balance') });
 const stmtName = p => [...p.sc.names][0];
-function stmtLedgerHtml(d) {
-  const m = v => v ? fmtMoney(v) : '', rows = [];
-  if (stmtFrom) rows.push(`<tr><td>${esc(stmtFrom)}</td><td>رصيد سابق</td><td>—</td><td style="text-align:right">الرصيد قبل بداية الفترة</td><td></td><td></td><td><b>${fmtMoney(d.opening)}</b></td></tr>`);
-  d.ledger.forEach(l => rows.push(`<tr><td>${esc(l.date || '—')}</td><td>${l.kind}</td><td>${esc(l.ref)}</td><td style="text-align:right">${esc(l.text)}</td><td>${m(l.debit)}</td><td class="custody-amt-in">${m(l.credit)}</td><td><b>${fmtMoney(l.balance)}</b></td></tr>`));
-  if (!rows.length) return '<div class="empty">لا توجد فواتير أو توريدات في هذه الفترة</div>';
-  return `<div class="tablewrap"><table><thead><tr><th>التاريخ</th><th>النوع</th><th>المرجع</th><th>البيان</th><th>مدين (فواتير)</th><th>دائن (توريدات)</th><th>الرصيد</th></tr></thead>
-    <tbody>${rows.join('')}<tr class="stages-total"><td colspan="4">الإجمالي</td><td>${fmtMoney(d.billed)}</td><td>${fmtMoney(d.received)}</td><td>${fmtMoney(d.balance)}</td></tr></tbody></table></div>`;
+const STM_CSS = `<style>.stm{direction:rtl;font-family:inherit;color:#1d2a44;position:relative;background:#fff;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .stm *{box-sizing:border-box}
+  .stm .body{position:relative;z-index:1}
+  .stm .lh{display:flex;align-items:center;gap:14px;background:#1b2a4e;color:#fff;padding:14px 18px;border-radius:8px 8px 0 0;border-bottom:4px solid #c9a23c}
+  .stm .lh img{height:56px;width:auto}.stm .lh .nm{flex:1}.stm .lh h1{margin:0;font-size:21px;color:#fff}
+  .stm .lh .sub{font-size:11px;color:#e2cc8a;letter-spacing:2px;margin-top:3px}.stm .lh .doc{text-align:left;font-size:12px;line-height:1.7;color:#f7f5f0}
+  .stm .ttl{text-align:center;margin:16px 0 12px}.stm .ttl h2{margin:0;font-size:22px;color:#1b2a4e}.stm .ttl .bar{width:80px;height:3px;background:#c9a23c;margin:6px auto 0}
+  .stm .info{display:grid;grid-template-columns:1fr 1fr;border:1px solid #d9d5c8;border-radius:6px;margin-bottom:12px;font-size:12.5px}
+  .stm .info div{padding:7px 12px;border-bottom:1px solid #eee9dc}.stm .info b{color:#6b6450;margin-left:6px}
+  .stm .sum{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:14px}
+  .stm .sum div{border:1px solid #d9d5c8;border-radius:8px;padding:10px;text-align:center}.stm .sum small{display:block;color:#6b6450;font-size:11px;margin-bottom:3px}.stm .sum b{font-size:17px}
+  .stm .sum .due{background:#1b2a4e;border-color:#1b2a4e;color:#fff}.stm .sum .due small{color:#e2cc8a}
+  .stm .cl{margin:18px 0 6px;padding:7px 12px;background:#f3efe3;border-right:5px solid #c9a23c;font-weight:700;display:flex;justify-content:space-between}
+  .stm table{width:100%;border-collapse:collapse;font-size:12px}
+  .stm th{background:#1b2a4e;color:#fff;padding:7px 6px;border:1px solid #1b2a4e;font-weight:600}
+  .stm td{padding:6px;border:1px solid #d9d5c8;text-align:center;vertical-align:top}
+  .stm tr.alt td{background:#faf8f3}.stm td.l{text-align:right}.stm td.n{direction:ltr;font-variant-numeric:tabular-nums}
+  .stm tr.op td{background:#f3efe3;font-weight:600}.stm tr.tot td{background:#e9e3d0!important;font-weight:800}
+  .stm tr{page-break-inside:avoid}
+  .stm .due-line{display:flex;justify-content:space-between;margin-top:8px;padding:9px 14px;border-radius:6px;font-weight:700}
+  .stm .sig{display:grid;grid-template-columns:repeat(3,1fr);gap:24px;margin-top:42px;text-align:center;font-size:12px}.stm .sig div{border-top:1px solid #999;padding-top:6px}
+  .stm .foot{margin-top:18px;font-size:10.5px;color:#777;border-top:1px solid #ddd;padding-top:6px;display:flex;justify-content:space-between;gap:10px}
+  .stm .stmt-wm{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);width:520px;max-width:60%;opacity:.07;filter:brightness(0);z-index:0;pointer-events:none}</style>`;
+const balState = v => v > 0.004 ? ['مستحق على الممول', '#fde7e5', '#a52d24'] : v < -0.004 ? ['رصيد دائن لصالح الممول', '#e3f4ea', '#1e8c56'] : ['مسدد بالكامل', '#e3f4ea', '#1e8c56'];
+const dueLine = (label, v) => { const [st, bg, col] = balState(v); return `<div class="due-line" style="background:${bg};color:${col}"><span>${label} — ${st}</span><span>${fmtMoney(Math.abs(v))} ج.م</span></div>`; };
+function stmLedgerTable(d) {
+  const rows = [];
+  if (stmtFrom) rows.push(`<tr class="op"><td></td><td>${esc(stmtFrom)}</td><td class="l" colspan="3">رصيد افتتاحي (قبل بداية الفترة)</td><td></td><td class="n">${fmtMoney(d.opening)}</td></tr>`);
+  d.ledger.forEach((l, n) => rows.push(`<tr${n % 2 ? ' class="alt"' : ''}><td>${n + 1}</td><td>${esc(l.date || '—')}</td><td>${esc(l.ref)}</td><td class="l">${esc(l.text)}</td><td class="n">${l.debit ? fmtMoney(l.debit) : ''}</td><td class="n">${l.credit ? fmtMoney(l.credit) : ''}</td><td class="n"><b>${fmtMoney(l.balance)}</b></td></tr>`));
+  if (!d.ledger.length && !stmtFrom) return '<div style="padding:14px;text-align:center;color:#777;border:1px solid #d9d5c8">لا توجد حركة في هذه الفترة</div>';
+  return `<table><colgroup><col style="width:5%"><col style="width:12%"><col style="width:15%"><col style="width:29%"><col style="width:13%"><col style="width:13%"><col style="width:13%"></colgroup>
+    <thead><tr><th>م</th><th>التاريخ</th><th>المرجع</th><th>البيان</th><th>مدين</th><th>دائن</th><th>الرصيد</th></tr></thead>
+    <tbody>${rows.join('')}<tr class="tot"><td colspan="4">الإجمالي</td><td class="n">${fmtMoney(d.billed)}</td><td class="n">${fmtMoney(d.received)}</td><td class="n">${fmtMoney(d.balance)}</td></tr></tbody></table>`;
 }
-const stmtCentralSummary = parts => { const T = stmtTotals(parts); return vTable(['الممول', 'الفواتير', 'التوريدات', 'الرصيد'],
-  parts.map(p => `<tr><td style="text-align:right">${esc(stmtName(p))}</td><td>${fmtMoney(p.billed)}</td><td>${fmtMoney(p.received)}</td><td><b>${fmtMoney(p.balance)}</b></td></tr>`)
-    .concat(`<tr class="stages-total"><td>الإجمالي العام</td><td>${fmtMoney(T.billed)}</td><td>${fmtMoney(T.received)}</td><td>${fmtMoney(T.balance)}</td></tr>`), ''); };
+// المستند الكامل: هيدر المكتب + اللوجو + علامة مائية + بيانات الكشف + الكشوف + الملخص + التوقيعات
+function stmtDocHtml() {
+  const { sc, parts, skipped } = stmtParts(), c = sc.central, T = stmtTotals(parts), name = c ? sc.label.replace('الحساب المركزي: ', '') : stmtName(parts[0]);
+  const bc = c ? null : billingClients.find(x => x.name === name), period = stmtFrom || stmtTo ? `${stmtFrom || 'البداية'} ← ${stmtTo || todayStr()}` : 'كل الفترات';
+  const info = [['اسم الحساب', name], ['نوع الكشف', c ? 'حساب مركزي (كشف لكل ممول + إجمالي)' : 'ممول'], ['الفترة', period], ['تاريخ الإصدار', todayStr()],
+    ...(c ? [['عدد الممولين', parts.length + (skipped ? ` (و${skipped} بدون حركة)` : '')], ['العملة', 'جنيه مصري']] : [['الحساب المركزي', (bc && bc.central_account) || '—'], ['الكيان', (bc && bc.legal_entity) || '—']])];
+  const [st] = balState(T.balance);
+  const block = p => `${c ? `<div class="cl"><span>👤 ${esc(stmtName(p))}</span><span>${esc(((billingClients.find(x => x.name === stmtName(p)) || {}).legal_entity) || '')}</span></div>` : ''}${stmLedgerTable(p)}${dueLine('إجمالي المطلوب من ' + esc(stmtName(p)), p.balance)}`;
+  const sumTable = `<table><colgroup><col style="width:8%"><col style="width:52%"><col style="width:20%"><col style="width:20%"></colgroup><thead><tr><th>م</th><th>الممول</th><th>الرصيد</th><th>الحالة</th></tr></thead>
+    <tbody>${parts.map((p, i) => `<tr${i % 2 ? ' class="alt"' : ''}><td>${i + 1}</td><td class="l">${esc(stmtName(p))}</td><td class="n"><b>${fmtMoney(p.balance)}</b></td><td>${balState(p.balance)[0]}</td></tr>`).join('')}<tr class="tot"><td colspan="2">الإجمالي العام</td><td class="n">${fmtMoney(T.balance)}</td><td></td></tr></tbody></table>`;
+  const body = !parts.length ? '<div style="padding:18px;text-align:center;color:#777;border:1px solid #d9d5c8">لا توجد حركة على هذا الحساب</div>'
+    : parts.map(block).join('') + (c ? `<div class="cl"><span>الإجمالي العام للحساب المركزي</span><span></span></div>${dueLine('الإجمالي المطلوب للحساب المركزي', T.balance)}<h3 style="margin:14px 0 6px;color:#1b2a4e">ملخص الأرصدة</h3>${sumTable}` : '');
+  return `<div class="stm" data-report-title="كشف حساب — ${esc(name)}">${STM_CSS}<img class="stmt-wm" src="${LOGO_URL}" alt="">
+    <div class="body"><div class="lh"><img src="${LOGO_URL}" alt=""><div class="nm"><h1>Hamada Ahmed Ali</h1><div class="sub">ACCOUNTING, AUDITING AND TAXATION</div></div><div class="doc">كشف حساب<br>${todayStr()}</div></div>
+      <div class="ttl"><h2>كشف حساب ${c ? 'مركزي' : 'ممول'}</h2><div class="bar"></div></div>
+      <div class="info">${info.map(([k, v]) => `<div><b>${k}:</b>${esc(v)}</div>`).join('')}</div>
+      <div class="sum"><div><small>إجمالي الفواتير</small><b>${fmtMoney(T.billed)}</b></div><div><small>إجمالي التوريدات</small><b style="color:#1e8c56">${fmtMoney(T.received)}</b></div><div class="due"><small>${c ? 'إجمالي المطلوب' : 'الرصيد'} — ${st}</small><b>${fmtMoney(Math.abs(T.balance))} ج.م</b></div></div>
+      ${body}
+      <div class="sig"><div>المحاسب</div><div>المراجعة</div><div>ختم واعتماد المكتب</div></div>
+      <div class="foot"><span>الفواتير الملغاة غير محسوبة · الرصيد = الفواتير − التوريدات</span><span>Hamada Ahmed Ali — ${todayStr()}</span></div></div></div>`;
+}
 async function renderClientStatement(el) {
   if (!isAdmin()) return;
   await Promise.all([fetchVoucherData(), fetchFinancialData()]);
@@ -2279,39 +2325,32 @@ async function renderClientStatement(el) {
 }
 function drawStatement(el) {
   stmtEl = el || stmtEl || document.getElementById('mainContent');
-  const { sc, parts, skipped } = stmtParts(), c = sc.central, T = stmtTotals(parts), { names, centrals } = stmtOptions();
+  const { sc, parts } = stmtParts(), c = sc.central, { names, centrals } = stmtOptions();
   const opt = (v, t) => `<option value="${esc(v)}" ${sc.sel === v ? 'selected' : ''}>${esc(t)}</option>`;
-  let body;
-  if (c) {
-    body = (parts.length ? parts.map(p => `<div class="panel"><h2>👤 ${esc(stmtName(p))} <span class="muted" style="font-weight:400;font-size:13px">— الرصيد: ${fmtMoney(p.balance)} ج.م</span></h2>${stmtLedgerHtml(p)}</div>`).join('')
-      + `<div class="panel"><h2>الإجمالي العام للحساب المركزي</h2>${stmtCentralSummary(parts)}</div>` : '<div class="panel empty">لا توجد حركة على هذا الحساب المركزي</div>');
-  } else {
-    const d = parts[0], detail = (t, rows) => statementTable(t, rows);
-    const exp = d.lines.filter(x => x.kind === 'مصروفات الإجراءات'), fees = d.lines.filter(x => x.kind !== 'مصروفات الإجراءات');
+  let extra = '';
+  if (!c && parts[0]) {
+    const d = parts[0], exp = d.lines.filter(x => x.kind === 'مصروفات الإجراءات'), fees = d.lines.filter(x => x.kind !== 'مصروفات الإجراءات');
     const prof = d.prof.map(x => ({ date: x.fee_date, procedure: x.procedure_no || '—', client: x.client_name, description: x.description, amount: x.amount, service: x.service_description || '' }));
-    body = `<div class="panel"><h2>حركة الحساب</h2>${stmtLedgerHtml(d)}</div>
-      <p class="muted" style="margin:14px 4px 0">التفاصيل التالية للمرجع فقط (مصروفات ورسوم وأتعاب الإجراءات) ولا تدخل في الرصيد أعلاه.</p>
-      ${detail('مصروفات الإجراءات', exp)}${detail('الرسوم الحكومية والإدارية', fees)}${detail('الأتعاب المهنية', prof)}`;
+    extra = `<p class="muted" style="margin:14px 4px 0">التفاصيل التالية للمرجع فقط (مصروفات ورسوم وأتعاب الإجراءات) ولا تدخل في الرصيد ولا في الطباعة.</p>${statementTable('مصروفات الإجراءات', exp)}${statementTable('الرسوم الحكومية والإدارية', fees)}${statementTable('الأتعاب المهنية', prof)}`;
   }
   stmtEl.innerHTML = `<div class="section-title"><span class="accent">🧾</span> كشف حساب الممولين
-      <span style="margin-right:auto;display:flex;gap:6px"><button class="btn-gold btn-sm" onclick="exportClientStatement()">📊 Excel</button><button class="btn-primary btn-sm" onclick="printClientStatement()">📄 PDF</button></span></div>
+      <span style="margin-right:auto;display:flex;gap:6px;flex-wrap:wrap"><button class="btn-gold btn-sm" onclick="exportClientStatement()">📊 Excel</button><button class="btn-ghost btn-sm" onclick="previewClientStatement()">👁 معاينة</button><button class="btn-primary btn-sm" onclick="printClientStatement()">📄 PDF / طباعة</button></span></div>
     ${financialSchemaNotice()}${voucherNotice()}
     <div class="panel"><div class="formgrid">
       <div class="form-group full"><label>الحساب</label><select id="stmtSel" onchange="stmtChange()">
         <optgroup label="كشف حساب ممول">${names.map(n => opt('c:' + n, n)).join('')}</optgroup>
         <optgroup label="كشف الحساب المركزي (كشف لكل ممول + إجمالي)">${Object.entries(centrals).sort((a, b) => a[0].localeCompare(b[0], 'ar')).map(([z, a]) => opt('z:' + z, `${z} (${a.length} ممول)`)).join('')}</optgroup></select></div>
       <div class="form-group"><label>من تاريخ</label><input type="date" id="stmtFrom" value="${esc(stmtFrom)}" onchange="stmtChange()"></div>
-      <div class="form-group"><label>إلى تاريخ</label><input type="date" id="stmtTo" value="${esc(stmtTo)}" onchange="stmtChange()"></div></div>
-      <p class="muted">${esc(sc.label)}${c ? ` — ${parts.length} ممول بحركة${skipped ? ` (و${skipped} بدون حركة)` : ''}` : ''} · الفواتير الملغاة غير محسوبة · الرصيد = الفواتير − التوريدات</p></div>
-    <div class="stats"><div class="stat"><small>إجمالي الفواتير</small><div class="num">${fmtMoney(T.billed)}</div></div>
-      <div class="stat"><small>إجمالي التوريدات</small><div class="num" style="color:var(--green)">${fmtMoney(T.received)}</div></div>
-      <div class="stat"><small>${c ? 'إجمالي المطلوب من الحساب المركزي' : 'الرصيد المستحق'}</small><div class="num" style="color:${T.balance > 0 ? 'var(--red)' : 'var(--green)'}">${fmtMoney(T.balance)}</div></div></div>${body}`;
+      <div class="form-group"><label>إلى تاريخ</label><input type="date" id="stmtTo" value="${esc(stmtTo)}" onchange="stmtChange()"></div></div></div>
+    <div class="stm-screen" style="background:#fff;border:1px solid var(--line);border-radius:10px;padding:14px;overflow:hidden">${stmtDocHtml()}</div>${extra}`;
 }
 function stmtChange() {
   stmtSel = document.getElementById('stmtSel').value; stmtFrom = document.getElementById('stmtFrom').value; stmtTo = document.getElementById('stmtTo').value;
   drawStatement(stmtEl);
 }
 function openStatementFor(sel) { stmtSel = sel; navigateTo('client-statement'); }
+function previewClientStatement() { const h = stmtDocHtml(); openReportPreview(h.match(/data-report-title="([^"]*)"/)[1], h, { watermark: true }); }
+function printClientStatement() { printDocument(stmtDocHtml()); }
 function exportClientStatement() {
   const { sc, parts } = stmtParts(), c = sc.central, T = stmtTotals(parts);
   const head = ['التاريخ', 'النوع', 'المرجع', 'البيان', 'مدين (فواتير)', 'دائن (توريدات)', 'الرصيد'], rows = [];
@@ -2319,16 +2358,10 @@ function exportClientStatement() {
     if (c) rows.push([`الممول: ${stmtName(p)}`]);
     if (stmtFrom) rows.push([stmtFrom, 'رصيد سابق', '', 'الرصيد قبل بداية الفترة', '', '', p.opening]);
     p.ledger.forEach(l => rows.push([l.date, l.kind, l.ref, l.text, l.debit || '', l.credit || '', l.balance]));
-    rows.push([c ? 'إجمالي الممول' : 'الإجمالي', '', '', '', p.billed, p.received, p.balance], []);
+    rows.push([c ? 'إجمالي المطلوب من الممول' : 'الإجمالي', '', '', '', p.billed, p.received, p.balance], []);
   });
-  if (c) rows.push(['الإجمالي العام للحساب المركزي', '', '', '', T.billed, T.received, T.balance]);
+  if (c) { rows.push(['الإجمالي المطلوب للحساب المركزي', '', '', '', T.billed, T.received, T.balance], [], ['ملخص الأرصدة (الممول — الرصيد)']); parts.forEach(p => rows.push([stmtName(p), '', '', '', '', '', p.balance])); rows.push(['الإجمالي العام', '', '', '', '', '', T.balance]); }
   exportRowsExcel('كشف_حساب_' + sc.label.replace(/[\\\/?*:\[\]]/g, ' ').slice(0, 20), head, rows);
-}
-function printClientStatement() {
-  const { sc, parts } = stmtParts(), c = sc.central, T = stmtTotals(parts);
-  const meta = voucherMeta([['الحساب', sc.label], ['الفترة', (stmtFrom || 'البداية') + ' ← ' + (stmtTo || 'اليوم')], ['إجمالي الفواتير', fmtMoney(T.billed) + ' ج.م'], ['إجمالي التوريدات', fmtMoney(T.received) + ' ج.م'], [c ? 'إجمالي المطلوب من الحساب المركزي' : 'الرصيد المستحق', fmtMoney(T.balance) + ' ج.م']]);
-  const sections = c ? parts.map(p => `<h3 style="margin:16px 0 6px">${esc(stmtName(p))}</h3>${stmtLedgerHtml(p)}`).join('') + `<h3 style="margin:16px 0 6px">الإجمالي العام للحساب المركزي</h3>${stmtCentralSummary(parts)}` : stmtLedgerHtml(parts[0]);
-  printFinancial('كشف حساب الممولين', meta + sections);
 }
 
 /* ───────── مصروفات المكتب: أذون الصرف الموجّهة لمصروفات المكتب بتظهر في تقريرها ───────── */
@@ -2456,22 +2489,30 @@ function centralValue() { const v = document.getElementById('bcCentral').value; 
 
 /* ───────── دليل الحسابات: إضافة حساب جديد بتصنيف ───────── */
 const ACCT_TYPES = [['الممولين', 'ممول'], ['الإيرادات', 'إيراد'], ['المصروفات', 'مصروف'], ['النقدية', 'خزينة / نقدية']];
-function openNewAccount() {
+const NA_HINTS = {
+  'الممولين': 'ممول: هتكمّل بياناته (الكيان القانوني والحساب المركزي والأتعاب) في الخطوة التالية.',
+  'الإيرادات': 'إيراد: بيظهر كنوع إجراء في المهام الجديدة، وفي تقرير الإيرادات وتفاصيل الفواتير.',
+  'المصروفات': 'مصروف: بيظهر كبند في إذن الصرف وفي مصروفات المكتب.',
+  'النقدية': 'خزينة / نقدية: حساب نقدية في الدليل (نوع خزينة).' };
+async function openNewAccount(preset = '') {
   if (!isAdmin()) return;
+  await ensureChart();
   const extra = [...new Set(chartAccounts.map(a => a.account_type))].filter(t => !ACCT_TYPES.some(x => x[0] === t));
-  openVModal('naForm', '＋ حساب جديد', `
-    <div class="form-group"><label>التصنيف *</label><select id="naType" onchange="naToggle()">${[...ACCT_TYPES, ...extra.map(t => [t, t])].map(([v, l]) => `<option value="${esc(v)}">${esc(l)}</option>`).join('')}<option value="__new">＋ تصنيف جديد…</option></select>
+  openVModal('naForm', '＋ حساب جديد في دليل الحسابات', `
+    <div class="form-group"><label>نوع الحساب *</label><select id="naType" onchange="naToggle()">${[...ACCT_TYPES, ...extra.map(t => [t, t])].map(([v, l]) => `<option value="${esc(v)}">${esc(l)}</option>`).join('')}<option value="__new">＋ تصنيف جديد…</option></select>
       <input id="naTypeNew" placeholder="اسم التصنيف الجديد (مثال: البنوك)" style="display:none;margin-top:6px"></div>
     <div class="form-group" id="naNameBox" style="display:none"><label>اسم الحساب *</label><input id="naName"></div>
-    <p class="muted" id="naHint">للممول: هتكمّل بياناته (الكيان القانوني والحساب المركزي والأتعاب) في الخطوة التالية.</p>
+    <p class="muted" id="naHint" style="margin-bottom:10px"></p>
     <button class="btn-primary" id="naSave" onclick="saveNewAccount()">التالي</button>`, 480);
+  const sel = document.getElementById('naType');
+  if (preset && [...sel.options].some(o => o.value === preset)) sel.value = preset;
   naToggle();
 }
 function naToggle() {
   const t = document.getElementById('naType').value, client = t === 'الممولين';
   document.getElementById('naTypeNew').style.display = t === '__new' ? '' : 'none';
   document.getElementById('naNameBox').style.display = client ? 'none' : '';
-  document.getElementById('naHint').style.display = client ? '' : 'none';
+  document.getElementById('naHint').textContent = NA_HINTS[t] || (t === '__new' ? 'تصنيف جديد: اكتب اسمه واسم الحساب الأول فيه.' : '');
   document.getElementById('naSave').textContent = client ? 'التالي ← بيانات الممول' : '✓ حفظ الحساب';
 }
 async function saveNewAccount() {
@@ -2556,20 +2597,30 @@ const _origPrint = window.print.bind(window);
 window.print = function () {
   if (reportDirectPrint) { reportDirectPrint = false; return _origPrint(); }
   if (!document.body.classList.contains('printing-report')) return _origPrint();     // طباعة عادية (مثلاً نافذة المراحل)
-  const area = document.getElementById('pdfPrintArea'), h1 = area.querySelector('.pdf-header h1');
-  reportStash = { title: (h1 ? h1.textContent : 'تقرير').replace(/^Hamada Ahmed Ali\s*[—-]\s*/, '').trim() || 'تقرير', html: area.innerHTML };
+  const area = document.getElementById('pdfPrintArea'), t = area.querySelector('[data-report-title]'), h1 = area.querySelector('.pdf-header h1');
+  const title = (t ? t.getAttribute('data-report-title') : h1 ? h1.textContent : 'تقرير').replace(/^Hamada Ahmed Ali\s*[—-]\s*/, '').trim() || 'تقرير';
+  reportStash = { title, html: area.innerHTML, opts: { watermark: area.innerHTML.includes('stmt-wm') } };
   document.body.classList.remove('printing-report');
-  openVModal('rpChoose', '📄 ' + esc(reportStash.title), `<p class="muted" style="margin-bottom:12px">اختار طريقة إخراج التقرير:</p>
-    <div class="actions"><button class="btn-primary" id="rpPdf" onclick="reportChoose('pdf')">⬇ تحميل PDF</button><button class="btn-ghost" onclick="reportChoose('print')">🖨 طباعة</button></div>`, 420);
+  openVModal('rpChoose', '📄 ' + esc(title), `<p class="muted" style="margin-bottom:12px">اختار طريقة إخراج التقرير:</p>
+    <div class="actions"><button class="btn-gold" onclick="reportChoose('preview')">👁 معاينة</button><button class="btn-primary" id="rpPdf" onclick="reportChoose('pdf')">⬇ تحميل PDF</button><button class="btn-ghost" onclick="reportChoose('print')">🖨 طباعة</button></div>`, 460);
 };
-async function reportChoose(kind) {
+// طباعة مستند كامل له هيدره الخاص (من غير هيدر التقارير العادي)
+function printDocument(html) {
+  document.getElementById('pdfPrintArea').innerHTML = html;
+  document.body.classList.add('printing-report');
+  const c = () => document.body.classList.remove('printing-report');
+  window.addEventListener('afterprint', c, { once: true });
+  setTimeout(() => { window.print(); setTimeout(c, 1000); }, 150);
+}
+async function reportChoose(kind, btnId) {
   const r = reportStash; if (!r) return;
+  if (kind === 'preview') return openReportPreview(r.title, r.html, r.opts);
   if (kind === 'pdf') {
-    const res = await downloadPdf(r.html, `${r.title}_${todayStr()}`, 'rpPdf');
-    if (res === 'ok') return document.getElementById('rpChoose')?.remove();
+    const res = await downloadPdf(r.html, `${r.title}_${todayStr()}`, btnId || 'rpPdf', r.opts);
+    if (res === 'ok') { document.getElementById('rpChoose')?.remove(); return document.getElementById('rpPreview')?.remove(); }
     if (res !== 'fallback') return;
   }
-  document.getElementById('rpChoose')?.remove();
+  document.getElementById('rpChoose')?.remove(); document.getElementById('rpPreview')?.remove();
   document.getElementById('pdfPrintArea').innerHTML = r.html;
   document.body.classList.add('printing-report');
   const cleanup = () => document.body.classList.remove('printing-report');
@@ -2587,29 +2638,71 @@ async function ensureHtml2pdf() {
   try { await loadScriptOnce('https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js'); } catch (e) { return false; }
   return typeof html2pdf !== 'undefined';
 }
+const LOGO_URL = 'https://hamada-portal.onrender.com/assets/logo-white.png';
 const PDF_CSS = `<style>.mrep{direction:rtl;font-family:inherit;color:#1d2a44;padding:6px;background:#fff}
-  .mrep .pdf-header{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:3px solid #c9a23c;padding-bottom:8px;margin-bottom:10px}
-  .mrep .pdf-header h1{font-size:20px;margin:0}.mrep .sub{font-size:11px;color:#777;letter-spacing:1px}
+  .mrep .pdf-header{display:flex;justify-content:space-between;align-items:center;background:#1b2a4e;color:#fff;border-bottom:3px solid #c9a23c;padding:10px 14px;border-radius:8px;margin-bottom:12px}
+  .mrep .pdf-header h1{font-size:18px;margin:0;color:#fff}.mrep .pdf-header .sub{font-size:10px;color:#e2cc8a;letter-spacing:1.5px}.mrep .pdf-header .meta{font-size:11px;color:#f7f5f0}
   .mrep .tablewrap{overflow:visible;border:0}.mrep table{width:100%;border-collapse:collapse;font-size:12px}
   .mrep th{background:#1b2a4e;color:#fff;padding:7px 6px;border:1px solid #1b2a4e}
   .mrep td{padding:6px;border:1px solid #d9d5c8;text-align:center;vertical-align:top}.mrep tr{page-break-inside:avoid}</style>`;
+// علامة مائية للـ PDF: اللوجو الأبيض بيتحوّل لنسخة كحلي شفافة (محتاج السيرفر يسمح بتحميل الصورة CORS)
+let _wmPromise = null;
+function logoWatermark() {
+  if (_wmPromise) return _wmPromise;
+  _wmPromise = new Promise(res => {
+    const img = new Image(); img.crossOrigin = 'anonymous';
+    img.onload = () => {
+      try {
+        const c = document.createElement('canvas'); c.width = img.naturalWidth; c.height = img.naturalHeight;
+        const x = c.getContext('2d'); x.drawImage(img, 0, 0);
+        const d = x.getImageData(0, 0, c.width, c.height);
+        for (let i = 0; i < d.data.length; i += 4) { d.data[i] = 27; d.data[i + 1] = 42; d.data[i + 2] = 78; }
+        x.putImageData(d, 0, 0); res({ url: c.toDataURL('image/png'), ratio: c.height / c.width });
+      } catch (e) { res(null); }
+    };
+    img.onerror = () => res(null);
+    img.src = LOGO_URL;
+  });
+  return _wmPromise;
+}
+function addPdfWatermark(pdf, wm) {
+  const n = pdf.internal.getNumberOfPages(), W = pdf.internal.pageSize.getWidth(), H = pdf.internal.pageSize.getHeight(), w = W * 0.5, h = w * wm.ratio;
+  for (let i = 1; i <= n; i++) {
+    pdf.setPage(i); pdf.saveGraphicsState(); pdf.setGState(new pdf.GState({ opacity: 0.07 }));
+    pdf.addImage(wm.url, 'PNG', (W - w) / 2, (H - h) / 2, w, h); pdf.restoreGraphicsState();
+  }
+}
 // html = محتوى التقرير بالهيدر. بيرجّع: ok | fallback (يتحوّل للطباعة) | error
-async function downloadPdf(html, base, btnId) {
+async function downloadPdf(html, base, btnId, opts = {}) {
   const btn = btnId && document.getElementById(btnId), label = btn ? btn.textContent : '';
   const reset = () => { if (btn) { btn.disabled = false; btn.textContent = label; } };
   const rows = (html.match(/<tr/g) || []).length;
   if (rows > 900) { showToast('التقرير كبير جداً — اتفتحت الطباعة بدلاً من PDF المباشر'); return 'fallback'; }
   if (btn) { btn.disabled = true; btn.textContent = 'جاري تجهيز الملف…'; }
   if (!(await ensureHtml2pdf())) { reset(); showToast('تعذر تحميل مكتبة الـ PDF — اتفتحت الطباعة بدلاً منها'); return 'fallback'; }
-  const cols = (((html.match(/<thead>[\s\S]*?<\/thead>/) || [''])[0]).match(/<th/g) || []).length, wide = cols > 6;
+  const wm = opts.watermark ? await logoWatermark() : null;
+  const clean = opts.watermark ? html.replace(/<img class="stmt-wm"[^>]*>/, '') : html;      // العلامة بتتحط في كل صفحة بعد التوليد
+  const cols = (((clean.match(/<thead>[\s\S]*?<\/thead>/) || [''])[0]).match(/<th[\s>]/g) || []).length, wide = cols > 7;
   const el = document.createElement('div');
-  el.innerHTML = `${PDF_CSS}<div class="mrep" style="width:${wide ? 1040 : 740}px">${html}</div>`;
+  el.innerHTML = `${PDF_CSS}<div class="mrep" style="width:${wide ? 1040 : 740}px">${clean}</div>`;
   try {
-    await html2pdf().set({ margin: [8, 8, 10, 8], filename: base.replace(/[\\\/:*?"<>|]/g, ' ') + '.pdf', image: { type: 'jpeg', quality: 0.98 },
+    let w = html2pdf().set({ margin: [8, 8, 10, 8], filename: base.replace(/[\\\/:*?"<>|]/g, ' ') + '.pdf', image: { type: 'jpeg', quality: 0.98 },
       html2canvas: { scale: rows > 250 ? 1.4 : 2, useCORS: true, backgroundColor: '#ffffff' }, jsPDF: { unit: 'mm', format: 'a4', orientation: wide ? 'landscape' : 'portrait' },
-      pagebreak: { mode: ['css', 'legacy'], avoid: 'tr' } }).from(el).save();
-    showToast('تم تحميل ملف الـ PDF ✓'); return 'ok';
+      pagebreak: { mode: ['css', 'legacy'], avoid: 'tr' } }).from(el);
+    if (wm) w = w.toPdf().get('pdf').then(pdf => addPdfWatermark(pdf, wm));
+    await w.save();
+    showToast(opts.watermark && !wm ? 'تم تحميل الملف — من غير علامة مائية (سيرفر اللوجو مش بيسمح بتحميله)' : 'تم تحميل ملف الـ PDF ✓'); return 'ok';
   } catch (e) { reset(); showToast('تعذر إنشاء الملف: ' + e.message); return 'error'; }
+}
+// معاينة أي تقرير قبل التحميل أو الطباعة
+function openReportPreview(title, html, opts) {
+  reportStash = { title, html, opts: opts || {} };
+  const wide = (((html.match(/<thead>[\s\S]*?<\/thead>/) || [''])[0]).match(/<th[\s>]/g) || []).length > 7;
+  document.getElementById('rpChoose')?.remove(); document.getElementById('rpPreview')?.remove();
+  document.getElementById('mainContent').insertAdjacentHTML('beforeend', `<div class="modal show" id="rpPreview" style="z-index:9999"><div class="modalbox" style="width:min(${wide ? 1180 : 900}px,98vw);max-height:94vh;overflow:auto;padding:14px;background:#e9e6de">
+    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px;position:sticky;top:-14px;background:#e9e6de;padding:8px 0;z-index:5"><b style="flex:1">👁 معاينة — ${esc(title)}</b>
+      <button class="btn-primary btn-sm" id="rpPvPdf" onclick="reportChoose('pdf','rpPvPdf')">⬇ تحميل PDF</button><button class="btn-ghost btn-sm" onclick="reportChoose('print')">🖨 طباعة</button><button class="btn-ghost btn-sm" onclick="document.getElementById('rpPreview').remove()">إغلاق ✕</button></div>
+    <div class="pv-paper" style="background:#fff;box-shadow:0 2px 14px rgba(0,0,0,.2);padding:22px;margin:0 auto;direction:rtl;overflow:hidden">${PDF_CSS}<div class="mrep">${html}</div></div></div></div>`);
 }
 
 /* ───────── تقرير المهام: الموظف (مهامه بس) والمدير (كل المهام بفلاتر) ───────── */
@@ -2634,7 +2727,7 @@ function openMyTasksReport() {
       <div class="form-group"><label>إلى تاريخ</label><input type="date" id="mtTo" value="${esc(f.to)}" onchange="myRepChange()"></div></div>
     <p class="muted" style="margin-bottom:10px">الفترة بتتحسب بتاريخ الاستحقاق للمهام المفتوحة وبتاريخ الإنجاز للمنتهية. سيبها فاضية لكل الفترات.</p>
     <div class="dep-box" style="background:#f3f0ea"><span>عدد المهام في التقرير</span><b id="mtCount">0</b></div>
-    <div class="actions"><button class="btn-primary" id="mtPdf" onclick="downloadMyTasksReport()">⬇ تحميل PDF</button><button class="btn-ghost" onclick="printMyTasksReport()">🖨 طباعة</button></div>`, 480);
+    <div class="actions"><button class="btn-gold" onclick="previewMyTasksReport()">👁 معاينة</button><button class="btn-primary" id="mtPdf" onclick="downloadMyTasksReport()">⬇ تحميل PDF</button><button class="btn-ghost" onclick="printMyTasksReport()">🖨 طباعة</button></div>`, 520);
   myRepChange();
 }
 function myRepChange() {
@@ -2665,6 +2758,12 @@ async function downloadMyTasksReport() {
   const header = `<div class="pdf-header"><div><h1>Hamada Ahmed Ali — ${esc(r.title)}</h1><div class="sub">ACCOUNTING, AUDITING AND TAXATION</div></div><div class="meta">تاريخ التقرير: ${todayStr()}</div></div>`;
   const res = await downloadPdf(header + r.html, `${r.title}_${todayStr()}`, 'mtPdf');
   if (res === 'ok') document.getElementById('mtRep')?.remove(); else if (res === 'fallback') printMyTasksReport();
+}
+
+function previewMyTasksReport() {
+  const r = myTasksReport(); if (!r) return;
+  document.getElementById('mtRep')?.remove();
+  openReportPreview(r.title, `<div class="pdf-header"><div><h1>Hamada Ahmed Ali — ${esc(r.title)}</h1><div class="sub">ACCOUNTING, AUDITING AND TAXATION</div></div><div class="meta">تاريخ التقرير: ${todayStr()}</div></div>${r.html}`);
 }
 
 /* ═══════════════════ TASK HELPERS ═══════════════════ */
@@ -2776,7 +2875,7 @@ async function renderDashboardClients() {
   const holder = document.getElementById('dashboardClients');
   if (!holder || !isAdmin()) return;
   // يظهر القسم فوراً، ثم تُحمّل البيانات؛ لا يختفي إذا كانت جداول الفواتير لم تُنفّذ بعد.
-  holder.innerHTML = `<div class="panel" style="margin-top:16px"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><h2 style="margin:0"><span class="icon">👥</span> بيانات العملاء وجدول الأتعاب</h2><span><button class="btn-success btn-sm" onclick="openBillingClientForm()">＋ عميل جديد</button><button class="btn-ghost btn-sm" onclick="document.getElementById('billingImportFileDash').click()">📥 استيراد Excel</button><input type="file" id="billingImportFileDash" accept=".xlsx,.xls" style="display:none" onchange="handleBillingImport(this)"></span></div><div class="empty">جاري تحميل بيانات العملاء...</div></div>`;
+  holder.innerHTML = `<div class="panel" style="margin-top:16px"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><h2 style="margin:0"><span class="icon">👥</span> بيانات العملاء وجدول الأتعاب</h2><span><button class="btn-success btn-sm" onclick="openNewAccount()">＋ حساب جديد</button><button class="btn-ghost btn-sm" onclick="document.getElementById('billingImportFileDash').click()">📥 استيراد Excel</button><input type="file" id="billingImportFileDash" accept=".xlsx,.xls" style="display:none" onchange="handleBillingImport(this)"></span></div><div class="empty">جاري تحميل بيانات العملاء...</div></div>`;
   try { await fetchBilling(); } catch (err) {
     holder.querySelector('.empty').textContent = 'تعذر تحميل بيانات العملاء — تأكد من تشغيل ملف sql/billing.sql في Supabase.';
     return;
@@ -2784,7 +2883,7 @@ async function renderDashboardClients() {
   if (!document.getElementById('dashboardClients')) return;
   const by = {}; billingServices.forEach(s => { (by[s.client_id] = by[s.client_id] || {})[s.service_code] = s; });
   const serviceSummary = c => Object.values(by[c.id] || {}).map(s => `${s.service_code} (${fmtMoney(s.amount)})`).join('، ') || 'لا توجد خدمات مسجلة';
-  holder.innerHTML = `<div class="panel" style="margin-top:16px"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><h2 style="margin:0"><span class="icon">👥</span> بيانات العملاء وجدول الأتعاب</h2><span><button class="btn-success btn-sm" onclick="openBillingClientForm()">＋ عميل جديد</button><button class="btn-ghost btn-sm" onclick="document.getElementById('billingImportFileDash').click()">📥 استيراد Excel</button><input type="file" id="billingImportFileDash" accept=".xlsx,.xls" style="display:none" onchange="handleBillingImport(this)"></span></div>${billingClients.length?`<div class="tablewrap" style="margin-top:12px"><table><thead><tr><th>العميل</th><th>الكيان</th><th>الحساب المركزي</th><th>الخدمات والأتعاب</th><th>إجراء</th></tr></thead><tbody>${billingClients.map(c=>`<tr${c.active?'':' style="opacity:.5"'}><td><b>${esc(c.name)}</b></td><td>${esc(c.legal_entity||'—')}</td><td>${esc(c.central_account||'—')}</td><td>${esc(serviceSummary(c))}</td><td><button class="btn-ghost btn-sm" onclick="openBillingClientForm('${c.id}')">تعديل</button></td></tr>`).join('')}</tbody></table></div>`:'<div class="empty">لا توجد بيانات عملاء بعد — أضف عميلاً أو استورد ملف Excel.</div>'}</div>`;
+  holder.innerHTML = `<div class="panel" style="margin-top:16px"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><h2 style="margin:0"><span class="icon">👥</span> بيانات العملاء وجدول الأتعاب</h2><span><button class="btn-success btn-sm" onclick="openNewAccount()">＋ حساب جديد</button><button class="btn-ghost btn-sm" onclick="document.getElementById('billingImportFileDash').click()">📥 استيراد Excel</button><input type="file" id="billingImportFileDash" accept=".xlsx,.xls" style="display:none" onchange="handleBillingImport(this)"></span></div>${billingClients.length?`<div class="tablewrap" style="margin-top:12px"><table><thead><tr><th>العميل</th><th>الكيان</th><th>الحساب المركزي</th><th>الخدمات والأتعاب</th><th>إجراء</th></tr></thead><tbody>${billingClients.map(c=>`<tr${c.active?'':' style="opacity:.5"'}><td><b>${esc(c.name)}</b></td><td>${esc(c.legal_entity||'—')}</td><td>${esc(c.central_account||'—')}</td><td>${esc(serviceSummary(c))}</td><td><button class="btn-ghost btn-sm" onclick="openBillingClientForm('${c.id}')">تعديل</button></td></tr>`).join('')}</tbody></table></div>`:'<div class="empty">لا توجد بيانات عملاء بعد — أضف عميلاً أو استورد ملف Excel.</div>'}</div>`;
 }
 
 function renderByEmployee() {
