@@ -2550,6 +2550,123 @@ function printAccountsSummary() {
     + `<h3 style="margin:14px 0 6px">حسابات الممولين</h3>${t.clients}<h3 style="margin:14px 0 6px">الإيرادات حسب الحساب</h3>${t.rev}<h3 style="margin:14px 0 6px">المصروفات حسب البند</h3>${t.exp}`);
 }
 
+/* ───────── تحميل PDF أو طباعة لأي تقرير (كل الأزرار اللي بتفتح الطباعة بتعرض الاختيارين) ───────── */
+let reportDirectPrint = false, reportStash = null;
+const _origPrint = window.print.bind(window);
+window.print = function () {
+  if (reportDirectPrint) { reportDirectPrint = false; return _origPrint(); }
+  if (!document.body.classList.contains('printing-report')) return _origPrint();     // طباعة عادية (مثلاً نافذة المراحل)
+  const area = document.getElementById('pdfPrintArea'), h1 = area.querySelector('.pdf-header h1');
+  reportStash = { title: (h1 ? h1.textContent : 'تقرير').replace(/^Hamada Ahmed Ali\s*[—-]\s*/, '').trim() || 'تقرير', html: area.innerHTML };
+  document.body.classList.remove('printing-report');
+  openVModal('rpChoose', '📄 ' + esc(reportStash.title), `<p class="muted" style="margin-bottom:12px">اختار طريقة إخراج التقرير:</p>
+    <div class="actions"><button class="btn-primary" id="rpPdf" onclick="reportChoose('pdf')">⬇ تحميل PDF</button><button class="btn-ghost" onclick="reportChoose('print')">🖨 طباعة</button></div>`, 420);
+};
+async function reportChoose(kind) {
+  const r = reportStash; if (!r) return;
+  if (kind === 'pdf') {
+    const res = await downloadPdf(r.html, `${r.title}_${todayStr()}`, 'rpPdf');
+    if (res === 'ok') return document.getElementById('rpChoose')?.remove();
+    if (res !== 'fallback') return;
+  }
+  document.getElementById('rpChoose')?.remove();
+  document.getElementById('pdfPrintArea').innerHTML = r.html;
+  document.body.classList.add('printing-report');
+  const cleanup = () => document.body.classList.remove('printing-report');
+  window.addEventListener('afterprint', cleanup, { once: true });
+  setTimeout(() => { _origPrint(); setTimeout(cleanup, 1000); }, 150);
+}
+function loadScriptOnce(src) {
+  return new Promise((res, rej) => {
+    const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = () => rej(new Error('load failed'));
+    document.head.appendChild(s);
+  });
+}
+async function ensureHtml2pdf() {
+  if (typeof html2pdf !== 'undefined') return true;
+  try { await loadScriptOnce('https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js'); } catch (e) { return false; }
+  return typeof html2pdf !== 'undefined';
+}
+const PDF_CSS = `<style>.mrep{direction:rtl;font-family:inherit;color:#1d2a44;padding:6px;background:#fff}
+  .mrep .pdf-header{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:3px solid #c9a23c;padding-bottom:8px;margin-bottom:10px}
+  .mrep .pdf-header h1{font-size:20px;margin:0}.mrep .sub{font-size:11px;color:#777;letter-spacing:1px}
+  .mrep .tablewrap{overflow:visible;border:0}.mrep table{width:100%;border-collapse:collapse;font-size:12px}
+  .mrep th{background:#1b2a4e;color:#fff;padding:7px 6px;border:1px solid #1b2a4e}
+  .mrep td{padding:6px;border:1px solid #d9d5c8;text-align:center;vertical-align:top}.mrep tr{page-break-inside:avoid}</style>`;
+// html = محتوى التقرير بالهيدر. بيرجّع: ok | fallback (يتحوّل للطباعة) | error
+async function downloadPdf(html, base, btnId) {
+  const btn = btnId && document.getElementById(btnId), label = btn ? btn.textContent : '';
+  const reset = () => { if (btn) { btn.disabled = false; btn.textContent = label; } };
+  const rows = (html.match(/<tr/g) || []).length;
+  if (rows > 900) { showToast('التقرير كبير جداً — اتفتحت الطباعة بدلاً من PDF المباشر'); return 'fallback'; }
+  if (btn) { btn.disabled = true; btn.textContent = 'جاري تجهيز الملف…'; }
+  if (!(await ensureHtml2pdf())) { reset(); showToast('تعذر تحميل مكتبة الـ PDF — اتفتحت الطباعة بدلاً منها'); return 'fallback'; }
+  const cols = (((html.match(/<thead>[\s\S]*?<\/thead>/) || [''])[0]).match(/<th/g) || []).length, wide = cols > 6;
+  const el = document.createElement('div');
+  el.innerHTML = `${PDF_CSS}<div class="mrep" style="width:${wide ? 1040 : 740}px">${html}</div>`;
+  try {
+    await html2pdf().set({ margin: [8, 8, 10, 8], filename: base.replace(/[\\\/:*?"<>|]/g, ' ') + '.pdf', image: { type: 'jpeg', quality: 0.98 },
+      html2canvas: { scale: rows > 250 ? 1.4 : 2, useCORS: true, backgroundColor: '#ffffff' }, jsPDF: { unit: 'mm', format: 'a4', orientation: wide ? 'landscape' : 'portrait' },
+      pagebreak: { mode: ['css', 'legacy'], avoid: 'tr' } }).from(el).save();
+    showToast('تم تحميل ملف الـ PDF ✓'); return 'ok';
+  } catch (e) { reset(); showToast('تعذر إنشاء الملف: ' + e.message); return 'error'; }
+}
+
+/* ───────── تقرير المهام: الموظف (مهامه بس) والمدير (كل المهام بفلاتر) ───────── */
+let myRepFilter = { status: 'all', from: '', to: '', employee: '', client: '' }, tasksRepMode = 'me';
+const MY_REP_STATUS = { all: 'كل المهام', open: 'المهام المفتوحة', late: 'المهام المتأخرة', done: 'المهام المنتهية' };
+function myTasksRows() {
+  const f = myRepFilter, adm = tasksRepMode === 'admin' && isAdmin(), key = t => (t.status === 'مكتمل' ? t.completed_date : t.due_date) || '';   // الفترة: الاستحقاق للمفتوحة، والإنجاز للمنتهية
+  return tasks.filter(t => (adm ? (!f.employee || t.assignee === f.employee) && (!f.client || t.client === f.client) : t.assignee === currentUser.name)
+      && (f.status === 'all' || (f.status === 'open' && isOpen(t)) || (f.status === 'late' && isLate(t)) || (f.status === 'done' && t.status === 'مكتمل'))
+      && inRange(key(t), f.from, f.to))
+    .sort((a, b) => (adm ? String(a.assignee || '').localeCompare(String(b.assignee || ''), 'ar') : 0) || (a.status === 'مكتمل') - (b.status === 'مكتمل') || String(a.due_date || '9999').localeCompare(String(b.due_date || '9999')));
+}
+function openMyTasksReport() {
+  tasksRepMode = isAdmin() ? 'admin' : 'me';
+  const f = myRepFilter, adm = tasksRepMode === 'admin';
+  const sel = (id, list, cur, all) => `<select id="${id}" onchange="myRepChange()"><option value="">${all}</option>${list.map(n => `<option ${cur === n ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select>`;
+  const emps = adm ? getApprovedWorkers().map(u => u.name) : [], cls = adm ? [...new Set(tasks.map(t => t.client).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'ar')) : [];
+  openVModal('mtRep', adm ? '🖨 تقرير المهام' : '🖨 تقرير مهامي', `
+    ${adm ? `<div class="grid2" style="gap:10px"><div class="form-group"><label>الموظف</label>${sel('mtEmp', emps, f.employee, 'كل الموظفين')}</div><div class="form-group"><label>الممول</label>${sel('mtClient', cls, f.client, 'كل الممولين')}</div></div>` : ''}
+    <div class="form-group"><label>المهام</label><select id="mtStatus" onchange="myRepChange()">${Object.entries(MY_REP_STATUS).map(([k, l]) => `<option value="${k}" ${f.status === k ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
+    <div class="grid2" style="gap:10px"><div class="form-group"><label>من تاريخ</label><input type="date" id="mtFrom" value="${esc(f.from)}" onchange="myRepChange()"></div>
+      <div class="form-group"><label>إلى تاريخ</label><input type="date" id="mtTo" value="${esc(f.to)}" onchange="myRepChange()"></div></div>
+    <p class="muted" style="margin-bottom:10px">الفترة بتتحسب بتاريخ الاستحقاق للمهام المفتوحة وبتاريخ الإنجاز للمنتهية. سيبها فاضية لكل الفترات.</p>
+    <div class="dep-box" style="background:#f3f0ea"><span>عدد المهام في التقرير</span><b id="mtCount">0</b></div>
+    <div class="actions"><button class="btn-primary" id="mtPdf" onclick="downloadMyTasksReport()">⬇ تحميل PDF</button><button class="btn-ghost" onclick="printMyTasksReport()">🖨 طباعة</button></div>`, 480);
+  myRepChange();
+}
+function myRepChange() {
+  const v = id => document.getElementById(id)?.value;
+  myRepFilter = { status: v('mtStatus') || 'all', from: v('mtFrom') || '', to: v('mtTo') || '', employee: v('mtEmp') || '', client: v('mtClient') || '' };
+  const c = document.getElementById('mtCount'); if (c) c.textContent = myTasksRows().length;
+}
+function myTasksReport() {
+  myRepChange();
+  const rows = myTasksRows(), f = myRepFilter, adm = tasksRepMode === 'admin' && isAdmin();
+  if (!rows.length) { showToast('لا توجد مهام مطابقة للتقرير'); return null; }
+  const head = ['رقم الإجراء', 'الممول', 'الخدمة', 'الإجراء', ...(adm ? ['الموظف'] : []), 'الاستحقاق', 'الأولوية', 'الحالة', 'تاريخ الإنجاز'];
+  const body = rows.map(t => { const n = getCleanNotes(t);
+    return `<tr><td>${esc(getProcedureNo(t))}</td><td style="text-align:right">${esc(t.client)}</td><td>${esc(t.category)}</td><td style="text-align:right">${esc(t.title)}${n ? `<div style="font-size:11px;color:#666">${esc(n)}</div>` : ''}</td>${adm ? `<td>${esc(t.assignee || '—')}</td>` : ''}<td>${esc(t.due_date || '—')}</td><td>${esc(t.priority)}</td><td>${isLate(t) ? 'متأخرة' : esc(t.status)}</td><td>${esc(t.completed_date || '—')}</td></tr>`; });
+  const meta = voucherMeta([['الموظف', adm ? (f.employee || 'كل الموظفين') : currentUser.name], ...(adm ? [['الممول', f.client || 'كل الممولين']] : []), ['التقرير', MY_REP_STATUS[f.status]],
+    ['الفترة', f.from || f.to ? `${f.from || 'البداية'} ← ${f.to || 'اليوم'}` : 'كل الفترات'], ['عدد المهام', rows.length],
+    ['مفتوحة', rows.filter(isOpen).length], ['متأخرة', rows.filter(isLate).length], ['منتهية', rows.filter(t => t.status === 'مكتمل').length]]);
+  return { title: adm ? `تقرير المهام${f.employee ? ' — ' + f.employee : ''}` : `تقرير مهام ${currentUser.name}`, html: meta + vTable(head, body, '') + voucherSignatures(adm ? 'المدير العام' : 'الموظف', 'المراجعة') };
+}
+function printMyTasksReport() {
+  const r = myTasksReport(); if (!r) return;
+  document.getElementById('mtRep')?.remove();
+  reportDirectPrint = true;      // الاختيار اتعمل في النافذة، فنفتح الطباعة على طول
+  printFinancial(r.title, r.html);
+}
+async function downloadMyTasksReport() {
+  const r = myTasksReport(); if (!r) return;
+  const header = `<div class="pdf-header"><div><h1>Hamada Ahmed Ali — ${esc(r.title)}</h1><div class="sub">ACCOUNTING, AUDITING AND TAXATION</div></div><div class="meta">تاريخ التقرير: ${todayStr()}</div></div>`;
+  const res = await downloadPdf(header + r.html, `${r.title}_${todayStr()}`, 'mtPdf');
+  if (res === 'ok') document.getElementById('mtRep')?.remove(); else if (res === 'fallback') printMyTasksReport();
+}
+
 /* ═══════════════════ TASK HELPERS ═══════════════════ */
 /* ═══════════════════ FINANCIAL MANAGEMENT ═══════════════════ */
 let activeReport = 'accomplishments';
@@ -2954,7 +3071,7 @@ function renderAllTasks(el) {
     <div class="panel">
       <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px">
         <h2 style="margin:0">سجل المهام</h2>
-        <button class="btn-gold" onclick="openForm()">＋ إضافة مهمة جديدة</button>
+        <span style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn-ghost" onclick="openMyTasksReport()">🖨 تقرير المهام (PDF / طباعة)</button><button class="btn-gold" onclick="openForm()">＋ إضافة مهمة جديدة</button></span>
       </div>
       <div class="filters">
         <input id="q" placeholder="ابحث برقم الإجراء أو العميل أو الإجراء..." oninput="filterTasks()">
@@ -3228,7 +3345,7 @@ function renderWorkerTasks(el) {
     <div class="panel">
       <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:14px">
         <h2 style="margin:0">المهام المُسندة إليّ</h2>
-        <button class="btn-gold" onclick="openForm()">＋ إضافة مهمة</button>
+        <span style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn-ghost" onclick="openMyTasksReport()">🖨 تقرير مهامي (طباعة / PDF)</button><button class="btn-gold" onclick="openForm()">＋ إضافة مهمة</button></span>
       </div>
       <div class="tablewrap"><table><thead><tr><th>رقم الإجراء</th><th>العميل</th><th>الإجراء</th><th>الاستحقاق</th><th>الأولوية</th><th>الحالة</th><th>إجراء</th></tr></thead>
       <tbody>${myTasks.length ? myTasks.map(t => {
@@ -3271,7 +3388,7 @@ function renderWorkerCompleted(el) {
   const arr = tasks.filter(t => t.assignee === currentUser.name && t.status === 'مكتمل')
     .sort((a, b) => (b.completed_date || '').localeCompare(a.completed_date || ''));
   el.innerHTML = `
-    <div class="section-title"><span class="accent">✅</span> المهام المنجزة</div>
+    <div class="section-title"><span class="accent">✅</span> المهام المنجزة<span style="margin-right:auto"><button class="btn-ghost btn-sm" onclick="openMyTasksReport()">🖨 تقرير مهامي</button></span></div>
     <div class="panel">
       <div class="tablewrap"><table><thead><tr><th>رقم الإجراء</th><th>العميل</th><th>الإجراء</th><th>الاستحقاق</th><th>تاريخ الإنجاز</th><th>ملاحظات</th><th>المراحل</th></tr></thead>
       <tbody>${arr.length ? arr.map(t => `<tr>
