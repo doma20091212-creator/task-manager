@@ -1894,56 +1894,81 @@ async function renderCashVouchers(el) {
         ${isAdmin() ? '<button class="btn-success btn-sm" onclick="openReceiptVoucher()">＋ إذن توريد نقدية</button>' : ''}</span></div>
     ${voucherNotice()}
     <div class="panel"><h2><span class="icon">−</span> أذون الصرف</h2>${vTable(['رقم الإذن', 'التاريخ', 'الموظف', 'بند المصروف', 'المبلغ', ''],
-      pv.map(v => `<tr><td><b>${esc(v.voucher_no)}</b></td><td>${esc(v.transaction_date)}</td><td>${esc(v.employee_name)}</td><td style="text-align:right">${v.direction === 'office' ? 'مصروفات المكتب ← ' : ''}${esc(v.expense_item || v.description)}</td><td class="custody-amt-out">${fmtMoney(v.amount)}</td><td style="white-space:nowrap"><button class="btn-ghost btn-sm" onclick="viewDisbursementVoucher('${v.id}')">👁 عرض</button> <button class="btn-ghost btn-sm" onclick="printDisbursementVoucher('${v.id}')">🖨 طباعة</button></td></tr>`),
+      pv.map(v => `<tr><td><b>${esc(v.voucher_no)}</b></td><td>${esc(v.transaction_date)}</td><td>${esc(v.employee_name)}</td><td style="text-align:right">${v.direction === 'office' ? 'مصروفات المكتب ← ' : ''}${esc(v.expense_item || v.description)}</td><td class="custody-amt-out">${fmtMoney(v.amount)}</td><td style="white-space:nowrap"><button class="btn-ghost btn-sm" onclick="viewDisbursementVoucher('${v.id}')">👁 عرض</button> <button class="btn-ghost btn-sm" onclick="printDisbursementVoucher('${v.id}')">🖨 طباعة</button>${isAdmin() ? ` <button class="btn-ghost btn-sm" onclick="openDisbursementVoucher('${v.id}')">✏️ تعديل</button> <button class="btn-danger btn-sm" onclick="deleteDisbursementVoucher('${v.id}')">🗑 حذف</button>` : ''}</td></tr>`),
       'لا توجد أذون صرف بعد')}</div>
     ${!isAdmin() ? '' : `<div class="panel"><h2><span class="icon">＋</span> أذون التوريد</h2>${vTable(['رقم الإذن', 'التاريخ', 'الممول', 'النوع', 'المبلغ', 'المستلم', ''],
-      rc.map(r => `<tr><td><b>${esc(r.receipt_no)}</b></td><td>${esc(r.receipt_date)}</td><td style="text-align:right">${esc(r.client_name)}</td><td>${r.mode === 'procedure' ? 'مقابل إجراء ' + esc(r.procedure_no) : 'تحت الحساب'}</td><td class="custody-amt-in">${fmtMoney(r.amount)}</td><td>${esc(r.received_by_name)}</td><td style="white-space:nowrap"><button class="btn-ghost btn-sm" onclick="viewReceiptVoucher('${r.id}')">👁 عرض</button> <button class="btn-ghost btn-sm" onclick="printReceiptVoucher('${r.id}')">🖨 طباعة</button></td></tr>`),
+      rc.map(r => `<tr><td><b>${esc(r.receipt_no)}</b></td><td>${esc(r.receipt_date)}</td><td style="text-align:right">${esc(r.client_name)}</td><td>${r.mode === 'procedure' ? 'مقابل إجراء ' + esc(r.procedure_no) : 'تحت الحساب'}</td><td class="custody-amt-in">${fmtMoney(r.amount)}</td><td>${esc(r.received_by_name)}</td><td style="white-space:nowrap"><button class="btn-ghost btn-sm" onclick="viewReceiptVoucher('${r.id}')">👁 عرض</button> <button class="btn-ghost btn-sm" onclick="printReceiptVoucher('${r.id}')">🖨 طباعة</button>${isAdmin() ? ` <button class="btn-ghost btn-sm" onclick="openReceiptVoucher('', '${r.id}')">✏️ تعديل</button> <button class="btn-danger btn-sm" onclick="deleteReceiptVoucher('${r.id}')">🗑 حذف</button>` : ''}</td></tr>`),
       'لا توجد أذون توريد بعد')}</div>`}`;
 }
 
-/* ── إذن صرف نقدية: بيتخصم من عهدة الموظف تلقائياً ── */
-function openDisbursementVoucher() {
+/* ── إذن صرف نقدية: بيتخصم من عهدة الموظف تلقائياً. التسجيل للموظفين، والتعديل والحذف للمدير العام فقط ── */
+let pvEditId = '';
+function openDisbursementVoucher(editId = '') {
+  const old = editId ? employeeDisbursements.find(x => x.id === editId) : null;
+  if (editId && !isAdmin()) return showToast('تعديل إذن الصرف للمدير العام فقط');
+  if (editId && !old) return;
+  pvEditId = editId;
   const items = expenseItems(), groups = {};
   items.forEach(a => (groups[a.account_type] = groups[a.account_type] || []).push(a));
   const emps = isAdmin() ? users.filter(u => u.status === 'approved') : [currentUser];
+  const keep = old && !old.expense_account_id && old.expense_item ? `<p class="muted" style="margin-top:4px">البند الحالي: ${esc(old.expense_item)} — اتركه كما هو أو اختر بنداً من الدليل.</p>` : '';
   const itemField = items.length
-    ? `<select id="pvItem"><option value="">اختر بند المصروف</option>${Object.entries(groups).map(([t, arr]) => `<optgroup label="${esc(t)}">${arr.map(a => `<option value="${esc(a.id)}">${esc(a.name)}</option>`).join('')}</optgroup>`).join('')}</select>`
-    : `<input id="pvItemText" placeholder="اكتب بند المصروف"><p class="muted" style="margin-top:4px">لا توجد بنود مصروفات في دليل الحسابات — استوردها من صفحة "دليل الحسابات".</p>`;
-  openVModal('pvForm', '− إذن صرف نقدية', `
-    <div class="form-group"><label>الموظف *</label><select id="pvEmp" onchange="updatePvBalance()">${emps.map(u => `<option value="${u.id}" ${u.id === currentUser.id ? 'selected' : ''}>${esc(u.name)}</option>`).join('')}</select></div>
-    <div class="dep-box" style="background:#f3f0ea"><span>رصيد العهدة الحالي</span><b id="pvBal">0</b></div>
+    ? `<select id="pvItem"><option value="">${old ? 'بدون تغيير' : 'اختر بند المصروف'}</option>${Object.entries(groups).map(([t, arr]) => `<optgroup label="${esc(t)}">${arr.map(a => `<option value="${esc(a.id)}" ${old && old.expense_account_id === a.id ? 'selected' : ''}>${esc(a.name)}</option>`).join('')}</optgroup>`).join('')}</select>${keep}`
+    : `<input id="pvItemText" placeholder="اكتب بند المصروف" value="${esc(old ? old.expense_item || old.description : '')}"><p class="muted" style="margin-top:4px">لا توجد بنود مصروفات في دليل الحسابات — استوردها من صفحة "دليل الحسابات".</p>`;
+  openVModal('pvForm', old ? `✏️ تعديل إذن صرف ${esc(old.voucher_no)}` : '− إذن صرف نقدية', `
+    <div class="form-group"><label>الموظف *</label><select id="pvEmp" onchange="updatePvBalance()">${emps.map(u => `<option value="${u.id}" ${u.id === (old ? old.employee_id : currentUser.id) ? 'selected' : ''}>${esc(u.name)}</option>`).join('')}</select></div>
+    <div class="dep-box" style="background:#f3f0ea"><span>رصيد العهدة ${old ? 'قبل هذا الإذن' : 'الحالي'}</span><b id="pvBal">0</b></div>
     <div class="form-group"><label>توجيه المصروف *</label><select id="pvDir"><option value="office">مصروفات المكتب</option></select></div>
     <div class="form-group"><label>بند المصروف * (من دليل الحسابات)</label>${itemField}</div>
-    <div class="grid2" style="gap:10px"><div class="form-group"><label>المبلغ *</label><input type="number" min="0" step="0.01" id="pvAmt" oninput="updatePvBalance()"></div>
-      <div class="form-group"><label>التاريخ</label><input type="date" id="pvDate" value="${todayStr()}"></div></div>
-    <div class="form-group"><label>رقم إيصال / مرفق (اختياري)</label><input id="pvRef"></div>
-    <div class="form-group"><label>ملاحظات</label><textarea id="pvNotes"></textarea></div>
+    <div class="grid2" style="gap:10px"><div class="form-group"><label>المبلغ *</label><input type="number" min="0" step="0.01" id="pvAmt" value="${old ? esc(old.amount) : ''}" oninput="updatePvBalance()"></div>
+      <div class="form-group"><label>التاريخ</label><input type="date" id="pvDate" value="${esc(old ? old.transaction_date : todayStr())}"></div></div>
+    <div class="form-group"><label>رقم إيصال / مرفق (اختياري)</label><input id="pvRef" value="${esc(old ? old.reference || '' : '')}"></div>
+    <div class="form-group"><label>ملاحظات</label><textarea id="pvNotes">${esc(old ? old.notes || '' : '')}</textarea></div>
     <div class="dep-box" style="background:#fde7e5;color:#a52d24;font-weight:700"><span>الرصيد بعد الصرف</span><span id="pvAfter">0</span></div>
-    <button class="btn-primary" id="pvSave" onclick="saveDisbursementVoucher()">✓ تسجيل إذن الصرف</button>`);
+    <button class="btn-primary" id="pvSave" onclick="saveDisbursementVoucher('${esc(editId)}')">${old ? '✓ حفظ التعديل' : '✓ تسجيل إذن الصرف'}</button>`);
   updatePvBalance();
 }
 function updatePvBalance() {
   const u = users.find(x => x.id === document.getElementById('pvEmp')?.value); if (!u) return;
-  const bal = custodyLedger(u).balance;
+  const old = pvEditId ? employeeDisbursements.find(x => x.id === pvEditId) : null;   // عند التعديل: نرجّع مبلغ الإذن نفسه للرصيد
+  const bal = custodyLedger(u).balance + (old && old.employee_id === u.id ? Number(old.amount) : 0);
   document.getElementById('pvBal').textContent = fmtMoney(bal) + ' ج.م';
   document.getElementById('pvAfter').textContent = fmtMoney(bal - toAmount(document.getElementById('pvAmt').value)) + ' ج.م';
 }
-async function saveDisbursementVoucher() {
+async function saveDisbursementVoucher(editId = '') {
+  if (editId && !isAdmin()) return showToast('تعديل إذن الصرف للمدير العام فقط');
+  const old = editId ? employeeDisbursements.find(x => x.id === editId) : null;
   const u = users.find(x => x.id === document.getElementById('pvEmp').value), amount = toAmount(document.getElementById('pvAmt').value);
-  const sel = document.getElementById('pvItem'), acc = sel ? chartAccounts.find(a => a.id === sel.value) : null;
-  const item = acc ? acc.name : (document.getElementById('pvItemText')?.value.trim() || '');
+  const sel = document.getElementById('pvItem');
+  let acc = sel ? chartAccounts.find(a => a.id === sel.value) : null;
+  let item = acc ? acc.name : (document.getElementById('pvItemText')?.value.trim() || '');
+  if (!item && old) { item = old.expense_item || old.description || ''; acc = old.expense_account_id ? chartAccounts.find(a => a.id === old.expense_account_id) || null : null; }
   if (!u || !amount || !item) return showToast('أكمل الموظف وبند المصروف والمبلغ');
   const btn = document.getElementById('pvSave'); btn.disabled = true;
-  const { data, error } = await db.from('employee_disbursements').insert({
-    id: genId('DISB'), employee_id: u.id, employee_name: u.name, transaction_date: document.getElementById('pvDate').value || todayStr(),
-    amount, description: item, expense_item: item, expense_account_id: acc ? acc.id : null, direction: document.getElementById('pvDir').value,
-    reference: document.getElementById('pvRef').value.trim(), notes: document.getElementById('pvNotes').value.trim(), created_by: currentUser.name
-  }).select().single();
+  const row = {
+    employee_id: u.id, employee_name: u.name, transaction_date: document.getElementById('pvDate').value || todayStr(),
+    amount, description: item, expense_item: item, expense_account_id: acc ? acc.id : (old ? old.expense_account_id : null), direction: document.getElementById('pvDir').value,
+    reference: document.getElementById('pvRef').value.trim(), notes: document.getElementById('pvNotes').value.trim()
+  };
+  const q = editId ? db.from('employee_disbursements').update({ ...row, updated_at: new Date().toISOString() }).eq('id', editId)
+                   : db.from('employee_disbursements').insert({ id: genId('DISB'), ...row, created_by: currentUser.name });
+  const { data, error } = await q.select().single();
   btn.disabled = false;
   if (error) return showToast('خطأ: ' + error.message + (/column|voucher|expense/i.test(error.message) ? ' — شغّل sql/vouchers.sql' : ''));
-  await logActivity('user', 'إذن صرف نقدية', `${data.voucher_no} — ${u.name} — ${item} — ${fmtMoney(amount)} ج.م`);
-  showToast('تم تسجيل إذن الصرف ✓');
-  document.getElementById('pvForm').remove();
+  await logActivity('user', editId ? 'تعديل إذن صرف' : 'إذن صرف نقدية', `${data.voucher_no} — ${u.name} — ${item} — ${fmtMoney(amount)} ج.م`);
+  showToast(editId ? 'تم تعديل إذن الصرف ✓' : 'تم تسجيل إذن الصرف ✓');
+  document.getElementById('pvForm').remove(); document.getElementById('pvView')?.remove();
+  await renderCashVouchers(document.getElementById('mainContent'));
+}
+async function deleteDisbursementVoucher(id) {
+  if (!isAdmin()) return showToast('حذف إذن الصرف للمدير العام فقط');
+  const v = employeeDisbursements.find(x => x.id === id); if (!v) return;
+  if (!confirm(`حذف إذن الصرف ${v.voucher_no}؟ مبلغه هيرجع لعهدة الموظف.`)) return;
+  const { error } = await db.from('employee_disbursements').delete().eq('id', id);
+  if (error) return showToast('خطأ: ' + error.message);
+  await logActivity('user', 'حذف إذن صرف', `${v.voucher_no} — ${v.employee_name} — ${fmtMoney(v.amount)} ج.م`);
+  showToast('تم حذف إذن الصرف');
+  document.getElementById('pvView')?.remove();
   await renderCashVouchers(document.getElementById('mainContent'));
 }
 function printDisbursementVoucher(id) {
@@ -1952,28 +1977,36 @@ function printDisbursementVoucher(id) {
 }
 
 /* ── إذن توريد نقدية: تحت الحساب أو مقابل إجراء مفتوح ── */
-function openReceiptVoucher(clientId = '') {
+function openReceiptVoucher(clientId = '', editId = '') {
   if (!isAdmin()) return showToast('إذن التوريد متاح للمدير العام فقط');
-  const clients = billingClients.filter(c => c.active);
+  const old = editId ? cashReceipts.find(x => x.id === editId) : null;
+  if (editId && !old) return;
+  const clients = billingClients.filter(c => c.active || (old && c.id === old.client_id));
   if (!clients.length) return showToast('أضف الممولين من "دليل الحسابات" أولاً');
-  const emps = isAdmin() ? users.filter(u => u.status === 'approved') : [currentUser];
-  rcMode = 'on_account';
-  openVModal('rcForm', '＋ إذن توريد نقدية', `
-    <div class="form-group"><label>الممول *</label><select id="rcClient" onchange="renderReceiptTasks()">${clients.map(c => `<option value="${c.id}" ${c.id === clientId ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}</select></div>
-    <div class="grid2" style="gap:10px"><div class="form-group"><label>المبلغ *</label><input type="number" min="0" step="0.01" id="rcAmt"></div>
-      <div class="form-group"><label>التاريخ</label><input type="date" id="rcDate" value="${todayStr()}"></div></div>
+  const emps = users.filter(u => u.status === 'approved'), cid = old ? old.client_id : clientId;
+  rcMode = old ? old.mode : 'on_account';
+  openVModal('rcForm', old ? `✏️ تعديل إذن توريد ${esc(old.receipt_no)}` : '＋ إذن توريد نقدية', `
+    <div class="form-group"><label>الممول *</label><select id="rcClient" onchange="renderReceiptTasks()">${clients.map(c => `<option value="${c.id}" ${c.id === cid ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}</select></div>
+    <div class="grid2" style="gap:10px"><div class="form-group"><label>المبلغ *</label><input type="number" min="0" step="0.01" id="rcAmt" value="${old ? esc(old.amount) : ''}"></div>
+      <div class="form-group"><label>التاريخ</label><input type="date" id="rcDate" value="${esc(old ? old.receipt_date : todayStr())}"></div></div>
     <div class="form-group"><label>التوريد يكون *</label><div class="pay-methods" id="rcModes" style="grid-template-columns:1fr 1fr">
-      <button type="button" class="on" data-m="on_account" onclick="setReceiptMode('on_account')">تحت الحساب</button>
-      <button type="button" data-m="procedure" onclick="setReceiptMode('procedure')">مقابل إجراء</button></div></div>
-    <div class="form-group" id="rcTaskGroup" style="display:none"><label>الإجراء المفتوح *</label><select id="rcTask" onchange="updateReceiptInfo()"></select></div>
+      <button type="button" class="${rcMode === 'on_account' ? 'on' : ''}" data-m="on_account" onclick="setReceiptMode('on_account')">تحت الحساب</button>
+      <button type="button" class="${rcMode === 'procedure' ? 'on' : ''}" data-m="procedure" onclick="setReceiptMode('procedure')">مقابل إجراء</button></div></div>
+    <div class="form-group" id="rcTaskGroup" style="display:${rcMode === 'procedure' ? '' : 'none'}"><label>الإجراء *</label><select id="rcTask" onchange="updateReceiptInfo()"></select></div>
     <div class="dep-box" style="background:#f3f0ea" id="rcInfo"></div>
-    <div class="grid2" style="gap:10px"><div class="form-group"><label>طريقة الاستلام</label><select id="rcMethod">${PAY_METHODS.map(m => `<option value="${m.id}">${m.label}</option>`).join('')}</select></div>
-      <div class="form-group"><label>رقم المرجع (للتحويل/المحفظة)</label><input id="rcRef"></div></div>
-    <div class="form-group"><label>المستلم</label><select id="rcBy">${emps.map(u => `<option value="${u.id}" ${u.id === currentUser.id ? 'selected' : ''}>${esc(u.name)}</option>`).join('')}</select></div>
-    <div class="form-group"><label>ملاحظات</label><textarea id="rcNotes"></textarea></div>
-    <button class="btn-primary" id="rcSave" onclick="saveReceiptVoucher()">✓ تسجيل إذن التوريد</button>`);
+    <div class="grid2" style="gap:10px"><div class="form-group"><label>طريقة الاستلام</label><select id="rcMethod">${PAY_METHODS.map(m => `<option value="${m.id}" ${old && old.method === m.id ? 'selected' : ''}>${m.label}</option>`).join('')}</select></div>
+      <div class="form-group"><label>رقم المرجع (للتحويل/المحفظة)</label><input id="rcRef" value="${esc(old ? old.reference || '' : '')}"></div></div>
+    <div class="form-group"><label>المستلم</label><select id="rcBy">${emps.map(u => `<option value="${u.id}" ${u.id === (old ? old.received_by_id : currentUser.id) ? 'selected' : ''}>${esc(u.name)}</option>`).join('')}</select></div>
+    <div class="form-group"><label>ملاحظات</label><textarea id="rcNotes">${esc(old ? old.notes || '' : '')}</textarea></div>
+    <button class="btn-primary" id="rcSave" onclick="saveReceiptVoucher('${esc(editId)}')">${old ? '✓ حفظ التعديل' : '✓ تسجيل إذن التوريد'}</button>`);
   renderReceiptTasks();
+  if (old && old.mode === 'procedure') {                       // الإجراء ممكن يكون اتقفل: نضيفه للقايمة ونختاره
+    const sel = document.getElementById('rcTask');
+    if (![...sel.options].some(o => o.value === old.task_id)) sel.insertAdjacentHTML('beforeend', `<option value="${esc(old.task_id)}">${esc(old.procedure_no)} — ${esc(old.procedure_title)}</option>`);
+    sel.value = old.task_id; updateReceiptInfo();
+  }
 }
+
 function setReceiptMode(m) {
   rcMode = m;
   document.querySelectorAll('#rcModes button').forEach(b => b.classList.toggle('on', b.dataset.m === m));
@@ -1995,23 +2028,35 @@ function updateReceiptInfo() {
     ? `<span>مصروفات + رسوم الإجراء: <b>${fmtMoney(taskStagesTotal(t))}</b></span><span>مورَّد عليه: <b>${fmtMoney(sum(mine.filter(r => r.task_id === t.id)))}</b> ج.م</span>`
     : `<span>رصيد التوريدات تحت الحساب لهذا الممول</span><b>${fmtMoney(sum(mine.filter(r => r.mode === 'on_account')))} ج.م</b>`;
 }
-async function saveReceiptVoucher() {
+async function saveReceiptVoucher(editId = '') {
   if (!isAdmin()) return showToast('إذن التوريد متاح للمدير العام فقط');
   const c = billingClients.find(x => x.id === document.getElementById('rcClient').value), amount = toAmount(document.getElementById('rcAmt').value);
   const t = rcMode === 'procedure' ? tasks.find(x => x.id === document.getElementById('rcTask').value) : null;
   if (!c || !amount) return showToast('اختر الممول وأدخل المبلغ');
-  if (rcMode === 'procedure' && !t) return showToast('اختر الإجراء المفتوح');
+  if (rcMode === 'procedure' && !t) return showToast('اختر الإجراء');
   const by = users.find(u => u.id === document.getElementById('rcBy').value) || currentUser, btn = document.getElementById('rcSave'); btn.disabled = true;
-  const { data, error } = await db.from('cash_receipts').insert({
-    id: genId('RCPT'), client_id: c.id, client_name: c.name, receipt_date: document.getElementById('rcDate').value || todayStr(), amount, mode: rcMode,
+  const row = {
+    client_id: c.id, client_name: c.name, receipt_date: document.getElementById('rcDate').value || todayStr(), amount, mode: rcMode,
     task_id: t ? t.id : null, procedure_no: t ? getProcedureNo(t) : '', procedure_title: t ? t.title : '',
     method: document.getElementById('rcMethod').value, reference: document.getElementById('rcRef').value.trim(),
-    received_by_id: by.id, received_by_name: by.name, notes: document.getElementById('rcNotes').value.trim(), created_by: currentUser.name
-  }).select().single();
+    received_by_id: by.id, received_by_name: by.name, notes: document.getElementById('rcNotes').value.trim()
+  };
+  const q = editId ? db.from('cash_receipts').update(row).eq('id', editId) : db.from('cash_receipts').insert({ id: genId('RCPT'), ...row, created_by: currentUser.name });
+  const { error } = await q.select().single();
   btn.disabled = false;
   if (error) return showToast('خطأ: ' + error.message + (/relation|exist/i.test(error.message) ? ' — شغّل sql/vouchers.sql' : ''));
-  showToast('تم تسجيل إذن التوريد ✓');
-  document.getElementById('rcForm').remove();
+  showToast(editId ? 'تم تعديل إذن التوريد ✓' : 'تم تسجيل إذن التوريد ✓');
+  document.getElementById('rcForm').remove(); document.getElementById('rcView')?.remove();
+  navigateTo(currentView);
+}
+async function deleteReceiptVoucher(id) {
+  if (!isAdmin()) return showToast('حذف إذن التوريد للمدير العام فقط');
+  const r = cashReceipts.find(x => x.id === id); if (!r) return;
+  if (!confirm(`حذف إذن التوريد ${r.receipt_no}؟`)) return;
+  const { error } = await db.from('cash_receipts').delete().eq('id', id);
+  if (error) return showToast('خطأ: ' + error.message);
+  showToast('تم حذف إذن التوريد');
+  document.getElementById('rcView')?.remove();
   navigateTo(currentView);
 }
 function printReceiptVoucher(id) {
@@ -2294,7 +2339,7 @@ function viewDisbursementVoucher(id) {
   const ids = employeeDisbursements.filter(x => x.voucher_no).slice().sort(byDate('transaction_date', 'voucher_no')).map(x => x.id);
   openVModal('pvView', '− إذن صرف نقدية', `${navBar(ids, id, 'viewDisbursementVoucher')}
     ${voucherMeta([['رقم الإذن', v.voucher_no], ['التاريخ', v.transaction_date], ['الموظف', v.employee_name], ['التوجيه', v.direction === 'office' ? 'مصروفات المكتب' : ''], ['بند المصروف', v.expense_item || v.description], ['المبلغ', fmtMoney(v.amount) + ' ج.م'], ['المرجع', v.reference], ['ملاحظات', v.notes]])}
-    <button class="btn-primary btn-sm" onclick="printDisbursementVoucher('${id}')">🖨 طباعة</button>`);
+    <div class="actions"><button class="btn-primary btn-sm" onclick="printDisbursementVoucher('${id}')">🖨 طباعة</button>${isAdmin() ? `<button class="btn-ghost btn-sm" onclick="openDisbursementVoucher('${id}')">✏️ تعديل</button><button class="btn-danger btn-sm" onclick="deleteDisbursementVoucher('${id}')">🗑 حذف</button>` : ''}</div>`);
 }
 function viewReceiptVoucher(id) {
   if (!isAdmin()) return showToast('إذن التوريد متاح للمدير العام فقط');
@@ -2302,7 +2347,7 @@ function viewReceiptVoucher(id) {
   const ids = cashReceipts.slice().sort(byDate('receipt_date', 'receipt_no')).map(x => x.id), m = PAY_METHODS.find(x => x.id === r.method);
   openVModal('rcView', '＋ إذن توريد نقدية', `${navBar(ids, id, 'viewReceiptVoucher')}
     ${voucherMeta([['رقم الإذن', r.receipt_no], ['التاريخ', r.receipt_date], ['الممول', r.client_name], ['المبلغ', fmtMoney(r.amount) + ' ج.م'], ['النوع', r.mode === 'procedure' ? `مقابل إجراء ${r.procedure_no} — ${r.procedure_title}` : 'تحت الحساب'], ['طريقة الاستلام', (m ? m.label : r.method) + (r.reference ? ' (' + r.reference + ')' : '')], ['المستلم', r.received_by_name], ['ملاحظات', r.notes]])}
-    <button class="btn-primary btn-sm" onclick="printReceiptVoucher('${id}')">🖨 طباعة</button>`);
+    <div class="actions"><button class="btn-primary btn-sm" onclick="printReceiptVoucher('${id}')">🖨 طباعة</button><button class="btn-ghost btn-sm" onclick="openReceiptVoucher('', '${id}')">✏️ تعديل</button><button class="btn-danger btn-sm" onclick="deleteReceiptVoucher('${id}')">🗑 حذف</button></div>`);
 }
 // المهام: الشريط بيظهر في نافذة تعديل المهمة، والتنقل جوه القايمة المعروضة (بعد البحث والفلاتر)
 let taskNavIds = [];
