@@ -131,6 +131,9 @@ body{background:var(--bg);font-family:'Segoe UI',Tahoma,Arial,sans-serif;color:#
   padding:2px 7px;border-radius:10px;font-weight:700}
 .sidebar .nav-sep{height:1px;background:var(--line);margin:8px 20px}
 .sidebar .nav-group{padding:10px 20px 4px;color:var(--gold-dark);font-size:10px;font-weight:800;letter-spacing:.7px;text-transform:uppercase}
+.mt-cats{display:grid;grid-template-columns:1fr 1fr;gap:6px 12px;max-height:170px;overflow:auto;border:1.5px solid #d5d0c8;border-radius:8px;padding:8px 10px;background:var(--white)}
+.mt-cats label,.chk-inline{display:flex;gap:6px;align-items:center;font-weight:600;font-size:13px;margin:0;cursor:pointer}
+.mt-cats input[type=checkbox],.chk-inline input[type=checkbox]{width:auto;padding:0;margin:0}
 .exam-panel{margin:6px 0 16px;border:1px solid var(--gold);border-radius:var(--radius);background:var(--cream);padding:12px 14px}
 .exam-panel h3{font-size:15px;color:var(--navy);margin:0 0 10px}
 .exam-table{width:100%;border-collapse:collapse}
@@ -2726,12 +2729,13 @@ function openReportPreview(title, html, opts) {
 }
 
 /* ───────── تقرير المهام: الموظف (مهامه بس) والمدير (كل المهام بفلاتر) ───────── */
-let myRepFilter = { status: 'all', from: '', to: '', employee: '', client: '' }, tasksRepMode = 'me';
+let myRepFilter = { status: 'all', from: '', to: '', employee: '', client: '', categories: [] }, tasksRepMode = 'me';
 const MY_REP_STATUS = { all: 'كل المهام', open: 'المهام المفتوحة', late: 'المهام المتأخرة', done: 'المهام المنتهية' };
 function myTasksRows() {
   const f = myRepFilter, adm = tasksRepMode === 'admin' && isAdmin(), key = t => (t.status === 'مكتمل' ? t.completed_date : t.due_date) || '';   // الفترة: الاستحقاق للمفتوحة، والإنجاز للمنتهية
   return tasks.filter(t => (adm ? (!f.employee || t.assignee === f.employee) && (!f.client || t.client === f.client) : t.assignee === currentUser.name)
       && (f.status === 'all' || (f.status === 'open' && isOpen(t)) || (f.status === 'late' && isLate(t)) || (f.status === 'done' && t.status === 'مكتمل'))
+      && (!f.categories.length || f.categories.includes(t.category))
       && inRange(key(t), f.from, f.to))
     .sort((a, b) => (adm ? String(a.assignee || '').localeCompare(String(b.assignee || ''), 'ar') : 0) || (a.status === 'مكتمل') - (b.status === 'مكتمل') || String(a.due_date || '9999').localeCompare(String(b.due_date || '9999')));
 }
@@ -2739,9 +2743,11 @@ function openMyTasksReport() {
   tasksRepMode = isAdmin() ? 'admin' : 'me';
   const f = myRepFilter, adm = tasksRepMode === 'admin';
   const sel = (id, list, cur, all) => `<select id="${id}" onchange="myRepChange()"><option value="">${all}</option>${list.map(n => `<option ${cur === n ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select>`;
+  const repCats = [...new Set([...SERVICE_CATEGORIES, ...tasks.map(t => t.category).filter(Boolean)])];
   const emps = adm ? getApprovedWorkers().map(u => u.name) : [], cls = adm ? [...new Set(tasks.map(t => t.client).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'ar')) : [];
   openVModal('mtRep', adm ? '🖨 تقرير المهام' : '🖨 تقرير مهامي', `
     ${adm ? `<div class="grid2" style="gap:10px"><div class="form-group"><label>الموظف</label>${sel('mtEmp', emps, f.employee, 'كل الموظفين')}</div><div class="form-group"><label>الممول</label>${sel('mtClient', cls, f.client, 'كل الممولين')}</div></div>` : ''}
+    <div class="form-group"><label>الأقسام <span class="muted" style="font-weight:400">— اختر قسم أو أكثر، وسيبها فاضية لكل الأقسام</span> <a href="#" onclick="clearMyRepCats();return false" style="font-size:12px;margin-inline-start:8px">مسح الاختيار</a></label><div class="mt-cats">${repCats.map(c => `<label><input type="checkbox" class="mtCat" value="${esc(c)}" ${f.categories.includes(c) ? 'checked' : ''} onchange="myRepChange()"> ${esc(c)}</label>`).join('')}</div></div>
     <div class="form-group"><label>المهام</label><select id="mtStatus" onchange="myRepChange()">${Object.entries(MY_REP_STATUS).map(([k, l]) => `<option value="${k}" ${f.status === k ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
     <div class="grid2" style="gap:10px"><div class="form-group"><label>من تاريخ</label><input type="date" id="mtFrom" value="${esc(f.from)}" onchange="myRepChange()"></div>
       <div class="form-group"><label>إلى تاريخ</label><input type="date" id="mtTo" value="${esc(f.to)}" onchange="myRepChange()"></div></div>
@@ -2750,9 +2756,10 @@ function openMyTasksReport() {
     <div class="actions"><button class="btn-gold" onclick="previewMyTasksReport()">👁 معاينة</button><button class="btn-primary" id="mtPdf" onclick="downloadMyTasksReport()">⬇ تحميل PDF</button><button class="btn-ghost" onclick="printMyTasksReport()">🖨 طباعة</button></div>`, 520);
   myRepChange();
 }
+function clearMyRepCats() { document.querySelectorAll('.mtCat').forEach(x => { x.checked = false; }); myRepChange(); }
 function myRepChange() {
   const v = id => document.getElementById(id)?.value;
-  myRepFilter = { status: v('mtStatus') || 'all', from: v('mtFrom') || '', to: v('mtTo') || '', employee: v('mtEmp') || '', client: v('mtClient') || '' };
+  myRepFilter = { status: v('mtStatus') || 'all', from: v('mtFrom') || '', to: v('mtTo') || '', employee: v('mtEmp') || '', client: v('mtClient') || '', categories: [...document.querySelectorAll('.mtCat:checked')].map(x => x.value) };
   const c = document.getElementById('mtCount'); if (c) c.textContent = myTasksRows().length;
 }
 function myTasksReport() {
@@ -2762,10 +2769,11 @@ function myTasksReport() {
   const head = ['رقم الإجراء', 'الممول', 'الخدمة', 'الإجراء', ...(adm ? ['الموظف'] : []), 'الاستحقاق', 'الأولوية', 'الحالة', 'تاريخ الإنجاز'];
   const body = rows.map(t => { const n = getCleanNotes(t);
     return `<tr><td>${esc(getProcedureNo(t))}</td><td style="text-align:right">${esc(t.client)}</td><td>${esc(t.category)}</td><td style="text-align:right">${esc(t.title)}${n ? `<div style="font-size:11px;color:#666">${esc(n)}</div>` : ''}</td>${adm ? `<td>${esc(t.assignee || '—')}</td>` : ''}<td>${esc(t.due_date || '—')}</td><td>${esc(t.priority)}</td><td>${isLate(t) ? 'متأخرة' : esc(t.status)}</td><td>${esc(t.completed_date || '—')}</td></tr>`; });
-  const meta = voucherMeta([['الموظف', adm ? (f.employee || 'كل الموظفين') : currentUser.name], ...(adm ? [['الممول', f.client || 'كل الممولين']] : []), ['التقرير', MY_REP_STATUS[f.status]],
+  const meta = voucherMeta([['الموظف', adm ? (f.employee || 'كل الموظفين') : currentUser.name], ...(adm ? [['الممول', f.client || 'كل الممولين']] : []), ['القسم', f.categories.length ? f.categories.join('، ') : 'كل الأقسام'], ['التقرير', MY_REP_STATUS[f.status]],
     ['الفترة', f.from || f.to ? `${f.from || 'البداية'} ← ${f.to || 'اليوم'}` : 'كل الفترات'], ['عدد المهام', rows.length],
     ['مفتوحة', rows.filter(isOpen).length], ['متأخرة', rows.filter(isLate).length], ['منتهية', rows.filter(t => t.status === 'مكتمل').length]]);
-  return { title: adm ? `تقرير المهام${f.employee ? ' — ' + f.employee : ''}` : `تقرير مهام ${currentUser.name}`, html: meta + vTable(head, body, '') + voucherSignatures(adm ? 'المدير العام' : 'الموظف', 'المراجعة') };
+  const catTitle = f.categories.length === 1 ? ' — ' + f.categories[0] : '';
+  return { title: adm ? `تقرير المهام${f.employee ? ' — ' + f.employee : ''}${catTitle}` : `تقرير مهام ${currentUser.name}${catTitle}`, html: meta + vTable(head, body, '') + voucherSignatures(adm ? 'المدير العام' : 'الموظف', 'المراجعة') };
 }
 function printMyTasksReport() {
   const r = myTasksReport(); if (!r) return;
@@ -3187,7 +3195,7 @@ function renderSessionsReport(el) {
       <div class="form-group"><label>المرحلة</label><select onchange="setSessionsFilter('stage',this.value)"><option value="">الكل</option>${EXAM_STAGES.map(s => `<option ${s === f.stage ? 'selected' : ''}>${esc(s)}</option>`).join('')}</select></div>
       <div class="form-group"><label>الجلسة من</label><input type="date" value="${esc(f.from)}" onchange="setSessionsFilter('from',this.value)"></div>
       <div class="form-group"><label>الجلسة إلى</label><input type="date" value="${esc(f.to)}" onchange="setSessionsFilter('to',this.value)"></div>
-      <div class="form-group"><label>&nbsp;</label><label style="display:flex;gap:6px;align-items:center;font-weight:600"><input type="checkbox" ${f.showDone ? 'checked' : ''} onchange="setSessionsFilter('showDone',this.checked)"> إظهار المهام المكتملة</label></div>
+      <div class="form-group"><label>&nbsp;</label><label class="chk-inline"><input type="checkbox" ${f.showDone ? 'checked' : ''} onchange="setSessionsFilter('showDone',this.checked)"> إظهار المهام المكتملة</label></div>
     </div></div>
     <div class="panel" style="margin-top:14px"><div class="tablewrap"><table><thead><tr>${SESSION_COLS.map(c => `<th>${c}</th>`).join('')}</tr></thead><tbody>${rows.map((r, i) => `<tr>${sessionCells(r, i).map(c => `<td>${esc(c)}</td>`).join('')}</tr>`).join('') || `<tr><td colspan="${SESSION_COLS.length}" class="empty">لا توجد فحوص مسجلة بهذه الخصائص</td></tr>`}</tbody></table></div></div>`;
 }
