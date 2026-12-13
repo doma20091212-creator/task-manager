@@ -317,6 +317,15 @@ textarea{min-height:72px;resize:vertical}
 .rec-pos{font-weight:700;font-size:13px;padding:0 8px}
 .stm-screen,.pv-paper{position:relative}
 .stm-screen .stmt-wm,.pv-paper .stmt-wm{position:absolute!important;top:340px!important;left:50%!important;transform:translateX(-50%)!important}
+
+/* ═══════════════════ HR ═══════════════════ */
+.hr-tbl th,.hr-tbl td{padding:7px 8px;white-space:nowrap;text-align:center}
+.hr-tbl td:first-child,.hr-tbl th:first-child{text-align:right}
+.hr-tbl input,.hr-tbl select{padding:6px 8px;font-size:12.5px;min-width:78px;text-align:center;border-radius:6px;margin:0}
+.hr-tbl input[type=text]{min-width:150px}
+.hr-tbl tfoot td{background:#fff6df;font-weight:800;color:var(--navy)}
+.hr-bar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:14px}
+.hr-bar input,.hr-bar select{width:auto}
 </style>
 </head>
 <body>
@@ -443,6 +452,13 @@ textarea{min-height:72px;resize:vertical}
         </div>
         <div class="form-group"><label>تاريخ الإنجاز</label><input id="completedDate" type="date"></div>
         <div class="form-group full" id="examBox" style="display:none"></div>
+        <div class="form-group full" id="rewardBox" style="display:none">
+          <div class="grid2" style="gap:10px;background:var(--cream);border:1px dashed var(--gold);border-radius:8px;padding:12px">
+            <div class="form-group" style="margin-bottom:0"><label>🎁 مكافأة الإجراء (ج.م) — المدير العام فقط</label><input type="number" id="rewardAmount" min="0" step="0.01" placeholder="0.00" oninput="updateRewardPreview()"></div>
+            <div class="form-group" style="margin-bottom:0"><label>نسبة جودة الإنجاز % (تستحق المكافأة بنفس النسبة)</label><input type="number" id="rewardQuality" min="0" max="100" step="1" placeholder="اتركها فاضية لحد التقييم" oninput="updateRewardPreview()"></div>
+            <div class="muted" id="rewardPreview" style="grid-column:1/-1;font-size:12px"></div>
+          </div>
+        </div>
         <div class="form-group full"><label>ملاحظات / المطلوب من العميل</label><textarea id="notes" placeholder="تفاصيل الإجراء أو المستندات الناقصة..."></textarea></div>
       </div>
       <div class="actions">
@@ -749,7 +765,7 @@ function setupRealtime() {
     .on('postgres_changes', { event: '*', schema: 'public', table: 'app_users' }, async () => {
       await fetchUsers();
       buildSidebar();
-      if (['dashboard','approvals','employees'].includes(currentView)) navigateTo(currentView);
+      if (['dashboard','approvals'].includes(currentView)) navigateTo(currentView);
     })
     .on('postgres_changes', { event: '*', schema: 'public', table: 'tasks' }, async () => {
       await fetchTasks();
@@ -868,7 +884,7 @@ const adminNav = [
   { group: 'الإدارة والمتابعة' },
   { id: 'dashboard', icon: '📊', label: 'لوحة التحكم' },
   { id: 'approvals', icon: '👥', label: 'طلبات التسجيل', badge: true },
-  { id: 'employees', icon: '🏢', label: 'إدارة الموظفين' },
+  { id: 'employees', icon: '🏢', label: 'الموارد البشرية' },
   { id: 'tasks-all', icon: '📋', label: 'جميع المهام' },
   { id: 'tasks-today', icon: '📅', label: 'متابعة اليوم' },
   { id: 'completed', icon: '✅', label: 'سجل المنجزات' },
@@ -899,18 +915,19 @@ const workerNav = [
 
 /* ═══════════════════ الصلاحيات ═══════════════════ */
 const REVENUE_PAGES = ['invoices', 'accounts-summary', 'revenue-plan', 'client-statement'];   // المدير العام فقط ولا تُمنح
-const PAGE_ITEMS = [...adminNav, ...workerNav].filter((n, i, all) => n.id && !REVENUE_PAGES.includes(n.id) && all.findIndex(x => x.id === n.id) === i);
-const ADMIN_PAGES = adminNav.filter(n => n.id && !REVENUE_PAGES.includes(n.id) && !workerNav.some(w => w.id === n.id)).map(n => n.id);
+const GM_ONLY_PAGES = [...REVENUE_PAGES, 'employees'];   // الموارد البشرية (الصلاحيات + الحضور + الرواتب + المكافآت): المدير العام فقط
+const PAGE_ITEMS = [...adminNav, ...workerNav].filter((n, i, all) => n.id && !GM_ONLY_PAGES.includes(n.id) && all.findIndex(x => x.id === n.id) === i);
+const ADMIN_PAGES = adminNav.filter(n => n.id && !GM_ONLY_PAGES.includes(n.id) && !workerNav.some(w => w.id === n.id)).map(n => n.id);
 const SUB_PAGES = { 'daily-report': 'reports', 'office-expenses': 'financial' };
-const defaultPages = u => (u.role === 'admin' ? adminNav : workerNav).filter(n => n.id && !REVENUE_PAGES.includes(n.id)).map(n => n.id);
+const defaultPages = u => (u.role === 'admin' ? adminNav : workerNav).filter(n => n.id && !GM_ONLY_PAGES.includes(n.id)).map(n => n.id);
 function can(view) {
   if (!currentUser) return false;
   if (currentUser.role === 'gm') return true;
-  if (REVENUE_PAGES.includes(view)) return false;
+  if (GM_ONLY_PAGES.includes(view)) return false;
   return (currentUser.pages || defaultPages(currentUser)).includes(SUB_PAGES[view] || view);
 }
 function navFor() {
-  if (isGM()) return [...adminNav, { id: 'permissions', icon: '🔐', label: 'الصلاحيات' }];
+  if (isGM()) return [...adminNav];
   const base = currentUser.role === 'admin' ? adminNav : [...workerNav, ...adminNav.filter(n => n.id && !workerNav.some(w => w.id === n.id))];
   return base.filter(n => !n.id || can(n.id));
 }
@@ -923,8 +940,7 @@ async function renderPermissions(el) {
   if (error) { el.innerHTML = `<div class="panel">خطأ: ${esc(error.message)}</div>`; return; }
   permRows = Object.fromEntries((data || []).map(r => [r.user_id, r.pages]));
   const people = users.filter(u => u.status === 'approved' && u.role !== 'gm');
-  el.innerHTML = `<div class="section-title"><span class="accent">🔐</span> صلاحيات الموظفين والمديرين</div>
-    <p class="muted" style="margin-bottom:12px">صفحات الإيرادات (الفواتير، خطة الإيراد، كشف الحساب، إجمالي الحسابات) للمدير العام فقط. التغيير بيظهر للمستخدم بعد ما يعيد تحميل الصفحة.</p>
+  el.innerHTML = `<p class="muted" style="margin-bottom:12px">صفحات الإيرادات (الفواتير، خطة الإيراد، كشف الحساب، إجمالي الحسابات) وصفحة الموارد البشرية للمدير العام فقط ولا تُمنح لأحد. التغيير بيظهر للمستخدم بعد ما يعيد تحميل الصفحة.</p>
     ${people.map(u => { const on = permRows[u.id] || defaultPages(u); return `<div class="panel" style="margin-bottom:12px" data-perm="${esc(u.id)}">
       <h2>${esc(u.name)} <span class="muted">— ${u.role === 'admin' ? 'مدير' : 'موظف'}</span></h2>
       <div class="actions" style="flex-wrap:wrap">${PAGE_ITEMS.map(p => `<label style="font-size:13px"><input type="checkbox" value="${p.id}" ${on.includes(p.id) ? 'checked' : ''}> ${p.label}</label>`).join('')}</div>
@@ -1003,10 +1019,10 @@ function navigateTo(view) {
   if (view === 'permissions' && !isGM()) { main.innerHTML = ''; return; }
 
   switch (view) {
-    case 'permissions': pending = renderPermissions(main); break;
+    case 'permissions': hrTab = 'permissions'; pending = renderHR(main); break;
     case 'dashboard': renderAdminDashboard(main); break;
     case 'approvals': renderApprovals(main); break;
-    case 'employees': renderEmployees(main); break;
+    case 'employees': pending = renderHR(main); break;
     case 'tasks-all': renderAllTasks(main); break;
     case 'tasks-today': renderTodayTasks(main); break;
     case 'completed': renderCompleted(main); break;
@@ -1640,7 +1656,7 @@ function renderInvoicesTab() {
     <tbody>${shown.map(i => `<tr${i.status === 'cancelled' ? ' style="opacity:.5"' : ''}>
       <td><b>${esc(i.invoice_no)}</b>${i.auto ? ' <span class="muted" title="تلقائية">⚙</span>' : ''}</td><td>${esc(i.issue_date)}</td><td style="text-align:right">${esc(i.client_name)}</td>
       <td>${esc(i.period_label || '—')}</td><td><b>${fmtMoney(i.total)}</b></td>
-      <td>${i.status === 'draft' ? `<span class="pill p-wait">مسودة</span> <button class="btn-success btn-sm" onclick="confirmInvoices(['${i.id}'])">✓ تأكيد وإصدار</button> <button class="btn-danger btn-sm" onclick="setInvoiceStatus('${i.id}','cancelled')">رفض</button>` : `<select onchange="setInvoiceStatus('${i.id}',this.value)">${Object.entries(INV_STATUS).filter(([k]) => k !== 'draft').map(([k, v]) => `<option value="${k}" ${i.status === k ? 'selected' : ''}>${v[0]}</option>`).join('')}</select>`}</td>
+      <td>${i.status === 'draft' ? `<span class="pill p-wait">مسودة</span> <button class="btn-gold btn-sm" onclick="openDraftEditor('${i.id}')">✏ تعديل</button> <button class="btn-success btn-sm" onclick="confirmInvoices(['${i.id}'])">✓ تأكيد وإصدار</button> <button class="btn-danger btn-sm" onclick="setInvoiceStatus('${i.id}','cancelled')">رفض</button>` : `<select onchange="setInvoiceStatus('${i.id}',this.value)">${Object.entries(INV_STATUS).filter(([k]) => k !== 'draft').map(([k, v]) => `<option value="${k}" ${i.status === k ? 'selected' : ''}>${v[0]}</option>`).join('')}</select>`}</td>
       <td><button class="btn-ghost btn-sm" onclick="viewInvoice('${i.id}')">👁 عرض</button> <button class="btn-ghost btn-sm" onclick="printInvoice('${i.id}')">🖨 طباعة / PDF</button></td></tr>`).join('')}</tbody></table></div>
     ${list.length > shown.length ? `<p class="muted" style="margin-top:8px">معروض أول ${shown.length} من ${list.length} — استخدم البحث أو الشهر للتضييق.</p>` : ''}`
     : '<div class="empty">لا توجد فواتير — اضغط "توليد فواتير شهر" أو "فاتورة جديدة"</div>'}</div>`;
@@ -1684,8 +1700,9 @@ function draftBanner(link) {
   if (!isGM() || !d.length) return '';
   return `<div class="panel" style="border-right:4px solid var(--gold);margin-bottom:14px;display:flex;gap:12px;align-items:center;flex-wrap:wrap">
     <b>🧾 ${d.length} فاتورة مسودة بانتظار تأكيدك — الإجمالي ${fmtMoney(d.reduce((a, i) => a + Number(i.total), 0))} ج.م</b>
-    <span style="margin-right:auto">${link ? `<button class="btn-gold btn-sm" onclick="invFilter={q:'',status:'draft',month:''};navigateTo('invoices')">مراجعة</button>`
-      : `<button class="btn-success btn-sm" onclick="confirmInvoices(invoicesList.filter(i=>i.status==='draft').map(i=>i.id))">✓ تأكيد وإصدار الكل</button>`}</span></div>`;
+    <span style="margin-right:auto;display:flex;gap:6px;flex-wrap:wrap">${link ? `<button class="btn-gold btn-sm" onclick="invFilter={q:'',status:'draft',month:''};navigateTo('invoices')">مراجعة وتعديل</button>`
+      : `<button class="btn-gold btn-sm" onclick="invFilter.status='draft';renderInvoicesTab()">✏ مراجعة وتعديل المسودات</button>
+         <button class="btn-success btn-sm" onclick="confirmInvoices(invoicesList.filter(i=>i.status==='draft').map(i=>i.id))">✓ تأكيد وإصدار الكل</button>`}</span></div>`;
 }
 async function confirmInvoices(ids) {
   if (!isGM()) return showToast('متاح للمدير العام فقط');
@@ -1695,6 +1712,48 @@ async function confirmInvoices(ids) {
   await logActivity('revenue', 'إصدار فواتير', `${data} فاتورة`);
   showToast(`تم إصدار ${data} فاتورة ✓`);
   await renderInvoices(document.getElementById('mainContent'));
+}
+
+/* ── تعديل المسودة التلقائية قبل التأكيد ── */
+function openDraftEditor(id) {
+  if (!isGM()) return showToast('متاح للمدير العام فقط');
+  const inv = invoicesList.find(x => x.id === id && x.status === 'draft'); if (!inv) return showToast('المسودة غير موجودة أو اتأكدت بالفعل');
+  ['invBuilder', 'invEditor'].forEach(m => document.getElementById(m)?.remove());
+  invDraft = { edit_id: id, client_id: inv.client_id, period_key: inv.period_key, items: (inv.items || []).map(x => ({ code: x.code, description: x.description, amount: x.amount })) };
+  document.getElementById('mainContent').insertAdjacentHTML('beforeend', `<div class="modal show" id="invEditor"><div class="modalbox" style="width:min(760px,100%)">
+    <div class="modalhead"><h2>✏ تعديل مسودة فاتورة — ${esc(inv.client_name)}</h2><button class="btn-ghost btn-sm" onclick="document.getElementById('invEditor').remove()">إغلاق ✕</button></div>
+    <p class="muted" style="margin-bottom:10px">عدّل البنود أو المبالغ أو أضف/احذف بنود، وبعدها احفظ أو أكّد وأصدر. رقم الفاتورة بيتحدد وقت الإصدار.</p>
+    <div class="form-group"><label>وصف الفترة (يظهر في الفاتورة)</label><input type="text" id="invPeriod" value="${esc(inv.period_label || '')}"></div>
+    <div style="margin-bottom:10px"><button class="btn-ghost btn-sm" onclick="addInvoiceLine()">＋ بند يدوي</button>
+      ${inv.period_key ? `<button class="btn-ghost btn-sm" onclick="resetDraftItems()">↺ استرجاع البنود الأصلية من جدول الأتعاب</button>` : ''}</div>
+    <div class="tablewrap"><table><thead><tr><th>البيان</th><th style="width:130px">المبلغ</th><th style="width:50px"></th></tr></thead><tbody id="invItems"></tbody></table></div>
+    <div class="dep-box" style="background:#e1f3e8;color:#167044;font-weight:700;margin-top:12px"><span>الإجمالي</span><span id="invTotal">0</span></div>
+    <div class="form-group"><label>ملاحظات</label><textarea id="invNotes">${esc(inv.notes || '')}</textarea></div>
+    <div class="actions" style="justify-content:flex-start"><button class="btn-primary" onclick="saveDraftEdit(false)">💾 حفظ التعديلات</button>
+      <button class="btn-success" onclick="saveDraftEdit(true)">✓ حفظ وتأكيد وإصدار</button>
+      <button class="btn-ghost" onclick="document.getElementById('invEditor').remove()">إلغاء</button></div></div></div>`);
+  renderInvItems();
+}
+async function resetDraftItems() {
+  if (!invDraft || !invDraft.period_key) return;
+  const { data, error } = await db.rpc('billing_preview', { p_client: invDraft.client_id, p_month: invDraft.period_key + '-01' });
+  if (error) return showToast('خطأ: ' + error.message);
+  invDraft.items = (data || []).map(x => ({ description: x.description, amount: Number(x.amount), code: x.code }));
+  renderInvItems();
+}
+async function saveDraftEdit(confirmAfter) {
+  if (!isGM() || !invDraft || !invDraft.edit_id) return;
+  const items = invDraft.items.map(x => ({ code: x.code || 'custom', description: (x.description || '').trim(), amount: toAmount(x.amount) })).filter(x => x.description && x.amount);
+  if (!items.length) return showToast('أضف بنداً واحداً على الأقل');
+  const patch = { items, total: Math.round(items.reduce((a, x) => a + x.amount, 0) * 100) / 100,
+    period_label: document.getElementById('invPeriod').value.trim(), notes: document.getElementById('invNotes').value.trim() };
+  const id = invDraft.edit_id;
+  const { error } = await db.from('invoices').update(patch).eq('id', id).eq('status', 'draft');
+  if (error) return showToast('خطأ: ' + error.message);
+  const inv = invoicesList.find(x => x.id === id); if (inv) Object.assign(inv, patch);
+  document.getElementById('invEditor')?.remove();
+  if (confirmAfter) return confirmInvoices([id]);
+  showToast('تم حفظ تعديل المسودة ✓'); renderInvoicesTab();
 }
 
 /* ── فاتورة يدوية لأي عميل في أي وقت ── */
@@ -3373,10 +3432,62 @@ async function deleteUser(id) {
 }
 
 /* ═══════════════════ EMPLOYEES ═══════════════════ */
-function renderEmployees(el) {
+/* ═══════════════════ الموارد البشرية (المدير العام فقط) ═══════════════════ */
+const HR_TABS = [['staff', '👤 الموظفون'], ['permissions', '🔐 الصلاحيات'], ['attendance', '🕒 الحضور والانصراف'], ['payroll', '💵 الرواتب'], ['rewards', '🎁 مكافآت الإجراءات']];
+const HR_ATT = { present: ['حاضر', 'p-done'], absent: ['غائب', 'p-late'], leave: ['إجازة', 'p-wait'] };
+let hrTab = 'staff', hrReady = null, hrSalaries = {}, hrAttendance = [], hrPayroll = [], taskRewards = {}, rewardsLoaded = false;
+let hrAttDate = todayStr(), hrMonth = todayStr().slice(0, 7), hrAdjDraft = {}, hrRewardFilter = { month: todayStr().slice(0, 7), employee: '' };
+const hrR2 = n => Math.round((Number(n) || 0) * 100) / 100;
+const hrNum = v => { const n = parseFloat(v); return isFinite(n) ? hrR2(n) : 0; };
+const hrPeople = () => users.filter(u => u.status === 'approved' && u.role !== 'gm');
+// المستحق = مبلغ المكافأة × نسبة الجودة (لو النسبة لسه متحطّتش = 0)
+const rewardEarned = r => (r && r.quality_pct !== null && r.quality_pct !== undefined && r.quality_pct !== '') ? hrR2(Number(r.reward_amount || 0) * Number(r.quality_pct) / 100) : 0;
+const hrNotice = () => `<div class="panel" style="border-right:4px solid var(--red)"><b>جداول الموارد البشرية غير موجودة.</b>
+  <p class="muted" style="margin-top:6px">شغّل ملف <code>sql/hr.sql</code> في Supabase → SQL Editor (بعد <code>sql/security.sql</code>) ثم أعد تحميل الصفحة.</p></div>`;
+
+async function loadTaskRewards(force) {
+  if (!isGM() || (rewardsLoaded && !force)) return;
+  const r = await fetchAllRows('task_rewards');
+  if (r.error) { rewardsLoaded = false; return; }
+  taskRewards = Object.fromEntries((r.data || []).map(x => [x.task_id, x])); rewardsLoaded = true;
+}
+
+async function fetchHR() {
+  if (!isGM()) return;
+  const [s, a, p, r] = await Promise.all([
+    db.from('hr_salaries').select('*'), fetchAllRows('hr_attendance', ['work_date']),
+    fetchAllRows('hr_payroll', ['month']), fetchAllRows('task_rewards')
+  ]);
+  hrReady = !(s.error || a.error || p.error || r.error);
+  if (!hrReady) { console.warn('hr schema:', [s.error, a.error, p.error, r.error].filter(Boolean).map(x => x.message)); return; }
+  hrSalaries = Object.fromEntries((s.data || []).map(x => [x.employee_id, x]));
+  hrAttendance = a.data || []; hrPayroll = p.data || [];
+  taskRewards = Object.fromEntries((r.data || []).map(x => [x.task_id, x])); rewardsLoaded = true;
+}
+
+async function renderHR(el) {
+  if (!isGM()) { el.innerHTML = ''; return; }
+  el.innerHTML = `<div class="section-title"><span class="accent">🏢</span> الموارد البشرية</div>
+    <div class="report-tabs">${HR_TABS.map(([k, l]) => `<button class="${hrTab === k ? 'active' : ''}" onclick="hrTab='${k}';renderHR(document.getElementById('mainContent'))">${l}</button>`).join('')}</div>
+    <div id="hrBody"><div class="empty">جاري التحميل...</div></div>`;
+  if (hrTab !== 'staff' && hrTab !== 'permissions') await fetchHR();
+  drawHR();
+}
+
+function drawHR() {
+  const b = document.getElementById('hrBody'); if (!b || !isGM()) return;
+  if (hrTab === 'staff') return renderHRStaff(b);
+  if (hrTab === 'permissions') return renderPermissions(b);
+  if (hrReady === false) { b.innerHTML = hrNotice(); return; }
+  if (hrTab === 'attendance') b.innerHTML = attendanceHtml();
+  else if (hrTab === 'payroll') b.innerHTML = payrollHtml();
+  else if (hrTab === 'rewards') b.innerHTML = rewardsHtml();
+}
+
+/* ── تبويب الموظفين ── */
+function renderHRStaff(el) {
   const approved = users.filter(u => u.status === 'approved');
   el.innerHTML = `
-    <div class="section-title"><span class="accent">🏢</span> إدارة الموظفين</div>
     <div class="panel">
       <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:14px">
         <h2 style="margin:0"><span class="icon">👤</span> الموظفون المعتمدون (${approved.length})</h2>
@@ -3389,12 +3500,265 @@ function renderEmployees(el) {
           <td><b>${esc(u.name)}</b></td><td>${esc(u.email)}</td><td>${esc(u.phone || '—')}</td>
           <td><span class="pill ${isManagerRole(u) ? 'p-admin' : 'p-approved'}">${u.role === 'gm' ? 'مدير عام' : u.role === 'admin' ? 'مدير' : 'موظف'}</span></td>
           <td>${openC}</td><td>${esc(u.created_at)}</td>
-          <td>${u.id !== currentUser.id && u.role !== 'gm' ? `${isGM() ? `<button class="btn-ghost btn-sm" onclick="toggleRole('${u.id}')">${u.role === 'admin' ? 'تحويل لموظف' : 'ترقية لمدير'}</button>` : ''}
+          <td>${u.id !== currentUser.id && u.role !== 'gm' ? `<button class="btn-ghost btn-sm" onclick="toggleRole('${u.id}')">${u.role === 'admin' ? 'تحويل لموظف' : 'ترقية لمدير'}</button>
           <button class="btn-danger btn-sm" onclick="removeEmployee('${u.id}')">إزالة</button>` : `<span class="muted">${u.id === currentUser.id ? 'أنت' : '—'}</span>`}</td>
         </tr>`;
       }).join('')}</tbody></table></div>
     </div>`;
 }
+
+/* ── الحضور والانصراف ── */
+function attHours(r) {
+  if (!r || !r.check_in || !r.check_out) return 0;
+  const [h1, m1] = r.check_in.split(':').map(Number), [h2, m2] = r.check_out.split(':').map(Number);
+  const m = (h2 * 60 + m2) - (h1 * 60 + m1); return m > 0 ? m / 60 : 0;
+}
+const attOf = (uid, date) => hrAttendance.find(a => a.employee_id === uid && a.work_date === date);
+
+function attendanceHtml() {
+  const people = hrPeople(), d = hrAttDate, mo = hrMonth;
+  const dayRows = people.map(u => {
+    const r = attOf(u.id, d) || {}, h = attHours(r);
+    return `<tr data-uid="${esc(u.id)}"><td><b>${esc(u.name)}</b></td>
+      <td><select data-f="status" onchange="saveAttendance(this.closest('tr'))"><option value="">— لم يُسجَّل —</option>${Object.entries(HR_ATT).map(([k, v]) => `<option value="${k}" ${r.status === k ? 'selected' : ''}>${v[0]}</option>`).join('')}</select></td>
+      <td><input type="time" data-f="in" value="${esc((r.check_in || '').slice(0, 5))}" onchange="saveAttendance(this.closest('tr'))"></td>
+      <td><input type="time" data-f="out" value="${esc((r.check_out || '').slice(0, 5))}" onchange="saveAttendance(this.closest('tr'))"></td>
+      <td>${h ? h.toFixed(1) + ' س' : '—'}</td>
+      <td><input type="text" data-f="notes" value="${esc(r.notes || '')}" placeholder="ملاحظات" onchange="saveAttendance(this.closest('tr'))"></td>
+      <td><button class="btn-ghost btn-sm" onclick="attNow(this.closest('tr'),'in')">⏱ حضور الآن</button> <button class="btn-ghost btn-sm" onclick="attNow(this.closest('tr'),'out')">⏱ انصراف الآن</button></td></tr>`;
+  }).join('');
+  const sum = people.map(u => {
+    const att = hrAttendance.filter(a => a.employee_id === u.id && String(a.work_date).startsWith(mo));
+    const c = k => att.filter(a => a.status === k).length;
+    return { u, present: c('present'), absent: c('absent'), leave: c('leave'), hours: att.reduce((x, a) => x + attHours(a), 0) };
+  });
+  return `<div class="panel">
+    <h2><span class="icon">🕒</span> تسجيل الحضور والانصراف</h2>
+    <div class="hr-bar"><label>اليوم</label><input type="date" value="${esc(d)}" onchange="hrAttDate=this.value||todayStr();drawHR()">
+      <button class="btn-success btn-sm" onclick="attAllPresent()">✓ تسجيل الكل حاضر</button></div>
+    ${people.length ? `<div class="tablewrap"><table class="hr-tbl"><thead><tr><th>الموظف</th><th>الحالة</th><th>الحضور</th><th>الانصراف</th><th>الساعات</th><th>ملاحظات</th><th>تسجيل سريع</th></tr></thead><tbody>${dayRows}</tbody></table></div>` : '<div class="empty">لا يوجد موظفون</div>'}
+  </div>
+  <div class="panel">
+    <h2><span class="icon">📅</span> ملخص الشهر</h2>
+    <div class="hr-bar"><input type="month" value="${esc(mo)}" onchange="hrMonth=this.value||hrMonth;drawHR()">
+      <button class="btn-ghost btn-sm" onclick="exportAttendance()">⬇ Excel</button></div>
+    <div class="tablewrap"><table class="hr-tbl"><thead><tr><th>الموظف</th><th>أيام الحضور</th><th>أيام الغياب</th><th>أيام الإجازة</th><th>إجمالي الساعات</th></tr></thead>
+    <tbody>${sum.map(x => `<tr><td><b>${esc(x.u.name)}</b></td><td>${x.present}</td><td>${x.absent ? `<span class="pill p-late">${x.absent}</span>` : 0}</td><td>${x.leave}</td><td>${x.hours ? x.hours.toFixed(1) : '—'}</td></tr>`).join('')}</tbody></table></div>
+  </div>`;
+}
+
+async function saveAttendance(tr) {
+  if (!isGM()) return;
+  const uid = tr.dataset.uid, u = users.find(x => x.id === uid); if (!u) return;
+  const f = k => tr.querySelector(`[data-f="${k}"]`).value;
+  let status = f('status'), cin = f('in') || null, cout = f('out') || null;
+  const notes = f('notes').trim(), old = attOf(uid, hrAttDate);
+  if (!status && !cin && !cout && !notes) {
+    if (old) {
+      const { error } = await db.from('hr_attendance').delete().eq('id', old.id);
+      if (error) return showToast('خطأ: ' + error.message);
+      hrAttendance = hrAttendance.filter(a => a !== old);
+    }
+    return drawHR();
+  }
+  if (!status) status = 'present';
+  if (cin && cout && cout <= cin) return showToast('وقت الانصراف لازم يكون بعد وقت الحضور');
+  const row = { id: old ? old.id : genId('att'), employee_id: uid, employee_name: u.name, work_date: hrAttDate, status, check_in: cin, check_out: cout, notes, created_by: currentUser.name };
+  const { error } = await db.from('hr_attendance').upsert(row, { onConflict: 'employee_id,work_date' });
+  if (error) return showToast('خطأ: ' + error.message);
+  hrAttendance = hrAttendance.filter(a => !(a.employee_id === uid && a.work_date === hrAttDate)).concat([row]);
+  drawHR();
+}
+
+function attNow(tr, which) {
+  const now = new Date().toTimeString().slice(0, 5);
+  tr.querySelector(`[data-f="${which}"]`).value = now;
+  const st = tr.querySelector('[data-f="status"]'); if (!st.value) st.value = 'present';
+  saveAttendance(tr);
+}
+
+async function attAllPresent() {
+  if (!isGM()) return;
+  const rows = hrPeople().filter(u => !attOf(u.id, hrAttDate)).map(u => ({ id: genId('att'), employee_id: u.id, employee_name: u.name, work_date: hrAttDate, status: 'present', check_in: null, check_out: null, notes: '', created_by: currentUser.name }));
+  if (!rows.length) return showToast('كل الموظفين لهم حالة مسجّلة في اليوم ده');
+  const { error } = await db.from('hr_attendance').upsert(rows, { onConflict: 'employee_id,work_date' });
+  if (error) return showToast('خطأ: ' + error.message);
+  hrAttendance = hrAttendance.concat(rows); showToast(`تم تسجيل ${rows.length} حاضر ✓`); drawHR();
+}
+
+function exportAttendance() {
+  const rows = hrAttendance.filter(a => String(a.work_date).startsWith(hrMonth)).sort((a, b) => String(a.work_date).localeCompare(b.work_date) || String(a.employee_name).localeCompare(String(b.employee_name)))
+    .map(a => [a.employee_name, a.work_date, HR_ATT[a.status] ? HR_ATT[a.status][0] : a.status, (a.check_in || '').slice(0, 5), (a.check_out || '').slice(0, 5), attHours(a) ? +attHours(a).toFixed(2) : '', a.notes || '']);
+  exportRowsExcel('الحضور_' + hrMonth, ['الموظف', 'التاريخ', 'الحالة', 'الحضور', 'الانصراف', 'الساعات', 'ملاحظات'], rows);
+}
+
+/* ── الرواتب الشهرية ── */
+function rewardsFor(name, month) {
+  return hrR2(tasks.filter(t => t.status === 'مكتمل' && t.assignee === name && String(t.completed_date || '').startsWith(month))
+    .reduce((a, t) => a + rewardEarned(taskRewards[t.id]), 0));
+}
+
+function payrollCalc(u, month) {
+  const saved = hrPayroll.find(p => p.employee_id === u.id && p.month === month);
+  const s = hrSalaries[u.id] || {}, base = Number(s.base_salary || 0), wd = Number(s.working_days || 26) || 26;
+  const att = hrAttendance.filter(a => a.employee_id === u.id && String(a.work_date).startsWith(month));
+  const cnt = k => att.filter(a => a.status === k).length;
+  const present = cnt('present'), absent = cnt('absent'), leave = cnt('leave');
+  if (saved && saved.status === 'paid') {
+    return { base: Number(saved.base_salary), wd, present, absent: Number(saved.absent_days), leave, deduction: Number(saved.deduction), rewards: Number(saved.rewards),
+      adjustment: Number(saved.adjustment), note: saved.notes || '', net: Number(saved.net), status: 'paid', saved };
+  }
+  const d = hrAdjDraft[u.id + '|' + month];
+  const adjustment = d ? hrNum(d.adj) : saved ? Number(saved.adjustment || 0) : 0;
+  const note = d ? d.note : saved ? (saved.notes || '') : '';
+  const deduction = hrR2(Math.min(base, absent * (base / wd))), rewards = rewardsFor(u.name, month);
+  return { base, wd, present, absent, leave, deduction, rewards, adjustment, note, net: hrR2(base - deduction + rewards + adjustment), status: saved ? 'draft' : 'new', saved };
+}
+
+function payrollHtml() {
+  const people = hrPeople(), mo = hrMonth;
+  const rows = people.map(u => ({ u, c: payrollCalc(u, mo) }));
+  const tot = k => hrR2(rows.reduce((a, r) => a + r.c[k], 0));
+  const pill = st => st === 'paid' ? '<span class="pill p-done">مصروف ✓</span>' : st === 'draft' ? '<span class="pill p-work">محفوظ</span>' : '<span class="pill p-wait">غير محفوظ</span>';
+  return `<div class="panel">
+    <h2><span class="icon">💵</span> كشف الرواتب الشهرية</h2>
+    <p class="muted" style="margin-bottom:10px">الصافي = الراتب الأساسي − خصم الغياب (الراتب ÷ أيام العمل × أيام الغياب) + مكافآت الإجراءات المستحقة في الشهر ± التسوية اليدوية. الإجازة بدون خصم.</p>
+    <div class="hr-bar"><input type="month" value="${esc(mo)}" onchange="hrMonth=this.value||hrMonth;drawHR()">
+      <button class="btn-ghost btn-sm" onclick="exportPayroll()">⬇ Excel</button>
+      <button class="btn-ghost btn-sm" onclick="printPayroll()">🖨 طباعة / PDF</button></div>
+    ${rows.length ? `<div class="tablewrap"><table class="hr-tbl"><thead><tr><th>الموظف</th><th>الراتب الأساسي</th><th>أيام العمل</th><th>حضور</th><th>غياب</th><th>إجازة</th><th>خصم الغياب</th><th>المكافآت</th><th>تسوية (+/−)</th><th>سبب التسوية</th><th>الصافي</th><th>الحالة</th><th>إجراء</th></tr></thead>
+    <tbody>${rows.map(({ u, c }) => { const dis = c.status === 'paid' ? 'disabled' : ''; return `<tr data-uid="${esc(u.id)}">
+      <td><b>${esc(u.name)}</b></td>
+      <td><input type="number" min="0" step="0.01" data-f="base" value="${c.base || ''}" ${dis} onchange="payrollSetting(this.closest('tr'))"></td>
+      <td><input type="number" min="1" max="31" data-f="wd" value="${c.wd}" ${dis} onchange="payrollSetting(this.closest('tr'))"></td>
+      <td>${c.present}</td><td>${c.absent ? `<span class="pill p-late">${c.absent}</span>` : 0}</td><td>${c.leave}</td>
+      <td>${c.deduction ? '−' + fmtMoney(c.deduction) : '0'}</td><td style="color:var(--green);font-weight:700">${fmtMoney(c.rewards)}</td>
+      <td><input type="number" step="0.01" data-f="adj" value="${c.adjustment || ''}" ${dis} onchange="payrollAdj(this.closest('tr'))"></td>
+      <td><input type="text" data-f="note" value="${esc(c.note)}" ${dis} placeholder="—" onchange="payrollAdj(this.closest('tr'))"></td>
+      <td><b>${fmtMoney(c.net)}</b></td><td>${pill(c.status)}</td>
+      <td>${c.status === 'paid' ? `<button class="btn-ghost btn-sm" onclick="savePayroll(this.closest('tr'),'draft')">↩ إلغاء الصرف</button>`
+        : `<button class="btn-ghost btn-sm" onclick="savePayroll(this.closest('tr'),'draft')">💾 حفظ</button> <button class="btn-success btn-sm" onclick="savePayroll(this.closest('tr'),'paid')">✓ تم الصرف</button>`}</td></tr>`; }).join('')}</tbody>
+    <tfoot><tr><td>الإجمالي</td><td>${fmtMoney(tot('base'))}</td><td colspan="4"></td><td>${fmtMoney(tot('deduction'))}</td><td>${fmtMoney(tot('rewards'))}</td><td>${fmtMoney(tot('adjustment'))}</td><td></td><td>${fmtMoney(tot('net'))}</td><td colspan="2"></td></tr></tfoot></table></div>`
+    : '<div class="empty">لا يوجد موظفون</div>'}
+  </div>`;
+}
+
+async function payrollSetting(tr) {
+  if (!isGM()) return;
+  const uid = tr.dataset.uid, f = k => tr.querySelector(`[data-f="${k}"]`).value;
+  const row = { employee_id: uid, base_salary: Math.max(0, hrNum(f('base'))), working_days: Math.max(1, Math.min(31, parseInt(f('wd'), 10) || 26)), updated_at: new Date().toISOString() };
+  const { error } = await db.from('hr_salaries').upsert(row, { onConflict: 'employee_id' });
+  if (error) return showToast('خطأ: ' + error.message);
+  hrSalaries[uid] = row; drawHR();
+}
+
+function payrollAdj(tr) {
+  const uid = tr.dataset.uid, f = k => tr.querySelector(`[data-f="${k}"]`).value;
+  hrAdjDraft[uid + '|' + hrMonth] = { adj: f('adj'), note: f('note').trim() };
+  drawHR();
+}
+
+async function savePayroll(tr, status) {
+  if (!isGM()) return;
+  const uid = tr.dataset.uid, u = users.find(x => x.id === uid); if (!u) return;
+  const adjEl = tr.querySelector('[data-f="adj"]');
+  if (!adjEl.disabled) hrAdjDraft[uid + '|' + hrMonth] = { adj: adjEl.value, note: tr.querySelector('[data-f="note"]').value.trim() };   // ثبّت آخر قيم مكتوبة
+  const c = payrollCalc(u, hrMonth);
+  if (status === 'paid' && !confirm(`تأكيد صرف راتب ${u.name} عن ${hrMonth} بصافي ${fmtMoney(c.net)} ج.م؟`)) return;
+  const old = c.saved;
+  const row = { id: old ? old.id : genId('pay'), employee_id: uid, employee_name: u.name, month: hrMonth, base_salary: c.base, absent_days: c.absent, deduction: c.deduction,
+    rewards: c.rewards, adjustment: c.adjustment, net: c.net, notes: c.note, status, paid_date: status === 'paid' ? todayStr() : null };
+  const { error } = await db.from('hr_payroll').upsert(row, { onConflict: 'employee_id,month' });
+  if (error) return showToast('خطأ: ' + error.message);
+  hrPayroll = hrPayroll.filter(p => !(p.employee_id === uid && p.month === hrMonth)).concat([row]);
+  delete hrAdjDraft[uid + '|' + hrMonth];
+  showToast(status === 'paid' ? 'تم تسجيل الصرف ✓' : 'تم الحفظ ✓'); drawHR();
+}
+
+function payrollTable() {
+  const rows = hrPeople().map(u => ({ u, c: payrollCalc(u, hrMonth) }));
+  const heads = ['الموظف', 'الراتب الأساسي', 'غياب', 'خصم الغياب', 'المكافآت', 'تسوية', 'الصافي', 'الحالة'];
+  const data = rows.map(({ u, c }) => [u.name, c.base, c.absent, c.deduction, c.rewards, c.adjustment, c.net, c.status === 'paid' ? 'مصروف' : 'غير مصروف']);
+  return { heads, data };
+}
+function exportPayroll() { const t = payrollTable(); exportRowsExcel('الرواتب_' + hrMonth, t.heads, t.data); }
+function printPayroll() {
+  const t = payrollTable(), sum = i => fmtMoney(hrR2(t.data.reduce((a, r) => a + Number(r[i] || 0), 0)));
+  printFinancial('كشف رواتب شهر ' + hrMonth, `<div class="tablewrap"><table><thead><tr>${t.heads.map(h => `<th>${h}</th>`).join('')}</tr></thead>
+    <tbody>${t.data.map(r => `<tr>${r.map((v, i) => `<td>${i === 0 || i === 7 ? esc(v) : fmtMoney(v)}</td>`).join('')}</tr>`).join('')}
+    <tr class="stages-total"><td>الإجمالي</td><td>${sum(1)}</td><td></td><td>${sum(3)}</td><td>${sum(4)}</td><td>${sum(5)}</td><td>${sum(6)}</td><td></td></tr></tbody></table></div>`);
+}
+
+/* ── مكافآت الإجراءات (المبلغ × نسبة الجودة) ── */
+function rewardList() {
+  const f = hrRewardFilter;
+  return tasks.filter(t => (t.status === 'مكتمل' || taskRewards[t.id]) && (!f.employee || t.assignee === f.employee)
+    && (!f.month || (t.status === 'مكتمل' && String(t.completed_date || '').startsWith(f.month))))
+    .sort((a, b) => String(b.completed_date || '').localeCompare(String(a.completed_date || '')));
+}
+function rewardSummaryHtml() {
+  const by = {};
+  rewardList().forEach(t => { const r = taskRewards[t.id]; const x = by[t.assignee] = by[t.assignee] || { n: 0, rated: 0, total: 0, earned: 0 };
+    x.n++; if (r && Number(r.reward_amount)) { x.total += Number(r.reward_amount); if (r.quality_pct !== null && r.quality_pct !== undefined) x.rated++; x.earned += rewardEarned(r); } });
+  const rows = Object.entries(by);
+  return rows.length ? `<div class="tablewrap"><table class="hr-tbl"><thead><tr><th>الموظف</th><th>عدد الإجراءات</th><th>تم تقييمها</th><th>إجمالي المكافآت المقررة</th><th>المستحق فعلياً</th></tr></thead>
+    <tbody>${rows.map(([n, x]) => `<tr><td><b>${esc(n)}</b></td><td>${x.n}</td><td>${x.rated}</td><td>${fmtMoney(x.total)}</td><td style="color:var(--green);font-weight:800">${fmtMoney(x.earned)}</td></tr>`).join('')}</tbody></table></div>` : '';
+}
+function rewardsHtml() {
+  const f = hrRewardFilter, list = rewardList(), shown = list.slice(0, 300);
+  const emps = [...new Set(tasks.map(t => t.assignee).filter(Boolean))].sort();
+  return `<div class="panel">
+    <h2><span class="icon">🎁</span> مكافآت الإجراءات</h2>
+    <p class="muted" style="margin-bottom:10px">حدّد مكافأة كل إجراء ونسبة جودة إنجازه — الموظف يستحق المكافأة بنفس نسبة الجودة (مثلاً مكافأة 500 وجودة 80% = 400 ج.م). المستحق بيدخل في راتب شهر تاريخ الإنجاز.</p>
+    <div class="hr-bar"><input type="month" value="${esc(f.month)}" onchange="hrRewardFilter.month=this.value;drawHR()" title="شهر الإنجاز (فاضي = كل الشهور)">
+      <select onchange="hrRewardFilter.employee=this.value;drawHR()"><option value="">كل الموظفين</option>${emps.map(n => `<option ${f.employee === n ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select>
+      <button class="btn-ghost btn-sm" onclick="exportRewards()">⬇ Excel</button></div>
+    <div id="rewSummary">${rewardSummaryHtml()}</div>
+  </div>
+  <div class="panel">
+    ${shown.length ? `<div class="tablewrap"><table class="hr-tbl"><thead><tr><th>رقم الإجراء</th><th>العميل</th><th>الإجراء</th><th>الموظف</th><th>تاريخ الإنجاز</th><th>المكافأة (ج.م)</th><th>الجودة %</th><th>المستحق</th></tr></thead>
+    <tbody>${shown.map(t => { const r = taskRewards[t.id] || {}; return `<tr data-task="${esc(t.id)}">
+      <td>${esc(getProcedureNo(t))}</td><td style="text-align:right">${esc(t.client)}</td><td style="text-align:right">${esc(t.title)}</td><td>${esc(t.assignee)}</td><td>${esc(t.completed_date || (t.status !== 'مكتمل' ? 'غير مكتمل' : '—'))}</td>
+      <td><input type="number" min="0" step="0.01" data-f="amt" value="${r.reward_amount || ''}" onchange="saveRewardRow(this.closest('tr'))"></td>
+      <td><input type="number" min="0" max="100" step="1" data-f="q" value="${r.quality_pct ?? ''}" onchange="saveRewardRow(this.closest('tr'))"></td>
+      <td data-f="earned" style="font-weight:800;color:var(--green)">${fmtMoney(rewardEarned(r))}</td></tr>`; }).join('')}</tbody></table></div>
+    ${list.length > shown.length ? `<p class="muted" style="margin-top:8px">معروض أول ${shown.length} من ${list.length} — ضيّق بالشهر أو الموظف.</p>` : ''}`
+    : '<div class="empty">لا توجد إجراءات منجزة في الفترة دي</div>'}
+  </div>`;
+}
+
+async function upsertTaskReward(taskId, employeeName, amount, quality) {
+  const old = taskRewards[taskId];
+  if (!old && !amount && quality === null) return true;
+  const row = { task_id: taskId, employee_name: employeeName || '', reward_amount: amount, quality_pct: quality, updated_by: currentUser.name, updated_at: new Date().toISOString() };
+  const { error } = await db.from('task_rewards').upsert(row, { onConflict: 'task_id' });
+  if (error) { showToast('تعذر حفظ المكافأة: ' + error.message + ' — شغّل sql/hr.sql'); return false; }
+  taskRewards[taskId] = row; return true;
+}
+
+async function saveRewardRow(tr) {
+  if (!isGM()) return;
+  const id = tr.dataset.task, t = tasks.find(x => x.id === id); if (!t) return;
+  const amt = Math.max(0, hrNum(tr.querySelector('[data-f="amt"]').value)), qv = tr.querySelector('[data-f="q"]').value;
+  const q = qv === '' ? null : Math.max(0, Math.min(100, parseFloat(qv) || 0));
+  if (!(await upsertTaskReward(id, t.assignee, amt, q))) return;
+  tr.querySelector('[data-f="earned"]').textContent = fmtMoney(rewardEarned(taskRewards[id]));
+  document.getElementById('rewSummary').innerHTML = rewardSummaryHtml();
+}
+
+function exportRewards() {
+  const rows = rewardList().map(t => { const r = taskRewards[t.id] || {}; return [getProcedureNo(t), t.client, t.title, t.assignee, t.completed_date || '', Number(r.reward_amount || 0), r.quality_pct ?? '', rewardEarned(r)]; });
+  exportRowsExcel('مكافآت_الإجراءات', ['رقم الإجراء', 'العميل', 'الإجراء', 'الموظف', 'تاريخ الإنجاز', 'المكافأة', 'الجودة %', 'المستحق'], rows);
+}
+
+function updateRewardPreview() {
+  const el = document.getElementById('rewardPreview'); if (!el) return;
+  const a = toAmount(document.getElementById('rewardAmount').value), qv = document.getElementById('rewardQuality').value;
+  if (!a) el.textContent = 'حدّد قيمة المكافأة، ويُحسب المستحق بنسبة جودة الإنجاز.';
+  else if (qv === '') el.textContent = `المكافأة ${fmtMoney(a)} ج.م — بانتظار تقييم الجودة (المستحق حالياً 0).`;
+  else { const q = Math.max(0, Math.min(100, parseFloat(qv) || 0)); el.textContent = `المستحق = ${fmtMoney(a)} × ${q}% = ${fmtMoney(hrR2(a * q / 100))} ج.م`; }
+}
+
 
 async function toggleRole(id) {
   const u = users.find(x => x.id === id);
@@ -3467,6 +3831,16 @@ function openForm(t = null) {
   } else {
     document.getElementById('assignee').disabled = false;
   }
+  const rewardBox = document.getElementById('rewardBox');
+  rewardBox.style.display = isGM() ? '' : 'none';
+  document.getElementById('rewardAmount').value = '';
+  document.getElementById('rewardQuality').value = '';
+  updateRewardPreview();
+  if (isGM()) loadTaskRewards().then(() => {
+    const r = t && taskRewards[t.id];
+    if (r) { document.getElementById('rewardAmount').value = r.reward_amount || ''; document.getElementById('rewardQuality').value = r.quality_pct ?? ''; }
+    updateRewardPreview();
+  });
   document.getElementById('taskModal').classList.add('show');
 }
 
@@ -3517,6 +3891,10 @@ async function saveTask(e) {
     }
   }
   if (error) return showToast('خطأ في الحفظ: ' + error.message);
+  if (isGM()) {
+    const q = document.getElementById('rewardQuality').value;
+    await upsertTaskReward(id, obj.assignee, toAmount(document.getElementById('rewardAmount').value), q === '' ? null : Math.max(0, Math.min(100, parseFloat(q) || 0)));
+  }
 
   const savedTask = savedRows && savedRows[0];
   const procNo = savedTask?.procedure_no || getProcedureNo(existingTask || { id });
