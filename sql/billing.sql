@@ -59,7 +59,7 @@ create table if not exists public.invoices (
   period_label text default '',
   items jsonb not null default '[]'::jsonb,   -- [{code, description, amount}]
   total numeric(12,2) not null default 0,
-  status text not null default 'issued' check (status in ('issued','paid','cancelled')),
+  status text not null default 'issued' check (status in ('draft','issued','paid','cancelled')),
   auto boolean not null default false,
   notes text default '',
   created_by text,
@@ -69,6 +69,19 @@ create index if not exists invoices_client_idx on public.invoices(client_id);
 create index if not exists invoices_date_idx on public.invoices(issue_date);
 -- يمنع تكرار الفاتورة التلقائية لنفس العميل في نفس الشهر
 create unique index if not exists invoices_auto_unique on public.invoices(client_id, period_key) where auto;
+
+alter table public.invoices drop constraint if exists invoices_status_check;
+alter table public.invoices add constraint invoices_status_check check (status in ('draft','issued','paid','cancelled'));
+
+-- تأكيد المسودات وإصدارها برقم فاتورة حقيقي (RLS: المدير العام فقط)
+create or replace function public.confirm_invoices(p_ids text[]) returns integer language plpgsql as $$
+declare n int;
+begin
+  update public.invoices set status='issued', issue_date=current_date,
+    invoice_no='INV-' || to_char(current_date,'YYYY') || '-' || lpad(nextval('public.invoice_seq')::text,5,'0')
+   where id = any(p_ids) and status='draft';
+  get diagnostics n = row_count; return n;
+end $$;
 
 -- ما يستحق على العميل في شهر معيّن:
 --   شهري → كل شهر | ربع سنوي → أشهر 3 و6 و9 و12 | سنوي → شهر الاستحقاق (الافتراضي 4)
@@ -101,9 +114,9 @@ begin
   for r in select id, name from public.billing_clients where active loop
     it := public.billing_preview(r.id, d);
     continue when jsonb_array_length(it) = 0;
-    insert into public.invoices(id, client_id, client_name, issue_date, period_key, period_label, items, total, status, auto, created_by)
-    values ('INV-' || replace(gen_random_uuid()::text,'-',''), r.id, r.name, d, to_char(d,'YYYY-MM'), label, it,
-            (select sum((x->>'amount')::numeric) from jsonb_array_elements(it) x), 'issued', true, 'تلقائي')
+    insert into public.invoices(id, invoice_no, client_id, client_name, issue_date, period_key, period_label, items, total, status, auto, created_by)
+    values ('INV-' || replace(gen_random_uuid()::text,'-',''), 'مسودة-' || substr(replace(gen_random_uuid()::text,'-',''),1,8), r.id, r.name, d, to_char(d,'YYYY-MM'), label, it,
+            (select sum((x->>'amount')::numeric) from jsonb_array_elements(it) x), 'draft', true, 'تلقائي')
     on conflict (client_id, period_key) where auto do nothing;
     get diagnostics k = row_count;
     n := n + k;
@@ -118,15 +131,4 @@ alter table public.billing_services enable row level security;
 alter table public.invoices enable row level security;
 drop policy if exists billing_service_types_all on public.billing_service_types;
 create policy billing_service_types_all on public.billing_service_types for all using (true) with check (true);
-drop policy if exists billing_clients_all on public.billing_clients;
-create policy billing_clients_all on public.billing_clients for all using (true) with check (true);
-drop policy if exists billing_services_all on public.billing_services;
-create policy billing_services_all on public.billing_services for all using (true) with check (true);
-drop policy if exists invoices_all on public.invoices;
-create policy invoices_all on public.invoices for all using (true) with check (true);
-
--- ───────── التشغيل التلقائي كل شهر (اختياري لكنه المطلوب) ─────────
--- 1) Supabase → Database → Extensions → فعّل pg_cron
--- 2) شغّل السطر ده مرة واحدة (أول يوم في الشهر الساعة 3 صباحاً UTC):
--- select cron.schedule('monthly-invoices', '0 3 1 * *', $$select public.generate_invoices(current_date)$$);
--- لإلغائه:  select cron.unschedule('monthly-invoices');
+-- سياسات الوصول لجداول العملاء والفواتير في sql/security.sql
