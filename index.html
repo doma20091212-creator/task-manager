@@ -774,30 +774,53 @@ function showMsg(elId, text, type) {
 }
 
 async function doLogin() {
-  const email = document.getElementById('loginEmail').value.trim().toLowerCase();
+  const email = document.getElementById('loginEmail').value.trim();
   const pass = document.getElementById('loginPass').value;
-  if (!email || !pass) return showMsg('loginMsg', 'يرجى إدخال البريد وكلمة المرور', 'error');
+
+  if (!email || !pass) {
+    return showMsg('loginMsg', 'يرجى إدخال البريد وكلمة المرور', 'error');
+  }
 
   const btn = document.getElementById('loginBtn');
-  btn.disabled = true; btn.innerHTML = 'جاري الدخول... <span class="spinner"></span>';
+  btn.disabled = true;
+  btn.innerHTML = 'جاري الدخول... <span class="spinner"></span>';
 
-  const { data, error } = await db.from('app_users').select('*')
-    .or(`email.eq.${email},name.eq.${email}`)
-    .eq('password', pass);
+  try {
+    const { data: user, error } = await db.rpc('app_login', {
+      p_login: email,
+      p_password: pass
+    });
 
-  btn.disabled = false; btn.textContent = 'تسجيل الدخول';
+    if (error) {
+      console.error('Login error:', error);
+      return showMsg('loginMsg', 'خطأ في تسجيل الدخول: ' + error.message, 'error');
+    }
 
-  if (error) return showMsg('loginMsg', 'خطأ في الاتصال بقاعدة البيانات: ' + error.message, 'error');
-  if (!data || data.length === 0) return showMsg('loginMsg', 'بيانات الدخول غير صحيحة', 'error');
+    if (!user) {
+      return showMsg('loginMsg', 'بيانات الدخول غير صحيحة', 'error');
+    }
 
-  const user = data[0];
-  if (user.status === 'pending') return showMsg('loginMsg', 'حسابك بانتظار موافقة المدير. يرجى الانتظار.', 'warning');
-  if (user.status === 'rejected') return showMsg('loginMsg', 'تم رفض طلب تسجيلك. تواصل مع إدارة المكتب.', 'error');
+    if (user.status === 'pending') {
+      return showMsg('loginMsg', 'حسابك بانتظار موافقة المدير. يرجى الانتظار.', 'warning');
+    }
 
-  currentUser = user;
-  localStorage.setItem(SESSION_KEY, JSON.stringify({ id: user.id }));
-  await enterApp();
+    if (user.status === 'rejected') {
+      return showMsg('loginMsg', 'تم رفض طلب تسجيلك. تواصل مع إدارة المكتب.', 'error');
+    }
+
+    currentUser = user;
+    localStorage.setItem(SESSION_KEY, JSON.stringify({ id: user.id }));
+    await enterApp();
+
+  } catch (err) {
+    console.error(err);
+    showMsg('loginMsg', 'حدث خطأ غير متوقع أثناء تسجيل الدخول', 'error');
+  } finally {
+    btn.disabled = false;
+    btn.textContent = 'تسجيل الدخول';
+  }
 }
+
 
 async function doSignup() {
   const name = document.getElementById('signupName').value.trim();
