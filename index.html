@@ -131,9 +131,6 @@ body{background:var(--bg);font-family:'Segoe UI',Tahoma,Arial,sans-serif;color:#
   padding:2px 7px;border-radius:10px;font-weight:700}
 .sidebar .nav-sep{height:1px;background:var(--line);margin:8px 20px}
 .sidebar .nav-group{padding:10px 20px 4px;color:var(--gold-dark);font-size:10px;font-weight:800;letter-spacing:.7px;text-transform:uppercase}
-.mt-cats{display:grid;grid-template-columns:1fr 1fr;gap:6px 12px;max-height:170px;overflow:auto;border:1.5px solid #d5d0c8;border-radius:8px;padding:8px 10px;background:var(--white)}
-.mt-cats label{display:flex;gap:6px;align-items:center;font-weight:600;font-size:13px;margin:0;cursor:pointer}
-.mt-cats input[type=checkbox]{width:auto;padding:0;margin:0}
 .report-tabs{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 18px}
 .report-tabs button{font-family:inherit;border:1px solid var(--line);background:var(--white);color:var(--navy);padding:9px 12px;border-radius:8px;cursor:pointer;font-weight:600}
 .report-tabs button.active,.report-tabs button:hover{background:var(--navy);color:var(--white);border-color:var(--navy)}
@@ -542,22 +539,7 @@ const SUPABASE_URL = 'https://hdyrhzcstbmqorlqyhaw.supabase.co';
 const SUPABASE_KEY = 'sb_publishable__oFIqrq5q9AsqpAeac0qOQ_9TU6DKxB';
 
 const { createClient } = supabase;
-// الجلسة: بعد تسجيل الدخول بنبعت التوكن في كل طلب (x-app-session) وقاعدة البيانات هي اللي بتتحقق منه
-const TOKEN_KEY = 'haa_token_v4';
-let appToken = localStorage.getItem(TOKEN_KEY) || '';
-const db = createClient(SUPABASE_URL, SUPABASE_KEY, {
-  global: {
-    fetch: (input, init = {}) => {
-      const headers = new Headers(init.headers || {});
-      if (appToken) headers.set('x-app-session', appToken);
-      return fetch(input, { ...init, headers });
-    }
-  }
-});
-function setAppToken(t) {
-  appToken = t || '';
-  if (appToken) localStorage.setItem(TOKEN_KEY, appToken); else localStorage.removeItem(TOKEN_KEY);
-}
+const db = createClient(SUPABASE_URL, SUPABASE_KEY);
 
 /* ═══════════════════ STATE ═══════════════════ */
 let users = [];
@@ -799,21 +781,21 @@ async function doLogin() {
   const btn = document.getElementById('loginBtn');
   btn.disabled = true; btn.innerHTML = 'جاري الدخول... <span class="spinner"></span>';
 
-  setAppToken('');   // أي جلسة قديمة تتمسح قبل المحاولة
-  const { data, error } = await db.rpc('app_login', { p_login: email, p_password: pass });
+  const { data, error } = await db.from('app_users').select('*')
+    .or(`email.eq.${email},name.eq.${email}`)
+    .eq('password', pass);
 
   btn.disabled = false; btn.textContent = 'تسجيل الدخول';
 
   if (error) return showMsg('loginMsg', 'خطأ في الاتصال بقاعدة البيانات: ' + error.message, 'error');
-  if (!data || !data.user) return showMsg('loginMsg', 'بيانات الدخول غير صحيحة', 'error');
+  if (!data || data.length === 0) return showMsg('loginMsg', 'بيانات الدخول غير صحيحة', 'error');
 
-  const user = data.user;
+  const user = data[0];
   if (user.status === 'pending') return showMsg('loginMsg', 'حسابك بانتظار موافقة المدير. يرجى الانتظار.', 'warning');
   if (user.status === 'rejected') return showMsg('loginMsg', 'تم رفض طلب تسجيلك. تواصل مع إدارة المكتب.', 'error');
 
-  if (!data.token) return showMsg('loginMsg', 'بيانات الدخول غير صحيحة', 'error');
-  setAppToken(data.token);
   currentUser = user;
+  localStorage.setItem(SESSION_KEY, JSON.stringify({ id: user.id }));
   await enterApp();
 }
 
@@ -855,9 +837,7 @@ async function doSignup() {
   document.getElementById('signupPass2').value = '';
 }
 
-async function doLogout() {
-  try { await db.rpc('app_logout'); } catch (e) { /* مش مشكلة لو فشل */ }
-  setAppToken('');
+function doLogout() {
   currentUser = null;
   realUser = null;
   localStorage.removeItem(SESSION_KEY);
@@ -914,6 +894,7 @@ const workerNav = [
   { id: 'cash-vouchers', icon: '💵', label: 'إذن صرف نقدية' },
   { id: 'exam-sessions', icon: '⚖️', label: 'ميعاد جلسات الفحص' },
   { id: 'bonuses', icon: '🏆', label: 'مكافآتي' },
+  { id: 'my-daily', icon: '📝', label: 'أعمالي اليومية' },
   { id: 'my-today', icon: '📅', label: 'متابعة اليوم' },
   { id: 'my-completed', icon: '✅', label: 'المنجزات' },
 ];
@@ -990,6 +971,7 @@ function navigateTo(view) {
     case 'settings': renderSettings(main); break;
     case 'my-tasks': renderWorkerTasks(main); break;
     case 'my-today': renderWorkerToday(main); break;
+    case 'my-daily': pending = renderDailyWork(main); break;
     case 'my-completed': renderWorkerCompleted(main); break;
     case 'financial': pending = renderFinancialCenter(main); break;
     case 'clients-data': pending = renderClientsData(main); break;
@@ -2763,13 +2745,12 @@ function openReportPreview(title, html, opts) {
 }
 
 /* ───────── تقرير المهام: الموظف (مهامه بس) والمدير (كل المهام بفلاتر) ───────── */
-let myRepFilter = { status: 'all', from: '', to: '', employee: '', client: '', categories: [] }, tasksRepMode = 'me';
+let myRepFilter = { status: 'all', from: '', to: '', employee: '', client: '' }, tasksRepMode = 'me';
 const MY_REP_STATUS = { all: 'كل المهام', open: 'المهام المفتوحة', late: 'المهام المتأخرة', done: 'المهام المنتهية' };
 function myTasksRows() {
   const f = myRepFilter, adm = tasksRepMode === 'admin' && isAdmin(), key = t => (t.status === 'مكتمل' ? t.completed_date : t.due_date) || '';   // الفترة: الاستحقاق للمفتوحة، والإنجاز للمنتهية
   return tasks.filter(t => (adm ? (!f.employee || t.assignee === f.employee) && (!f.client || t.client === f.client) : t.assignee === currentUser.name)
       && (f.status === 'all' || (f.status === 'open' && isOpen(t)) || (f.status === 'late' && isLate(t)) || (f.status === 'done' && t.status === 'مكتمل'))
-      && (!f.categories.length || f.categories.includes(t.category))
       && inRange(key(t), f.from, f.to))
     .sort((a, b) => (adm ? String(a.assignee || '').localeCompare(String(b.assignee || ''), 'ar') : 0) || (a.status === 'مكتمل') - (b.status === 'مكتمل') || String(a.due_date || '9999').localeCompare(String(b.due_date || '9999')));
 }
@@ -2777,11 +2758,9 @@ function openMyTasksReport() {
   tasksRepMode = isAdmin() ? 'admin' : 'me';
   const f = myRepFilter, adm = tasksRepMode === 'admin';
   const sel = (id, list, cur, all) => `<select id="${id}" onchange="myRepChange()"><option value="">${all}</option>${list.map(n => `<option ${cur === n ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select>`;
-  const repCats = [...new Set([...SERVICE_CATEGORIES, ...tasks.map(t => t.category).filter(Boolean)])];
   const emps = adm ? getApprovedWorkers().map(u => u.name) : [], cls = adm ? [...new Set(tasks.map(t => t.client).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'ar')) : [];
   openVModal('mtRep', adm ? '🖨 تقرير المهام' : '🖨 تقرير مهامي', `
     ${adm ? `<div class="grid2" style="gap:10px"><div class="form-group"><label>الموظف</label>${sel('mtEmp', emps, f.employee, 'كل الموظفين')}</div><div class="form-group"><label>الممول</label>${sel('mtClient', cls, f.client, 'كل الممولين')}</div></div>` : ''}
-    <div class="form-group"><label>الأقسام <span class="muted" style="font-weight:400">— اختر قسم أو أكثر، وسيبها فاضية لكل الأقسام</span> <a href="#" onclick="clearMyRepCats();return false" style="font-size:12px;margin-inline-start:8px">مسح الاختيار</a></label><div class="mt-cats">${repCats.map(c => `<label><input type="checkbox" class="mtCat" value="${esc(c)}" ${f.categories.includes(c) ? 'checked' : ''} onchange="myRepChange()"> ${esc(c)}</label>`).join('')}</div></div>
     <div class="form-group"><label>المهام</label><select id="mtStatus" onchange="myRepChange()">${Object.entries(MY_REP_STATUS).map(([k, l]) => `<option value="${k}" ${f.status === k ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
     <div class="grid2" style="gap:10px"><div class="form-group"><label>من تاريخ</label><input type="date" id="mtFrom" value="${esc(f.from)}" onchange="myRepChange()"></div>
       <div class="form-group"><label>إلى تاريخ</label><input type="date" id="mtTo" value="${esc(f.to)}" onchange="myRepChange()"></div></div>
@@ -2790,10 +2769,9 @@ function openMyTasksReport() {
     <div class="actions"><button class="btn-gold" onclick="previewMyTasksReport()">👁 معاينة</button><button class="btn-primary" id="mtPdf" onclick="downloadMyTasksReport()">⬇ تحميل PDF</button><button class="btn-ghost" onclick="printMyTasksReport()">🖨 طباعة</button></div>`, 520);
   myRepChange();
 }
-function clearMyRepCats() { document.querySelectorAll('.mtCat').forEach(x => { x.checked = false; }); myRepChange(); }
 function myRepChange() {
   const v = id => document.getElementById(id)?.value;
-  myRepFilter = { status: v('mtStatus') || 'all', from: v('mtFrom') || '', to: v('mtTo') || '', employee: v('mtEmp') || '', client: v('mtClient') || '', categories: [...document.querySelectorAll('.mtCat:checked')].map(x => x.value) };
+  myRepFilter = { status: v('mtStatus') || 'all', from: v('mtFrom') || '', to: v('mtTo') || '', employee: v('mtEmp') || '', client: v('mtClient') || '' };
   const c = document.getElementById('mtCount'); if (c) c.textContent = myTasksRows().length;
 }
 function myTasksReport() {
@@ -2803,11 +2781,10 @@ function myTasksReport() {
   const head = ['رقم الإجراء', 'الممول', 'الخدمة', 'الإجراء', ...(adm ? ['الموظف'] : []), 'الاستحقاق', 'الأولوية', 'الحالة', 'تاريخ الإنجاز'];
   const body = rows.map(t => { const n = getCleanNotes(t);
     return `<tr><td>${esc(getProcedureNo(t))}</td><td style="text-align:right">${esc(t.client)}</td><td>${esc(t.category)}</td><td style="text-align:right">${esc(t.title)}${n ? `<div style="font-size:11px;color:#666">${esc(n)}</div>` : ''}</td>${adm ? `<td>${esc(t.assignee || '—')}</td>` : ''}<td>${esc(t.due_date || '—')}</td><td>${esc(t.priority)}</td><td>${isLate(t) ? 'متأخرة' : esc(t.status)}</td><td>${esc(t.completed_date || '—')}</td></tr>`; });
-  const meta = voucherMeta([['الموظف', adm ? (f.employee || 'كل الموظفين') : currentUser.name], ...(adm ? [['الممول', f.client || 'كل الممولين']] : []), ['القسم', f.categories.length ? f.categories.join('، ') : 'كل الأقسام'], ['التقرير', MY_REP_STATUS[f.status]],
+  const meta = voucherMeta([['الموظف', adm ? (f.employee || 'كل الموظفين') : currentUser.name], ...(adm ? [['الممول', f.client || 'كل الممولين']] : []), ['التقرير', MY_REP_STATUS[f.status]],
     ['الفترة', f.from || f.to ? `${f.from || 'البداية'} ← ${f.to || 'اليوم'}` : 'كل الفترات'], ['عدد المهام', rows.length],
     ['مفتوحة', rows.filter(isOpen).length], ['متأخرة', rows.filter(isLate).length], ['منتهية', rows.filter(t => t.status === 'مكتمل').length]]);
-  const catTitle = f.categories.length === 1 ? ' — ' + f.categories[0] : '';
-  return { title: adm ? `تقرير المهام${f.employee ? ' — ' + f.employee : ''}${catTitle}` : `تقرير مهام ${currentUser.name}${catTitle}`, html: meta + vTable(head, body, '') + voucherSignatures(adm ? 'المدير العام' : 'الموظف', 'المراجعة') };
+  return { title: adm ? `تقرير المهام${f.employee ? ' — ' + f.employee : ''}` : `تقرير مهام ${currentUser.name}`, html: meta + vTable(head, body, '') + voucherSignatures(adm ? 'المدير العام' : 'الموظف', 'المراجعة') };
 }
 function printMyTasksReport() {
   const r = myTasksReport(); if (!r) return;
@@ -3236,6 +3213,139 @@ async function deleteBonus(id) {
   await fetchBonuses(); drawBonuses();
 }
 
+/* ═══════════════════ أعمالي اليومية (أعمال خارج المهام) + تقرير إنجازات الموظفين ═══════════════════ */
+const DAILY_WORK_TYPES = ['اتصال بالممول', 'زيارة مأمورية ضرائب', 'زيارة تأمينات اجتماعية', 'زيارة سجل تجاري أو جهة حكومية', 'استلام / تسليم مستندات', 'مراجعة وتجهيز مستندات', 'إدخال بيانات على المنظومة', 'مشوار إداري (بنك / بريد)', 'اجتماع', 'مساعدة زميل', 'أخرى'];
+let dailyLogs = [], dailyLogsReady = null, dwViewDate = '', dwEditId = null, dwClients = [];
+
+async function fetchDailyLogs() {
+  const r = await db.from('daily_work_logs').select('*').order('work_date', { ascending: false }).limit(5000);
+  dailyLogsReady = !r.error; dailyLogs = r.data || [];
+}
+function dwMinutes(from, to) {
+  const p = s => { const m = /^(\d{1,2}):(\d{2})$/.exec(s || ''); return m ? (+m[1]) * 60 + (+m[2]) : null; };
+  const a = p(from), b = p(to);
+  return a === null || b === null || b <= a ? null : b - a;
+}
+function dwFmt(m) { m = +m || 0; const h = Math.floor(m / 60), r = m % 60; return h ? `${h} س ${r} د` : `${r} د`; }
+function dwCanEdit(l) { return isAdmin() || (l.employee_id === currentUser.id && l.work_date === todayStr()); }
+
+async function renderDailyWork(el) {
+  dwEditId = null; if (!dwViewDate) dwViewDate = todayStr();
+  el.innerHTML = '<div class="empty">جاري التحميل…</div>';
+  await fetchDailyLogs();
+  if (!dwClients.length) { const r = await db.from('billing_clients').select('name').eq('active', true).order('name'); dwClients = (r.data || []).map(x => x.name).filter(Boolean); }
+  drawDailyWork(el);
+}
+function drawDailyWork(el) {
+  el = el || document.getElementById('mainContent');
+  const mine = dailyLogs.filter(l => l.employee_id === currentUser.id);
+  const day = mine.filter(l => l.work_date === dwViewDate);
+  const total = day.reduce((s, l) => s + (+l.minutes || 0), 0);
+  const e = dwEditId ? dailyLogs.find(l => l.id === dwEditId) : null;
+  const opt = (arr, cur) => arr.map(x => `<option value="${esc(x)}" ${x === cur ? 'selected' : ''}>${esc(x)}</option>`).join('');
+  const notice = dailyLogsReady === false ? `<div class="panel" style="border-right:4px solid var(--red)"><b>جدول الأعمال اليومية غير موجود.</b><p class="muted" style="margin-top:6px">شغّل ملف <code>sql/daily_work.sql</code> في Supabase → SQL Editor ثم حدّث الصفحة.</p></div>` : '';
+  el.innerHTML = `<div class="section-title"><span class="accent">📝</span> أعمالي اليومية <span class="muted" style="font-size:12px">— أعمال قمت بها خارج المهام المفتوحة</span></div>${notice}
+  <div class="panel"><h2>${e ? '✏️ تعديل عمل' : '＋ تسجيل عمل جديد'}</h2>
+    <div class="form-grid">
+      <div class="form-group"><label>التاريخ</label><input type="date" id="dwDate" value="${esc(e ? e.work_date : todayStr())}" ${isAdmin() ? '' : 'disabled'}></div>
+      <div class="form-group"><label>نوع العمل *</label><select id="dwType"><option value="">اختر نوع العمل</option>${opt(DAILY_WORK_TYPES, e && e.work_type)}</select></div>
+      <div class="form-group"><label>الممول</label><select id="dwClient"><option value="">بدون ممول</option>${opt(dwClients, e && e.client_name)}</select></div>
+      <div class="form-group"><label>من الساعة *</label><input type="time" id="dwFrom" value="${esc(e ? e.time_from : '')}"></div>
+      <div class="form-group"><label>إلى الساعة *</label><input type="time" id="dwTo" value="${esc(e ? e.time_to : '')}"></div>
+      <div class="form-group full"><label>تفاصيل (اختياري)</label><textarea id="dwDetails" rows="2" placeholder="مثال: تسليم إقرار القيمة المضافة لمأمورية شبرا">${esc(e ? e.details : '')}</textarea></div>
+    </div>
+    <div class="actions"><button class="btn-success" onclick="saveDailyWork()">${e ? 'حفظ التعديل' : 'تسجيل'}</button>${e ? '<button class="btn-ghost" onclick="dwEditId=null;drawDailyWork()">إلغاء</button>' : ''}</div>
+  </div>
+  <div class="panel"><div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:8px"><h2 style="margin:0">أعمال يوم</h2><input type="date" value="${esc(dwViewDate)}" max="${todayStr()}" onchange="dwViewDate=this.value||todayStr();drawDailyWork()"><b style="margin-right:auto">الإجمالي: ${day.length} عمل — ${dwFmt(total)}</b></div>
+  ${vTable(['من', 'إلى', 'المدة', 'نوع العمل', 'الممول', 'التفاصيل', ''], day.slice().sort((a, b) => (a.time_from || '').localeCompare(b.time_from || '')).map(l => `<tr><td>${esc(l.time_from)}</td><td>${esc(l.time_to)}</td><td>${dwFmt(l.minutes)}</td><td>${esc(l.work_type)}</td><td>${esc(l.client_name || '—')}</td><td>${esc(l.details || '—')}</td><td>${dwCanEdit(l) ? `<button class="btn-ghost btn-sm" onclick="editDailyWork('${l.id}')">تعديل</button><button class="btn-danger btn-sm" onclick="deleteDailyWork('${l.id}')">حذف</button>` : '<span class="muted">🔒</span>'}</td></tr>`), 'لا توجد أعمال مسجلة في هذا اليوم')}
+  <p class="muted" style="margin-top:8px">التعديل والحذف متاحان في نفس يوم التسجيل فقط.</p></div>`;
+}
+function editDailyWork(id) { const l = dailyLogs.find(x => x.id === id); if (!l || !dwCanEdit(l)) return showToast('لا يمكن تعديل هذا العمل'); dwEditId = id; drawDailyWork(); }
+async function saveDailyWork() {
+  const g = id => (document.getElementById(id)?.value || '').trim();
+  const old = dwEditId ? dailyLogs.find(l => l.id === dwEditId) : null;
+  if (old && !dwCanEdit(old)) return showToast('لا يمكن تعديل هذا العمل');
+  const date = isAdmin() ? (g('dwDate') || todayStr()) : (old ? old.work_date : todayStr());
+  const type = g('dwType'), from = g('dwFrom'), to = g('dwTo');
+  if (!type) return showToast('اختر نوع العمل');
+  if (!from || !to) return showToast('حدّد وقت البداية والنهاية');
+  const minutes = dwMinutes(from, to);
+  if (minutes === null) return showToast('وقت النهاية يجب أن يكون بعد وقت البداية');
+  const row = { employee_id: old ? old.employee_id : currentUser.id, employee_name: old ? old.employee_name : currentUser.name, work_date: date, work_type: type, client_name: g('dwClient'), time_from: from, time_to: to, minutes, details: g('dwDetails') };
+  const r = old ? await db.from('daily_work_logs').update(row).eq('id', old.id) : await db.from('daily_work_logs').insert({ id: genId('DW'), ...row });
+  if (r.error) return showToast('خطأ: ' + r.error.message);
+  showToast(old ? 'تم حفظ التعديل ✓' : 'تم تسجيل العمل ✓');
+  dwEditId = null; dwViewDate = date; await fetchDailyLogs(); drawDailyWork();
+}
+async function deleteDailyWork(id) {
+  const l = dailyLogs.find(x => x.id === id); if (!l || !dwCanEdit(l)) return showToast('لا يمكن حذف هذا العمل');
+  if (!confirm('حذف هذا العمل؟')) return;
+  const r = await db.from('daily_work_logs').delete().eq('id', id);
+  if (r.error) return showToast('خطأ: ' + r.error.message);
+  await fetchDailyLogs(); drawDailyWork();
+}
+
+/* ── تقرير إنجازات الموظفين: مهام + خارج المهام + إجراءات مكتملة ── */
+function dailyTaskWork() {            // الإجراءات المسجلة داخل المهام (stages)
+  const f = dailyReportFilters, out = [];
+  tasks.forEach(t => {
+    if (f.client && t.client !== f.client) return;
+    if (f.procedure && t.title !== f.procedure) return;
+    getTaskStages(t).forEach(s => {
+      const who = s.by || t.assignee; if (!who) return;
+      if (f.employee && who !== f.employee) return;
+      const d = s.date || ''; if ((f.from && d < f.from) || (f.to && d > f.to)) return;
+      out.push({ employee: who, date: d, client: t.client || '', title: t.title || '', no: getProcedureNo(t), action: [s.action, s.documents && ('مستندات: ' + s.documents), s.notes].filter(Boolean).join(' — ') || '—' });
+    });
+  });
+  return out.sort((a, b) => a.date.localeCompare(b.date));
+}
+function dailyOutWork() {
+  const f = dailyReportFilters;
+  return dailyLogs.filter(l => (!f.employee || l.employee_name === f.employee) && (!f.client || l.client_name === f.client) && (!f.from || l.work_date >= f.from) && (!f.to || l.work_date <= f.to) && !f.procedure)
+    .sort((a, b) => a.work_date.localeCompare(b.work_date) || (a.time_from || '').localeCompare(b.time_from || ''));
+}
+function dailyEmployees() {
+  const f = dailyReportFilters; return [...new Set(users.filter(u => u.status === 'approved').map(u => u.name))].filter(n => !f.employee || n === f.employee);
+}
+function dailyReportSections(forPrint) {
+  const f = dailyReportFilters, active = Object.keys(DAILY_FIELDS).filter(k => f.fields[k]);
+  const tw = dailyTaskWork(), ow = dailyOutWork(), cw = dailyRows();
+  const wrap = h => `<div class="tablewrap"><table>${h}</table></div>`;
+  return dailyEmployees().map(n => {
+    const a = tw.filter(x => x.employee === n), b = ow.filter(x => x.employee_name === n), c = cw.filter(t => t.assignee === n);
+    const mins = b.reduce((s, l) => s + (+l.minutes || 0), 0);
+    const head = forPrint ? `<h3 style="margin:14px 0 4px">${esc(n)}</h3>` : `<h2>${esc(n)}</h2>`;
+    const sum = `<p class="muted" style="margin:4px 0 8px">أعمال على المهام: <b>${a.length}</b> — أعمال خارج المهام: <b>${b.length}</b> (${dwFmt(mins)}) — إجراءات مكتملة: <b>${c.length}</b></p>`;
+    const t1 = wrap(`<thead><tr><th>التاريخ</th><th>الممول</th><th>الإجراء</th><th>ما تم</th></tr></thead><tbody>${a.map(x => `<tr><td>${esc(x.date)}</td><td>${esc(x.client)}</td><td>${esc(x.title)}</td><td>${esc(x.action)}</td></tr>`).join('') || '<tr><td colspan="4" class="empty">لا توجد بيانات</td></tr>'}</tbody>`);
+    const t2 = wrap(`<thead><tr><th>التاريخ</th><th>من</th><th>إلى</th><th>المدة</th><th>نوع العمل</th><th>الممول</th><th>التفاصيل</th></tr></thead><tbody>${b.map(l => `<tr><td>${esc(l.work_date)}</td><td>${esc(l.time_from)}</td><td>${esc(l.time_to)}</td><td>${dwFmt(l.minutes)}</td><td>${esc(l.work_type)}</td><td>${esc(l.client_name || '—')}</td><td>${esc(l.details || '—')}</td></tr>`).join('') || '<tr><td colspan="7" class="empty">لا توجد بيانات</td></tr>'}</tbody>`);
+    const t3 = wrap(`<thead><tr>${active.map(k => `<th>${DAILY_FIELDS[k]}</th>`).join('')}</tr></thead><tbody>${c.map(t => `<tr>${active.map(k => `<td>${esc(dailyCell(t, k))}</td>`).join('')}</tr>`).join('') || `<tr><td colspan="${active.length}" class="empty">لا توجد بيانات</td></tr>`}</tbody>`);
+    const box = h => forPrint ? h : `<div class="panel" style="margin-top:14px">${h}</div>`;
+    return box(`${head}${sum}<h4 style="margin:8px 0 4px">① الأعمال المسجلة على المهام</h4>${t1}<h4 style="margin:10px 0 4px">② الأعمال خارج المهام</h4>${t2}<h4 style="margin:10px 0 4px">③ الإجراءات المكتملة</h4>${t3}`);
+  }).join('');
+}
+async function renderDailyActivityReport(el) {
+  if (!isAdmin()) return;
+  await fetchDailyLogs();
+  const f = dailyReportFilters, workers = [...new Set(users.filter(u => u.status === 'approved').map(u => u.name))], clients = [...new Set([...tasks.map(t => t.client), ...dailyLogs.map(l => l.client_name)].filter(Boolean))], procedures = [...new Set(tasks.map(t => t.title).filter(Boolean))];
+  const sel = (key, all, arr) => `<select onchange="setDailyFilter('${key}',this.value)"><option value="">${all}</option>${arr.map(x => `<option value="${esc(x)}" ${f[key] === x ? 'selected' : ''}>${esc(x)}</option>`).join('')}</select>`;
+  el.innerHTML = `<div class="section-title"><span class="accent">🗓️</span> تقرير إنجازات الموظفين <button class="btn-primary btn-sm" style="margin-right:auto" onclick="printDailyActivity()">📄 طباعة / PDF</button><button class="btn-gold btn-sm" onclick="exportDailyActivity()">📊 Excel</button></div>
+  ${dailyLogsReady === false ? '<div class="panel" style="border-right:4px solid var(--red)"><b>جدول الأعمال اليومية غير موجود</b> — شغّل <code>sql/daily_work.sql</code> ليظهر قسم «خارج المهام».</div>' : ''}
+  <div class="panel"><div class="filters"><div class="form-group"><label>الموظف</label>${sel('employee', 'كل الموظفين', workers)}</div><div class="form-group"><label>الممول</label>${sel('client', 'كل الممولين', clients)}</div><div class="form-group"><label>الإجراء (للمهام فقط)</label>${sel('procedure', 'كل الإجراءات', procedures)}</div><div class="form-group"><label>من تاريخ</label><input type="date" value="${f.from}" onchange="setDailyFilter('from',this.value)"></div><div class="form-group"><label>إلى تاريخ</label><input type="date" value="${f.to}" onchange="setDailyFilter('to',this.value)"></div></div>
+  <div class="form-group"><label>بيانات «الإجراءات المكتملة» التي تظهر في التقرير والطباعة</label><div class="actions">${Object.entries(DAILY_FIELDS).map(([k, v]) => `<label style="font-size:12px"><input type="checkbox" ${f.fields[k] ? 'checked' : ''} onchange="setDailyField('${k}',this.checked)"> ${v}</label>`).join('')}</div></div></div>${dailyReportSections(false)}`;
+}
+function printDailyActivity() {
+  const f = dailyReportFilters;
+  printFinancial(`تقرير إنجازات الموظفين${f.employee ? ' — ' + f.employee : ''}`, `<p>${f.from || f.to ? `الفترة: ${esc(f.from || '…')} إلى ${esc(f.to || '…')}` : 'كل الفترات'}</p>${dailyReportSections(true)}`);
+}
+function exportDailyActivity() {
+  const tw = dailyTaskWork(), ow = dailyOutWork(), cw = dailyRows(), emp = new Set(dailyEmployees()), rows = [];
+  tw.filter(x => emp.has(x.employee)).forEach(x => rows.push([x.employee, 'عمل على مهمة', x.date, x.client, x.title, '', '', '', x.action]));
+  ow.filter(l => emp.has(l.employee_name)).forEach(l => rows.push([l.employee_name, 'خارج المهام', l.work_date, l.client_name, l.work_type, l.time_from, l.time_to, dwFmt(l.minutes), l.details]));
+  cw.filter(t => emp.has(t.assignee)).forEach(t => rows.push([t.assignee, 'إجراء مكتمل', t.completed_date, t.client, t.title, '', '', '', getCleanNotes(t) || '']));
+  exportRowsExcel('تقرير_إنجازات_الموظفين', ['الموظف', 'النوع', 'التاريخ', 'الممول', 'الإجراء / نوع العمل', 'من', 'إلى', 'المدة', 'التفاصيل'], rows);
+}
+
 /* ═══════════════════ TASK HELPERS ═══════════════════ */
 /* ═══════════════════ FINANCIAL MANAGEMENT ═══════════════════ */
 let activeReport = 'accomplishments';
@@ -3287,9 +3397,6 @@ function setDailyField(key,checked){dailyReportFilters.fields[key]=checked; refr
 function refreshDailyReport(){const target=document.getElementById('reportBody')||document.getElementById('mainContent');renderDailyActivityReport(target);}
 function dailyRows(){const f=dailyReportFilters;return tasks.filter(t=>t.status==='مكتمل'&&t.completed_date&&(!f.employee||t.assignee===f.employee)&&(!f.client||t.client===f.client)&&(!f.procedure||t.title===f.procedure)&&(!f.from||t.completed_date>=f.from)&&(!f.to||t.completed_date<=f.to));}
 function dailyCell(t,key){return ({employee:t.assignee,number:getProcedureNo(t),client:t.client,category:t.category,title:t.title,date:t.completed_date,notes:getCleanNotes(t)||'—'})[key];}
-function renderDailyActivityReport(el) { if(!isAdmin())return;const f=dailyReportFilters,workers=[...new Set(users.filter(u=>u.status==='approved').map(u=>u.name))],clients=[...new Set(tasks.map(t=>t.client).filter(Boolean))],procedures=[...new Set(tasks.map(t=>t.title).filter(Boolean))],active=Object.keys(DAILY_FIELDS).filter(k=>f.fields[k]),rows=dailyRows(),byEmployee=workers.filter(n=>!f.employee||n===f.employee).map(n=>[n,rows.filter(t=>t.assignee===n)]);el.innerHTML=`<div class="section-title"><span class="accent">🗓️</span> تقرير إنجازات الموظفين <button class="btn-primary btn-sm" style="margin-right:auto" onclick="printDailyActivity()">📄 طباعة / PDF</button><button class="btn-gold btn-sm" onclick="exportDailyActivity()">📊 Excel</button></div><div class="panel"><div class="filters"><div class="form-group"><label>الموظف</label><select onchange="setDailyFilter('employee',this.value)"><option value="">كل الموظفين</option>${workers.map(x=>`<option value="${esc(x)}" ${f.employee===x?'selected':''}>${esc(x)}</option>`).join('')}</select></div><div class="form-group"><label>الممول</label><select onchange="setDailyFilter('client',this.value)"><option value="">كل الممولين</option>${clients.map(x=>`<option value="${esc(x)}" ${f.client===x?'selected':''}>${esc(x)}</option>`).join('')}</select></div><div class="form-group"><label>الإجراء</label><select onchange="setDailyFilter('procedure',this.value)"><option value="">كل الإجراءات</option>${procedures.map(x=>`<option value="${esc(x)}" ${f.procedure===x?'selected':''}>${esc(x)}</option>`).join('')}</select></div><div class="form-group"><label>من تاريخ</label><input type="date" value="${f.from}" onchange="setDailyFilter('from',this.value)"></div><div class="form-group"><label>إلى تاريخ</label><input type="date" value="${f.to}" onchange="setDailyFilter('to',this.value)"></div></div><div class="form-group"><label>اختيار البيانات التي تظهر في التقرير والطباعة</label><div class="actions">${Object.entries(DAILY_FIELDS).map(([k,v])=>`<label style="font-size:12px"><input type="checkbox" ${f.fields[k]?'checked':''} onchange="setDailyField('${k}',this.checked)"> ${v}</label>`).join('')}</div></div><b>إجمالي الإجراءات المكتملة: ${rows.length}</b></div>${byEmployee.map(([name,a])=>`<div class="panel" style="margin-top:14px"><h2>${esc(name)} <span class="muted">— ${a.length} إجراء مكتمل</span></h2><div class="tablewrap"><table><thead><tr>${active.map(k=>`<th>${DAILY_FIELDS[k]}</th>`).join('')}</tr></thead><tbody>${a.map(t=>`<tr>${active.map(k=>`<td>${esc(dailyCell(t,k))}</td>`).join('')}</tr>`).join('')||`<tr><td colspan="${active.length}" class="empty">لا توجد إجراءات مكتملة مطابقة</td></tr>`}</tbody></table></div></div>`).join('')}`;}
-function printDailyActivity(){const r=dailyRows(),f=dailyReportFilters,active=Object.keys(DAILY_FIELDS).filter(k=>f.fields[k]);printFinancial(`تقرير إنجازات الموظفين${f.employee?' — '+f.employee:''}`,`<p>إجمالي الإجراءات المكتملة: <b>${r.length}</b></p><div class="tablewrap"><table><thead><tr>${active.map(k=>`<th>${DAILY_FIELDS[k]}</th>`).join('')}</tr></thead><tbody>${r.map(t=>`<tr>${active.map(k=>`<td>${esc(dailyCell(t,k))}</td>`).join('')}</tr>`).join('')||`<tr><td colspan="${active.length}">لا توجد بيانات</td></tr>`}</tbody></table></div>`);}
-function exportDailyActivity(){const f=dailyReportFilters,active=Object.keys(DAILY_FIELDS).filter(k=>f.fields[k]);exportRowsExcel('تقرير_إنجازات_الموظفين',active.map(k=>DAILY_FIELDS[k]),dailyRows().map(t=>active.map(k=>dailyCell(t,k))));}
 async function renderFinancialCenter(el){if(!isAdmin())return;await fetchFinancialData();const lines=stageFinancialLines(), exp=lines.filter(x=>x.kind==='مصروفات الإجراءات'),fees=lines.filter(x=>x.kind!=='مصروفات الإجراءات'); const month=todayStr().slice(0,7); const monthly=[...lines,...employeeDisbursements.map(x=>({date:x.transaction_date,amount:x.amount,kind:'صرف مستقل'})),...officeExpenses.map(x=>({date:x.expense_date,amount:x.amount,kind:'مصروف مكتب'}))].filter(x=>(x.date||'').startsWith(month)); const custody=users.filter(u=>u.status==='approved').reduce((s,u)=>s+custodyLedger(u).balance,0); el.innerHTML=`<div class="section-title"><span class="accent">📒</span> الإدارة المالية</div>${financialSchemaNotice()}<div class="stats"><div class="stat"><small>إجمالي أرصدة العهد</small><div class="num">${fmtMoney(custody)}</div></div><div class="stat"><small>مصروفات الإجراءات</small><div class="num" style="color:var(--red)">${fmtMoney(moneyTotal(exp))}</div></div><div class="stat"><small>رسوم الإجراءات</small><div class="num">${fmtMoney(moneyTotal(fees))}</div></div><div class="stat"><small>صرف مستقل للموظفين</small><div class="num" style="color:var(--red)">${fmtMoney(moneyTotal(employeeDisbursements))}</div></div><div class="stat"><small>مصروفات المكتب</small><div class="num" style="color:var(--red)">${fmtMoney(moneyTotal(officeExpenses))}</div></div><div class="stat"><small>حركة الشهر</small><div class="num">${fmtMoney(moneyTotal(monthly))}</div></div></div><div class="panel"><h2>تفاصيل مالية الإجراءات</h2><div class="tablewrap"><table><thead><tr><th>التاريخ</th><th>الإجراء</th><th>الممول</th><th>البيان</th><th>النوع</th><th>المبلغ</th><th>الموظف</th></tr></thead><tbody>${lines.map(x=>`<tr><td>${esc(x.date)}</td><td>${esc(x.procedure)}</td><td>${esc(x.client)}</td><td>${esc(x.description)}</td><td>${esc(x.kind)}</td><td>${fmtMoney(x.amount)}</td><td>${esc(x.employee)}</td></tr>`).join('')||'<tr><td colspan="7" class="empty">لا توجد بنود مالية مسجلة بالمراحل</td></tr>'}</tbody></table></div><p class="muted" style="margin-top:10px">إجمالي المصروفات: ${fmtMoney(moneyTotal(exp))} — إجمالي الرسوم: ${fmtMoney(moneyTotal(fees))} — الإجمالي: ${fmtMoney(moneyTotal(lines))}</p></div>`; }
 async function renderOfficeExpenses(el){if(!isAdmin())return;await fetchFinancialData();const from=el.querySelector('#officeFrom')?.value||'',to=el.querySelector('#officeTo')?.value||'',cat=el.querySelector('#officeCat')?.value||'';const rows=officeExpenses.filter(x=>inRange(x.expense_date,from,to)&&(!cat||x.category===cat));const cats=[...new Set(officeExpenses.map(x=>x.category).filter(Boolean))];el.innerHTML=`<div class="section-title"><span class="accent">🏢</span> مصروفات المكتب <button class="btn-success btn-sm" style="margin-right:auto" onclick="openOfficeExpenseForm()">＋ إضافة</button><button class="btn-gold btn-sm" onclick="exportOfficeExpenses()">📊 Excel</button><button class="btn-primary btn-sm" onclick="printOfficeExpenses()">📄 PDF</button></div>${financialSchemaNotice()}<div class="panel"><div class="grid2"><div class="form-group"><label>من</label><input id="officeFrom" type="date" value="${from}" onchange="renderOfficeExpenses(document.getElementById('mainContent'))"></div><div class="form-group"><label>إلى</label><input id="officeTo" type="date" value="${to}" onchange="renderOfficeExpenses(document.getElementById('mainContent'))"></div></div><div class="form-group"><label>الفئة</label><select id="officeCat" onchange="renderOfficeExpenses(document.getElementById('mainContent'))"><option value="">كل الفئات</option>${cats.map(x=>`<option ${x===cat?'selected':''}>${esc(x)}</option>`).join('')}</select></div><b>إجمالي الفترة: ${fmtMoney(moneyTotal(rows))} ج.م</b></div><div class="panel" style="margin-top:14px"><div class="tablewrap"><table><thead><tr><th>التاريخ</th><th>الفئة</th><th>الوصف</th><th>المبلغ</th><th>الدفع</th><th>ملاحظات</th><th>إجراء</th></tr></thead><tbody>${rows.map(x=>`<tr><td>${esc(x.expense_date)}</td><td>${esc(x.category)}</td><td>${esc(x.description)}</td><td>${fmtMoney(x.amount)}</td><td>${esc(x.payment_method||'—')}</td><td>${esc(x.notes||'—')}</td><td>${x._voucher?'<span class="muted">من إذن صرف</span>':`<button class="btn-ghost btn-sm" onclick="openOfficeExpenseForm('${x.id}')">تعديل</button><button class="btn-danger btn-sm" onclick="deleteOfficeExpense('${x.id}')">حذف</button>`}</td></tr>`).join('')||'<tr><td colspan="7" class="empty">لا توجد مصروفات</td></tr>'}</tbody></table></div></div>`;}
 async function deleteOfficeExpense(id){if(!confirm('هل تريد حذف مصروف المكتب؟'))return;const {error}=await db.from('office_expenses').delete().eq('id',id);if(error)return showToast('خطأ: '+error.message);navigateTo('office-expenses');}
@@ -3762,11 +3869,12 @@ async function changePassword() {
   const old = document.getElementById('oldPass').value;
   const newP = document.getElementById('newPass').value;
   if (!old || !newP) return alert('يرجى ملء جميع الحقول');
+  if (old !== currentUser.password) return alert('كلمة المرور الحالية غير صحيحة');
   if (newP.length < 6) return alert('كلمة المرور الجديدة يجب أن تكون 6 أحرف على الأقل');
 
-  const { data: changed, error } = await db.rpc('app_change_password', { p_old: old, p_new: newP });
+  const { error } = await db.from('app_users').update({ password: newP }).eq('id', currentUser.id);
   if (error) return showToast('خطأ: ' + error.message);
-  if (!changed) return alert('كلمة المرور الحالية غير صحيحة');
+  currentUser.password = newP;
   showToast('تم تحديث كلمة المرور بنجاح ✓');
 }
 
@@ -3975,15 +4083,14 @@ function renderWorkerCompleted(el) {
 
 /* ═══════════════════ AUTO-LOGIN ON LOAD ═══════════════════ */
 (async function init() {
-  localStorage.removeItem(SESSION_KEY);   // الجلسة القديمة (بدون توكن) مبقتش بتشتغل
-  if (appToken) {
-    const { data, error } = await db.rpc('app_me');
+  const session = JSON.parse(localStorage.getItem(SESSION_KEY) || 'null');
+  if (session) {
+    const { data, error } = await db.from('app_users').select('*').eq('id', session.id).single();
     if (!error && data && data.status === 'approved') {
       currentUser = data;
       await enterApp();
       return;
     }
-    setAppToken('');
   }
   showPage('loginPage');
 })();
