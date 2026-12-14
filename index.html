@@ -539,7 +539,18 @@ const SUPABASE_URL = 'https://hdyrhzcstbmqorlqyhaw.supabase.co';
 const SUPABASE_KEY = 'sb_publishable__oFIqrq5q9AsqpAeac0qOQ_9TU6DKxB';
 
 const { createClient } = supabase;
-const db = createClient(SUPABASE_URL, SUPABASE_KEY);
+
+let db = createClient(SUPABASE_URL, SUPABASE_KEY);
+
+function setSessionClient(token = null) {
+  db = createClient(SUPABASE_URL, SUPABASE_KEY, {
+    global: {
+      headers: token
+        ? { 'x-app-session': token }
+        : {}
+    }
+  });
+}
 
 /* ═══════════════════ STATE ═══════════════════ */
 let users = [];
@@ -786,35 +797,49 @@ async function doLogin() {
   btn.innerHTML = 'جاري الدخول... <span class="spinner"></span>';
 
   try {
-    const { data: user, error } = await db.rpc('app_login', {
+    const { data, error } = await db.rpc('app_login', {
       p_login: email,
       p_password: pass
     });
 
-    if (error) {
-      console.error('Login error:', error);
-      return showMsg('loginMsg', 'خطأ في تسجيل الدخول: ' + error.message, 'error');
+    if (error) throw error;
+
+    if (!data) {
+      return showMsg('loginMsg', 'بيانات الدخول غير صحيحة', 'error');
     }
+
+    const user = data.user;
+    const token = data.token;
 
     if (!user) {
       return showMsg('loginMsg', 'بيانات الدخول غير صحيحة', 'error');
     }
 
     if (user.status === 'pending') {
-      return showMsg('loginMsg', 'حسابك بانتظار موافقة المدير. يرجى الانتظار.', 'warning');
+      return showMsg('loginMsg', 'حسابك بانتظار موافقة المدير.', 'warning');
     }
 
     if (user.status === 'rejected') {
-      return showMsg('loginMsg', 'تم رفض طلب تسجيلك. تواصل مع إدارة المكتب.', 'error');
+      return showMsg('loginMsg', 'تم رفض طلب تسجيلك.', 'error');
     }
 
+    if (!token) {
+      return showMsg('loginMsg', 'تعذر إنشاء جلسة الدخول.', 'error');
+    }
+
+    localStorage.setItem(SESSION_KEY, JSON.stringify({
+      id: user.id,
+      token: token
+    }));
+
+    setSessionClient(token);
+
     currentUser = user;
-    localStorage.setItem(SESSION_KEY, JSON.stringify({ id: user.id }));
     await enterApp();
 
   } catch (err) {
-    console.error(err);
-    showMsg('loginMsg', 'حدث خطأ غير متوقع أثناء تسجيل الدخول', 'error');
+    console.error('Login error:', err);
+    showMsg('loginMsg', 'خطأ في تسجيل الدخول: ' + err.message, 'error');
   } finally {
     btn.disabled = false;
     btn.textContent = 'تسجيل الدخول';
@@ -859,17 +884,28 @@ async function doSignup() {
   document.getElementById('signupPass').value = '';
   document.getElementById('signupPass2').value = '';
 }
+  
+async function doLogout() {
+  try {
+    await db.rpc('app_logout');
+  } catch (err) {
+    console.error('Logout error:', err);
+  }
 
-function doLogout() {
   currentUser = null;
   realUser = null;
+
   localStorage.removeItem(SESSION_KEY);
+
+  setSessionClient(null);
+
   showPage('loginPage');
+
   document.getElementById('loginMsg').className = 'auth-msg';
   document.getElementById('loginEmail').value = '';
   document.getElementById('loginPass').value = '';
 }
-
+  
 /* ═══════════════════ APP INIT ═══════════════════ */
 async function enterApp() {
   document.getElementById('loginPage').style.display = 'none';
@@ -4106,15 +4142,32 @@ function renderWorkerCompleted(el) {
 
 /* ═══════════════════ AUTO-LOGIN ON LOAD ═══════════════════ */
 (async function init() {
-  const session = JSON.parse(localStorage.getItem(SESSION_KEY) || 'null');
-  if (session) {
-    const { data, error } = await db.from('app_users').select('*').eq('id', session.id).single();
-    if (!error && data && data.status === 'approved') {
-      currentUser = data;
-      await enterApp();
-      return;
+  try {
+    const session = JSON.parse(
+      localStorage.getItem(SESSION_KEY) || 'null'
+    );
+
+    if (session?.token && session?.id) {
+      setSessionClient(session.token);
+
+      const { data, error } = await db
+        .from('app_users')
+        .select('*')
+        .eq('id', session.id)
+        .single();
+
+      if (!error && data && data.status === 'approved') {
+        currentUser = data;
+        await enterApp();
+        return;
+      }
     }
+  } catch (err) {
+    console.error('Session restore error:', err);
   }
+
+  localStorage.removeItem(SESSION_KEY);
+  setSessionClient(null);
   showPage('loginPage');
 })();
 </script>
