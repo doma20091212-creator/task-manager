@@ -1838,6 +1838,7 @@ function openBillingClientForm(id = '') {
       <div class="form-group"><label>الكيان القانوني</label><select id="bcEntity">${opt('الفردي', c.legal_entity, 'الفردي')}${opt('الشركات', c.legal_entity, 'الشركات')}</select></div>
       <div class="form-group"><label>الحساب المركزي</label>${centralSelectHtml((c.central_account || '').trim())}</div>
       <div class="form-group"><label>الحالة</label><select id="bcActive">${opt('1', c.active ? '1' : '0', 'نشط (يُصدر له فواتير)')}${opt('0', c.active ? '1' : '0', 'موقوف')}</select></div></div>
+    ${planCopyHtml(id)}
     <div class="tablewrap" style="${can('revenue') ? '' : 'display:none'}"><table><thead><tr><th>الخدمة</th><th>الدورية</th><th>القيمة</th></tr></thead><tbody>
     ${BILLING_SERVICE_COLS.map(sc => { const s = sv[sc.code] || { frequency: 'none', amount: '' }, annual = sc.code === 'income_return'; return `<tr><td style="text-align:right">${sc.label}</td>
       <td><select id="bs_f_${sc.code}">${opt('none', s.frequency, 'غير مسجل / لا يوجد')}${annual ? opt('annual', s.frequency, 'سنوي') : opt('monthly', s.frequency, 'شهري') + opt('quarterly', s.frequency, 'ربع سنوي')}</select>
@@ -1845,6 +1846,48 @@ function openBillingClientForm(id = '') {
       <td><input type="number" min="0" step="0.01" class="money" id="bs_a_${sc.code}" value="${esc(s.amount)}"></td></tr>`; }).join('')}
     </tbody></table></div>
     <div class="actions" style="justify-content:flex-start;margin-top:12px"><button class="btn-primary" onclick="saveBillingClient('${id}')">حفظ</button></div></div></div>`);
+}
+
+/* نفس خطة أتعاب عميل تاني: بتملا الخانات بس، ومفيش حاجة بتتسجل غير بعد "حفظ" */
+const planRows = cid => BILLING_SERVICE_COLS.map(sc => billingServices.find(s => s.client_id === cid && s.service_code === sc.code && s.frequency !== 'none' && +s.amount > 0)).filter(Boolean);
+const planSources = exceptId => billingClients.filter(c => c.id !== exceptId && planRows(c.id).length);
+
+function planCopyHtml(id) {
+  if (!can('revenue')) return '';
+  const list = planSources(id);
+  if (!list.length) return '';
+  return `<div class="form-group" style="border:1px dashed var(--gold,#C79A2B);border-radius:10px;padding:10px 12px;margin:4px 0 12px"><label for="bcPlanFrom">✨ نفس خطة أتعاب عميل تاني (اختياري)</label>
+    <div style="display:flex;gap:8px;flex-wrap:wrap"><input id="bcPlanFrom" list="bcPlanList" autocomplete="off" placeholder="اكتب أو اختار اسم العميل" style="flex:1 1 220px;width:auto" oninput="previewPlanCopy('${id}')" onkeydown="if(event.key==='Enter'){event.preventDefault();applyPlanCopy('${id}')}">
+      <button type="button" class="btn-gold btn-sm" id="bcPlanBtn" disabled onclick="applyPlanCopy('${id}')">نفّذ نفس الخطة</button></div>
+    <datalist id="bcPlanList">${list.map(c => `<option value="${esc(c.name)}"></option>`).join('')}</datalist>
+    <p class="muted" id="bcPlanHint" style="margin-top:6px"></p></div>`;
+}
+
+const planSource = id => { const n = document.getElementById('bcPlanFrom').value.trim(); return n ? planSources(id).find(c => c.name.trim() === n) : null; };
+
+function previewPlanCopy(id) {
+  const src = planSource(id), typed = document.getElementById('bcPlanFrom').value.trim();
+  document.getElementById('bcPlanBtn').disabled = !src;
+  document.getElementById('bcPlanHint').textContent = src
+    ? planRows(src.id).map(s => `${BILLING_SERVICE_COLS.find(x => x.code === s.service_code).label}: ${fmtMoney(s.amount)} ج.م ${FREQ_LABEL[s.frequency]}${s.frequency === 'annual' ? ` (شهر ${s.billing_month || 4})` : ''}`).join(' • ') + ` — الإجمالي سنوياً: ${fmtMoney(planClientAnnual(src.id))} ج.م`
+    : typed && !planSources(id).some(c => c.name.includes(typed)) ? 'مفيش عميل بالاسم ده ليه خطة أتعاب مسجلة.' : '';
+}
+
+function applyPlanCopy(id) {
+  const src = planSource(id);
+  if (!src) return showToast('اختار اسم عميل من القائمة');
+  const rows = planRows(src.id);
+  BILLING_SERVICE_COLS.forEach(sc => {
+    const s = rows.find(x => x.service_code === sc.code), month = document.getElementById('bs_m_' + sc.code);
+    const freq = document.getElementById('bs_f_' + sc.code), want = s ? s.frequency : 'none';
+    if (![...freq.options].some(o => o.value === want)) freq.add(new Option(FREQ_LABEL[want], want));   // دورية مستوردة من Excel ومش في القائمة
+    freq.value = want;
+    document.getElementById('bs_a_' + sc.code).value = s ? s.amount : '';
+    if (month && s) month.value = s.billing_month || 4;
+  });
+  const other = src.legal_entity && src.legal_entity !== document.getElementById('bcEntity').value && rows.some(s => s.frequency === 'annual');
+  document.getElementById('bcPlanHint').textContent = `اتنقلت خطة «${src.name}». راجع القيم واضغط حفظ.` + (other ? ' خد بالك: الكيان القانوني مختلف، راجع شهر استحقاق إقرار الدخل.' : '');
+  showToast('اتنقلت الخطة — اضغط حفظ');
 }
 
 async function saveBillingClient(id) {
