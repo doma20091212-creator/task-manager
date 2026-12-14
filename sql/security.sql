@@ -3,17 +3,23 @@
 -- آمن لو اتشغّل أكتر من مرة.
 create extension if not exists pgcrypto;
 
--- ───── الأدوار: gm = المدير العام | admin = مدير | worker = موظف ─────
+-- ───── الأدوار: admin = مدير | worker = موظف | is_gm = المدير العام ─────
 do $$ declare c record; begin
   for c in select conname from pg_constraint where conrelid='public.app_users'::regclass and contype='c'
            and pg_get_constraintdef(oid) ilike '%role%' loop
     execute format('alter table public.app_users drop constraint %I', c.conname);
   end loop;
 end $$;
--- لو مفيش مدير عام: أقدم مدير معتمد يبقى المدير العام (تقدر تغيّره، شوف آخر الملف)
-update public.app_users set role='gm'
- where not exists (select 1 from public.app_users where role='gm')
+-- الواجهة (index.html) بتعتمد على role = admin/worker + عمود is_gm + عمود perms
+alter table public.app_users add column if not exists is_gm boolean not null default false;
+alter table public.app_users add column if not exists perms jsonb not null default '{}'::jsonb;
+-- إصلاح: النسخة القديمة كانت بتغيّر دور المدير العام لـ gm والواجهة مش فاهماه
+alter table public.app_users disable trigger user;
+update public.app_users set role='admin', is_gm=true where role='gm';
+update public.app_users set is_gm=true
+ where not exists (select 1 from public.app_users where is_gm)
    and id = (select id from public.app_users where role='admin' and status='approved' order by created_at, id limit 1);
+alter table public.app_users enable trigger user;
 
 -- ───── كلمات السر: تتنقل لجدول مقفول ومشفّرة ─────
 create table if not exists public.app_secrets (user_id text primary key, pass_hash text not null);
@@ -37,9 +43,9 @@ create or replace function public.app_uid() returns text language sql stable sec
   select s.user_id from app_sessions s join app_users u on u.id = s.user_id
    where s.token_hash = encode(sha256(convert_to(app_token(),'UTF8')),'hex') and s.expires_at > now() and u.status = 'approved' $$;
 create or replace function public.app_is_gm() returns boolean language sql stable security definer set search_path = public as $$
-  select exists(select 1 from app_users where id = app_uid() and role = 'gm') $$;
+  select exists(select 1 from app_users where id = app_uid() and is_gm) $$;
 create or replace function public.app_can(p_page text) returns boolean language sql stable security definer set search_path = public as $$
-  select coalesce((select case when u.role='gm' then true
+  select coalesce((select case when u.is_gm then true
                      when p.user_id is not null then p.pages ? p_page
                      else u.role='admin' end
                    from app_users u left join user_permissions p on p.user_id=u.id where u.id = app_uid()), false) $$;
@@ -102,12 +108,14 @@ begin
   if nullif(current_setting('request.headers', true), '') is null then return coalesce(new, old); end if;
   if tg_op = 'INSERT' then
     if exists(select 1 from app_users where lower(email)=lower(new.email)) then raise exception 'هذا البريد مسجل بالفعل'; end if;
+    if not gm and (new.is_gm or new.perms <> '{}'::jsonb) then raise exception 'غير مسموح'; end if;
     return new;
   end if;
   if gm then return coalesce(new, old); end if;
-  if old.role = 'gm' and old.id is distinct from me then raise exception 'غير مسموح'; end if;
+  if old.is_gm and old.id is distinct from me then raise exception 'غير مسموح'; end if;
   if tg_op = 'DELETE' then return old; end if;
-  if new.id is distinct from old.id or new.role is distinct from old.role then raise exception 'تغيير الدور للمدير العام فقط'; end if;
+  if new.id is distinct from old.id or new.role is distinct from old.role
+     or new.is_gm is distinct from old.is_gm or new.perms is distinct from old.perms then raise exception 'تغيير الدور للمدير العام فقط'; end if;
   if old.id = me and new.status is distinct from old.status then raise exception 'غير مسموح'; end if;
   if coalesce(new.password,'') <> '' and new.password is distinct from old.password and old.id is distinct from me then
     raise exception 'غير مسموح'; end if;
@@ -165,7 +173,6 @@ exception when others then
   raise notice 'pg_cron غير متاح: % — المسودات هتتولد تلقائياً أول ما المدير العام يدخل', sqlerrm;
 end $$;
 
--- مين المدير العام دلوقتي؟ لو غلط شغّل:
---   update public.app_users set role='admin' where role='gm';
---   update public.app_users set role='gm' where email='EMAIL';
-select name, email, role from public.app_users where role in ('gm','admin');
+-- مين المدير العام دلوقتي؟ لتغييره:
+--   update public.app_users set is_gm = (email='EMAIL');
+select name, email, role, is_gm, status from public.app_users where role = 'admin';
