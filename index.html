@@ -749,7 +749,10 @@ document.addEventListener('click', (e) => {
 });
 
 /* ═══════════════════ REAL-TIME SUBSCRIPTIONS ═══════════════════ */
+let realtimeStarted = false;
 function setupRealtime() {
+  if (realtimeStarted) return;   // خروج ثم دخول من غير تحديث الصفحة: الاشتراك شغال بالفعل
+  realtimeStarted = true;
   db.channel('app-changes')
     .on('postgres_changes', { event: '*', schema: 'public', table: 'app_users' }, async () => {
       await fetchUsers();
@@ -3144,7 +3147,7 @@ let _permTs = 0;
 async function refreshMyPerms() {         // لو المدير العام غيّر صلاحياتك وانت فاتح، بتتحدّث خلال ثواني
   if (!currentUser || isActing() || !permsReady() || Date.now() - _permTs < 15000) return; _permTs = Date.now();
   const r = await db.from('app_users').select('role,is_gm,perms').eq('id', currentUser.id).single();
-  if (r.error || !r.data) return;
+  if (r.error || !r.data || !currentUser) return;
   const d = r.data;
   if (d.role !== currentUser.role || !!d.is_gm !== !!currentUser.is_gm || JSON.stringify(d.perms || {}) !== JSON.stringify(currentUser.perms || {})) {
     Object.assign(currentUser, { role: d.role, is_gm: d.is_gm, perms: d.perms || {} });
@@ -3928,12 +3931,12 @@ async function changePassword() {
   const old = document.getElementById('oldPass').value;
   const newP = document.getElementById('newPass').value;
   if (!old || !newP) return alert('يرجى ملء جميع الحقول');
-  if (old !== currentUser.password) return alert('كلمة المرور الحالية غير صحيحة');
   if (newP.length < 6) return alert('كلمة المرور الجديدة يجب أن تكون 6 أحرف على الأقل');
 
-  const { error } = await db.from('app_users').update({ password: newP }).eq('id', currentUser.id);
+  if (isActing()) return alert('ارجع لحسابك الأول عشان تغيّر كلمة المرور');
+  const { data, error } = await db.rpc('app_change_password', { p_old: old, p_new: newP });
   if (error) return showToast('خطأ: ' + error.message);
-  currentUser.password = newP;
+  if (!data) return alert('كلمة المرور الحالية غير صحيحة');
   showToast('تم تحديث كلمة المرور بنجاح ✓');
 }
 
@@ -4142,33 +4145,36 @@ function renderWorkerCompleted(el) {
 
 /* ═══════════════════ AUTO-LOGIN ON LOAD ═══════════════════ */
 (async function init() {
-  try {
-    const session = JSON.parse(
-      localStorage.getItem(SESSION_KEY) || 'null'
-    );
-
-    if (session?.token && session?.id) {
-      setSessionClient(session.token);
-
-      const { data, error } = await db
-        .from('app_users')
-        .select('*')
-        .eq('id', session.id)
-        .single();
-
-      if (!error && data && data.status === 'approved') {
-        currentUser = data;
-        await enterApp();
-        return;
-      }
-    }
-  } catch (err) {
-    console.error('Session restore error:', err);
-  }
-
-  localStorage.removeItem(SESSION_KEY);
-  setSessionClient(null);
   showPage('loginPage');
+  let session = null;
+  try { session = JSON.parse(localStorage.getItem(SESSION_KEY) || 'null'); } catch { session = null; }
+  if (!session?.token) { localStorage.removeItem(SESSION_KEY); return; }
+
+  const btn = document.getElementById('loginBtn');
+  btn.disabled = true;
+  showMsg('loginMsg', 'جاري فتح حسابك...', 'warning');
+  setSessionClient(session.token);
+
+  // انقطاع النت لحظة مايخرّجش المستخدم: بنحاول كذا مرة والجلسة بتفضل محفوظة
+  let data = null, error = null;
+  for (let i = 0; i < 4; i++) {
+    ({ data, error } = await db.rpc('app_me'));
+    if (!error) break;
+    await new Promise(done => setTimeout(done, 1000 * (i + 1)));
+  }
+  btn.disabled = false;
+  if (error) {
+    console.error('Session restore error:', error);
+    return showMsg('loginMsg', 'تعذر الاتصال بقاعدة البيانات. جلستك محفوظة — تأكد من الإنترنت وحدّث الصفحة.', 'error');
+  }
+  if (!data) {                       // السيرفر رد إن الجلسة انتهت فعلاً
+    localStorage.removeItem(SESSION_KEY);
+    setSessionClient(null);
+    return showMsg('loginMsg', 'انتهت الجلسة. سجّل الدخول مرة أخرى.', 'warning');
+  }
+  document.getElementById('loginMsg').className = 'auth-msg';
+  currentUser = data;
+  await enterApp();
 })();
 </script>
 </body>
