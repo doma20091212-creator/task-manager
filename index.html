@@ -451,17 +451,21 @@ textarea{min-height:72px;resize:vertical}
           </select>
         </div>
         <div class="form-group"><label>اسم الإجراء / المهمة *</label><select id="title" required onchange="examToggle()"><option value="">اختر الإجراء</option></select></div>
-        <div class="form-group"><label>الموظف المسؤول *</label><select id="assignee" required></select></div>
+        <div class="form-group"><label>المحاسب المسؤول *</label><select id="assignee" required onchange="taskPeopleChange()"></select></div>
+        <div class="form-group" id="reviewerBox"><label>المراجع</label><select id="reviewer" onchange="taskPeopleChange()"></select></div>
         <div class="form-group"><label>تاريخ الإضافة</label><input id="created" type="date"></div>
         <div class="form-group"><label>تاريخ الاستحقاق *</label><input id="due" type="date" required></div>
         <div class="form-group"><label>الأولوية</label>
           <select id="priority"><option>عالية</option><option selected>متوسطة</option><option>منخفضة</option></select>
         </div>
         <div class="form-group"><label>الحالة</label>
-          <select id="status"><option>جديد</option><option>قيد التنفيذ</option><option>بانتظار مستندات</option><option>مكتمل</option><option>مؤجل</option></select>
+          <select id="status"><option>جديد</option><option>قيد التنفيذ</option><option>بانتظار مستندات</option><option>بانتظار المراجعة</option><option>بانتظار الاعتماد</option><option>مكتمل</option><option>مؤجل</option></select>
         </div>
         <div class="form-group"><label>تاريخ الإنجاز</label><input id="completedDate" type="date"></div>
-        <div class="form-group" id="taskBonusBox" style="display:none"><label>مكافأة الإجراء (ج.م)</label><input type="number" min="0" step="0.01" id="taskBonus" placeholder="0"></div>
+        <div class="form-group full" id="taskBonusBox" style="display:none"><div class="formgrid">
+          <div class="form-group"><label>مكافأة الإجراء (ج.م)</label><input type="number" min="0" step="0.01" id="taskBonus" placeholder="0" oninput="taskSharePreview()"></div>
+          <div class="form-group" id="taskPctBox"><label>نسبة المحاسب %</label><input type="number" min="0" max="100" step="1" id="taskPct" oninput="taskSharePreview()"></div></div>
+          <p class="muted" id="taskShare"></p></div>
         <div class="form-group full" id="examBox" style="display:none"></div>
         <div class="form-group full"><label>ملاحظات / المطلوب من العميل</label><textarea id="notes" placeholder="تفاصيل الإجراء أو المستندات الناقصة..."></textarea></div>
       </div>
@@ -605,7 +609,8 @@ async function fetchTasks() {
   if (tasks.length > 0) {
     if (hasStagesColumn === null) hasStagesColumn = Object.prototype.hasOwnProperty.call(tasks[0], 'stages');
     if (hasProcedureNoColumn === null) hasProcedureNoColumn = Object.prototype.hasOwnProperty.call(tasks[0], 'procedure_no');
-  }
+    hasReview = Object.prototype.hasOwnProperty.call(tasks[0], 'reviewer');
+  } else if (hasReview === null) hasReview = !(await db.from('tasks').select('reviewer').limit(1)).error;
 }
 
 async function fetchAll() {
@@ -757,7 +762,8 @@ function openNotifItem(id) {
   if (n && n.task_id) {
     const t = tasks.find(x => x.id === n.task_id);
     if (t) {
-      if (n.action_type === 'stages') openStagesModal(t.id);
+      if (canReview(t) || canFinal(t)) (canFinal(t) ? openFinal : openReview)(t.id);
+      else if (n.action_type === 'stages') openStagesModal(t.id);
       else if (canEditTask(t)) editTask(t.id);
       else openStagesModal(t.id);
     }
@@ -781,8 +787,8 @@ function setupRealtime() {
       if (['dashboard'].includes(currentView) || (currentView === 'hr' && ['hr-employees', 'hr-approvals'].includes(hrTab) && !document.querySelector('.modal.show'))) navigateTo(currentView);
     })
     .on('postgres_changes', { event: '*', schema: 'public', table: 'tasks' }, async () => {
-      await fetchTasks();
-      if (['dashboard','tasks-all','tasks-today','completed','my-tasks','my-today','my-completed'].includes(currentView)) navigateTo(currentView);
+      await fetchTasks(); buildSidebar();
+      if (['dashboard','tasks-all','tasks-today','completed','my-tasks','my-today','my-completed','task-review'].includes(currentView) && !document.querySelector('#mainContent .modal.show')) navigateTo(currentView);
     })
     .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'notifications' }, async (payload) => {
       await fetchNotifications();
@@ -953,20 +959,20 @@ async function enterApp() {
 // page = [المعرّف، اسم التبويب، الاسم الكامل لو هي الصفحة الوحيدة الظاهرة في القسم، الأيقونة]
 const SECTIONS = [
   { key: 'home', icon: '🏠', label: 'الرئيسية', pages: [['dashboard', 'الرئيسية']] },
-  { key: 'tasks', icon: '📋', label: 'المهام', pages: [['tasks-all', 'كل المهام', 'جميع المهام', '📋'], ['tasks-today', 'اليوم', 'متابعة اليوم', '📅'], ['completed', 'المنجزات', 'سجل المنجزات', '✅'], ['exam-sessions', 'جلسات الفحص', 'جلسات الفحص', '⚖️']] },
+  { key: 'tasks', icon: '📋', label: 'المهام', pages: [['tasks-all', 'كل المهام', 'جميع المهام', '📋'], ['tasks-today', 'اليوم', 'متابعة اليوم', '📅'], ['task-review', 'المراجعة والاعتماد', 'المراجعة والاعتماد', '🔍'], ['completed', 'المنجزات', 'سجل المنجزات', '✅'], ['exam-sessions', 'جلسات الفحص', 'جلسات الفحص', '⚖️']] },
   { key: 'clients', icon: '👥', label: 'العملاء', pages: [['clients-data', 'العملاء']] },
   { key: 'billing', icon: '🧾', label: 'الفواتير والتحصيل', pages: [['invoices', 'الفواتير'], ['receipts', 'التوريدات'], ['client-statement', 'كشف الحساب'], ['accounts-summary', 'إجمالي الحسابات'], ['revenue-plan', 'خطة الإيراد']] },
   { key: 'cash', icon: '💰', label: 'الخزنة والمصروفات', pages: [['cash-vouchers', 'أذون الصرف', 'إذن صرف نقدية', '💵'], ['custody', 'العهدة', 'العهدة', '💰'], ['office-expenses', 'مصروفات المكتب', 'مصروفات المكتب', '🧮'], ['financial', 'ملخص الإدارة المالية', 'الإدارة المالية', '📒'], ['chart-accounts', 'دليل الحسابات', 'دليل الحسابات', '📚']] },
   { key: 'hr', icon: '🏢', label: 'الموارد البشرية', pages: [['hr', 'الموارد البشرية']] },
   { key: 'reports', icon: '📑', label: 'التقارير', pages: [['reports', 'التقارير']] },
-  { key: 'my-work', personal: true, icon: '📋', label: 'مهامي', pages: [['my-tasks', 'كل مهامي', 'مهامي', '📋'], ['my-today', 'اليوم', 'متابعة اليوم', '📅'], ['my-completed', 'المنجزات', 'المنجزات', '✅'], ['exam-sessions', 'جلسات الفحص', 'جلسات الفحص', '⚖️']] },
+  { key: 'my-work', personal: true, icon: '📋', label: 'مهامي', pages: [['my-tasks', 'كل مهامي', 'مهامي', '📋'], ['my-today', 'اليوم', 'متابعة اليوم', '📅'], ['task-review', 'للمراجعة', 'للمراجعة', '🔍'], ['my-completed', 'المنجزات', 'المنجزات', '✅'], ['exam-sessions', 'جلسات الفحص', 'جلسات الفحص', '⚖️']] },
   { key: 'my-daily', personal: true, icon: '📝', label: 'أعمالي اليومية', pages: [['my-daily', 'أعمالي اليومية']] },
   { key: 'my-money', personal: true, icon: '💰', label: 'العهدة والصرف', pages: [['my-custody', 'عهدتي', 'عهدتي', '💰'], ['cash-vouchers', 'أذون الصرف', 'إذن صرف نقدية', '💵']] },
   { key: 'my-file', personal: true, icon: '👤', label: 'ملفي', pages: [['my-attendance', 'الحضور والانصراف', 'حضوري وانصرافي', '🕘'], ['my-payroll', 'المرتب', 'مرتبي', '💵'], ['my-bonuses', 'المكافآت', 'مكافآتي', '🏆']] },
   { key: 'settings', icon: '⚙️', label: 'الإعدادات', pages: [['settings', 'الإعدادات']] },
 ];
 // صفحات مشتركة: بتروح لقسم الإدارة لو المستخدم عنده صفحات تانية فيه، وإلا بتتحط مع صفحاته الشخصية
-const SHARED_PAGES = { 'exam-sessions': ['tasks', 'my-work'], 'cash-vouchers': ['cash', 'my-money'] };
+const SHARED_PAGES = { 'task-review': ['tasks', 'my-work'], 'exam-sessions': ['tasks', 'my-work'], 'cash-vouchers': ['cash', 'my-money'] };
 function navSections() {        // المسموح فقط، والقسم الفاضي بيختفي. الصفحات الشخصية مش للمدير العام
   const allowed = (sec, id) => !(sec.personal && isGM()) && routeAllowed(id);
   const home = id => {
@@ -983,7 +989,7 @@ const navList = () => { const n = navSections(); return isAdmin() ? [...n.office
 const sectionOf = view => navList().find(sec => sec.pages.some(p => p[0] === (view === 'daily-report' ? 'reports' : view)));
 function navBadges() {
   const pending = pcan('hr-approvals') ? users.filter(u => u.status === 'pending').length : 0;
-  return { hr: pending + (isGM() ? gmAlerts.quality : 0), invoices: isGM() ? gmAlerts.drafts : 0 };
+  return { hr: pending + (isGM() ? gmAlerts.quality : 0), invoices: isGM() ? gmAlerts.drafts : 0, 'task-review': tasks.filter(needsMe).length };
 }
 
 /* ═══════════════════ ACT AS EMPLOYEE (admin only) ═══════════════════ */
@@ -1068,6 +1074,7 @@ function navigateTo(view) {
     case 'tasks-all': renderAllTasks(main); break;
     case 'tasks-today': renderTodayTasks(main); break;
     case 'completed': renderCompleted(main); break;
+    case 'task-review': renderTaskReview(main); break;
     case 'settings': renderSettings(main); break;
     case 'my-tasks': renderWorkerTasks(main); break;
     case 'my-today': renderWorkerToday(main); break;
@@ -1158,9 +1165,10 @@ function openStagesModal(id) {
     <div><b>العميل:</b> ${esc(t.client)}</div>
     <div><b>الإجراء:</b> ${esc(t.title)}</div>
     <div><b>القسم:</b> ${esc(t.category || '—')}</div>
-    <div><b>الموظف:</b> ${esc(t.assignee || '—')}</div>
+    <div><b>المحاسب المسؤول:</b> ${esc(t.assignee || '—')}</div>
+    ${t.reviewer ? `<div><b>المراجع:</b> ${esc(t.reviewer)}</div>` : ''}
     <div><b>الحالة:</b> <span class="pill ${statusClass(t)}">${esc(t.status)}</span></div>
-  `;
+  ` + reviewLogHtml(t);
   document.getElementById('newStageDate').value = todayStr();
   document.getElementById('newStageAction').value = '';
   document.getElementById('newStageDocs').value = '';
@@ -2906,47 +2914,65 @@ function openReportPreview(title, html, opts) {
 }
 
 /* ───────── تقرير المهام: الموظف (مهامه بس) والمدير (كل المهام بفلاتر) ───────── */
-let myRepFilter = { status: 'all', from: '', to: '', employee: '', client: '' }, tasksRepMode = 'me';
-const MY_REP_STATUS = { all: 'كل المهام', open: 'المهام المفتوحة', late: 'المهام المتأخرة', done: 'المهام المنتهية' };
+let myRepFilter = { status: 'all', from: '', to: '', employee: '', client: '', reviewer: '', bonus: '', role: 'acc' }, tasksRepMode = 'me';
+const MY_REP_STATUS = { all: 'كل المهام', open: 'المهام المفتوحة', late: 'المهام المتأخرة', review: 'بانتظار المراجعة', final: 'بانتظار اعتماد المدير العام', done: 'المهام المنتهية' };
+const REP_BONUS = { '': 'كل المهام', with: 'ليها مكافأة', without: 'من غير مكافأة' }, REP_ROLE = { acc: 'أنا المحاسب المسؤول', rev: 'أنا المراجع', both: 'الاتنين' };
+// مبالغ المكافآت: صلاحية المكافآت تشوف الكل، وصلاحية «مكافآتي» تشوف نصيبها بس، وغير كده التقرير من غيرها
+const repBonusMode = () => hrReady === false ? '' : pcan('hr-bonuses') ? 'all' : pcan('my-bonuses') ? 'own' : '';
 function myTasksRows() {
   const f = myRepFilter, adm = tasksRepMode === 'admin' && pcan('tasks-all'), key = t => (t.status === 'مكتمل' ? t.completed_date : t.due_date) || '';   // الفترة: الاستحقاق للمفتوحة، والإنجاز للمنتهية
-  return tasks.filter(t => (adm ? (!f.employee || t.assignee === f.employee) && (!f.client || t.client === f.client) : t.assignee === currentUser.name)
-      && (f.status === 'all' || (f.status === 'open' && isOpen(t)) || (f.status === 'late' && isLate(t)) || (f.status === 'done' && t.status === 'مكتمل'))
+  return tasks.filter(t => (adm ? (!f.employee || t.assignee === f.employee) && (!f.client || t.client === f.client) && (!f.reviewer || (f.reviewer === '-' ? !t.reviewer : t.reviewer === f.reviewer)) : (f.role !== 'rev' && t.assignee === currentUser.name) || (f.role !== 'acc' && isReviewer(t)))
+      && (!f.bonus || !repBonusMode() || (f.bonus === 'with') === !!taskBonus(t.id))
+      && (f.status === 'all' || (f.status === 'open' && isOpen(t)) || (f.status === 'late' && isLate(t)) || (f.status === 'review' && t.status === ST_REV) || (f.status === 'final' && t.status === ST_FIN) || (f.status === 'done' && t.status === 'مكتمل'))
       && inRange(key(t), f.from, f.to))
     .sort((a, b) => (adm ? String(a.assignee || '').localeCompare(String(b.assignee || ''), 'ar') : 0) || (a.status === 'مكتمل') - (b.status === 'مكتمل') || String(a.due_date || '9999').localeCompare(String(b.due_date || '9999')));
 }
-function openMyTasksReport() {
+async function openMyTasksReport() {
   tasksRepMode = pcan('tasks-all') ? 'admin' : 'me';
+  if (repBonusMode()) await fetchBonuses();
   const f = myRepFilter, adm = tasksRepMode === 'admin';
   const sel = (id, list, cur, all) => `<select id="${id}" onchange="myRepChange()"><option value="">${all}</option>${list.map(n => `<option ${cur === n ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select>`;
-  const emps = adm ? getApprovedWorkers().map(u => u.name) : [], cls = adm ? [...new Set(tasks.map(t => t.client).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'ar')) : [];
+  const emps = adm ? getApprovedWorkers().map(u => u.name) : [], opts = (o, cur) => Object.entries(o).map(([k, l]) => `<option value="${k}" ${cur === k ? 'selected' : ''}>${l}</option>`).join(''), cls = adm ? [...new Set(tasks.map(t => t.client).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'ar')) : [];
   openVModal('mtRep', adm ? '🖨 تقرير المهام' : '🖨 تقرير مهامي', `
-    ${adm ? `<div class="grid2" style="gap:10px"><div class="form-group"><label>الموظف</label>${sel('mtEmp', emps, f.employee, 'كل الموظفين')}</div><div class="form-group"><label>الممول</label>${sel('mtClient', cls, f.client, 'كل الممولين')}</div></div>` : ''}
+    ${adm ? `<div class="grid2" style="gap:10px"><div class="form-group"><label>المحاسب المسؤول</label>${sel('mtEmp', emps, f.employee, 'كل الموظفين')}</div>${hasReview ? `<div class="form-group"><label>المراجع</label><select id="mtRev" onchange="myRepChange()"><option value="">الكل</option><option value="-" ${f.reviewer === '-' ? 'selected' : ''}>بدون مراجع</option>${emps.map(n => `<option ${f.reviewer === n ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select></div>` : ''}<div class="form-group"><label>الممول</label>${sel('mtClient', cls, f.client, 'كل الممولين')}</div></div>` : ''}
+    ${!adm && hasReview ? `<div class="form-group"><label>صفتي في المهمة</label><select id="mtRole" onchange="myRepChange()">${opts(REP_ROLE, f.role)}</select></div>` : ''}
+    ${repBonusMode() ? `<div class="form-group"><label>المكافأة</label><select id="mtBonus" onchange="myRepChange()">${opts(REP_BONUS, f.bonus)}</select></div>` : ''}
     <div class="form-group"><label>المهام</label><select id="mtStatus" onchange="myRepChange()">${Object.entries(MY_REP_STATUS).map(([k, l]) => `<option value="${k}" ${f.status === k ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
     <div class="grid2" style="gap:10px"><div class="form-group"><label>من تاريخ</label><input type="date" id="mtFrom" value="${esc(f.from)}" onchange="myRepChange()"></div>
       <div class="form-group"><label>إلى تاريخ</label><input type="date" id="mtTo" value="${esc(f.to)}" onchange="myRepChange()"></div></div>
     <p class="muted" style="margin-bottom:10px">الفترة بتتحسب بتاريخ الاستحقاق للمهام المفتوحة وبتاريخ الإنجاز للمنتهية. سيبها فاضية لكل الفترات.</p>
     <div class="dep-box" style="background:#f3f0ea"><span>عدد المهام في التقرير</span><b id="mtCount">0</b></div>
-    <div class="actions"><button class="btn-gold" onclick="previewMyTasksReport()">👁 معاينة</button><button class="btn-primary" id="mtPdf" onclick="downloadMyTasksReport()">⬇ تحميل PDF</button><button class="btn-ghost" onclick="printMyTasksReport()">🖨 طباعة</button></div>`, 520);
+    <div class="actions"><button class="btn-gold" onclick="previewMyTasksReport()">👁 معاينة</button><button class="btn-primary" id="mtPdf" onclick="downloadMyTasksReport()">⬇ تحميل PDF</button><button class="btn-success" onclick="exportMyTasksReport()">📊 Excel</button><button class="btn-ghost" onclick="printMyTasksReport()">🖨 طباعة</button></div>`, 520);
   myRepChange();
 }
 function myRepChange() {
   const v = id => document.getElementById(id)?.value;
-  myRepFilter = { status: v('mtStatus') || 'all', from: v('mtFrom') || '', to: v('mtTo') || '', employee: v('mtEmp') || '', client: v('mtClient') || '' };
+  myRepFilter = { status: v('mtStatus') || 'all', from: v('mtFrom') || '', to: v('mtTo') || '', employee: v('mtEmp') || '', client: v('mtClient') || '', reviewer: v('mtRev') || '', bonus: v('mtBonus') || '', role: v('mtRole') || 'acc' };
   const c = document.getElementById('mtCount'); if (c) c.textContent = myTasksRows().length;
 }
 function myTasksReport() {
   myRepChange();
   const rows = myTasksRows(), f = myRepFilter, adm = tasksRepMode === 'admin' && pcan('tasks-all');
   if (!rows.length) { showToast('لا توجد مهام مطابقة للتقرير'); return null; }
-  const head = ['رقم الإجراء', 'الممول', 'الخدمة', 'الإجراء', ...(adm ? ['الموظف'] : []), 'الاستحقاق', 'الأولوية', 'الحالة', 'تاريخ الإنجاز'];
-  const body = rows.map(t => { const n = getCleanNotes(t);
-    return `<tr><td>${esc(getProcedureNo(t))}</td><td style="text-align:right">${esc(t.client)}</td><td>${esc(t.category)}</td><td style="text-align:right">${esc(t.title)}${n ? `<div style="font-size:11px;color:#666">${esc(n)}</div>` : ''}</td>${adm ? `<td>${esc(t.assignee || '—')}</td>` : ''}<td>${esc(t.due_date || '—')}</td><td>${esc(t.priority)}</td><td>${isLate(t) ? 'متأخرة' : esc(t.status)}</td><td>${esc(t.completed_date || '—')}</td></tr>`; });
-  const meta = voucherMeta([['الموظف', adm ? (f.employee || 'كل الموظفين') : currentUser.name], ...(adm ? [['الممول', f.client || 'كل الممولين']] : []), ['التقرير', MY_REP_STATUS[f.status]],
+  const mode = repBonusMode(), all = mode === 'all', share = p => p ? Number(p.status === 'potential' ? p.base_amount : p.amount) : 0, people = adm || f.role !== 'acc';
+  const head = ['رقم الإجراء', 'الممول', 'الإجراء', ...(people ? ['المحاسب'] : []), ...(hasReview ? ['المراجع'] : []), 'الاستحقاق', 'الحالة', 'تاريخ الإنجاز', ...(all ? ['المكافأة', 'الجودة', 'نصيب المحاسب', 'نصيب المراجع', 'حالة المكافأة'] : mode ? ['نصيبي من المكافأة', 'الجودة', 'حالة المكافأة'] : [])];
+  const tot = { n: 0, base: 0, acc: 0, rev: 0, potential: 0, approved: 0, paid: 0 }, data = rows.map(t => { const b = mode ? taskBonus(t.id) : null;
+    if (b) { tot.n++; tot.base += b.base_amount; tot.acc += share(b.acc); tot.rev += share(b.rev); b.parts.forEach(p => { tot[p.status] += share(p); }); }
+    const q = b && b.quality != null ? Number(b.quality) : '', money = !mode ? [] : all ? (b ? [b.base_amount, q, share(b.acc), b.rev ? share(b.rev) : '', BONUS_STATUS[b.status]] : ['', '', '', '', 'من غير مكافأة']) : b ? [share(b.acc) + share(b.rev), q, BONUS_STATUS[b.status]] : ['', '', 'من غير مكافأة'];
+    return { t, cells: [getProcedureNo(t), t.client, t.title, ...(people ? [t.assignee || '—'] : []), ...(hasReview ? [t.reviewer || '—'] : []), t.due_date || '—', isLate(t) ? `${t.status} (متأخرة)` : t.status, t.completed_date || '—'], money }; });
+  const lead = 3 + people + !!hasReview + 3, m = v => v === '' ? '—' : fmtMoney(v);
+  const body = data.map(({ t, cells, money }) => { const n = getCleanNotes(t), qi = all ? 1 : mode ? 1 : -1;
+    return `<tr>${cells.map((c, i) => `<td${i === 1 || i === 2 ? ' style="text-align:right"' : ''}>${esc(c)}${i === 2 ? `<div style="font-size:11px;color:#666">${esc(t.category || '')}${n ? ' — ' + esc(n) : ''}</div>` : ''}</td>`).join('')}${money.map((v, i) => `<td>${i === qi ? (v === '' ? '—' : v + '%') : typeof v === 'number' || v === '' ? m(v) : esc(v)}</td>`).join('')}</tr>`; });
+  const sums = !mode ? [] : all ? [tot.base, '', tot.acc, tot.rev, ''] : [tot.acc + tot.rev, '', ''];
+  if (mode) body.push(`<tr class="stages-total"><td colspan="${lead}">الإجمالي</td>${sums.map(v => `<td>${v === '' ? '' : fmtMoney(v)}</td>`).join('')}</tr>`);
+  const pairs = [['الموظف', adm ? (f.employee || 'كل الموظفين') : `${currentUser.name}${f.role === 'acc' ? '' : ' — ' + REP_ROLE[f.role]}`], ...(adm ? [['الممول', f.client || 'كل الممولين'], ...(f.reviewer ? [['المراجع', f.reviewer === '-' ? 'بدون مراجع' : f.reviewer]] : [])] : []), ['التقرير', MY_REP_STATUS[f.status] + (mode && f.bonus ? ` — ${REP_BONUS[f.bonus]}` : '')],
     ['الفترة', f.from || f.to ? `${f.from || 'البداية'} ← ${f.to || 'اليوم'}` : 'كل الفترات'], ['عدد المهام', rows.length],
-    ['مفتوحة', rows.filter(isOpen).length], ['متأخرة', rows.filter(isLate).length], ['منتهية', rows.filter(t => t.status === 'مكتمل').length]]);
-  return { title: adm ? `تقرير المهام${f.employee ? ' — ' + f.employee : ''}` : `تقرير مهام ${currentUser.name}`, html: meta + vTable(head, body, '') + voucherSignatures(adm ? 'المدير العام' : 'الموظف', 'المراجعة') };
+    ['مفتوحة', String(rows.filter(isOpen).length)], ['متأخرة', String(rows.filter(isLate).length)], ['منتهية', String(rows.filter(t => t.status === 'مكتمل').length)],
+    ...(mode ? [['ليها مكافأة', String(tot.n)], ['من غير مكافأة', String(rows.length - tot.n)], ['محتملة', fmtMoney(tot.potential) + ' ج.م'], ['مستحقة', fmtMoney(tot.approved) + ' ج.م'], ['مصروفة', fmtMoney(tot.paid) + ' ج.م']] : [])];
+  return { title: adm ? `تقرير المهام${f.employee ? ' — ' + f.employee : ''}` : `تقرير مهام ${currentUser.name}`, html: voucherMeta(pairs) + vTable(head, body, '') + (mode ? '<p style="font-size:11px;color:#666;margin-top:6px">الأنصبة المحتملة قبل تقييم الجودة، والمستحقة والمصروفة بعده.</p>' : '') + voucherSignatures(adm ? 'المدير العام' : 'الموظف', 'المراجعة'),
+    excel: { head: [...head.slice(0, 2), 'الخدمة', ...head.slice(2), 'ملاحظات'], rows: [...data.map(({ t, cells, money }) => [...cells.slice(0, 2), t.category || '', ...cells.slice(2), ...money, getCleanNotes(t)]), ...(mode ? [['الإجمالي', ...Array(lead).fill(''), ...sums]] : [])] } };
 }
+function exportMyTasksReport() { const r = myTasksReport(); if (r) exportRowsExcel(r.title.replace(/[\\\/?*:\[\]]/g, ' ').replace(/\s+/g, '_'), r.excel.head, r.excel.rows); }
 function printMyTasksReport() {
   const r = myTasksReport(); if (!r) return;
   document.getElementById('mtRep')?.remove();
@@ -3283,10 +3309,17 @@ const can = p => p === 'revenue' ? isGM() : p === 'vouchers' ? pcan('vouchers-ma
 const roleLabel = u => u.is_gm ? 'مدير عام' : u.role === 'admin' ? 'مدير' : 'موظف';
 const ROUTE_ALIAS = { employees: 'hr-employees', approvals: 'hr-approvals' };
 const hrTabs = () => HR_TABS.filter(t => pcan(t[0]));
-const routeAllowed = v => v === 'hr' ? hrTabs().length > 0 : v === 'daily-report' ? pcan('reports') : pcan(v);
+const routeAllowed = v => v === 'hr' ? hrTabs().length > 0 : v === 'daily-report' ? pcan('reports') : v === 'task-review' ? !!hasReview && (pcan('tasks-all') || tasks.some(isReviewer)) : pcan(v);
 function homeView() { return pcan('dashboard') ? 'dashboard' : pcan('my-tasks') ? 'my-tasks' : (navList()[0] || { pages: [['settings']] }).pages[0][0]; }
 const ownTask = t => !!t && t.assignee === currentUser.name;
 const canEditTask = t => pcan('tasks-all', 'e') || (ownTask(t) && pcan('my-tasks', 'e'));
+// مسار الاعتماد: المحاسب ← المراجع ← المدير العام. التطبيق الفعلي في sql/review.sql
+const ST_REV = 'بانتظار المراجعة', ST_FIN = 'بانتظار الاعتماد', DEFAULT_SPLIT = 70;
+let hasReview = null;
+const isReviewer = t => !!t && !!t.reviewer && t.reviewer === currentUser.name;
+const canReview = t => !!t && t.status === ST_REV && (isReviewer(t) || isGM());
+const canFinal = t => !!t && t.status === ST_FIN && isGM();
+const needsMe = t => (t.status === ST_REV && isReviewer(t)) || canFinal(t);
 const canDeleteTask = t => pcan('tasks-all', 'd') || (ownTask(t) && pcan('my-tasks', 'd'));
 const denied = () => showToast('غير مصرّح لك بهذا الإجراء');
 const sqlMissing = e => !!e && /schema cache|does not exist|could not find/i.test(e.message || '');
@@ -3318,14 +3351,15 @@ async function refreshGmAlerts(ensure = false) {
     db.from('invoices').select('id', { count: 'exact', head: true }).eq('status', 'draft').gte('period_key', AUTO_INVOICE_START),
     db.from('achievement_bonuses').select('task_id').eq('status', 'potential').not('base_amount', 'is', null)]);
   const done = new Set(tasks.filter(t => t.status === 'مكتمل').map(t => String(t.id)));
-  gmAlerts = { drafts: d.count || 0, quality: (b.data || []).filter(x => done.has(String(x.task_id))).length };
+  gmAlerts = { drafts: d.count || 0, quality: new Set((b.data || []).map(x => String(x.task_id)).filter(id => done.has(id))).size };
   if (!currentUser || isActing()) return;
   buildSidebar(); drawGmAlerts();
 }
 function drawGmAlerts() {
   const box = document.getElementById('gmAlerts'); if (!box) return;
   const card = (n, txt, go) => n ? `<div class="panel" style="border-right:4px solid var(--gold);display:flex;align-items:center;gap:12px;flex-wrap:wrap"><b>${txt}: ${n}</b><button class="btn-gold btn-sm" style="margin-right:auto" onclick="${go}">مراجعة</button></div>` : '';
-  box.innerHTML = isGM() ? card(gmAlerts.drafts, '🧾 فواتير تلقائية بانتظار تأكيدك', "navigateTo('invoices')") + card(gmAlerts.quality, '🏆 إجراءات مكتملة بانتظار تقييم الجودة', "bonusTab='tasks';bonusTaskFilter='rate';navigateTo('hr-bonuses')") : '';
+  const rev = tasks.filter(t => t.status === ST_REV && isReviewer(t)).length;
+  box.innerHTML = reviewNotice() + card(rev, '🔍 مهام بانتظار مراجعتك', "navigateTo('task-review')") + (isGM() ? card(tasks.filter(canFinal).length, '✅ مهام بانتظار تقييمك واعتمادك النهائي', "navigateTo('task-review')") + card(gmAlerts.drafts, '🧾 فواتير تلقائية بانتظار تأكيدك', "navigateTo('invoices')") + card(gmAlerts.quality, '🏆 إجراءات مكتملة بانتظار تقييم الجودة', "bonusTab='tasks';bonusTaskFilter='rate';navigateTo('hr-bonuses')") : '');
 }
 
 /* ═══════════════════ الموارد البشرية ═══════════════════ */
@@ -3596,7 +3630,14 @@ async function renderMyPayroll(el) {
 let bonuses = [], bonusReady = null, bonusFilter = { employee: '', status: '', from: '', to: '' }, bonusEl = null, bonusTab = 'tasks', bonusTaskFilter = 'open';
 const BONUS_STATUS = { potential: 'محتملة', approved: 'مستحقة', paid: 'مصروفة' };
 const bonusAll = () => pcan('hr-bonuses') && currentView !== 'my-bonuses';
-const taskBonus = id => bonuses.find(b => b.base_amount != null && String(b.task_id) === String(id));
+// مكافأة المهمة = سطر للمحاسب وسطر للمراجع. base_amount هنا الإجمالي، وpct نسبة المحاسب
+function taskBonus(id) {
+  const parts = bonuses.filter(b => b.base_amount != null && String(b.task_id) === String(id)); if (!parts.length) return null;
+  const of = role => parts.find(p => (p.share_role || 'accountant') === role), sum = k => Math.round(parts.reduce((s, p) => s + Number(p[k] || 0), 0) * 100) / 100, acc = of('accountant');
+  return { parts, acc, rev: of('reviewer'), base_amount: sum('base_amount'), amount: sum('amount'), pct: acc ? Number(acc.share_pct ?? 100) : 0, quality: parts[0].quality,
+    status: ['potential', 'approved', 'paid'].find(s => parts.some(p => p.status === s)), locked: parts.some(p => p.status === 'paid' || p.payroll_id) };
+}
+const shareLabel = b => b.base_amount == null ? '' : b.share_role === 'reviewer' ? `مراجع ${Number(b.share_pct)}%` : b.share_pct != null && Number(b.share_pct) < 100 ? `محاسب ${Number(b.share_pct)}%` : '';
 async function fetchBonuses() {
   let q = db.from('achievement_bonuses').select('*').order('award_date', { ascending: false }); if (!bonusAll()) q = q.eq('employee_id', currentUser.id);
   const r = await q; bonusReady = !r.error; bonuses = r.data || [];
@@ -3613,7 +3654,7 @@ function bonusTablesHtml(rows) {
   if (!list.length) return '<div class="panel empty">لا توجد مكافآت</div>';
   return list.map(g => { const t = bonusTotals(g.rows);
     return `<div class="panel" style="margin-top:14px"><h2>👤 ${esc(g.name)}</h2>${vTable(['التاريخ', 'الإجراء / السبب', 'رقم الإجراء', 'قيمة المكافأة', 'جودة الإنجاز', 'المستحق', 'الحالة', ...(all ? [''] : [])],
-      g.rows.map(b => `<tr><td>${esc(b.award_date || '—')}</td><td style="text-align:right">${esc(b.reason)}${b.notes ? `<div class="muted">${esc(b.notes)}</div>` : ''}</td><td>${esc(b.procedure_no || '—')}</td><td>${fmtMoney(b.base_amount ?? b.amount)}</td><td>${b.base_amount == null ? '—' : b.quality == null ? 'لم تُقيّم' : Number(b.quality) + '%'}</td><td><b>${b.status === 'potential' ? '—' : fmtMoney(b.amount)}</b></td><td>${BONUS_STATUS[b.status] || esc(b.status)}</td>${all ? `<td style="white-space:nowrap">${b.base_amount == null && !b.payroll_id && ed(b) ? `<button class="btn-ghost btn-sm" onclick="openBonusForm('${esc(b.id)}')">✏️</button> ` : ''}${b.status !== 'paid' && !b.payroll_id && dl(b) ? `<button class="btn-danger btn-sm" onclick="deleteBonus('${esc(b.id)}')">🗑</button>` : ''}</td>` : ''}</tr>`)
+      g.rows.map(b => `<tr><td>${esc(b.award_date || '—')}</td><td style="text-align:right">${esc(b.reason)}${shareLabel(b) ? `<div class="muted">${shareLabel(b)}</div>` : ''}${b.notes ? `<div class="muted">${esc(b.notes)}</div>` : ''}</td><td>${esc(b.procedure_no || '—')}</td><td>${fmtMoney(b.base_amount ?? b.amount)}</td><td>${b.base_amount == null ? '—' : b.quality == null ? 'لم تُقيّم' : Number(b.quality) + '%'}</td><td><b>${b.status === 'potential' ? '—' : fmtMoney(b.amount)}</b></td><td>${BONUS_STATUS[b.status] || esc(b.status)}</td>${all ? `<td style="white-space:nowrap">${b.base_amount == null && !b.payroll_id && ed(b) ? `<button class="btn-ghost btn-sm" onclick="openBonusForm('${esc(b.id)}')">✏️</button> ` : ''}${b.base_amount == null && b.status !== 'paid' && !b.payroll_id && dl(b) ? `<button class="btn-danger btn-sm" onclick="deleteBonus('${esc(b.id)}')">🗑</button>` : ''}</td>` : ''}</tr>`)
         .concat(`<tr class="stages-total"><td colspan="5">إجمالي ${esc(g.name)}</td><td>${fmtMoney(t.approved + t.paid)}</td><td colspan="${all ? 2 : 1}">محتملة ${fmtMoney(t.potential)}</td></tr>`), '')}</div>`; }).join('');
 }
 async function renderBonuses(el) { bonusEl = el; await fetchBonuses(); drawBonuses(); }
@@ -3634,28 +3675,25 @@ function bonusTaskTable() {
   const F = { open: ['مفتوحة', isOpen], rate: ['بانتظار تقييم الجودة', need], done: ['مكتملة', done], none: ['بدون مكافأة', t => !taskBonus(t.id)], all: ['الكل', () => true] };
   const list = tasks.filter(F[bonusTaskFilter][1]), shown = list.slice(0, 200);
   return `<div class="panel"><div class="actions" style="justify-content:flex-start;margin-bottom:12px">${Object.entries(F).map(([k, v]) => `<button class="${bonusTaskFilter === k ? 'btn-primary' : 'btn-ghost'} btn-sm" onclick="bonusTaskFilter='${k}';drawBonuses()">${v[0]} (${tasks.filter(v[1]).length})</button>`).join('')}</div>
-    ${vTable(['رقم الإجراء', 'الممول / الإجراء', 'الموظف', 'الحالة', 'قيمة المكافأة', 'جودة الإنجاز %', 'المستحق', ''], shown.map(t => { const b = taskBonus(t.id), emp = users.find(u => u.name === t.assignee), lock = !ed || (b && (b.status === 'paid' || b.payroll_id)) || (emp && hrSelf(emp.id));
-      return `<tr data-task="${esc(t.id)}"><td>${esc(getProcedureNo(t))}</td><td style="text-align:right"><b>${esc(t.client)}</b><div class="muted">${esc(t.title)}</div></td><td>${esc(t.assignee)}</td><td><span class="pill ${statusClass(t)}">${esc(t.status)}</span></td>
+    ${vTable(['رقم الإجراء', 'الممول / الإجراء', 'المحاسب / المراجع', 'الحالة', 'قيمة المكافأة', 'نسبة المحاسب %', 'جودة الإنجاز %', 'المستحق', ''], shown.map(t => { const b = taskBonus(t.id), lock = !ed || !hasReview || (b && b.locked) || taskHasSelf(t);
+      return `<tr data-task="${esc(t.id)}"><td>${esc(getProcedureNo(t))}</td><td style="text-align:right"><b>${esc(t.client)}</b><div class="muted">${esc(t.title)}</div></td><td>${peopleCell(t)}</td><td><span class="pill ${statusClass(t)}">${esc(t.status)}</span></td>
         <td><input type="number" min="0" step="0.01" class="tb-a" style="width:110px" value="${b ? esc(b.base_amount) : ''}" placeholder="0" oninput="bonusPreview(this)" ${lock ? 'disabled' : ''}></td>
+        <td>${t.reviewer ? `<input type="number" min="0" max="100" step="1" class="tb-p" style="width:80px" value="${b ? b.pct : DEFAULT_SPLIT}" ${lock ? 'disabled' : ''}>` : '100%'}</td>
         <td><input type="number" min="0" max="100" step="1" class="tb-q" style="width:90px" value="${b && b.quality != null ? Number(b.quality) : ''}" placeholder="${done(t) ? '0 – 100' : 'بعد الإنجاز'}" oninput="bonusPreview(this)" ${lock || !gm || !done(t) ? 'disabled' : ''}></td>
-        <td class="tb-r"><b>${b && b.quality != null ? fmtMoney(b.amount) : '—'}</b></td><td>${lock ? (b && b.status === 'paid' ? 'مصروفة' : b && b.payroll_id ? 'في كشف المرتب' : '') : '<button class="btn-success btn-sm" onclick="saveTaskBonusRow(this)">حفظ</button>'}</td></tr>`; }), 'لا توجد إجراءات')}
-    ${list.length > 200 ? '<p class="muted">معروض أول 200 إجراء</p>' : ''}<p class="muted" style="margin-top:8px">المستحق = قيمة المكافأة × نسبة الجودة. مثال: مكافأة 500 وجودة 80% ← المستحق 400. النسبة بتتكتب بعد ما الإجراء يكتمل، والمستحق بيدخل مرتب الشهر تلقائياً.</p></div>`;
+        <td class="tb-r"><b>${b && b.quality != null ? fmtMoney(b.amount) : '—'}</b></td><td>${lock ? (b && b.status === 'paid' ? 'مصروفة' : b && b.locked ? 'في كشف المرتب' : '') : '<button class="btn-success btn-sm" onclick="saveTaskBonusRow(this)">حفظ</button>'}</td></tr>`; }), 'لا توجد إجراءات')}
+    ${list.length > 200 ? '<p class="muted">معروض أول 200 إجراء</p>' : ''}<p class="muted" style="margin-top:8px">المستحق = قيمة المكافأة × نسبة الجودة. وبيتقسم بين المحاسب والمراجع بالنسبة. مثال: مكافأة 1,000 وجودة 80% و70% للمحاسب ← المحاسب 560 والمراجع 240. الجودة بتتكتب في الاعتماد النهائي، والمستحق بيدخل مرتب الشهر تلقائياً.</p></div>`;
 }
 function bonusPreview(i) { const tr = i.closest('tr'), q = tr.querySelector('.tb-q').value; tr.querySelector('.tb-r').innerHTML = `<b>${q === '' ? '—' : fmtMoney(toAmount(tr.querySelector('.tb-a').value) * Math.min(100, Math.max(0, +q)) / 100)}</b>`; }
-async function saveTaskBonus(task, base, quality) {          // quality: undefined = من غير تغيير
-  const b = taskBonus(task.id), emp = users.find(u => u.name === task.assignee && u.status === 'approved');
-  if (!base && !b) return { error: null };
-  if (!base && b) return pcan('hr-bonuses', 'd') || isGM() ? db.from('achievement_bonuses').delete().eq('id', b.id) : { error: { message: 'لا تملك صلاحية حذف المكافأة' } };
-  if (!emp) return { error: { message: 'الموظف المسؤول عن الإجراء مش مسجّل كمستخدم' } };
-  const row = { base_amount: base }; if (quality !== undefined && isGM()) row.quality = quality;
-  return b ? db.from('achievement_bonuses').update(row).eq('id', b.id) : db.from('achievement_bonuses').insert({ id: genId('BON'), employee_id: emp.id, employee_name: emp.name, task_id: String(task.id), amount: base, status: 'potential', award_date: cairoToday(), created_by: currentUser.name, ...row });
+async function saveTaskBonus(id, total, pct, quality) {          // quality: undefined = من غير تغيير
+  const row = { p_task: String(id), p_total: total, p_pct: pct }; if (quality !== undefined && isGM()) Object.assign(row, { p_quality: quality, p_set_quality: true });
+  return db.rpc('hr_set_task_bonus', row);
 }
 async function saveTaskBonusRow(btn) {
-  const tr = btn.closest('tr'), t = tasks.find(x => String(x.id) === tr.dataset.task), q = tr.querySelector('.tb-q').value, base = toAmount(tr.querySelector('.tb-a').value);
+  const tr = btn.closest('tr'), t = tasks.find(x => String(x.id) === tr.dataset.task), q = tr.querySelector('.tb-q').value, base = toAmount(tr.querySelector('.tb-a').value), p = tr.querySelector('.tb-p')?.value ?? '';
   if (q !== '' && !(+q >= 0 && +q <= 100)) return showToast('نسبة الجودة من 0 إلى 100');
   if (q !== '' && !base) return showToast('اكتب قيمة المكافأة الأول');
-  btn.disabled = true; const { error } = await saveTaskBonus(t, base, q === '' ? null : +q); btn.disabled = false;
-  if (error) return showToast('خطأ: ' + error.message + (sqlMissing(error) ? ' — شغّل sql/hr.sql' : ''));
+  btn.disabled = true; const { error } = await saveTaskBonus(t.id, base, clampPct(p), q !== '' ? +q : taskBonus(t.id)?.quality == null ? undefined : null); btn.disabled = false;
+  if (error) return showToast('خطأ: ' + error.message + (sqlMissing(error) ? ' — شغّل sql/review.sql' : ''));
   showToast('تم الحفظ ✓'); await fetchBonuses(); keepScroll(drawBonuses); refreshGmAlerts();
 }
 function bonusFilterChange() { const v = id => document.getElementById(id)?.value || ''; bonusFilter = { employee: v('bnEmp'), status: v('bnStatus'), from: v('bnFrom'), to: v('bnTo') }; drawBonuses(); }
@@ -3665,7 +3703,7 @@ function bonusReport() {
     ['محتملة', fmtMoney(t.potential) + ' ج.م'], ['مستحقة', fmtMoney(t.approved) + ' ج.م'], ['مصروفة', fmtMoney(t.paid) + ' ج.م']]) + bonusTablesHtml(rows).replace(/<button[^>]*>.*?<\/button>/g, '') };
 }
 function printBonuses() { const r = bonusReport(); printFinancial(r.title, r.html); }
-function exportBonuses() { exportRowsExcel('مكافآت_الإنجاز_الفعال', ['الموظف', 'التاريخ', 'السبب', 'رقم الإجراء', 'قيمة المكافأة', 'الجودة %', 'المستحق', 'الحالة'], bonusRows().slice().sort((a, b) => String(a.employee_name).localeCompare(String(b.employee_name), 'ar')).map(b => [b.employee_name, b.award_date, b.reason, b.procedure_no, Number(b.base_amount ?? b.amount), b.quality == null ? '' : Number(b.quality), b.status === 'potential' ? '' : Number(b.amount), BONUS_STATUS[b.status] || b.status])); }
+function exportBonuses() { exportRowsExcel('مكافآت_الإنجاز_الفعال', ['الموظف', 'التاريخ', 'السبب', 'الصفة والنسبة', 'رقم الإجراء', 'قيمة المكافأة', 'الجودة %', 'المستحق', 'الحالة'], bonusRows().slice().sort((a, b) => String(a.employee_name).localeCompare(String(b.employee_name), 'ar')).map(b => [b.employee_name, b.award_date, b.reason, shareLabel(b), b.procedure_no, Number(b.base_amount ?? b.amount), b.quality == null ? '' : Number(b.quality), b.status === 'potential' ? '' : Number(b.amount), BONUS_STATUS[b.status] || b.status])); }
 function openBonusForm(id = '') {
   if (!pcan('hr-bonuses', 'e')) return denied();
   const old = id ? bonuses.find(x => x.id === id) : null, emps = hrPeople().filter(u => !hrSelf(u.id));
@@ -3890,6 +3928,7 @@ function renderReportsHub(el) {
     <div class="panel"><p class="muted">اختر التقرير المطلوب. بتظهر لك التقارير المسموح لك بيها.</p>
       <div class="report-tabs">
         <button class="${activeReport==='accomplishments'?'active':''}" onclick="selectReport('accomplishments')">إنجازات الموظفين</button>
+        ${pcan('tasks-all') ? '<button onclick="openMyTasksReport()">📋 تقرير المهام والمكافآت</button>' : ''}
         ${pcan('financial') ? `<button class="${activeReport==='procedure-expenses'?'active':''}" onclick="selectReport('procedure-expenses')">مصروفات الإجراءات</button>` : ''}
         ${pcan('office-expenses') ? `<button class="${activeReport==='office-expenses'?'active':''}" onclick="selectReport('office-expenses')">مصروفات المكتب</button>` : ''}
         ${can('revenue') ? `<button class="${activeReport==='client-statement'?'active':''}" onclick="selectReport('client-statement')">كشف حساب الممولين</button>` : ''}
@@ -3942,7 +3981,7 @@ function statusClass(t) {
   if (t.status === 'مكتمل') return 'p-done';
   if (isLate(t)) return 'p-late';
   if (t.status === 'قيد التنفيذ') return 'p-work';
-  if (t.status === 'بانتظار مستندات') return 'p-wait';
+  if (t.status === 'بانتظار مستندات' || t.status === ST_REV || t.status === ST_FIN) return 'p-wait';
   return 'p-open';
 }
 function getApprovedWorkers() { return users.filter(u => u.status === 'approved'); }
@@ -4098,6 +4137,7 @@ function openForm(t = null) {
     document.getElementById('completedDate').value = t.completed_date || '';
     document.getElementById('notes').value = getCleanNotes(t);
   }
+  fillReviewer(t);
   fillTaskBonus(t);
   if (!pcan('tasks-all', 'e')) {
     document.getElementById('assignee').value = currentUser.name;
@@ -4105,17 +4145,40 @@ function openForm(t = null) {
   } else {
     document.getElementById('assignee').disabled = false;
   }
+  taskPeopleChange();
   document.getElementById('taskModal').classList.add('show');
 }
 
-let _taskBonusWas = null;           // null = الخانة مش متاحة أو لسه بتتحمّل: مش بنلمس المكافأة
-async function fillTaskBonus(t) {
-  const box = document.getElementById('taskBonusBox'), inp = document.getElementById('taskBonus'); _taskBonusWas = null; inp.value = ''; inp.disabled = true;
-  box.style.display = pcan('hr-bonuses', 'e') && hrReady !== false ? '' : 'none'; if (box.style.display) return;
-  const id = t ? t.id : ''; if (t) await fetchBonuses(); if (document.getElementById('editId').value !== id) return;
-  const b = t ? taskBonus(t.id) : null; _taskBonusWas = b ? Number(b.base_amount) : 0; inp.value = b ? Number(b.base_amount) : '';
-  inp.disabled = !!(b && (b.status === 'paid' || b.payroll_id)) || !!(t && users.some(u => u.name === t.assignee && hrSelf(u.id)));
+function fillReviewer(t) {
+  const sel = document.getElementById('reviewer'), cur = (t && t.reviewer) || '', names = getApprovedWorkers().map(u => u.name);
+  document.getElementById('reviewerBox').style.display = hasReview ? '' : 'none';
+  if (cur && !names.includes(cur)) names.push(cur);
+  sel.innerHTML = `${cur && !isGM() ? '' : '<option value="">بدون مراجع</option>'}${names.map(n => `<option>${esc(n)}</option>`).join('')}`; sel.value = cur;
+  sel.disabled = !!cur && !isGM() && (ownTask(t) || !pcan('tasks-all', 'e'));       // المحاسب مايغيّرش المراجع بتاعه
 }
+function taskPeopleChange() {          // الشخص الواحد مايبقاش محاسب ومراجع في نفس المهمة، وحالات الاعتماد بتظهر لو المهمة واقفة عندها بس
+  const a = document.getElementById('assignee').value, sel = document.getElementById('reviewer'), st = document.getElementById('status');
+  [...sel.options].forEach(o => { o.disabled = !!o.value && o.value === a; }); if (sel.value && sel.value === a) sel.value = '';
+  [...st.options].forEach(o => { if (o.value === ST_REV || o.value === ST_FIN) o.hidden = o.disabled = o.value !== st.value; });
+  taskSharePreview();
+}
+let _taskBonusWas = null, _taskPctWas = DEFAULT_SPLIT;           // null = الخانة مش متاحة أو لسه بتتحمّل: مش بنلمس المكافأة
+async function fillTaskBonus(t) {
+  const box = document.getElementById('taskBonusBox'), inp = document.getElementById('taskBonus'), pct = document.getElementById('taskPct');
+  _taskBonusWas = null; inp.value = ''; pct.value = DEFAULT_SPLIT; inp.disabled = pct.disabled = true;
+  box.style.display = pcan('hr-bonuses', 'e') && hrReady !== false && hasReview ? '' : 'none'; if (box.style.display) return;
+  const id = t ? t.id : ''; if (t) await fetchBonuses(); if (document.getElementById('editId').value !== id) return;
+  const b = t ? taskBonus(t.id) : null; _taskBonusWas = b ? b.base_amount : 0; inp.value = b ? b.base_amount : '';
+  _taskPctWas = b && t.reviewer ? b.pct : DEFAULT_SPLIT; pct.value = _taskPctWas;
+  inp.disabled = pct.disabled = !!(b && b.locked) || !!(t && taskHasSelf(t));
+  taskSharePreview();
+}
+function taskSharePreview() {
+  const rev = document.getElementById('reviewer').value, total = toAmount(document.getElementById('taskBonus').value), p = clampPct(document.getElementById('taskPct').value);
+  document.getElementById('taskPctBox').style.display = rev ? '' : 'none';
+  document.getElementById('taskShare').textContent = !total ? '' : rev ? `${document.getElementById('assignee').value} (محاسب) ${p}% = ${fmtMoney(total * p / 100)} ج.م — ${rev} (مراجع) ${100 - p}% = ${fmtMoney(total - total * p / 100)} ج.م. المستحق الفعلي بعد تقييم الجودة.` : 'من غير مراجع: المكافأة كلها للمحاسب.';
+}
+const clampPct = v => v === '' || isNaN(+v) ? DEFAULT_SPLIT : Math.min(100, Math.max(0, Math.round(+v * 100) / 100));
 function closeForm() { document.getElementById('taskModal').classList.remove('show'); }
 
 async function saveTask(e) {
@@ -4126,6 +4189,10 @@ async function saveTask(e) {
   const existingTask = editId ? tasks.find(x => x.id === editId) : null;
   const existingStages = existingTask ? getTaskStages(existingTask) : [];
   const cleanNotes = document.getElementById('notes').value.trim();
+  const reviewer = hasReview ? document.getElementById('reviewer').value : '', bonusNow = toAmount(document.getElementById('taskBonus').value);
+  if (reviewer && reviewer === document.getElementById('assignee').value) return showToast('المراجع لازم يكون شخص تاني غير المحاسب المسؤول');
+  // «مكتمل» لمهمة ليها مراجع أو مكافأة بتعدي على مسار الاعتماد بعد الحفظ
+  const finishing = status === 'مكتمل' && (!existingTask || isOpen(existingTask)) && !!hasReview && (!!reviewer || (isGM() && bonusNow > 0));
 
   const obj = {
     id,
@@ -4136,12 +4203,13 @@ async function saveTask(e) {
     created_date: document.getElementById('created').value || todayStr(),
     due_date: document.getElementById('due').value || null,
     priority: document.getElementById('priority').value,
-    status,
-    completed_date: status === 'مكتمل' ? (document.getElementById('completedDate').value || todayStr()) : null,
+    status: finishing ? (existingTask ? existingTask.status : 'قيد التنفيذ') : status,
+    completed_date: status === 'مكتمل' && !finishing ? (document.getElementById('completedDate').value || todayStr()) : null,
     notes: hasStagesColumn === false ? buildNotesWithStages(cleanNotes, existingStages) : cleanNotes,
     updated_date: todayStr(),
     created_by: currentUser.name
   };
+  if (hasReview) obj.reviewer = reviewer;
   if (hasStagesColumn === true) obj.stages = existingStages;
   if (!(await attachExam(obj))) return;
 
@@ -4165,9 +4233,9 @@ async function saveTask(e) {
   if (error) return showToast('خطأ في الحفظ: ' + error.message);
 
   const savedTask = savedRows && savedRows[0];
-  const bonusInp = document.getElementById('taskBonus'), bonusNew = toAmount(bonusInp.value);
-  if (_taskBonusWas !== null && !bonusInp.disabled && bonusNew !== _taskBonusWas) {
-    const br = await saveTaskBonus({ ...obj, ...(savedTask || {}) }, bonusNew); if (br.error) alert('المهمة اتحفظت، لكن المكافأة لم تُحفظ: ' + br.error.message);
+  const bonusInp = document.getElementById('taskBonus'), pctNew = clampPct(document.getElementById('taskPct').value);
+  if (_taskBonusWas !== null && !bonusInp.disabled && (bonusNow !== _taskBonusWas || (bonusNow && reviewer && (pctNew !== _taskPctWas || reviewer !== (existingTask?.reviewer || ''))))) {
+    const br = await saveTaskBonus(id, bonusNow, pctNew); if (br.error) alert('المهمة اتحفظت، لكن المكافأة لم تُحفظ: ' + br.error.message);
   }
   const procNo = savedTask?.procedure_no || getProcedureNo(existingTask || { id });
   const procLabel = savedTask?.procedure_no ? ` (${savedTask.procedure_no})` : '';
@@ -4179,7 +4247,8 @@ async function saveTask(e) {
     id
   );
   closeForm();
-  await fetchTasks(); navigateTo(currentView); refreshGmAlerts();
+  await fetchTasks(); buildSidebar(); navigateTo(currentView); refreshGmAlerts();
+  if (finishing) await completeTask(id);
 }
 
 async function editTask(id) { const t = tasks.find(x => x.id === id); if (t) openForm(t); }
@@ -4187,6 +4256,11 @@ async function editTask(id) { const t = tasks.find(x => x.id === id); if (t) ope
 async function completeTask(id) {
   const t = tasks.find(x => x.id === id);
   if (!canEditTask(t)) return denied();
+  if (hasReview) {
+    if (canReview(t) && !isGM()) return openReview(id);
+    if (isGM()) { await fetchBonuses(); if (t.reviewer || t.status === ST_FIN || taskBonus(id)) return openFinal(id); }
+    else if (t.reviewer) return sendReview(id, 'submit');
+  }
   const { error } = await db.from('tasks').update({
     status: 'مكتمل', completed_date: todayStr(), updated_date: todayStr()
   }).eq('id', id);
@@ -4194,6 +4268,74 @@ async function completeTask(id) {
   showToast('تم إنهاء المهمة ✓');
   await logActivity('complete', 'إنهاء إجراء', t ? `${getProcedureNo(t)} — ${t.client} | ${t.title}` : id, id);
   await fetchTasks(); navigateTo(currentView); refreshGmAlerts();
+}
+
+/* ═══════════════════ المراجعة والاعتماد النهائي ═══════════════════ */
+const peopleCell = t => `${esc(t.assignee || '—')}${t.reviewer ? `<div class="muted">مراجع: ${esc(t.reviewer)}</div>` : ''}`;
+const taskHasSelf = t => users.some(u => (u.name === t.assignee || (t.reviewer && u.name === t.reviewer)) && hrSelf(u.id));
+const REVIEW_ACTS = { submit: ['رفع للمراجعة', 'رفع مهمة للمراجعة', 'اترفعت للمراجعة ✓'], approve: ['اعتماد المراجع', 'اعتماد المراجع', 'تم الاعتماد، والمهمة راحت للمدير العام ✓'], return: ['إرجاع للتعديل', 'إرجاع مهمة للتعديل', 'رجعت للمحاسب ✓'], final: ['اعتماد نهائي', 'اعتماد نهائي لإجراء', 'تم الاعتماد النهائي ✓'] };
+const reviewLog = t => Array.isArray(t.review_log) ? t.review_log : [];
+const reviewTime = d => new Date(d).toLocaleString('ar-EG', { dateStyle: 'medium', timeStyle: 'short' });
+function reviewLogHtml(t) {
+  return reviewLog(t).length ? `<div style="grid-column:1/-1"><b>سجل المراجعة:</b>${reviewLog(t).map(x => `<div class="muted">${esc(reviewTime(x.at))} — ${esc(x.by)}: ${esc((REVIEW_ACTS[x.action] || [x.action])[0])}${x.note ? ` — «${esc(x.note)}»` : ''}</div>`).join('')}</div>` : '';
+}
+function returnedNote(t) {
+  const l = reviewLog(t), x = l[l.length - 1]; if (!x || x.action !== 'return' || !isOpen(t) || t.status === ST_REV || t.status === ST_FIN) return '';
+  return `<div style="color:var(--red);font-size:12px">↩ رجعت من ${esc(x.by)}: ${esc(x.note)}</div>`;
+}
+function reviewBtn(t) {
+  return canFinal(t) ? ` <button class="btn-gold btn-sm" onclick="openFinal('${t.id}')">تقييم واعتماد</button>` : canReview(t) ? ` <button class="btn-gold btn-sm" onclick="openReview('${t.id}')">مراجعة</button>` : '';
+}
+function finishBtn(t) { return t.status === ST_REV || t.status === ST_FIN ? reviewBtn(t) : `<button class="btn-success btn-sm" onclick="completeTask('${t.id}')">إنهاء</button>`; }
+function reviewNotice() { return isGM() && hasReview === false ? '<div class="panel" style="border-right:4px solid var(--red);margin-bottom:14px"><b>المراجع وتقسيم المكافأة لسه متفعلوش.</b><p class="muted" style="margin-top:6px">شغّل ملف <code>sql/review.sql</code> في Supabase → SQL Editor ثم أعد تحميل الصفحة.</p></div>' : ''; }
+function renderTaskReview(el) {
+  const byDue = (a, b) => String(a.due_date || '9999').localeCompare(String(b.due_date || '9999')), all = pcan('tasks-all'), get = f => tasks.filter(f).sort(byDue);
+  const table = (list, empty) => vTable(['رقم الإجراء', 'العميل', 'الإجراء', 'المحاسب / المراجع', 'الاستحقاق', 'الحالة', 'إجراء'], list.map(t => `<tr><td><span class="muted">${esc(getProcedureNo(t))}</span></td><td><b>${esc(t.client)}</b><div class="muted">${esc(t.category)}</div></td><td>${esc(t.title)}</td><td>${peopleCell(t)}</td>
+      <td>${esc(t.due_date || '—')}${isLate(t) ? '<div><span class="pill p-late">متأخرة</span></div>' : ''}</td><td><span class="pill ${statusClass(t)}">${esc(t.status)}</span></td><td style="white-space:nowrap">${reviewBtn(t)} ${stagesBtn(t)}</td></tr>`), empty);
+  const box = (title, list, empty, always) => list.length || always ? `<div class="panel" style="margin-bottom:14px"><h2>${title} (${list.length})</h2>${table(list, empty)}</div>` : '';
+  el.innerHTML = `<div class="section-title"><span class="accent">🔍</span> المراجعة والاعتماد</div>
+    ${isGM() ? box('✅ بانتظار تقييمك واعتمادك النهائي', get(canFinal), 'مفيش مهام مستنية اعتمادك 🎉', true) : ''}
+    ${box('🔍 بانتظار مراجعتك', get(t => t.status === ST_REV && isReviewer(t)), 'مفيش مهام مستنية مراجعتك 🎉', !isGM())}
+    ${all ? box('⏳ عند المراجعين', get(t => t.status === ST_REV && !isReviewer(t)), '') : ''}
+    ${isGM() ? '' : box('⏳ عند المدير العام', get(t => t.status === ST_FIN && (all || isReviewer(t))), '')}
+    ${box('📋 مهام شغالة انت مراجعها', get(t => isOpen(t) && t.status !== ST_REV && t.status !== ST_FIN && isReviewer(t)), '')}`;
+}
+const reviewHead = t => `<div class="dep-box" style="display:block;background:#f3f0ea;margin-bottom:12px"><div><b>${esc(t.client)}</b> — ${esc(t.title)}</div><div class="muted">${esc(getProcedureNo(t))} | المحاسب: ${esc(t.assignee)}${t.reviewer ? ` | المراجع: ${esc(t.reviewer)}` : ''} | الاستحقاق: ${esc(t.due_date || '—')}</div>${getCleanNotes(t) ? `<div class="muted">${esc(getCleanNotes(t))}</div>` : ''}${reviewLogHtml(t)}</div>`;
+const reviewNote = '<div class="form-group"><label>ملاحظات (إجبارية عند الإرجاع)</label><textarea id="rvNote" maxlength="1000"></textarea></div>';
+function openReview(id) {
+  const t = tasks.find(x => x.id === id); if (!canReview(t)) return denied();
+  openVModal('reviewForm', '🔍 مراجعة مهمة', `${reviewHead(t)}<div class="actions" style="justify-content:flex-start;margin-bottom:10px">${stagesBtn(t)}</div>${reviewNote}
+    <div class="actions"><button class="btn-success" onclick="sendReview('${t.id}','approve',this)">✓ اعتماد ورفع للمدير العام</button><button class="btn-danger" onclick="sendReview('${t.id}','return',this)">↩ إرجاع للمحاسب</button></div>`, 620);
+}
+async function openFinal(id) {
+  if (!isGM()) return denied();
+  await Promise.all([fetchTasks(), fetchBonuses()]);
+  const t = tasks.find(x => x.id === id); if (!t || !isOpen(t)) return showToast('المهمة معتمدة بالفعل');
+  const b = taskBonus(id), waiting = t.reviewer && t.status !== ST_FIN, back = t.status === ST_REV || t.status === ST_FIN;
+  openVModal('reviewForm', '✅ تقييم واعتماد نهائي', `${reviewHead(t)}${waiting ? `<p style="color:var(--red);margin-bottom:10px">المراجع (${esc(t.reviewer)}) لسه ما اعتمدش المهمة. لو اعتمدتها دلوقتي هتكتمل من غير مراجعته.</p>` : ''}
+    <div class="actions" style="justify-content:flex-start;margin-bottom:10px">${stagesBtn(t)}</div>
+    <div class="form-group"><label>تقييم جودة الإنجاز % ${b ? '*' : '(اختياري)'}</label><input type="number" min="0" max="100" step="1" id="rvQ" placeholder="0 – 100" oninput="finalPreview()"></div>
+    <div class="dep-box" style="display:block;background:#f3f0ea;margin-bottom:12px" id="rvShares" data-task="${esc(t.id)}"></div>${reviewNote}
+    <div class="actions"><button class="btn-success" onclick="sendReview('${t.id}','final',this)">✓ اعتماد نهائي</button>${back ? `<button class="btn-danger" onclick="sendReview('${t.id}','return',this)">↩ إرجاع للمحاسب</button>` : ''}</div>`, 620);
+  finalPreview();
+}
+function finalPreview() {
+  const box = document.getElementById('rvShares'), b = taskBonus(box.dataset.task), q = document.getElementById('rvQ').value, k = q === '' ? null : Math.min(100, Math.max(0, +q)) / 100;
+  box.innerHTML = !b ? 'المهمة دي من غير مكافأة.' : `<b>المكافأة: ${fmtMoney(b.base_amount)} ج.م</b>${b.parts.map(p => `<div>${esc(p.employee_name)} (${p.share_role === 'reviewer' ? 'مراجع' : 'محاسب'} ${Number(p.share_pct)}%): ${fmtMoney(p.base_amount)}${k === null ? '' : ` ← المستحق <b>${fmtMoney(Math.round(p.base_amount * k * 100) / 100)}</b>`}</div>`).join('')}`;
+}
+async function sendReview(id, action, btn) {
+  const t = tasks.find(x => x.id === id), note = action === 'submit' ? '' : (document.getElementById('rvNote')?.value || '').trim(), q = action === 'final' ? document.getElementById('rvQ').value : '';
+  if (action === 'return' && !note) return showToast('اكتب سبب الإرجاع في الملاحظات');
+  if (action === 'final' && q === '' && taskBonus(id)) return showToast('اكتب تقييم الجودة الأول');
+  if (q !== '' && !(+q >= 0 && +q <= 100)) return showToast('نسبة الجودة من 0 إلى 100');
+  if (btn) btn.disabled = true;
+  const { data, error } = await db.rpc('task_review', { p_task: String(id), p_action: action, p_note: note, p_quality: q === '' ? null : +q });
+  if (btn) btn.disabled = false;
+  if (error) return showToast('خطأ: ' + error.message);
+  document.getElementById('reviewForm')?.remove();
+  showToast(action === 'submit' && data === ST_FIN ? 'اترفعت للمدير العام للاعتماد ✓' : REVIEW_ACTS[action][2]);
+  await logActivity(action === 'final' ? 'complete' : action === 'return' ? 'reopen' : 'edit', REVIEW_ACTS[action][1], `${getProcedureNo(t)} — ${t.client} | ${t.title}`, id);
+  await fetchTasks(); buildSidebar(); navigateTo(routeAllowed(currentView) ? currentView : homeView()); refreshGmAlerts();
 }
 
 async function reopenTask(id) {
@@ -4230,7 +4372,7 @@ function renderAllTasks(el) {
       </div>
       <div class="filters">
         <input id="q" placeholder="ابحث برقم الإجراء أو العميل أو الإجراء..." oninput="filterTasks()">
-        <select id="fStatus" onchange="filterTasks()"><option value="">كل الحالات</option><option>جديد</option><option>قيد التنفيذ</option><option>بانتظار مستندات</option><option>مكتمل</option><option>مؤجل</option></select>
+        <select id="fStatus" onchange="filterTasks()"><option value="">كل الحالات</option><option>جديد</option><option>قيد التنفيذ</option><option>بانتظار مستندات</option>${hasReview ? `<option>${ST_REV}</option><option>${ST_FIN}</option>` : ''}<option>مكتمل</option><option>مؤجل</option></select>
         <select id="fEmployee" onchange="filterTasks()"><option value="">كل الموظفين</option>${getApprovedWorkers().map(u => `<option>${esc(u.name)}</option>`).join('')}</select>
         <select id="fCategory" onchange="filterTasks()"><option value="">كل الأقسام</option>${[...new Set([...SERVICE_CATEGORIES, ...tasks.map(t => t.category).filter(Boolean)])].map(c => `<option>${esc(c)}</option>`).join('')}</select>
       </div>
@@ -4262,15 +4404,15 @@ function taskRow(t) {
   return `<tr>
     <td><span class="muted">${esc(getProcedureNo(t))}</span></td>
     <td><b>${esc(t.client)}</b><div class="muted">${esc(t.category)}</div></td>
-    <td>${esc(t.title)}${cleanNotes ? `<div class="muted">${esc(cleanNotes)}</div>` : ''}</td>
-    <td>${esc(t.assignee)}</td>
+    <td>${esc(t.title)}${cleanNotes ? `<div class="muted">${esc(cleanNotes)}</div>` : ''}${returnedNote(t)}</td>
+    <td>${peopleCell(t)}</td>
     <td>${esc(t.due_date || '—')}${isLate(t) ? '<div><span class="pill p-late">متأخرة</span></div>' : ''}</td>
     <td>${esc(t.priority)}</td>
     <td><span class="pill ${statusClass(t)}">${esc(t.status)}</span></td>
     <td style="white-space:nowrap">
       ${stagesBtn(t)}
-      ${!canEditTask(t) ? '' : `<button class="btn-ghost btn-sm" onclick="editTask('${t.id}')">تعديل</button>
-      ${isOpen(t) ? `<button class="btn-success btn-sm" onclick="completeTask('${t.id}')">إنهاء</button>` :
+      ${!canEditTask(t) ? reviewBtn(t) : `<button class="btn-ghost btn-sm" onclick="editTask('${t.id}')">تعديل</button>
+      ${isOpen(t) ? finishBtn(t) :
         `<button class="btn-ghost btn-sm" onclick="reopenTask('${t.id}')">إعادة فتح</button>`}`}
       ${canDeleteTask(t) ? `<button class="btn-danger btn-sm" onclick="deleteTask('${t.id}')">حذف</button>` : ''}
     </td></tr>`;
@@ -4285,12 +4427,12 @@ function renderTodayTasks(el) {
       <p class="muted" style="margin-bottom:12px">تاريخ اليوم: ${todayStr()}</p>
       <div class="tablewrap"><table><thead><tr><th>رقم الإجراء</th><th>العميل</th><th>المهمة</th><th>الموظف</th><th>الاستحقاق</th><th>الحالة</th><th>إجراء</th></tr></thead>
       <tbody>${arr.length ? arr.map(t => `<tr>
-        <td>${esc(getProcedureNo(t))}</td><td>${esc(t.client)}</td><td>${esc(t.title)}</td><td>${esc(t.assignee)}</td>
+        <td>${esc(getProcedureNo(t))}</td><td>${esc(t.client)}</td><td>${esc(t.title)}</td><td>${peopleCell(t)}</td>
         <td>${esc(t.due_date)}${isLate(t) ? ' <span class="pill p-late">متأخرة</span>' : ''}</td>
         <td><span class="pill ${statusClass(t)}">${esc(t.status)}</span></td>
         <td style="white-space:nowrap">${stagesBtn(t)}
         ${canEditTask(t) ? `<button class="btn-ghost btn-sm" onclick="editTask('${t.id}')">تعديل</button>
-        <button class="btn-success btn-sm" onclick="completeTask('${t.id}')">إنهاء</button>` : ''}${canDeleteTask(t) && currentView === 'my-tasks' ? ` <button class="btn-danger btn-sm" onclick="deleteTask('${t.id}')">حذف</button>` : ''}</td>
+        ${finishBtn(t)}` : reviewBtn(t)}${canDeleteTask(t) && currentView === 'my-tasks' ? ` <button class="btn-danger btn-sm" onclick="deleteTask('${t.id}')">حذف</button>` : ''}</td>
       </tr>`).join('') : '<tr><td colspan="7" class="empty">لا توجد مهام مستحقة اليوم أو متأخرة 🎉</td></tr>'}</tbody></table></div>
     </div>`;
 }
@@ -4303,7 +4445,7 @@ function renderCompleted(el) {
     <div class="panel">
       <div class="tablewrap"><table><thead><tr><th>رقم الإجراء</th><th>العميل</th><th>الإجراء</th><th>الموظف</th><th>الاستحقاق</th><th>تاريخ الإنجاز</th><th>ملاحظات</th><th>المراحل</th></tr></thead>
       <tbody>${arr.length ? arr.map(t => `<tr>
-        <td>${esc(getProcedureNo(t))}</td><td>${esc(t.client)}</td><td>${esc(t.title)}</td><td>${esc(t.assignee)}</td>
+        <td>${esc(getProcedureNo(t))}</td><td>${esc(t.client)}</td><td>${esc(t.title)}</td><td>${peopleCell(t)}</td>
         <td>${esc(t.due_date)}</td><td>${esc(t.completed_date || '—')}</td><td>${esc(getCleanNotes(t))}</td>
         <td>${stagesBtn(t)}</td>
       </tr>`).join('') : '<tr><td colspan="8" class="empty">لا توجد إجراءات منتهية حتى الآن</td></tr>'}</tbody></table></div>
@@ -4373,7 +4515,7 @@ async function exportExcel() {
   await fetchTasks();
   const headers = [
     'رقم الإجراء', 'العميل / الشركة', 'القسم / نوع الخدمة', 'الإجراء / المهمة',
-    'الموظف المسؤول', 'تاريخ الإضافة', 'تاريخ الاستحقاق', 'الأولوية',
+    'المحاسب المسؤول', 'المراجع', 'تاريخ الإضافة', 'تاريخ الاستحقاق', 'الأولوية',
     'الحالة', 'تاريخ الإنجاز', 'ملاحظات', 'مراحل الإجراء والمستندات'
   ];
   const rows = tasks.map(t => [
@@ -4382,6 +4524,7 @@ async function exportExcel() {
     t.category || '',
     t.title || '',
     t.assignee || '',
+    t.reviewer || '',
     t.created_date || '',
     t.due_date || '',
     t.priority || '',
@@ -4403,7 +4546,7 @@ async function exportExcel() {
   ws['!views'] = [{ rightToLeft: true }];
   ws['!cols'] = [
     { wch: 15 }, { wch: 24 }, { wch: 22 }, { wch: 30 },
-    { wch: 18 }, { wch: 13 }, { wch: 13 }, { wch: 10 },
+    { wch: 18 }, { wch: 18 }, { wch: 13 }, { wch: 13 }, { wch: 10 },
     { wch: 16 }, { wch: 13 }, { wch: 28 }, { wch: 48 }
   ];
   XLSX.utils.book_append_sheet(wb, ws, 'سجل المهام');
@@ -4424,7 +4567,7 @@ async function exportPDF() {
       <td><b>${esc(getProcedureNo(t))}</b></td>
       <td><b>${esc(t.client)}</b><br><span style="color:#666;font-size:9.5px">${esc(t.category || '—')}</span></td>
       <td>${esc(t.title)}</td>
-      <td>${esc(t.assignee || '—')}</td>
+      <td>${peopleCell(t)}</td>
       <td>${esc(t.created_date || '—')}</td>
       <td>${esc(t.due_date || '—')}</td>
       <td>${esc(t.priority || '—')}</td>
@@ -4508,13 +4651,13 @@ function renderWorkerTasks(el) {
         return `<tr>
         <td><span class="muted">${esc(getProcedureNo(t))}</span></td>
         <td><b>${esc(t.client)}</b><div class="muted">${esc(t.category)}</div></td>
-        <td>${esc(t.title)}${cleanNotes ? `<div class="muted">${esc(cleanNotes)}</div>` : ''}</td>
+        <td>${esc(t.title)}${cleanNotes ? `<div class="muted">${esc(cleanNotes)}</div>` : ''}${returnedNote(t)}</td>
         <td>${esc(t.due_date || '—')}${isLate(t) ? '<div><span class="pill p-late">متأخرة</span></div>' : ''}</td>
         <td>${esc(t.priority)}</td>
         <td><span class="pill ${statusClass(t)}">${esc(t.status)}</span></td>
         <td style="white-space:nowrap">${stagesBtn(t)}
         ${canEditTask(t) ? `<button class="btn-ghost btn-sm" onclick="editTask('${t.id}')">تعديل</button>
-        <button class="btn-success btn-sm" onclick="completeTask('${t.id}')">إنهاء</button>` : ''}${canDeleteTask(t) && currentView === 'my-tasks' ? ` <button class="btn-danger btn-sm" onclick="deleteTask('${t.id}')">حذف</button>` : ''}</td>
+        ${finishBtn(t)}` : reviewBtn(t)}${canDeleteTask(t) && currentView === 'my-tasks' ? ` <button class="btn-danger btn-sm" onclick="deleteTask('${t.id}')">حذف</button>` : ''}</td>
       </tr>`;
       }).join('') : '<tr><td colspan="7" class="empty">لا توجد مهام مُسندة إليك حالياً 🎉</td></tr>'}</tbody></table></div>
     </div>`;
@@ -4534,7 +4677,7 @@ function renderWorkerToday(el) {
         <td><span class="pill ${statusClass(t)}">${esc(t.status)}</span></td>
         <td style="white-space:nowrap">${stagesBtn(t)}
         ${canEditTask(t) ? `<button class="btn-ghost btn-sm" onclick="editTask('${t.id}')">تعديل</button>
-        <button class="btn-success btn-sm" onclick="completeTask('${t.id}')">إنهاء</button>` : ''}${canDeleteTask(t) && currentView === 'my-tasks' ? ` <button class="btn-danger btn-sm" onclick="deleteTask('${t.id}')">حذف</button>` : ''}</td>
+        ${finishBtn(t)}` : reviewBtn(t)}${canDeleteTask(t) && currentView === 'my-tasks' ? ` <button class="btn-danger btn-sm" onclick="deleteTask('${t.id}')">حذف</button>` : ''}</td>
       </tr>`).join('') : '<tr><td colspan="6" class="empty">لا توجد مهام مستحقة اليوم 🎉</td></tr>'}</tbody></table></div>
     </div>`;
 }
