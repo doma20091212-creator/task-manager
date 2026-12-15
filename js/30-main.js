@@ -1,3 +1,19 @@
+/* ═══════════════════ منع الحفظ المكرر ═══════════════════ */
+// الضغط مرتين بسرعة على زر الحفظ كان بيسجّل نفس المهمة/الإذن/الفاتورة مرتين.
+// كل دالة حفظ من دول بقت ماتشتغلش تاني وهي لسه شغالة.
+['doLogin', 'doSignup', 'saveTask', 'saveTaskStages', 'saveDeposit', 'saveInvoice', 'saveBillingClient', 'saveDisbursementVoucher',
+ 'saveReceiptVoucher', 'saveOfficeExpense', 'saveNewAccount', 'saveNewEmployee', 'saveBonus', 'saveDraft', 'saveDailyWork',
+ 'savePayroll', 'saveWorkHours', 'savePerms', 'changePassword', 'generatePayroll', 'completeTask'].forEach(name => {
+  const fn = window[name];
+  if (typeof fn !== 'function') return;
+  let busy = false;
+  window[name] = async function (...args) {
+    if (busy) { if (args[0] && typeof args[0].preventDefault === 'function') args[0].preventDefault(); return; }
+    busy = true;
+    try { return await fn.apply(this, args); } finally { busy = false; }
+  };
+});
+
 /* ═══════════════════ AUTO-LOGIN ON LOAD ═══════════════════ */
 (async function init() {
   showPage('loginPage');

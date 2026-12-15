@@ -209,7 +209,7 @@ async function punch(kind, btn) {
   if (isActing()) return; if (kind === 'out' && !confirm('تسجيل الانصراف دلوقتي؟ مش هتقدر تعدّله بعدها.')) return;
   btn.disabled = true; const { data, error } = await db.rpc('hr_punch', { p_kind: kind }); btn.disabled = false;
   if (error) return showToast(error.message);
-  showToast(kind === 'in' ? `تم تسجيل حضورك ${hm(data.check_in)} ✓` : `تم تسجيل انصرافك ${hm(data.check_out)} ✓`); navigateTo('my-attendance');
+  showToast(kind === 'in' ? `تم تسجيل حضورك ${hm(data?.check_in)} ✓` : `تم تسجيل انصرافك ${hm(data?.check_out)} ✓`); navigateTo('my-attendance');
 }
 
 /* ── المرتبات ── */

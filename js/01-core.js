@@ -25,7 +25,8 @@ let currentView = '';
 const SESSION_KEY = 'haa_session_v3';
 
 /* ═══════════════════ HELPERS ═══════════════════ */
-function todayStr() { return new Date().toISOString().slice(0, 10); }
+// تاريخ اليوم بتوقيت القاهرة (toISOString بيرجّع تاريخ UTC، فبعد نص الليل لحد 2 الصبح كان بيطلع تاريخ امبارح)
+function todayStr() { return new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Cairo' }).format(new Date()); }
 function esc(s) { return String(s ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c])); }
 function genId(prefix) { return prefix + '-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
 

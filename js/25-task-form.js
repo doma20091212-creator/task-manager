@@ -94,9 +94,9 @@ async function saveTask(e) {
     status: finishing ? (existingTask ? existingTask.status : 'قيد التنفيذ') : status,
     completed_date: status === 'مكتمل' && !finishing ? (document.getElementById('completedDate').value || todayStr()) : null,
     notes: hasStagesColumn === false ? buildNotesWithStages(cleanNotes, existingStages) : cleanNotes,
-    updated_date: todayStr(),
-    created_by: currentUser.name
+    updated_date: todayStr()
   };
+  if (!editId) obj.created_by = currentUser.name;   // التعديل مايغيّرش منشئ المهمة
   if (hasReview) obj.reviewer = reviewer;
   if (hasStagesColumn === true) obj.stages = existingStages;
   if (!(await attachExam(obj))) return;

@@ -163,12 +163,16 @@ function setupRealtime() {
   realtimeStarted = true;
   db.channel('app-changes')
     .on('postgres_changes', { event: '*', schema: 'public', table: 'app_users' }, async () => {
+      if (!currentUser) return;                 // بعد تسجيل الخروج الاشتراك بيفضل شغال
       await fetchUsers();
+      if (!currentUser) return;
       buildSidebar();
-      if (['dashboard'].includes(currentView) || (currentView === 'hr' && ['hr-employees', 'hr-approvals'].includes(hrTab) && !document.querySelector('.modal.show'))) navigateTo(currentView);
+      // نافذة مفتوحة (حتى في الرئيسية) ماتتقفلش لوحدها لما بيانات موظف تتغيّر
+      if ((currentView === 'dashboard' || (currentView === 'hr' && ['hr-employees', 'hr-approvals'].includes(hrTab))) && !document.querySelector('.modal.show')) navigateTo(currentView);
     })
     .on('postgres_changes', { event: '*', schema: 'public', table: 'tasks' }, async () => {
-      await fetchTasks(); buildSidebar();
+      if (!currentUser) return;
+      await fetchTasks(); if (!currentUser) return; buildSidebar();
       if (['dashboard','tasks-all','tasks-today','completed','my-tasks','my-today','my-completed','task-review'].includes(currentView) && !document.querySelector('#mainContent .modal.show')) navigateTo(currentView);
     })
     .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'notifications' }, async (payload) => {
