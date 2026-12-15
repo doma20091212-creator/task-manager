@@ -1145,7 +1145,7 @@ function buildNotesWithStages(cleanNotes, stages) {
 
 function stagesBtn(t) {
   const count = getTaskStages(t).length;
-  return `<button class="btn-stages btn-sm" type="button" onclick="openStagesModal('${t.id}')">📋 المراحل${count > 0 ? `<span class="stages-count">${count}</span>` : ''}</button>${guideBtn(t)}${taxBtn(t)}`;
+  return `<button class="btn-stages btn-sm" type="button" onclick="openStagesModal('${t.id}')">📋 المراحل${count > 0 ? `<span class="stages-count">${count}</span>` : ''}</button>${guideBtn(t)}${taxBtn(t)}${examRepBtn(t)}`;
 }
 
 function openStagesModal(id) {
@@ -4523,10 +4523,11 @@ function openGuide(id, finishing = false) {
     return showToast('الإجراء ده لسه ملهوش دليل — اطلب من المدير يكتبه');
   }
   const part = ([k, label]) => g[k].length ? `<h3 style="margin:14px 0 6px">${label} <span class="muted" style="font-size:12px">(${guideCount(g, k)})</span></h3><div class="tablewrap"><table><thead><tr><th style="width:40px">م</th><th style="text-align:right">${GUIDE_COL[k]}</th><th style="width:56px">تم</th></tr></thead><tbody>${g[k].map((x, i) =>
-    `<tr><td><b>${i + 1}</b></td><td style="text-align:right"><label for="gd_${k}_${i}" style="cursor:pointer">${esc(x.t)}</label></td><td><input type="checkbox" id="gd_${k}_${i}" style="width:auto" data-k="${k}" data-i="${i}" ${x.d ? 'checked' : ''} ${ed ? '' : 'disabled'}></td></tr>`).join('')}</tbody></table></div>` : '';
+    `<tr><td><b>${i + 1}</b></td><td style="text-align:right"><label for="gd_${k}_${i}" style="cursor:pointer">${esc(x.t)}</label>${x.x ? ' <span class="pill" style="font-size:11px">خاص بالمهمة</span>' : ''}</td><td><input type="checkbox" id="gd_${k}_${i}" style="width:auto" data-k="${k}" data-i="${i}" ${x.d ? 'checked' : ''} ${ed ? '' : 'disabled'}></td></tr>`).join('')}</tbody></table></div>` : '';
   openVModal('guideForm', '📘 دليل الإجراء', `<div class="dep-box" style="display:block;background:#f3f0ea"><b>${esc(t.client)}</b> — ${esc(tName(t))}<div class="muted">${esc(getProcedureNo(t))} | المحاسب: ${esc(t.assignee || '—')}</div></div>
     ${finishing ? '<p style="color:var(--red);margin-top:10px"><b>قبل ما تنهي المهمة اكتب بيانات مستند الإنهاء.</b></p>' : ''}
     ${GUIDE_PARTS.map(part).join('')}
+    ${ed ? `<div style="margin-top:10px"><button class="btn-ghost btn-sm" type="button" onclick="openGuideAdd('${t.id}')">＋ إضافة مستند أو خطوة للدليل</button></div>` : ''}
     ${g.closing.length ? `<div class="form-group" style="margin-top:12px"><label>بيانات مستند الإنهاء * (رقمه أو تاريخه أو مكانه)</label><input id="gdNote" maxlength="500" value="${esc(g.note)}" ${ed ? '' : 'disabled'} placeholder="مثال: إقرار رقم 12345 بتاريخ 2026-12-15"></div>` : ''}
     <div class="actions" style="margin-top:12px">${ed ? `<button class="btn-success" onclick="saveTaskGuide('${t.id}', ${finishing})">${finishing ? '✓ حفظ وإنهاء المهمة' : '✓ حفظ'}</button>` : ''}<button class="btn-ghost" onclick="taskGuidePdf('${t.id}')">⬇ PDF</button>${canEditGuide() ? `<button class="btn-ghost" onclick="openGuideEditor(${JSON.stringify(t.title).replace(/"/g, '&quot;')}, ${JSON.stringify(t.category || '').replace(/"/g, '&quot;')}, '${t.id}')">✏️ تعديل الدليل الأصلي</button>` : ''}</div>
     <p class="muted" style="margin-top:8px">العلامات بتتحفظ للمهمة دي بس. تعديل الدليل الأصلي بيتطبق على المهام الجديدة.</p>`, 640);
@@ -4543,6 +4544,73 @@ async function saveTaskGuide(id, finish) {
   document.getElementById('guideForm')?.remove(); showToast('تم حفظ الدليل ✓');
   await fetchTasks(); if (!document.getElementById('reviewForm')) navigateTo(currentView);
   if (finish) await completeTask(id);
+}
+// إضافة بند للدليل من جوه المهمة: للمهمة دي بس، أو لكل مهام نفس الإجراء (الدليل الأساسي)
+function openGuideAdd(id) {
+  const t = tasks.find(x => x.id === id); if (!canEditTask(t)) return denied();
+  const label = Object.fromEntries(GUIDE_PARTS.map(([k, l]) => [k, l])), all = canEditGuide();
+  openVModal('gAddBox', '＋ إضافة للدليل', `<div class="form-group"><label>الجزء</label><select id="gaPart">${GUIDE_PARTS.map(([k]) => `<option value="${k}">${label[k]}</option>`).join('')}</select></div>
+    <div class="form-group"><label>البند *</label><input id="gaText" maxlength="300" placeholder="مثال: بيان تحليلي للمبيعات (Excel Sheet)"></div>
+    <div class="form-group"><label>يتطبق على</label>
+      <label style="display:flex;gap:8px;align-items:center;margin:4px 0"><input type="radio" name="gaScope" value="task" style="width:auto" checked> المهمة دي بس</label>
+      <label style="display:flex;gap:8px;align-items:center;margin:4px 0;${all ? '' : 'opacity:.5'}"><input type="radio" name="gaScope" value="all" style="width:auto" ${all ? '' : 'disabled'}> كل مهام «${esc(t.title)}» (الدليل الأساسي والمهام المفتوحة)</label>
+      ${all ? '' : '<p class="muted" style="font-size:12px">الإضافة للدليل الأساسي للمديرين فقط.</p>'}</div>
+    <div class="actions"><button class="btn-success" id="gaSave" onclick="saveGuideAdd('${t.id}')">✓ إضافة</button></div>`, 520);
+  document.getElementById('gaText').focus();
+}
+async function saveGuideAdd(id) {
+  const t = tasks.find(x => x.id === id); if (!canEditTask(t)) return denied();
+  const k = document.getElementById('gaPart').value, text = document.getElementById('gaText').value.trim().slice(0, 300);
+  const scope = (document.querySelector('[name=gaScope]:checked') || {}).value || 'task';
+  if (!text) return showToast('اكتب البند');
+  if (scope === 'all' && !canEditGuide()) return denied();
+  const same = a => (a || []).some(x => String(x.t ?? x).trim() === text);
+  const g = document.getElementById('guideForm') ? readGuideChecks(t) : guideOf(t);
+  if (same(g[k])) return showToast('البند ده موجود في الدليل بالفعل');
+  const b = document.getElementById('gaSave'); b.disabled = true;
+  g[k].push(scope === 'all' ? { t: text, d: false } : { t: text, d: false, x: true });
+  let { error } = await db.from('tasks').update({ guide: g, updated_date: todayStr() }).eq('id', id);
+  if (!error && scope === 'all') {
+    const tpl = guides[t.title] || { docs: [], steps: [], closing: [] }, row = { title: t.title, category: tpl.category || t.category || '', kind: tpl.kind || '', docs: [...(tpl.docs || [])], steps: [...(tpl.steps || [])], closing: [...(tpl.closing || [])], updated_by: currentUser.name, updated_at: new Date().toISOString() };
+    if (!row[k].includes(text)) row[k].push(text);
+    if (k !== 'closing' && row.kind && row.kind !== 'both' && row.kind !== k) row.kind = 'both';
+    if (row.kind === 'none' || !row.kind) row.kind = row.docs.length && row.steps.length ? 'both' : row.docs.length ? 'docs' : row.steps.length ? 'steps' : 'both';
+    ({ error } = await db.from('procedure_guides').upsert(row, { onConflict: 'title' }));
+    if (!error) for (const o of tasks.filter(o => o.id !== id && o.title === t.title && isOpen(o) && o.guide && GUIDE_PARTS.some(([p]) => (o.guide[p] || []).length))) {
+      const og = guideOf(o); if (same(og[k])) continue; og[k].push({ t: text, d: false });
+      await db.from('tasks').update({ guide: og }).eq('id', o.id);
+    }
+  }
+  b.disabled = false;
+  if (error) return showToast('خطأ: ' + error.message);
+  document.getElementById('gAddBox')?.remove(); document.getElementById('guideForm')?.remove();
+  showToast(scope === 'all' ? 'اتضاف للدليل الأساسي ولكل المهام المفتوحة من نفس النوع ✓' : 'اتضاف للمهمة دي ✓');
+  await fetchGuides(); await fetchTasks(); if (!document.getElementById('reviewForm')) navigateTo(currentView); openGuide(id);
+}
+// تقرير الفحص: بيظهر لمهام الفحص بعد ما تخلص
+function examRepBtn(t) { return !!t && isExamTask(t.title) && !isOpen(t) ? ` <button class="btn-ghost btn-sm" type="button" onclick="examReport('${t.id}')">📄 تقرير الفحص</button>` : ''; }
+function examReport(id) {
+  const t = tasks.find(x => x.id === id); if (!t) return;
+  const e = t.exam || {}, st = EXAM_STATUSES.find(x => x[0] === e.status), years = examYears(e), g = hasGuides ? guideOf(t) : null;
+  const name = `تقرير ${t.title} - ${t.client}${years && years !== '—' ? ' - ' + years.replace(/\s*–\s*/, '-') : ''}`;
+  const yesNo = x => x.d ? '<b style="color:#1e7d4f">تم</b>' : '<span style="color:#b03a2e">لم يتم</span>';
+  const part = k => g && g[k].length ? `<h3 style="margin:16px 0 6px;color:#1b2a4e">${Object.fromEntries(GUIDE_PARTS.map(([a, l]) => [a, l]))[k]} (${guideCount(g, k)})</h3>
+    <table><thead><tr><th style="width:40px">م</th><th style="text-align:right">${GUIDE_COL[k]}</th><th style="width:70px">الحالة</th></tr></thead><tbody>${g[k].map((x, i) => `<tr><td>${i + 1}</td><td style="text-align:right">${esc(x.t)}</td><td>${yesNo(x)}</td></tr>`).join('')}</tbody></table>` : '';
+  const stages = getTaskStages(t), num = v => Number(v) || 0, exp = stages.reduce((n, x) => n + num(x.expense_amount), 0), fee = stages.reduce((n, x) => n + num(x.fee_amount), 0);
+  const stTable = stages.length ? `<h3 style="margin:16px 0 6px;color:#1b2a4e">📋 سجل مراحل الفحص</h3><table><thead><tr><th style="width:40px">م</th><th>التاريخ</th><th style="text-align:right">ما تم</th><th style="text-align:right">المستندات</th><th>المصروفات</th><th>الرسوم</th><th style="text-align:right">ملاحظات</th></tr></thead><tbody>
+    ${stages.map((x, i) => `<tr><td>${i + 1}</td><td>${esc(x.date || '—')}</td><td style="text-align:right">${esc(x.action || '')}</td><td style="text-align:right">${esc(x.documents || '')}</td><td>${num(x.expense_amount) ? fmtMoney(x.expense_amount) : '—'}</td><td>${num(x.fee_amount) ? fmtMoney(x.fee_amount) : '—'}</td><td style="text-align:right">${esc(x.notes || '')}</td></tr>`).join('')}
+    <tr style="background:#f3f0ea;font-weight:700"><td colspan="4">الإجمالي</td><td>${fmtMoney(exp)}</td><td>${fmtMoney(fee)}</td><td>${fmtMoney(exp + fee)}</td></tr></tbody></table>` : '';
+  const examRows = [['المرحلة', st ? st[2] : '—'], ['الموقف', st ? st[1] : '—'], ['تاريخ نموذج الربط', e.assess_date], ['آخر موعد للطعن', e.appeal_deadline], ['ميعاد الجلسة', e.session_date], ['رقم اللجنة', e.committee_no], ['المحكمة', e.court]].filter(([, v]) => v);
+  const log = reviewLog(t);
+  const html = `<div class="pdf-header"><div><h1>Hamada Ahmed Ali — ${esc('تقرير ' + t.title)}</h1><div class="sub">ACCOUNTING, AUDITING AND TAXATION</div></div><div class="meta">تاريخ الإصدار: ${cairoToday()}</div></div>
+    ${voucherMeta([['الممول', t.client], ['رقم الإجراء', getProcedureNo(t)], ['الإجراء', tName(t)], ['نوع الضريبة', e.tax || '—'], ['سنوات الفحص', years], ['القسم', t.category], ['المحاسب', t.assignee], ['المراجع', t.reviewer || '—'], ['تاريخ البداية', t.created_date], ['تاريخ الإنهاء', t.completed_date || '—']])}
+    ${examRows.length ? `<h3 style="margin:10px 0 6px;color:#1b2a4e">⚖️ موقف الفحص</h3><table><tbody>${examRows.map(([a, b]) => `<tr><td style="width:200px;background:#f7f5f0"><b>${a}</b></td><td style="text-align:right">${esc(b)}</td></tr>`).join('')}</tbody></table>` : ''}
+    ${part('docs')}${part('steps')}${part('closing')}
+    ${g && g.closing.length ? `<p style="margin-top:8px"><b>بيانات مستند الإنهاء:</b> ${esc(g.note || '—')}</p>` : ''}
+    ${stTable}
+    ${log.length ? `<h3 style="margin:16px 0 6px;color:#1b2a4e">🔍 سجل المراجعة والاعتماد</h3><table><thead><tr><th>التاريخ</th><th>بواسطة</th><th>الإجراء</th><th style="text-align:right">ملاحظات</th></tr></thead><tbody>${log.map(x => `<tr><td>${esc(reviewTime(x.at))}</td><td>${esc(x.by)}</td><td>${esc((REVIEW_ACTS[x.action] || [x.action])[0])}</td><td style="text-align:right">${esc(x.note || '')}</td></tr>`).join('')}</tbody></table>` : ''}
+    ${getCleanNotes(t) ? `<p style="margin-top:12px"><b>ملاحظات:</b> ${esc(getCleanNotes(t))}</p>` : ''}`;
+  openReportPreview(name, html);
 }
 // نوع الدليل بيتحدد الأول: مستندات وخطوات | مستندات فقط | خطوات فقط | ليس له دليل
 const GUIDE_KINDS = { both: 'مستندات وخطوات', docs: 'مستندات فقط', steps: 'خطوات فقط', none: 'ليس له دليل' };
