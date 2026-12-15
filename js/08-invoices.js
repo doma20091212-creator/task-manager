@@ -102,12 +102,13 @@ function filteredInvoices() {
 }
 
 function renderInvoicesTab() {
+  const typing = document.activeElement?.id === 'invQ';     // البحث كان بيفقد التركيز بعد أول حرف لأن الجدول بيترسم من جديد
   const list = filteredInvoices(), shown = list.slice(0, 300);
   const live = list.filter(i => i.status !== 'cancelled');
   const total = live.reduce((a, i) => a + Number(i.total), 0), paid = live.filter(i => i.status === 'paid').reduce((a, i) => a + Number(i.total), 0);
   document.getElementById('invoicesBody').innerHTML = draftsPanel() + `
     <div class="panel"><h2>الفواتير الصادرة</h2><div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px">
-      <input type="text" placeholder="بحث باسم العميل أو رقم الفاتورة" value="${esc(invFilter.q)}" oninput="invFilter.q=this.value;renderInvoicesTab()" style="flex:1;min-width:200px">
+      <input type="text" id="invQ" placeholder="بحث باسم العميل أو رقم الفاتورة" value="${esc(invFilter.q)}" oninput="invFilter.q=this.value;renderInvoicesTab()" style="flex:1;min-width:200px">
       <input type="month" value="${esc(invFilter.month)}" onchange="invFilter.month=this.value;renderInvoicesTab()">
       <select onchange="invFilter.status=this.value;renderInvoicesTab()"><option value="">كل الحالات</option>
         ${Object.entries(INV_STATUS).map(([k, v]) => `<option value="${k}" ${invFilter.status === k ? 'selected' : ''}>${v[0]}</option>`).join('')}</select>
@@ -122,6 +123,7 @@ function renderInvoicesTab() {
       <td><button class="btn-ghost btn-sm" onclick="viewInvoice('${i.id}')">👁 عرض</button> <button class="btn-ghost btn-sm" onclick="printInvoice('${i.id}')">🖨 طباعة / PDF</button></td></tr>`).join('')}</tbody></table></div>
     ${list.length > shown.length ? `<p class="muted" style="margin-top:8px">معروض أول ${shown.length} من ${list.length} — استخدم البحث أو الشهر للتضييق.</p>` : ''}`
     : '<div class="empty">لا توجد فواتير — اضغط "توليد فواتير شهر" أو "فاتورة جديدة"</div>'}</div>`;
+  if (typing) { const q = document.getElementById('invQ'); q.focus(); q.setSelectionRange(q.value.length, q.value.length); }
 }
 
 async function setInvoiceStatus(id, status) {

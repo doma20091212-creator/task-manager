@@ -15,6 +15,8 @@
 });
 
 /* ═══════════════════ AUTO-LOGIN ON LOAD ═══════════════════ */
+document.querySelectorAll('.year').forEach(el => { el.textContent = new Date().getFullYear(); });
+
 (async function init() {
   showPage('loginPage');
   let session = null;
