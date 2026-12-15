@@ -1932,6 +1932,7 @@ async function saveBillingClient(id) {
   if (rows.length) { const ins = await db.from('billing_services').insert(rows); if (ins.error) return showToast('خطأ: ' + ins.error.message); }
   showToast('تم حفظ الممول ✓');
   document.getElementById('bcForm').remove();
+  await taxSync([cid]);
   await fetchBilling();
   navigateTo(currentView === 'chart-accounts' ? 'chart-accounts' : 'clients-data');
 }
@@ -1978,6 +1979,7 @@ async function confirmBillingImport() {
   const ids = cl.map(c => c.id);
   for (let i = 0; i < ids.length; i += 100) { const r = await db.from('billing_services').delete().in('client_id', ids.slice(i, i + 100)); if (r.error) return fail(r.error.message); }
   for (let i = 0; i < sv.length; i += 200) { const r = await db.from('billing_services').insert(sv.slice(i, i + 200)); if (r.error) return fail(r.error.message); }
+  await taxSync(cl.map(c => c.id));
   await logActivity('user', 'استيراد ممولين', `${cl.length} ممول / ${sv.length} خدمة`);
   showToast(`تم استيراد ${cl.length} ممول ✓`);
   pendingBillingImport = null;
@@ -4380,6 +4382,18 @@ function taxFilterText() {
     f.client && 'الممول: ' + f.client, f.accountant && 'المحاسب: ' + (f.accountant === '-' ? 'من غير محاسب' : f.accountant), f.state && st[f.state]].filter(Boolean).join(' — ') || 'كل الإقرارات';
 }
 function setTaxFilter(k, v) { taxFilter[k] = v; if (k === 'kind' || k === 'year') taxFilter.period = ''; renderTaxPage(document.getElementById('mainContent')); }
+// بعد تعديل بيانات ممول أو أتعابه: مهامه الضريبية بتتظبط لوحدها (sql/tax2.sql)
+async function taxSync(ids) {
+  if (!hasTax || !ids.length) return;
+  let removed = 0, added = 0;
+  for (let i = 0; i < ids.length; i += 100) {
+    const r = await db.rpc('tax_sync_clients', { p_ids: ids.slice(i, i + 100) });
+    if (r.error) { if (!sqlMissing(r.error)) showToast('تعذر تحديث المهام الضريبية: ' + r.error.message); return; }
+    removed += (r.data || {}).removed || 0; added += (r.data || {}).added || 0;
+  }
+  if (removed || added) showToast(`الالتزامات الضريبية اتحدّثت: ${added ? `اتضاف ${added} مهمة` : ''}${added && removed ? ' و' : ''}${removed ? `اتشال ${removed} مهمة مش مطابقة` : ''} ✓`);
+  await fetchTasks();
+}
 function renderTaxPage(el) {
   if (!hasTax) { el.innerHTML = '<div class="panel empty">الالتزامات الضريبية لم تُفعّل بعد — يرجى تشغيل ملف sql/tax.sql</div>'; return; }
   const tabs = `<div class="filters" style="margin-bottom:12px"><button class="${taxTab === 'report' ? 'btn-primary' : 'btn-ghost'} btn-sm" onclick="taxTab='report';renderTaxPage(document.getElementById('mainContent'))">📑 تقرير الالتزامات الضريبية</button>${canAssignTax() ? `<button class="${taxTab === 'assign' ? 'btn-primary' : 'btn-ghost'} btn-sm" onclick="taxTab='assign';renderTaxPage(document.getElementById('mainContent'))">👥 المحاسبين والمراجعين</button>` : ''}</div>`;
