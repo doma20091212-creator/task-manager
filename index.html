@@ -1162,7 +1162,8 @@ function openStagesModal(id) {
     expense_amount: s.expense_amount ?? '',
     fee_type: s.fee_type || '',
     fee_amount: s.fee_amount ?? '',
-    by: s.by || ''
+    by: s.by || '',
+    bill: !!s.bill, bill_amount: s.bill_amount ?? ''
   }));
   document.getElementById('stagesMeta').innerHTML = `
     <div><b>رقم الإجراء:</b> ${esc(getProcedureNo(t))}</div>
@@ -1306,7 +1307,8 @@ async function saveTaskStages() {
       expense_amount: toAmount(s.expense_amount),
       fee_type: (s.fee_type || '').trim(),
       fee_amount: toAmount(s.fee_amount),
-      by: s.by || t.assignee || currentUser.name
+      by: s.by || t.assignee || currentUser.name,
+      ...(s.bill && toAmount(s.expense_amount) ? { bill: true, bill_amount: toAmount(s.bill_amount) } : {})
     }))
     .filter(s => s.date || s.action || s.documents || s.notes || s.expense_amount || s.fee_amount);
 
@@ -2329,8 +2331,8 @@ function renderChartDetail() {
       ${rv ? `<div class="stats"><div class="stat"><small>إجمالي الفواتير</small><div class="num">${fmtMoney(billed)}</div></div>
         <div class="stat"><small>إجمالي التوريدات</small><div class="num" style="color:var(--green)">${fmtMoney(received)}</div></div>
         <div class="stat"><small>تحت الحساب</small><div class="num">${fmtMoney(onAcc)}</div></div>
-        <div class="stat"><small>الرسوم</small><div class="num">${fmtMoney(feesT)}</div></div>
-        <div class="stat"><small>الفواتير + الرسوم − التوريدات</small><div class="num" style="color:${billed + feesT - received > 0 ? 'var(--red)' : 'var(--green)'}">${fmtMoney(billed + feesT - received)}</div></div></div>` : ''}
+        <div class="stat"><small>الرسوم والمصروفات المحمّلة</small><div class="num">${fmtMoney(feesT)}</div></div>
+        <div class="stat"><small>الفواتير + الرسوم والمصروفات − التوريدات</small><div class="num" style="color:${billed + feesT - received > 0 ? 'var(--red)' : 'var(--green)'}">${fmtMoney(billed + feesT - received)}</div></div></div>` : ''}
       ${taxClientPanel(c)}<div class="panel"><h2>الإجراءات المفتوحة</h2>${vTable(['رقم الإجراء', 'الإجراء', 'الحالة', 'مصروفات + رسوم', ...(rv ? ['مورَّد عليه'] : [])],
         open.map(t => `<tr><td>${esc(getProcedureNo(t))}</td><td style="text-align:right">${esc(tName(t))}</td><td><span class="pill ${statusClass(t)}">${esc(t.status)}</span></td><td>${fmtMoney(taskStagesTotal(t))}</td>${rv ? `<td>${fmtMoney(sum(recs.filter(r => r.task_id === t.id)))}</td>` : ''}</tr>`), 'لا توجد إجراءات مفتوحة')}</div>
       ${rv ? `<div class="panel"><h2>الأتعاب المسجلة</h2>${vTable(['الخدمة', 'الدورية', 'القيمة'], svc.map(s => `<tr><td style="text-align:right">${esc(lbl(s.service_code))}</td><td>${FREQ_LABEL[s.frequency] || '—'}</td><td>${fmtMoney(s.amount)}</td></tr>`), 'لا توجد خدمات مسجلة')}</div>
@@ -2433,7 +2435,8 @@ function stmtDataFor(sc) {
   const prof = professionalFees.filter(x => (sc.names.has(x.client_name) || taskIds.has(x.procedure_id)) && inR(x.fee_date));
   const ledger = [
     ...invs.map(i => ({ date: i.issue_date, client: i.client_name, kind: 'فاتورة', ref: i.invoice_no, text: `${INVOICE_TITLE}${i.period_label ? ' — ' + i.period_label : ''} (${(INV_STATUS[i.status] || [''])[0]})`, debit: Number(i.total) || 0, credit: 0 })),
-    ...fees.map(x => ({ date: x.date, client: x.client, kind: 'رسوم', ref: x.procedure, text: `رسوم — ${x.description}${x.service ? ' (' + x.service + ')' : ''}`, debit: Number(x.amount) || 0, credit: 0 })),
+    ...fees.filter(x => x.kind !== BILLED_KIND).map(x => ({ date: x.date, client: x.client, kind: 'رسوم', ref: x.procedure, text: `رسوم — ${x.description}${x.service ? ' (' + x.service + ')' : ''}`, debit: Number(x.amount) || 0, credit: 0 })),
+    ...billedMonthly(fees.filter(x => x.kind === BILLED_KIND)).map(o => ({ date: o.date, client: o.client, kind: 'مصروفات', ref: 'مصروفات ' + o.ym, text: `مصروفات إجراءات — ${o.type} — شهر ${o.ym.slice(5, 7)}-${o.ym.slice(0, 4)}${o.n > 1 ? ` (${o.n} مرات)` : ''}`, debit: o.amount, credit: 0 })),
     ...recs.map(r => ({ date: r.receipt_date, client: r.client_name, kind: 'توريد', ref: r.receipt_no, text: r.mode === 'procedure' ? `إذن توريد نقدية — مقابل إجراء ${r.procedure_no}` : 'إذن توريد نقدية — تحت الحساب', debit: 0, credit: Number(r.amount) || 0 }))
   ].sort((a, b) => (a.date || '') < (b.date || '') ? -1 : (a.date || '') > (b.date || '') ? 1 : a.kind === b.kind ? 0 : a.kind === 'توريد' ? 1 : b.kind === 'توريد' ? -1 : a.kind === 'فاتورة' ? -1 : 1);
   let bal = opening; ledger.forEach(l => { bal = Math.round((bal + l.debit - l.credit) * 100) / 100; l.balance = bal; });
@@ -2441,8 +2444,52 @@ function stmtDataFor(sc) {
 }
 function stmtData() { return stmtDataFor(stmtScope()); }
 // الرسوم المسجلة في مراحل الإجراءات: بتتحمّل على حساب الممول (المصروفات لأ)
-const stageFeeLines = () => stageFinancialLines().filter(x => x.kind !== 'مصروفات الإجراءات');
+const BILLED_KIND = 'مصروفات محمّلة';
+const stageFeeLines = () => stageFinancialLines().flatMap(x => x.kind !== 'مصروفات الإجراءات' ? [x] : x.bill ? [{ ...x, amount: x.billAmount, kind: BILLED_KIND }] : []);
 const clientFeesTotal = n => stmtSum(stageFeeLines().filter(x => x.client === n), 'amount');
+// المصروفات المرحّلة في الكشف: سطر واحد لكل نوع مصروف في الشهر (تراكمي)
+function billedMonthly(lines) {
+  const g = new Map();
+  lines.forEach(x => {
+    const ym = (x.date || '').slice(0, 7) || '—', k = `${x.client}|${ym}|${x.description}`;
+    const o = g.get(k) || { client: x.client, ym, type: x.description, amount: 0, n: 0, procs: new Set(), date: '' };
+    o.amount = Math.round((o.amount + (Number(x.amount) || 0)) * 100) / 100; o.n++; o.procs.add(x.procedure);
+    if ((x.date || '') > o.date) o.date = x.date || ''; g.set(k, o);
+  });
+  return [...g.values()];
+}
+// زرار الترحيل جنب كل مصروف (للي معاه صلاحية الإيرادات)، والمبلغ المرحّل مستقل عن المصروف الفعلي
+function billCell(x) {
+  if (x.kind !== 'مصروفات الإجراءات' || x.taskId == null) return '<span class="muted">—</span>';
+  const ed = can('revenue');
+  if (!x.bill) return ed ? `<button class="btn-ghost btn-sm" onclick="openBillExpense('${x.taskId}',${x.idx})">➕ يضاف لحساب الممول</button>` : '<span class="muted">غير مرحّل</span>';
+  return `<b style="color:var(--green)">✓ ${fmtMoney(x.billAmount)}</b>${ed ? ` <button class="btn-ghost btn-sm" onclick="openBillExpense('${x.taskId}',${x.idx})">✏️ تعديل</button>` : ''}`;
+}
+function openBillExpense(id, idx) {
+  if (!can('revenue')) return denied();
+  const t = tasks.find(x => x.id === id), st = t && Array.isArray(t.stages) ? t.stages[idx] : null;
+  if (!st || !toAmount(st.expense_amount)) return showToast('المصروف ده مش موجود — حدّث الصفحة');
+  const v = st.bill ? toAmount(st.bill_amount) : toAmount(st.expense_amount);
+  openVModal('billBox', '➕ ترحيل مصروف لحساب الممول', `<div class="dep-box" style="display:block;background:#f3f0ea"><b>${esc(t.client)}</b> — ${esc(getProcedureNo(t))} — ${esc(tName(t))}
+      <div class="muted">${esc(st.date || '—')} | ${esc(st.expense_type || 'مصروف')} | المصروف الفعلي: <b>${fmtMoney(st.expense_amount)}</b> ج.م</div></div>
+    <div class="form-group" style="margin-top:10px"><label>المبلغ اللي يتحمّل على الممول *</label><input type="number" min="0" step="0.01" class="money" id="billAmt" value="${v}"></div>
+    <p class="muted">التعديل هنا بيغيّر حساب الممول بس. المصروف الفعلي والعهدة والخزينة زي ما هم.</p>
+    <div class="actions"><button class="btn-success" onclick="saveBillExpense('${id}',${idx},true)">✓ ${st.bill ? 'حفظ التعديل' : 'إضافة لحساب الممول'}</button>
+      ${st.bill ? `<button class="btn-ghost" style="color:var(--red)" onclick="saveBillExpense('${id}',${idx},false)">✖ إلغاء الترحيل</button>` : ''}</div>`, 480);
+  document.getElementById('billAmt').select();
+}
+async function saveBillExpense(id, idx, on) {
+  if (!can('revenue')) return denied();
+  const t = tasks.find(x => x.id === id); if (!t || !Array.isArray(t.stages) || !t.stages[idx]) return showToast('المصروف ده مش موجود — حدّث الصفحة');
+  const amt = on ? toAmount(document.getElementById('billAmt').value) : 0;
+  if (on && !(amt > 0)) return showToast('اكتب المبلغ');
+  const stages = t.stages.map((x, i) => { if (i !== idx) return x; const y = { ...x }; if (on) { y.bill = true; y.bill_amount = amt; } else { delete y.bill; delete y.bill_amount; } return y; });
+  const { error } = await db.from('tasks').update({ stages }).eq('id', id);
+  if (error) return showToast('خطأ: ' + error.message);
+  await logActivity('revenue', on ? 'ترحيل مصروف لحساب ممول' : 'إلغاء ترحيل مصروف', `${t.client} — ${getProcedureNo(t)} — ${t.stages[idx].expense_type || 'مصروف'}${on ? ' — ' + fmtMoney(amt) : ''}`, id);
+  document.getElementById('billBox')?.remove(); showToast(on ? 'اتسجل على حساب الممول ✓' : 'اتلغى الترحيل ✓');
+  await fetchTasks(); navigateTo(currentView);
+}
 // ممول واحد → كشف واحد. حساب مركزي → كشف مستقل لكل ممول تحته + إجمالي عام
 function stmtParts() {
   const sc = stmtScope();
@@ -2503,10 +2550,10 @@ function stmtDocHtml() {
     <div class="body"><div class="lh"><img src="${LOGO_URL}" alt=""><div class="nm"><h1>Hamada Ahmed Ali</h1><div class="sub">ACCOUNTING, AUDITING AND TAXATION</div></div><div class="doc">كشف حساب<br>${todayStr()}</div></div>
       <div class="ttl"><h2>كشف حساب ${c ? 'مركزي' : 'ممول'}</h2><div class="bar"></div></div>
       <div class="info">${info.map(([k, v]) => `<div><b>${k}:</b>${esc(v)}</div>`).join('')}</div>
-      <div class="sum"><div><small>إجمالي الفواتير والرسوم</small><b>${fmtMoney(T.billed)}</b></div><div><small>إجمالي التوريدات</small><b style="color:#1e8c56">${fmtMoney(T.received)}</b></div><div class="due"><small>${c ? 'إجمالي المطلوب' : 'الرصيد'} — ${st}</small><b>${fmtMoney(Math.abs(T.balance))} ج.م</b></div></div>
+      <div class="sum"><div><small>إجمالي الفواتير والرسوم والمصروفات</small><b>${fmtMoney(T.billed)}</b></div><div><small>إجمالي التوريدات</small><b style="color:#1e8c56">${fmtMoney(T.received)}</b></div><div class="due"><small>${c ? 'إجمالي المطلوب' : 'الرصيد'} — ${st}</small><b>${fmtMoney(Math.abs(T.balance))} ج.م</b></div></div>
       ${body}
       <div class="sig"><div>المحاسب</div><div>المراجعة</div><div>ختم واعتماد المكتب</div></div>
-      <div class="foot"><span>الفواتير الملغاة غير محسوبة · الرصيد = الفواتير + الرسوم − التوريدات</span><span>Hamada Ahmed Ali — ${todayStr()}</span></div></div></div>`;
+      <div class="foot"><span>الفواتير الملغاة غير محسوبة · الرصيد = الفواتير + الرسوم + المصروفات المحمّلة − التوريدات</span><span>Hamada Ahmed Ali — ${todayStr()}</span></div></div></div>`;
 }
 async function renderClientStatement(el) {
   if (!can('revenue')) return;
@@ -2521,7 +2568,7 @@ function drawStatement(el) {
   if (!c && parts[0]) {
     const d = parts[0], exp = d.lines.filter(x => x.kind === 'مصروفات الإجراءات');
     const prof = d.prof.map(x => ({ date: x.fee_date, procedure: x.procedure_no || '—', client: x.client_name, description: x.description, amount: x.amount, service: x.service_description || '' }));
-    extra = `<p class="muted" style="margin:14px 4px 0">الرسوم داخلة في الكشف فوق. التفاصيل التالية للمرجع فقط (مصروفات وأتعاب الإجراءات) ولا تدخل في الرصيد ولا في الطباعة.</p>${statementTable('مصروفات الإجراءات', exp)}${statementTable('الأتعاب المهنية', prof)}`;
+    extra = `<p class="muted" style="margin:14px 4px 0">الرسوم والمصروفات المرحّلة داخلة في الكشف فوق. الجدول التالي فيه كل مصروفات الإجراءات، ومنه تضيف أي مصروف لحساب الممول أو تعدّل المبلغ المرحّل.</p>${statementTable('مصروفات الإجراءات', exp, true)}${statementTable('الأتعاب المهنية', prof)}`;
   }
   stmtEl.innerHTML = `<div class="section-title"><span class="accent">🧾</span> كشف حساب الممولين
       <span style="margin-right:auto;display:flex;gap:6px;flex-wrap:wrap"><button class="btn-gold btn-sm" onclick="exportClientStatement()">📊 Excel</button><button class="btn-ghost btn-sm" onclick="previewClientStatement()">👁 معاينة</button><button class="btn-primary btn-sm" onclick="printClientStatement()">📄 PDF / طباعة</button></span></div>
@@ -2543,7 +2590,7 @@ function previewClientStatement() { const h = stmtDocHtml(); openReportPreview(h
 function printClientStatement() { printDocument(stmtDocHtml()); }
 function exportClientStatement() {
   const { sc, parts } = stmtParts(), c = sc.central, T = stmtTotals(parts);
-  const head = ['التاريخ', 'النوع', 'المرجع', 'البيان', 'مدين (فواتير ورسوم)', 'دائن (توريدات)', 'الرصيد'], rows = [];
+  const head = ['التاريخ', 'النوع', 'المرجع', 'البيان', 'مدين (فواتير ورسوم ومصروفات)', 'دائن (توريدات)', 'الرصيد'], rows = [];
   parts.forEach(p => {
     if (c) rows.push([`الممول: ${stmtName(p)}`]);
     if (stmtFrom) rows.push([stmtFrom, 'رصيد سابق', '', 'الرصيد قبل بداية الفترة', '', '', p.opening]);
@@ -2775,7 +2822,7 @@ function accountsSummaryData() {
     billed: stmtSum(rows, 'billed'), received: stmtSum(rows, 'received') };
 }
 function summaryTables(d) {
-  const clients = vTable(['الحساب المركزي', 'الممول', 'الفواتير والرسوم', 'التوريدات', 'المديونية'],
+  const clients = vTable(['الحساب المركزي', 'الممول', 'الفواتير والرسوم والمصروفات', 'التوريدات', 'المديونية'],
     d.rows.map(r => `<tr><td>${esc(r.central || '—')}</td><td style="text-align:right">${esc(r.name)}</td><td>${fmtMoney(r.billed)}</td><td>${fmtMoney(r.received)}</td><td style="color:${r.balance > 0 ? 'var(--red)' : 'var(--green)'}"><b>${fmtMoney(r.balance)}</b></td></tr>`)
       .concat(`<tr class="stages-total"><td colspan="2">الإجمالي</td><td>${fmtMoney(d.billed)}</td><td>${fmtMoney(d.received)}</td><td>${fmtMoney(d.billed - d.received)}</td></tr>`), 'لا توجد فواتير أو توريدات بعد');
   const by = (o, tot) => vTable(['البند', 'الإجمالي'], Object.entries(o).sort((a, b) => b[1] - a[1]).map(([k, v]) => `<tr><td style="text-align:right">${esc(k)}</td><td>${fmtMoney(v)}</td></tr>`).concat(`<tr class="stages-total"><td>الإجمالي</td><td>${fmtMoney(tot)}</td></tr>`), 'لا توجد بيانات');
@@ -4134,7 +4181,7 @@ async function fetchFinancialData() {
   if (errors.length) console.warn('financial schema:', errors.map(x=>x.message));
 }
 function financialSchemaNotice() { return financialTablesReady === false ? '<div class="panel" style="border-right:4px solid var(--red);margin-bottom:14px"><b>جداول الإدارة المالية غير مفعّلة بعد.</b><p class="muted" style="margin-top:6px">شغّل ملف custody.sql المحدّث في Supabase SQL Editor ثم أعد تحميل الصفحة.</p></div>' : ''; }
-function stageFinancialLines() { const lines=[]; tasks.forEach(t=>getTaskStages(t).forEach(s=>{ const by=s.by||t.assignee||''; if(toAmount(s.expense_amount)) lines.push({date:s.date||'',procedure:getProcedureNo(t),client:t.client||'',description:s.expense_type||'مصروف',amount:toAmount(s.expense_amount),kind:'مصروفات الإجراءات',employee:by,service:t.title||''}); if(toAmount(s.fee_amount)) lines.push({date:s.date||'',procedure:getProcedureNo(t),client:t.client||'',description:s.fee_type||'رسوم',amount:toAmount(s.fee_amount),kind:'رسوم حكومية/إدارية',employee:by,service:t.title||''}); })); return lines; }
+function stageFinancialLines() { const lines=[]; tasks.forEach(t=>getTaskStages(t).forEach((s,i)=>{ const by=s.by||t.assignee||''; if(toAmount(s.expense_amount)) lines.push({date:s.date||'',procedure:getProcedureNo(t),client:t.client||'',description:s.expense_type||'مصروف',amount:toAmount(s.expense_amount),kind:'مصروفات الإجراءات',employee:by,service:t.title||'',taskId:t.id,idx:i,bill:!!s.bill,billAmount:s.bill?toAmount(s.bill_amount):0}); if(toAmount(s.fee_amount)) lines.push({date:s.date||'',procedure:getProcedureNo(t),client:t.client||'',description:s.fee_type||'رسوم',amount:toAmount(s.fee_amount),kind:'رسوم حكومية/إدارية',employee:by,service:t.title||''}); })); return lines; }
 function inRange(date, from, to) { return (!from || date >= from) && (!to || date <= to); }
 function moneyTotal(a) { return a.reduce((s,x)=>s+(Number(x.amount)||0),0); }
 function printFinancial(title, html) { const a=document.getElementById('pdfPrintArea'); a.innerHTML=`<div class="pdf-header"><div><h1>Hamada Ahmed Ali — ${esc(title)}</h1><div class="sub">ACCOUNTING, AUDITING AND TAXATION</div></div><div class="meta">تاريخ التقرير: ${todayStr()}</div></div>${html}`; document.body.classList.add('printing-report'); const c=()=>document.body.classList.remove('printing-report'); window.addEventListener('afterprint',c,{once:true}); setTimeout(()=>{window.print();setTimeout(c,1000)},150); }
@@ -4146,11 +4193,11 @@ function setDailyField(key,checked){dailyReportFilters.fields[key]=checked; refr
 function refreshDailyReport(){const target=document.getElementById('reportBody')||document.getElementById('mainContent');renderDailyActivityReport(target);}
 function dailyRows(){const f=dailyReportFilters;return tasks.filter(t=>t.status==='مكتمل'&&t.completed_date&&(!f.employee||t.assignee===f.employee)&&(!f.client||t.client===f.client)&&(!f.procedure||t.title===f.procedure)&&(!f.from||t.completed_date>=f.from)&&(!f.to||t.completed_date<=f.to));}
 function dailyCell(t,key){return ({employee:t.assignee,number:getProcedureNo(t),client:t.client,category:t.category,title:tName(t),date:t.completed_date,notes:getCleanNotes(t)||'—'})[key];}
-async function renderFinancialCenter(el){if(!pcan('financial'))return;await fetchCustody();await fetchFinancialData();const lines=stageFinancialLines(), exp=lines.filter(x=>x.kind==='مصروفات الإجراءات'),fees=lines.filter(x=>x.kind!=='مصروفات الإجراءات'); const month=todayStr().slice(0,7); const monthly=[...lines,...employeeDisbursements.map(x=>({date:x.transaction_date,amount:x.amount,kind:'صرف مستقل'})),...officeExpenses.map(x=>({date:x.expense_date,amount:x.amount,kind:'مصروف مكتب'}))].filter(x=>(x.date||'').startsWith(month)); const custody=users.filter(u=>u.status==='approved').reduce((s,u)=>s+custodyLedger(u).balance,0); el.innerHTML=`<div class="section-title"><span class="accent">📒</span> الإدارة المالية</div>${financialSchemaNotice()}<div class="stats"><div class="stat"><small>إجمالي أرصدة العهد</small><div class="num">${fmtMoney(custody)}</div></div><div class="stat"><small>مصروفات الإجراءات</small><div class="num" style="color:var(--red)">${fmtMoney(moneyTotal(exp))}</div></div><div class="stat"><small>رسوم الإجراءات</small><div class="num">${fmtMoney(moneyTotal(fees))}</div></div><div class="stat"><small>صرف مستقل للموظفين</small><div class="num" style="color:var(--red)">${fmtMoney(moneyTotal(employeeDisbursements))}</div></div><div class="stat"><small>مصروفات المكتب</small><div class="num" style="color:var(--red)">${fmtMoney(moneyTotal(officeExpenses))}</div></div><div class="stat"><small>حركة الشهر</small><div class="num">${fmtMoney(moneyTotal(monthly))}</div></div></div><div class="panel"><h2>تفاصيل مالية الإجراءات</h2><div class="tablewrap"><table><thead><tr><th>التاريخ</th><th>الإجراء</th><th>الممول</th><th>البيان</th><th>النوع</th><th>المبلغ</th><th>الموظف</th></tr></thead><tbody>${lines.map(x=>`<tr><td>${esc(x.date)}</td><td>${esc(x.procedure)}</td><td>${esc(x.client)}</td><td>${esc(x.description)}</td><td>${esc(x.kind)}</td><td>${fmtMoney(x.amount)}</td><td>${esc(x.employee)}</td></tr>`).join('')||'<tr><td colspan="7" class="empty">لا توجد بنود مالية مسجلة بالمراحل</td></tr>'}</tbody></table></div><p class="muted" style="margin-top:10px">إجمالي المصروفات: ${fmtMoney(moneyTotal(exp))} — إجمالي الرسوم: ${fmtMoney(moneyTotal(fees))} — الإجمالي: ${fmtMoney(moneyTotal(lines))}</p></div>`; }
+async function renderFinancialCenter(el){if(!pcan('financial'))return;await fetchCustody();await fetchFinancialData();const lines=stageFinancialLines(), exp=lines.filter(x=>x.kind==='مصروفات الإجراءات'),fees=lines.filter(x=>x.kind!=='مصروفات الإجراءات'); const month=todayStr().slice(0,7); const monthly=[...lines,...employeeDisbursements.map(x=>({date:x.transaction_date,amount:x.amount,kind:'صرف مستقل'})),...officeExpenses.map(x=>({date:x.expense_date,amount:x.amount,kind:'مصروف مكتب'}))].filter(x=>(x.date||'').startsWith(month)); const custody=users.filter(u=>u.status==='approved').reduce((s,u)=>s+custodyLedger(u).balance,0); el.innerHTML=`<div class="section-title"><span class="accent">📒</span> الإدارة المالية</div>${financialSchemaNotice()}<div class="stats"><div class="stat"><small>إجمالي أرصدة العهد</small><div class="num">${fmtMoney(custody)}</div></div><div class="stat"><small>مصروفات الإجراءات</small><div class="num" style="color:var(--red)">${fmtMoney(moneyTotal(exp))}</div></div><div class="stat"><small>رسوم الإجراءات</small><div class="num">${fmtMoney(moneyTotal(fees))}</div></div><div class="stat"><small>صرف مستقل للموظفين</small><div class="num" style="color:var(--red)">${fmtMoney(moneyTotal(employeeDisbursements))}</div></div><div class="stat"><small>مصروفات المكتب</small><div class="num" style="color:var(--red)">${fmtMoney(moneyTotal(officeExpenses))}</div></div><div class="stat"><small>حركة الشهر</small><div class="num">${fmtMoney(moneyTotal(monthly))}</div></div></div><div class="panel"><h2>تفاصيل مالية الإجراءات</h2><div class="tablewrap"><table><thead><tr><th>التاريخ</th><th>الإجراء</th><th>الممول</th><th>البيان</th><th>النوع</th><th>المبلغ</th><th>الموظف</th><th>حساب الممول</th></tr></thead><tbody>${lines.map(x=>`<tr><td>${esc(x.date)}</td><td>${esc(x.procedure)}</td><td>${esc(x.client)}</td><td>${esc(x.description)}</td><td>${esc(x.kind)}</td><td>${fmtMoney(x.amount)}</td><td>${esc(x.employee)}</td><td>${x.kind==='مصروفات الإجراءات'?billCell(x):'<span class="muted">بيتحمّل تلقائي</span>'}</td></tr>`).join('')||'<tr><td colspan="8" class="empty">لا توجد بنود مالية مسجلة بالمراحل</td></tr>'}</tbody></table></div><p class="muted" style="margin-top:10px">إجمالي المصروفات: ${fmtMoney(moneyTotal(exp))} — إجمالي الرسوم: ${fmtMoney(moneyTotal(fees))} — الإجمالي: ${fmtMoney(moneyTotal(lines))}</p></div>`; }
 async function renderOfficeExpenses(el){if(!pcan('office-expenses'))return;await fetchFinancialData();const from=el.querySelector('#officeFrom')?.value||'',to=el.querySelector('#officeTo')?.value||'',cat=el.querySelector('#officeCat')?.value||'';const rows=officeExpenses.filter(x=>inRange(x.expense_date,from,to)&&(!cat||x.category===cat));const cats=[...new Set(officeExpenses.map(x=>x.category).filter(Boolean))];el.innerHTML=`<div class="section-title"><span class="accent">🏢</span> مصروفات المكتب <span style="margin-right:auto"></span>${pcan('office-expenses','e')?'<button class="btn-success btn-sm" onclick="openOfficeExpenseForm()">＋ إضافة</button>':''}<button class="btn-gold btn-sm" onclick="exportOfficeExpenses()">📊 Excel</button><button class="btn-primary btn-sm" onclick="printOfficeExpenses()">📄 PDF</button></div>${financialSchemaNotice()}<div class="panel"><div class="grid2"><div class="form-group"><label>من</label><input id="officeFrom" type="date" value="${from}" onchange="renderOfficeExpenses(document.getElementById('mainContent'))"></div><div class="form-group"><label>إلى</label><input id="officeTo" type="date" value="${to}" onchange="renderOfficeExpenses(document.getElementById('mainContent'))"></div></div><div class="form-group"><label>الفئة</label><select id="officeCat" onchange="renderOfficeExpenses(document.getElementById('mainContent'))"><option value="">كل الفئات</option>${cats.map(x=>`<option ${x===cat?'selected':''}>${esc(x)}</option>`).join('')}</select></div><b>إجمالي الفترة: ${fmtMoney(moneyTotal(rows))} ج.م</b></div><div class="panel" style="margin-top:14px"><div class="tablewrap"><table><thead><tr><th>التاريخ</th><th>الفئة</th><th>الوصف</th><th>المبلغ</th><th>الدفع</th><th>ملاحظات</th><th>إجراء</th></tr></thead><tbody>${rows.map(x=>`<tr><td>${esc(x.expense_date)}</td><td>${esc(x.category)}</td><td>${esc(x.description)}</td><td>${fmtMoney(x.amount)}</td><td>${esc(x.payment_method||'—')}</td><td>${esc(x.notes||'—')}</td><td>${x._voucher?'<span class="muted">من إذن صرف</span>':`${pcan('office-expenses','e')?`<button class="btn-ghost btn-sm" onclick="openOfficeExpenseForm('${x.id}')">تعديل</button>`:''}${pcan('office-expenses','d')?`<button class="btn-danger btn-sm" onclick="deleteOfficeExpense('${x.id}')">حذف</button>`:''}`}</td></tr>`).join('')||'<tr><td colspan="7" class="empty">لا توجد مصروفات</td></tr>'}</tbody></table></div></div>`;}
 async function deleteOfficeExpense(id){if(!pcan('office-expenses','d'))return denied();if(!confirm('هل تريد حذف مصروف المكتب؟'))return;const {error}=await db.from('office_expenses').delete().eq('id',id);if(error)return showToast('خطأ: '+error.message);navigateTo('office-expenses');}
 function officeScope(){const from=document.getElementById('officeFrom')?.value||'',to=document.getElementById('officeTo')?.value||'',cat=document.getElementById('officeCat')?.value||'';return officeExpenses.filter(x=>inRange(x.expense_date,from,to)&&(!cat||x.category===cat));}function exportOfficeExpenses(){exportRowsExcel('مصروفات_المكتب',['التاريخ','الفئة','الوصف','المبلغ','طريقة الدفع','ملاحظات'],officeScope().map(x=>[x.expense_date,x.category,x.description,x.amount,x.payment_method,x.notes]));}function printOfficeExpenses(){const r=officeScope();printFinancial('مصروفات المكتب',`<p>إجمالي: <b>${fmtMoney(moneyTotal(r))}</b> ج.م</p><div class="tablewrap"><table><thead><tr><th>التاريخ</th><th>الفئة</th><th>الوصف</th><th>المبلغ</th></tr></thead><tbody>${r.map(x=>`<tr><td>${esc(x.expense_date)}</td><td>${esc(x.category)}</td><td>${esc(x.description)}</td><td>${fmtMoney(x.amount)}</td></tr>`).join('')}</tbody></table></div>`)}
-function statementTable(title,rows){return `<div class="panel" style="margin-top:14px"><h2>${title}</h2><div class="tablewrap"><table><thead><tr><th>التاريخ</th><th>رقم الإجراء</th><th>الوصف / الخدمة</th><th>البيان</th><th>المبلغ</th></tr></thead><tbody>${rows.map(x=>`<tr><td>${esc(x.date)}</td><td>${esc(x.procedure)}</td><td>${esc(x.service||'')}</td><td>${esc(x.description)}</td><td>${fmtMoney(x.amount)}</td></tr>`).join('')||'<tr><td colspan="5" class="empty">لا توجد بيانات</td></tr>'}</tbody></table></div></div>`;}
+function statementTable(title,rows,bill){return `<div class="panel" style="margin-top:14px"><h2>${title}</h2><div class="tablewrap"><table><thead><tr><th>التاريخ</th><th>رقم الإجراء</th><th>الوصف / الخدمة</th><th>البيان</th><th>المبلغ</th>${bill?'<th>حساب الممول</th>':''}</tr></thead><tbody>${rows.map(x=>`<tr><td>${esc(x.date)}</td><td>${esc(x.procedure)}</td><td>${esc(x.service||'')}</td><td>${esc(x.description)}</td><td>${fmtMoney(x.amount)}</td>${bill?`<td>${billCell(x)}</td>`:''}</tr>`).join('')||`<tr><td colspan="${bill?6:5}" class="empty">لا توجد بيانات</td></tr>`}</tbody></table></div></div>`;}
 function isOpen(t) { return t.status !== 'مكتمل'; }
 function isLate(t) { return isOpen(t) && t.due_date && t.due_date < todayStr(); }
 function statusClass(t) {
