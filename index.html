@@ -3582,13 +3582,13 @@ async function fetchAttendance(from, to, emp) {
 }
 async function renderAttendance(el) {
   attDate = attDate || cairoToday(); attMonth = attMonth || cairoToday().slice(0, 7);
-  const day = attMode === 'day'; await fetchWorkHours();
+  const day = attMode === 'day'; await Promise.all([fetchWorkHours(), fetchBackfill()]);
   attRows = await fetchAttendance(day ? attDate : attMonth + '-01', day ? attDate : monthEnd(attMonth));
   const ed = pcan('hr-attendance', 'e'), dl = pcan('hr-attendance', 'd');
   const head = `<div class="panel"><div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
     <button class="${day ? 'btn-primary' : 'btn-ghost'} btn-sm" onclick="attMode='day';navigateTo('hr')">سجل يوم</button><button class="${day ? 'btn-ghost' : 'btn-primary'} btn-sm" onclick="attMode='month';navigateTo('hr')">ملخص شهر</button>
     ${day ? `<input type="date" value="${attDate}" style="width:auto" onchange="attDate=this.value;navigateTo('hr')">` : `<input type="month" value="${attMonth}" style="width:auto" onchange="attMonth=this.value;navigateTo('hr')"><button class="btn-gold btn-sm" onclick="exportAttendance()">📊 Excel</button>`}
-    <span class="muted" style="margin-right:auto">مواعيد العمل: ${hm(workHours.start)} – ${hm(workHours.end)} · سماح ${workHours.grace} دقيقة</span>${ed ? '<button class="btn-ghost btn-sm" onclick="openWorkHours()">⚙ المواعيد</button>' : ''}</div></div>`;
+    <span class="muted" style="margin-right:auto">مواعيد العمل: ${hm(workHours.start)} – ${hm(workHours.end)} · سماح ${workHours.grace} دقيقة</span>${ed ? `<button class="btn-ghost btn-sm" onclick="openWorkHours()">⚙ المواعيد</button><button class="btn-ghost btn-sm" onclick="openBackfill()">⏪ أثر رجعي${backfill.open ? ` <b style="color:var(--green)">(مفتوح ${esc(backfill.from)} ← ${esc(backfill.to)})</b>` : ''}</button>` : ''}</div></div>`;
   if (day) {
     const by = Object.fromEntries(attRows.map(r => [r.employee_id, r])), list = hrPeople();
     const n = s => attRows.filter(r => r.status === s).length;
@@ -3633,15 +3633,53 @@ async function saveWorkHours() {
   const { error } = await db.from('hr_settings').update({ value }).eq('key', 'work'); if (error) return showToast('خطأ: ' + error.message);
   document.getElementById('whForm').remove(); showToast('تم الحفظ ✓'); navigateTo('hr');
 }
+/* ── تسجيل الحضور بأثر رجعي: المدير يفتح فترة، والموظف يسجّل أيامه اللي فاتت، وبعدين المدير يقفلها (sql/hr2.sql) ── */
+let backfill = { open: false, from: '', to: '' };
+async function fetchBackfill() { const r = await db.from('hr_settings').select('value').eq('key', 'backfill').maybeSingle(); backfill = (r.data && r.data.value) || { open: false, from: '', to: '' }; return !r.error && !!r.data; }
+async function openBackfill() {
+  const ok = await fetchBackfill();
+  if (!ok) return showToast('شغّل ملف sql/hr2.sql في Supabase الأول');
+  const b = backfill, d = cairoToday();
+  openVModal('bfForm', '⏪ تسجيل الحضور بأثر رجعي', `<p class="muted">الموظفين يقدروا يسجّلوا حضورهم وانصرافهم لأيام فاتت جوه الفترة دي، من صفحة «حضوري وانصرافي». الأيام المتسجّلة قبل كده ما بتتغيّرش.</p>
+    <div class="grid2"><div class="form-group"><label>من</label><input type="date" id="bfFrom" value="${esc(b.from || d.slice(0, 8) + '01')}" max="${d}"></div><div class="form-group"><label>إلى</label><input type="date" id="bfTo" value="${esc(b.to || d)}" max="${d}"></div></div>
+    <p>الحالة دلوقتي: ${b.open ? `<b style="color:var(--green)">مفتوح</b>` : '<b>مقفول</b>'}</p>
+    <div class="actions"><button class="btn-success" onclick="saveBackfill(true)">🔓 ${b.open ? 'حفظ الفترة' : 'فتح التسجيل'}</button>${b.open ? '<button class="btn-ghost" style="color:var(--red)" onclick="saveBackfill(false)">🔒 قفل التسجيل</button>' : ''}</div>`, 460);
+}
+async function saveBackfill(open) {
+  const from = document.getElementById('bfFrom').value, to = document.getElementById('bfTo').value;
+  if (open && (!from || !to || to < from)) return showToast('اختار الفترة صح');
+  const value = open ? { open: true, from, to } : { ...backfill, open: false };
+  const { error } = await db.from('hr_settings').update({ value }).eq('key', 'backfill'); if (error) return showToast('خطأ: ' + error.message);
+  await logActivity('user', open ? 'فتح تسجيل الحضور بأثر رجعي' : 'قفل تسجيل الحضور بأثر رجعي', open ? `${from} ← ${to}` : '');
+  backfill = value; document.getElementById('bfForm').remove(); showToast(open ? 'التسجيل بأثر رجعي اتفتح ✓' : 'التسجيل بأثر رجعي اتقفل ✓'); navigateTo(currentView);
+}
+async function saveMyBackfill(btn) {
+  const v = id => document.getElementById(id).value;
+  if (!v('mbDate') || !v('mbIn') || !v('mbOut')) return showToast('اكتب التاريخ والحضور والانصراف');
+  btn.disabled = true;
+  const { error } = await db.rpc('hr_backfill', { p_date: v('mbDate'), p_in: v('mbIn'), p_out: v('mbOut'), p_notes: v('mbNotes').trim() });
+  btn.disabled = false; if (error) return showToast(error.message);
+  showToast(`اتسجّل يوم ${v('mbDate')} ✓`); attMonth = v('mbDate').slice(0, 7); navigateTo('my-attendance');
+}
+function myBackfillPanel() {
+  if (!backfill.open || isActing()) return '';
+  const max = backfill.to < cairoToday() ? backfill.to : cairoToday();
+  return `<div class="panel" style="margin-top:14px;border-right:4px solid var(--gold)"><h2 style="margin:0 0 6px">⏪ تسجيل أيام فاتت</h2><p class="muted">مسموح تسجّل حضورك وانصرافك من ${esc(backfill.from)} إلى ${esc(max)}. اليوم المتسجّل قبل كده ما يتغيّرش، واليوم اللي سجّلته هنا تقدر تعدّله بتسجيله تاني.</p>
+    <div class="formgrid"><div class="form-group"><label>التاريخ *</label><input type="date" id="mbDate" min="${esc(backfill.from)}" max="${esc(max)}"></div>
+      <div class="form-group"><label>الحضور *</label><input type="time" id="mbIn" value="${hm(workHours.start)}"></div><div class="form-group"><label>الانصراف *</label><input type="time" id="mbOut" value="${hm(workHours.end)}"></div>
+      <div class="form-group full"><label>ملاحظات</label><input id="mbNotes" maxlength="300"></div></div>
+    <div class="actions"><button class="btn-success" onclick="saveMyBackfill(this)">✓ تسجيل اليوم</button></div></div>`;
+}
 async function renderMyAttendance(el) {
-  const today = cairoToday(); attMonth = attMonth || today.slice(0, 7); await fetchWorkHours();
+  const today = cairoToday(); attMonth = attMonth || today.slice(0, 7); await Promise.all([fetchWorkHours(), fetchBackfill()]);
   const rows = await fetchAttendance(attMonth + '-01', monthEnd(attMonth), currentUser.id), t = (await fetchAttendance(today, today, currentUser.id))[0], acting = isActing();
   el.innerHTML = `<div class="section-title"><span class="accent">🕘</span> حضوري وانصرافي</div>${hrNotice()}
     <div class="panel" style="text-align:center"><p class="muted">${today} · مواعيد العمل ${hm(workHours.start)} – ${hm(workHours.end)}</p>
       <p style="margin:12px 0;font-size:16px">${!t ? 'لم تسجّل حضورك اليوم' : t.status !== 'present' ? `اليوم: <b>${ATT_STATUS[t.status]}</b>` : `الحضور: <b>${hm(t.check_in)}</b>${t.check_out ? ` · الانصراف: <b>${hm(t.check_out)}</b>` : ''}`}</p>
       ${acting ? '<p class="muted">تسجيل الحضور من حساب الموظف نفسه فقط</p>' : !t ? `<button class="btn-success" style="padding:14px 40px;font-size:17px" onclick="punch('in',this)">تسجيل حضور</button>` : t.status === 'present' && !t.check_out ? `<button class="btn-primary" style="padding:14px 40px;font-size:17px" onclick="punch('out',this)">تسجيل انصراف</button>` : ''}</div>
+    ${myBackfillPanel()}
     <div class="panel" style="margin-top:14px"><div style="display:flex;align-items:center;gap:10px;margin-bottom:12px"><h2 style="margin:0">سجل الشهر</h2><input type="month" value="${attMonth}" style="width:auto;margin-right:auto" onchange="attMonth=this.value;navigateTo('my-attendance')"></div>
-      ${vTable(['التاريخ', 'الحالة', 'الحضور', 'الانصراف', 'التأخير', 'ساعات العمل', 'ملاحظات'], rows.slice().reverse().map(r => { const c = attCalc(r); return `<tr><td>${esc(r.work_date)}</td><td>${ATT_STATUS[r.status]}</td><td>${hm(r.check_in) || '—'}</td><td>${hm(r.check_out) || '—'}</td><td>${c.late ? c.late + ' د' : '—'}</td><td>${c.mins ? dwFmt(c.mins) : '—'}</td><td>${esc(r.notes || '')}</td></tr>`; }), 'لا توجد تسجيلات في الشهر ده')}</div>`;
+      ${vTable(['التاريخ', 'الحالة', 'الحضور', 'الانصراف', 'التأخير', 'ساعات العمل', 'ملاحظات'], rows.slice().reverse().map(r => { const c = attCalc(r); return `<tr><td>${esc(r.work_date)}</td><td>${ATT_STATUS[r.status]}${r.source === 'backfill' ? ' <span class="pill" style="font-size:11px">أثر رجعي</span>' : ''}</td><td>${hm(r.check_in) || '—'}</td><td>${hm(r.check_out) || '—'}</td><td>${c.late ? c.late + ' د' : '—'}</td><td>${c.mins ? dwFmt(c.mins) : '—'}</td><td>${esc(r.notes || '')}</td></tr>`; }), 'لا توجد تسجيلات في الشهر ده')}</div>`;
 }
 async function punch(kind, btn) {
   if (isActing()) return; if (kind === 'out' && !confirm('تسجيل الانصراف دلوقتي؟ مش هتقدر تعدّله بعدها.')) return;
