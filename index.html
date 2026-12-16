@@ -953,6 +953,7 @@ async function enterApp() {
   navigateTo(homeView());
   refreshGmAlerts(true);
   ensureTaxTasks();
+  gmDailyAuto();
 }
 
 /* ═══════════════════ SIDEBAR / NAVIGATION ═══════════════════ */
@@ -3944,6 +3945,153 @@ function exportDailyActivity() {
   exportRowsExcel('تقرير_إنجازات_الموظفين', ['الموظف', 'النوع', 'التاريخ', 'الممول', 'الإجراء / نوع العمل', 'من', 'إلى', 'المدة', 'التفاصيل'], rows);
 }
 
+/* ═══════════════════ التقرير اليومي الشامل للمدير العام ═══════════════════ */
+let gmDay = '', gmAtt = null;
+const gmIso = v => { try { return new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Cairo' }).format(new Date(v)); } catch (e) { return String(v || '').slice(0, 10); } };
+const gmDaysSince = d => d ? Math.max(0, Math.round((Date.parse(cairoToday()) - Date.parse(d)) / 86400000)) : '';
+const gmDayName = d => new Date(d + 'T12:00:00Z').toLocaleDateString('ar-EG', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric', timeZone: 'UTC' });
+async function gmDailyLoad(day) {
+  await Promise.all([fetchDailyLogs(), fetchVoucherData(), fetchFinancialData(), fetchWorkHours().catch(() => {})]);
+  const r = await db.from('hr_attendance_log').select('*').eq('work_date', day);
+  gmAtt = r.error ? null : (r.data || []);
+}
+function gmDailyData(day) {
+  const now = cairoToday(), tmr = examAddDays(now, 1), in7 = examAddDays(now, 7);
+  const logs = tasks.flatMap(t => reviewLog(t).filter(x => x.at && gmIso(x.at) === day).map(x => ({ ...x, t })));
+  const stages = []; tasks.forEach(t => getTaskStages(t).forEach(st => { if ((st.date || '') === day) stages.push({ st, t, by: st.by || t.assignee || '' }); }));
+  const created = tasks.filter(t => t.created_date === day), done = tasks.filter(t => t.status === 'مكتمل' && t.completed_date === day), late = tasks.filter(isLate).sort((a, b) => a.due_date.localeCompare(b.due_date));
+  const outW = (dailyLogs || []).filter(l => l.work_date === day);
+  const pending = tasks.filter(t => t.status === ST_REV || t.status === ST_FIN).map(t => {
+    const l = reviewLog(t).filter(x => x.action === (t.status === ST_REV ? 'submit' : 'approve')).pop();
+    return { t, since: l ? gmIso(l.at) : (t.updated_date || ''), who: t.status === ST_REV ? (t.reviewer || '—') : 'المدير العام' };
+  }).sort((a, b) => a.since.localeCompare(b.since));
+  const exams = tasks.filter(t => isOpen(t) && t.exam);
+  const sessions = exams.filter(t => t.exam.session_date && t.exam.session_date >= now && t.exam.session_date <= tmr).sort((a, b) => a.exam.session_date.localeCompare(b.exam.session_date));
+  const appeals = exams.filter(t => t.exam.status === 'assessed_open' && t.exam.appeal_deadline && t.exam.appeal_deadline <= in7).sort((a, b) => a.exam.appeal_deadline.localeCompare(b.exam.appeal_deadline));
+  const taxes = tasks.filter(t => t.tax_kind && isOpen(t) && !(t.tax_data || {}).sent_date && t.due_date && t.due_date <= in7).sort((a, b) => a.due_date.localeCompare(b.due_date));
+  const rv = can('revenue');
+  const fin = {
+    inv: rv ? invoicesList.filter(i => i.status !== 'cancelled' && i.issue_date === day) : [], rec: rv ? cashReceipts.filter(x => x.receipt_date === day) : [],
+    stage: stageFinancialLines().filter(x => x.date === day), disb: (employeeDisbursements || []).filter(x => x.transaction_date === day && x.direction !== 'office'),
+    office: (officeExpenses || []).filter(x => x.expense_date === day) };
+  const names = [...new Set([...users.filter(u => u.status === 'approved' && !u.is_gm).map(u => u.name), ...stages.map(x => x.by), ...outW.map(l => l.employee_name)].filter(Boolean))];
+  const emps = names.map(n => {
+    const u = users.find(x => x.name === n), a = gmAtt && u ? gmAtt.find(x => x.employee_id === u.id) : null;
+    return { n, a, st: stages.filter(x => x.by === n), done: done.filter(t => t.assignee === n), sub: logs.filter(x => x.by === n && x.action === 'submit'),
+      rev: logs.filter(x => x.by === n && x.action !== 'submit'), out: outW.filter(l => l.employee_name === n), late: late.filter(t => t.assignee === n),
+      open: tasks.filter(t => isOpen(t) && t.assignee === n).length };
+  }).sort((a, b) => (b.st.length + b.done.length + b.sub.length + b.rev.length + b.out.length) - (a.st.length + a.done.length + a.sub.length + a.rev.length + a.out.length) || a.n.localeCompare(b.n, 'ar'));
+  const present = gmAtt ? gmAtt.filter(x => x.status === 'present').length : null;
+  return { day, now, logs, stages, created, done, late, outW, pending, exams, sessions, appeals, taxes, fin, emps, present, rv,
+    cnt: { sub: logs.filter(x => x.action === 'submit').length, appr: logs.filter(x => x.action === 'approve' || x.action === 'final').length, ret: logs.filter(x => x.action === 'return').length } };
+}
+function gmAttCells(e) {
+  if (gmAtt === null) return ['—', '—', '—'];
+  const a = e.a; if (!a) return ['<span style="color:#b03a2e">لم يُسجَّل</span>', '—', '—'];
+  if (a.status !== 'present') return [esc(ATT_STATUS[a.status] || a.status), '—', '—'];
+  const c = attCalc(a); return [hm(a.check_in) || '—', hm(a.check_out) || '—', c.late ? `<b style="color:#b03a2e">${c.late} د</b>` : '—'];
+}
+function gmDailyHtml(d) {
+  const T = (head, rows, empty) => rows.length ? `<table><thead><tr>${head.map(h => `<th>${h}</th>`).join('')}</tr></thead><tbody>${rows.join('')}</tbody></table>` : `<p class="muted" style="margin:4px 0 10px">${empty}</p>`;
+  const H = (n, x) => `<h2 style="margin:18px 0 8px;color:#1b2a4e;border-bottom:2px solid #c8a24a;padding-bottom:4px">${n}) ${x}</h2>`;
+  const h3 = x => `<h3 style="margin:12px 0 6px;color:#1b2a4e">${x}</h3>`;
+  const L = (t, x) => `<td style="text-align:${x || 'right'}">${t}</td>`, P = t => `${esc(getProcedureNo(t))}`, N = t => esc(tName(t));
+  const box = (lbl, v, col) => `<div style="border:1px solid #d9d5c8;border-radius:8px;padding:8px;text-align:center;background:#faf8f3"><div style="font-size:11px;color:#666">${lbl}</div><div style="font-size:20px;font-weight:800;color:${col || '#1b2a4e'}">${v}</div></div>`;
+  const outMin = d.outW.reduce((a, l) => a + (+l.minutes || 0), 0);
+  // 1) الملخص
+  let h = `<div style="text-align:center;margin-bottom:8px"><h1 style="margin:0;color:#1b2a4e">التقرير اليومي الشامل</h1><div style="color:#555">${esc(gmDayName(d.day))} — ${esc(d.day)}</div></div>`;
+  h += H(1, 'ملخص اليوم') + `<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px">${[
+    box('مهام جديدة', d.created.length), box('مهام مكتملة', d.done.length, '#1e7d4f'), box('اترفعت للمراجعة', d.cnt.sub), box('اتعتمدت', d.cnt.appr, '#1e7d4f'),
+    box('اترجعت للتعديل', d.cnt.ret, d.cnt.ret ? '#b9770e' : ''), box('متأخرة حالياً', d.late.length, d.late.length ? '#b03a2e' : ''),
+    box('الحضور', d.present === null ? '—' : `${d.present} / ${d.emps.length}`), box('مراحل اتسجلت', d.stages.length),
+    box('أعمال خارج المهام', dwFmt(outMin)), box('بانتظار مراجعة/اعتماد', d.pending.length, d.pending.length ? '#b9770e' : ''), box('جلسات النهارده وبكرة', d.sessions.length), box('إقرارات خلال 7 أيام', d.taxes.length, d.taxes.some(t => t.due_date < d.now) ? '#b03a2e' : '')].join('')}</div>`;
+  // 2) الموظفين
+  h += H(2, 'الموظفين') + T(['الموظف', 'الحضور', 'الانصراف', 'التأخير', 'مراحل', 'مكتملة', 'للمراجعة', 'مراجعات', 'خارج المهام', 'متأخرة', 'مفتوحة'],
+    d.emps.map(e => `<tr><td style="text-align:right"><b>${esc(e.n)}</b></td>${gmAttCells(e).map(x => `<td>${x}</td>`).join('')}<td>${e.st.length}</td><td>${e.done.length}</td><td>${e.sub.length}</td><td>${e.rev.length}</td><td>${e.out.length ? dwFmt(e.out.reduce((a, l) => a + (+l.minutes || 0), 0)) : '—'}</td><td>${e.late.length ? `<b style="color:#b03a2e">${e.late.length}</b>` : '0'}</td><td>${e.open}</td></tr>`), 'لا يوجد موظفين');
+  d.emps.filter(e => e.st.length || e.done.length || e.sub.length || e.rev.length || e.out.length).forEach(e => {
+    const rows = [
+      ...e.st.map(x => `<tr>${L('مرحلة على مهمة', 'center')}${L(esc(x.t.client || ''))}${L(`${P(x.t)} — ${N(x.t)}`)}${L(esc([x.st.action, x.st.documents && 'مستندات: ' + x.st.documents, x.st.notes].filter(Boolean).join(' — ') || '—'))}</tr>`),
+      ...e.sub.map(x => `<tr>${L('رفع للمراجعة', 'center')}${L(esc(x.t.client || ''))}${L(`${P(x.t)} — ${N(x.t)}`)}${L(esc(x.note || '—'))}</tr>`),
+      ...e.rev.map(x => `<tr>${L(esc((REVIEW_ACTS[x.action] || [x.action])[0]), 'center')}${L(esc(x.t.client || ''))}${L(`${P(x.t)} — ${N(x.t)}`)}${L(esc(x.note || '—'))}</tr>`),
+      ...e.done.map(t => `<tr>${L('<b style="color:#1e7d4f">مهمة مكتملة</b>', 'center')}${L(esc(t.client || ''))}${L(`${P(t)} — ${N(t)}`)}${L(esc(getCleanNotes(t) || '—'))}</tr>`),
+      ...e.out.map(l => `<tr>${L('خارج المهام', 'center')}${L(esc(l.client_name || ''))}${L(esc(l.work_type || ''))}${L(esc(`${l.time_from ? hm(l.time_from) + ' – ' + hm(l.time_to) + ' (' + dwFmt(l.minutes) + ') ' : ''}${l.details || ''}`))}</tr>`)];
+    h += h3(`👤 ${esc(e.n)}`) + T(['النوع', 'الممول', 'الإجراء / العمل', 'التفاصيل'], rows, '');
+  });
+  h += h3('⏰ المهام المتأخرة حالياً') + T(['م', 'رقم الإجراء', 'الممول', 'الإجراء', 'المحاسب', 'الاستحقاق', 'متأخرة'],
+    d.late.map((t, i) => `<tr><td>${i + 1}</td><td>${P(t)}</td>${L(esc(t.client || ''))}${L(N(t))}<td>${esc(t.assignee || '—')}</td><td>${esc(t.due_date)}</td><td><b style="color:#b03a2e">${gmDaysSince(t.due_date)} يوم</b></td></tr>`), 'مفيش مهام متأخرة ✓');
+  // 3) المراجعة والاعتماد
+  h += H(3, 'المراجعة والاعتماد') + T(['م', 'رقم الإجراء', 'الممول', 'الإجراء', 'المحاسب', 'الحالة', 'مستنية عند', 'من تاريخ', 'من كام يوم'],
+    d.pending.map((x, i) => `<tr><td>${i + 1}</td><td>${P(x.t)}</td>${L(esc(x.t.client || ''))}${L(N(x.t))}<td>${esc(x.t.assignee || '—')}</td><td>${esc(x.t.status)}</td><td>${esc(x.who)}</td><td>${esc(x.since || '—')}</td><td>${x.since ? `<b style="color:${gmDaysSince(x.since) > 2 ? '#b03a2e' : '#1d2a44'}">${gmDaysSince(x.since)}</b>` : '—'}</td></tr>`), 'مفيش مهام مستنية مراجعة أو اعتماد ✓');
+  // 4) الفحوصات
+  h += H(4, 'الفحوصات') + h3('📅 جلسات النهارده وبكرة') + T(['م', 'التاريخ', 'الممول', 'الإجراء', 'المرحلة', 'المحاسب'],
+    d.sessions.map((t, i) => { const st = EXAM_STATUSES.find(x => x[0] === t.exam.status); return `<tr><td>${i + 1}</td><td><b>${esc(t.exam.session_date)}</b>${t.exam.session_date === d.now ? ' (النهارده)' : ' (بكرة)'}</td>${L(esc(t.client || ''))}${L(N(t))}<td>${esc(st ? st[2] : '—')}${t.exam.committee_no ? ' — لجنة ' + esc(t.exam.committee_no) : ''}${t.exam.court ? ' — ' + esc(t.exam.court) : ''}</td><td>${esc(t.assignee || '—')}</td></tr>`; }), 'مفيش جلسات النهارده أو بكرة')
+    + h3('⚠️ مواعيد الطعن (خلال 7 أيام)') + T(['م', 'آخر موعد للطعن', 'المتبقي', 'الممول', 'الإجراء', 'المحاسب'],
+    d.appeals.map((t, i) => `<tr><td>${i + 1}</td><td><b>${esc(t.exam.appeal_deadline)}</b></td><td><b style="color:${t.exam.appeal_deadline < d.now ? '#b03a2e' : '#b9770e'}">${examLeft(t.exam.appeal_deadline)}</b></td>${L(esc(t.client || ''))}${L(N(t))}<td>${esc(t.assignee || '—')}</td></tr>`), 'مفيش مواعيد طعن قريبة');
+  // 5) الالتزامات الضريبية
+  h += H(5, 'الالتزامات الضريبية') + T(['م', 'الإقرار', 'المحاسب', 'آخر ميعاد', 'الحالة'],
+    d.taxes.map((t, i) => `<tr><td>${i + 1}</td>${L(esc(t.tax_label || tName(t)))}<td>${esc(t.assignee || '—')}</td><td>${esc(t.due_date)}</td><td>${t.due_date < d.now ? `<b style="color:#b03a2e">متأخر ${gmDaysSince(t.due_date)} يوم</b>` : `<b style="color:#b9770e">${examLeft(t.due_date)}</b>`}</td></tr>`), 'مفيش إقرارات مستحقة خلال 7 أيام ✓');
+  // 6) الحركة المالية
+  const f = d.fin, sum = (a, k) => a.reduce((n, x) => n + (Number(x[k]) || 0), 0);
+  const fr = [
+    ...f.inv.map(i => ['فاتورة', i.invoice_no, i.client_name, i.period_label || INVOICE_TITLE, i.total]),
+    ...f.rec.map(x => ['إذن توريد', x.receipt_no, x.client_name, x.mode === 'procedure' ? 'مقابل إجراء ' + (x.procedure_no || '') : 'تحت الحساب', x.amount]),
+    ...f.stage.map(x => [x.kind === 'مصروفات الإجراءات' ? 'مصروف إجراء' : 'رسوم إجراء', x.procedure, x.client, `${x.description} — ${x.employee}`, x.amount]),
+    ...f.disb.map(x => ['إذن صرف (عهدة)', x.voucher_no || '', x.employee_name || '', x.description || x.expense_item || '', x.amount]),
+    ...f.office.map(x => ['مصروف مكتب', '', '', `${x.category || ''}${x.description ? ' — ' + x.description : ''}`, x.amount])];
+  const stExp = f.stage.filter(x => x.kind === 'مصروفات الإجراءات'), stFee = f.stage.filter(x => x.kind !== 'مصروفات الإجراءات');
+  h += H(6, 'الحركة المالية') + `<div style="display:grid;grid-template-columns:repeat(${d.rv ? 6 : 4},1fr);gap:8px;margin-bottom:8px">${[
+    ...(d.rv ? [box('الفواتير', fmtMoney(sum(f.inv, 'total'))), box('التوريدات', fmtMoney(sum(f.rec, 'amount')), '#1e7d4f')] : []),
+    box('مصروفات الإجراءات', fmtMoney(sum(stExp, 'amount'))), box('رسوم الإجراءات', fmtMoney(sum(stFee, 'amount'))), box('أذون الصرف', fmtMoney(sum(f.disb, 'amount'))), box('مصروفات المكتب', fmtMoney(sum(f.office, 'amount')))].join('')}</div>`
+    + T(['م', 'النوع', 'المرجع', 'الممول / الموظف', 'البيان', 'المبلغ'], fr.map((x, i) => `<tr><td>${i + 1}</td><td>${esc(x[0])}</td><td>${esc(x[1] || '—')}</td>${L(esc(x[2] || '—'))}${L(esc(x[3] || ''))}<td>${fmtMoney(x[4])}</td></tr>`), 'مفيش حركة مالية في اليوم ده');
+  return h + `<p class="muted" style="margin-top:14px;font-size:11px">الأقسام 1 و2 و6 عن يوم ${esc(d.day)} · المتأخرات والمراجعة والفحوصات والالتزامات حسب موقف النهارده ${esc(d.now)}</p>`;
+}
+async function renderGmDaily(el) {
+  if (!isGM()) return;
+  gmDay = gmDay || examAddDays(cairoToday(), -1);
+  el.innerHTML = '<div class="panel empty">جاري تجهيز التقرير...</div>';
+  await gmDailyLoad(gmDay);
+  el.innerHTML = `<div class="panel"><div class="filters" style="align-items:end">
+      <div class="form-group"><label>اليوم</label><input type="date" value="${esc(gmDay)}" max="${esc(cairoToday())}" onchange="gmDay=this.value;renderGmDaily(document.getElementById('reportBody'))"></div>
+      <button class="btn-ghost btn-sm" onclick="gmDay=examAddDays(gmDay,-1);renderGmDaily(document.getElementById('reportBody'))">◀ اليوم اللي قبله</button>
+      <button class="btn-ghost btn-sm" onclick="gmDay=cairoToday();renderGmDaily(document.getElementById('reportBody'))">النهارده</button>
+      <span style="margin-right:auto;display:flex;gap:6px"><button class="btn-primary btn-sm" onclick="gmDailyPreview()">👁 معاينة / PDF</button><button class="btn-gold btn-sm" onclick="gmDailyExcel()">📊 Excel</button></span></div></div>
+    <div class="panel" style="background:#fff">${PDF_CSS}<div class="mrep">${gmDailyHtml(gmDailyData(gmDay))}</div></div>`;
+}
+function gmDailyPreview() { openReportPreview(`التقرير اليومي الشامل - ${gmDay}`, gmDailyHtml(gmDailyData(gmDay))); }
+function gmDailyExcel() {
+  if (typeof XLSX === 'undefined') return showToast('تعذر تحميل مكتبة Excel');
+  const d = gmDailyData(gmDay), wb = XLSX.utils.book_new(), add = (name, head, rows) => { const ws = XLSX.utils.aoa_to_sheet([head, ...rows]); ws['!cols'] = head.map(() => ({ wch: 22 })); ws['!views'] = [{ RTL: true }]; XLSX.utils.book_append_sheet(wb, ws, name); };
+  const outMin = l => l.reduce((a, x) => a + (+x.minutes || 0), 0);
+  add('الملخص', ['البند', 'العدد'], [['اليوم', d.day], ['مهام جديدة', d.created.length], ['مهام مكتملة', d.done.length], ['اترفعت للمراجعة', d.cnt.sub], ['اتعتمدت', d.cnt.appr], ['اترجعت للتعديل', d.cnt.ret], ['متأخرة حالياً', d.late.length], ['الحضور', d.present === null ? '' : `${d.present} / ${d.emps.length}`], ['مراحل اتسجلت', d.stages.length], ['أعمال خارج المهام', dwFmt(outMin(d.outW))], ['بانتظار مراجعة/اعتماد', d.pending.length], ['جلسات النهارده وبكرة', d.sessions.length], ['إقرارات خلال 7 أيام', d.taxes.length]]);
+  add('الموظفين', ['الموظف', 'الحالة', 'الحضور', 'الانصراف', 'التأخير (د)', 'مراحل', 'مكتملة', 'للمراجعة', 'مراجعات', 'خارج المهام', 'متأخرة', 'مفتوحة'], d.emps.map(e => { const a = e.a, c = a ? attCalc(a) : {}; return [e.n, a ? (ATT_STATUS[a.status] || a.status) : (gmAtt === null ? '' : 'لم يُسجَّل'), a ? hm(a.check_in) : '', a ? hm(a.check_out) : '', c.late || '', e.st.length, e.done.length, e.sub.length, e.rev.length, dwFmt(outMin(e.out)), e.late.length, e.open]; }));
+  const det = []; d.emps.forEach(e => {
+    e.st.forEach(x => det.push([e.n, 'مرحلة على مهمة', x.t.client, getProcedureNo(x.t), tName(x.t), [x.st.action, x.st.documents, x.st.notes].filter(Boolean).join(' — ')]));
+    e.sub.forEach(x => det.push([e.n, 'رفع للمراجعة', x.t.client, getProcedureNo(x.t), tName(x.t), x.note || '']));
+    e.rev.forEach(x => det.push([e.n, (REVIEW_ACTS[x.action] || [x.action])[0], x.t.client, getProcedureNo(x.t), tName(x.t), x.note || '']));
+    e.done.forEach(t => det.push([e.n, 'مهمة مكتملة', t.client, getProcedureNo(t), tName(t), getCleanNotes(t) || '']));
+    e.out.forEach(l => det.push([e.n, 'خارج المهام', l.client_name, '', l.work_type, `${hm(l.time_from)}–${hm(l.time_to)} ${dwFmt(l.minutes)} ${l.details || ''}`]));
+  });
+  add('تفاصيل العمل', ['الموظف', 'النوع', 'الممول', 'رقم الإجراء', 'الإجراء / العمل', 'التفاصيل'], det);
+  add('المتأخرة', ['رقم الإجراء', 'الممول', 'الإجراء', 'المحاسب', 'الاستحقاق', 'أيام التأخير'], d.late.map(t => [getProcedureNo(t), t.client, tName(t), t.assignee, t.due_date, gmDaysSince(t.due_date)]));
+  add('المراجعة والاعتماد', ['رقم الإجراء', 'الممول', 'الإجراء', 'المحاسب', 'الحالة', 'مستنية عند', 'من تاريخ', 'من كام يوم'], d.pending.map(x => [getProcedureNo(x.t), x.t.client, tName(x.t), x.t.assignee, x.t.status, x.who, x.since, gmDaysSince(x.since)]));
+  add('الفحوصات', ['النوع', 'التاريخ', 'الممول', 'الإجراء', 'المحاسب'], [...d.sessions.map(t => ['جلسة', t.exam.session_date, t.client, tName(t), t.assignee]), ...d.appeals.map(t => ['آخر موعد للطعن', t.exam.appeal_deadline, t.client, tName(t), t.assignee])]);
+  add('الالتزامات الضريبية', ['الإقرار', 'المحاسب', 'آخر ميعاد', 'الحالة'], d.taxes.map(t => [t.tax_label || tName(t), t.assignee, t.due_date, t.due_date < d.now ? 'متأخر' : examLeft(t.due_date)]));
+  const f = d.fin; add('الحركة المالية', ['النوع', 'المرجع', 'الممول / الموظف', 'البيان', 'المبلغ'], [
+    ...f.inv.map(i => ['فاتورة', i.invoice_no, i.client_name, i.period_label || '', Number(i.total) || 0]), ...f.rec.map(x => ['إذن توريد', x.receipt_no, x.client_name, x.mode === 'procedure' ? 'مقابل إجراء ' + (x.procedure_no || '') : 'تحت الحساب', Number(x.amount) || 0]),
+    ...f.stage.map(x => [x.kind === 'مصروفات الإجراءات' ? 'مصروف إجراء' : 'رسوم إجراء', x.procedure, x.client, `${x.description} — ${x.employee}`, x.amount]),
+    ...f.disb.map(x => ['إذن صرف (عهدة)', x.voucher_no || '', x.employee_name || '', x.description || '', Number(x.amount) || 0]), ...f.office.map(x => ['مصروف مكتب', '', '', x.category || '', Number(x.amount) || 0])]);
+  XLSX.writeFile(wb, `التقرير اليومي الشامل ${d.day}.xlsx`);
+}
+// بيظهر للمدير العام لوحده أول مرة يفتح البرنامج في اليوم: تقرير امبارح
+async function gmDailyAuto() {
+  if (!realUser || !realUser.is_gm || isActing()) return;
+  const k = 'gmDailyShown:' + realUser.id, today = cairoToday();
+  if (localStorage.getItem(k) === today) return;
+  localStorage.setItem(k, today);
+  gmDay = examAddDays(today, -1);
+  try { await gmDailyLoad(gmDay); openReportPreview(`التقرير اليومي الشامل - ${gmDay}`, gmDailyHtml(gmDailyData(gmDay))); } catch (e) { console.warn('daily report', e); }
+}
+
 /* ═══════════════════ TASK HELPERS ═══════════════════ */
 /* ═══════════════════ FINANCIAL MANAGEMENT ═══════════════════ */
 let activeReport = 'accomplishments';
@@ -3953,6 +4101,7 @@ function renderReportsHub(el) {
   el.innerHTML = `<div class="section-title"><span class="accent">📑</span> التقارير</div>
     <div class="panel"><p class="muted">اختر التقرير المطلوب. بتظهر لك التقارير المسموح لك بيها.</p>
       <div class="report-tabs">
+        ${isGM() ? `<button class="${activeReport==='gm-daily'?'active':''}" onclick="selectReport('gm-daily')">📊 التقرير اليومي الشامل</button>` : ''}
         <button class="${activeReport==='accomplishments'?'active':''}" onclick="selectReport('accomplishments')">إنجازات الموظفين</button>
         ${pcan('tasks-all') ? '<button onclick="openMyTasksReport()">📋 تقرير المهام والمكافآت</button>' : ''}
         ${pcan('financial') ? `<button class="${activeReport==='procedure-expenses'?'active':''}" onclick="selectReport('procedure-expenses')">مصروفات الإجراءات</button>` : ''}
@@ -3964,6 +4113,7 @@ function renderReportsHub(el) {
 function selectReport(name) { activeReport=name; renderReportsHub(document.getElementById('mainContent')); }
 function renderSelectedReport() {
   const body=document.getElementById('reportBody'); if(!body) return;
+  if(activeReport==='gm-daily') return isGM() ? renderGmDaily(body) : renderDailyActivityReport(body);
   if(activeReport==='accomplishments') return renderDailyActivityReport(body);
   if(activeReport==='procedure-expenses') return renderFinancialCenter(body);
   if(activeReport==='office-expenses') return renderOfficeExpenses(body);
