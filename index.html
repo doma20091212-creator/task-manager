@@ -2316,7 +2316,7 @@ function renderChartDetail() {
   if (kind === 'c') {
     const c = billingClients.find(x => x.id === id); if (!c) { box.innerHTML = '<div class="panel empty">الحساب غير موجود</div>'; return; }
     const svc = billingServices.filter(s => s.client_id === id), billed = sum(invoicesList.filter(i => i.client_id === id && i.status !== 'cancelled'), 'total');
-    const recs = cashReceipts.filter(r => r.client_id === id), received = sum(recs), onAcc = sum(recs.filter(r => r.mode === 'on_account')), open = clientOpenTasks(c);
+    const recs = cashReceipts.filter(r => r.client_id === id), received = sum(recs), feesT = clientFeesTotal(c.name), onAcc = sum(recs.filter(r => r.mode === 'on_account')), open = clientOpenTasks(c);
     const lbl = code => BILLING_SERVICE_COLS.find(x => x.code === code)?.label || code, rv = can('revenue');
     box.innerHTML = `<div class="panel"><h2><span class="icon">👤</span> ${esc(c.name)}</h2>
       <p class="muted">${esc(c.legal_entity || '—')} · الحساب المركزي: ${esc(c.central_account || '—')}</p>${rv ? `<p class="muted">الإيراد المخطط من الأتعاب: <b>${fmtMoney(planClientAnnual(c.id))}</b> ج.م سنوياً · متوسط شهري <b>${fmtMoney(planClientAnnual(c.id) / 12)}</b> ج.م</p>` : ''}
@@ -2328,7 +2328,8 @@ function renderChartDetail() {
       ${rv ? `<div class="stats"><div class="stat"><small>إجمالي الفواتير</small><div class="num">${fmtMoney(billed)}</div></div>
         <div class="stat"><small>إجمالي التوريدات</small><div class="num" style="color:var(--green)">${fmtMoney(received)}</div></div>
         <div class="stat"><small>تحت الحساب</small><div class="num">${fmtMoney(onAcc)}</div></div>
-        <div class="stat"><small>الفواتير − التوريدات</small><div class="num" style="color:${billed - received > 0 ? 'var(--red)' : 'var(--green)'}">${fmtMoney(billed - received)}</div></div></div>` : ''}
+        <div class="stat"><small>الرسوم</small><div class="num">${fmtMoney(feesT)}</div></div>
+        <div class="stat"><small>الفواتير + الرسوم − التوريدات</small><div class="num" style="color:${billed + feesT - received > 0 ? 'var(--red)' : 'var(--green)'}">${fmtMoney(billed + feesT - received)}</div></div></div>` : ''}
       ${taxClientPanel(c)}<div class="panel"><h2>الإجراءات المفتوحة</h2>${vTable(['رقم الإجراء', 'الإجراء', 'الحالة', 'مصروفات + رسوم', ...(rv ? ['مورَّد عليه'] : [])],
         open.map(t => `<tr><td>${esc(getProcedureNo(t))}</td><td style="text-align:right">${esc(tName(t))}</td><td><span class="pill ${statusClass(t)}">${esc(t.status)}</span></td><td>${fmtMoney(taskStagesTotal(t))}</td>${rv ? `<td>${fmtMoney(sum(recs.filter(r => r.task_id === t.id)))}</td>` : ''}</tr>`), 'لا توجد إجراءات مفتوحة')}</div>
       ${rv ? `<div class="panel"><h2>الأتعاب المسجلة</h2>${vTable(['الخدمة', 'الدورية', 'القيمة'], svc.map(s => `<tr><td style="text-align:right">${esc(lbl(s.service_code))}</td><td>${FREQ_LABEL[s.frequency] || '—'}</td><td>${fmtMoney(s.amount)}</td></tr>`), 'لا توجد خدمات مسجلة')}</div>
@@ -2424,18 +2425,23 @@ function stmtDataFor(sc) {
   const allInv = invoicesList.filter(i => i.status !== 'cancelled' && sc.names.has(i.client_name));   // الفواتير الملغاة مش محسوبة
   const allRec = cashReceipts.filter(r => sc.names.has(r.client_name));
   const invs = allInv.filter(i => inR(i.issue_date)), recs = allRec.filter(r => inR(r.receipt_date));
-  const opening = stmtFrom ? stmtSum(allInv.filter(i => (i.issue_date || '') < stmtFrom), 'total') - stmtSum(allRec.filter(r => (r.receipt_date || '') < stmtFrom), 'amount') : 0;
+  const allFees = stageFeeLines().filter(x => sc.names.has(x.client)), fees = allFees.filter(x => inR(x.date));
+  const opening = stmtFrom ? stmtSum(allInv.filter(i => (i.issue_date || '') < stmtFrom), 'total') + stmtSum(allFees.filter(x => (x.date || '') < stmtFrom), 'amount') - stmtSum(allRec.filter(r => (r.receipt_date || '') < stmtFrom), 'amount') : 0;
   const taskIds = new Set(tasks.filter(t => sc.names.has(t.client)).map(t => t.id));
   const lines = stageFinancialLines().filter(x => sc.names.has(x.client) && inR(x.date));
   const prof = professionalFees.filter(x => (sc.names.has(x.client_name) || taskIds.has(x.procedure_id)) && inR(x.fee_date));
   const ledger = [
     ...invs.map(i => ({ date: i.issue_date, client: i.client_name, kind: 'فاتورة', ref: i.invoice_no, text: `${INVOICE_TITLE}${i.period_label ? ' — ' + i.period_label : ''} (${(INV_STATUS[i.status] || [''])[0]})`, debit: Number(i.total) || 0, credit: 0 })),
+    ...fees.map(x => ({ date: x.date, client: x.client, kind: 'رسوم', ref: x.procedure, text: `رسوم — ${x.description}${x.service ? ' (' + x.service + ')' : ''}`, debit: Number(x.amount) || 0, credit: 0 })),
     ...recs.map(r => ({ date: r.receipt_date, client: r.client_name, kind: 'توريد', ref: r.receipt_no, text: r.mode === 'procedure' ? `إذن توريد نقدية — مقابل إجراء ${r.procedure_no}` : 'إذن توريد نقدية — تحت الحساب', debit: 0, credit: Number(r.amount) || 0 }))
-  ].sort((a, b) => (a.date || '') < (b.date || '') ? -1 : (a.date || '') > (b.date || '') ? 1 : a.kind === b.kind ? 0 : a.kind === 'فاتورة' ? -1 : 1);
+  ].sort((a, b) => (a.date || '') < (b.date || '') ? -1 : (a.date || '') > (b.date || '') ? 1 : a.kind === b.kind ? 0 : a.kind === 'توريد' ? 1 : b.kind === 'توريد' ? -1 : a.kind === 'فاتورة' ? -1 : 1);
   let bal = opening; ledger.forEach(l => { bal = Math.round((bal + l.debit - l.credit) * 100) / 100; l.balance = bal; });
   return { sc, ledger, lines, prof, opening, billed: stmtSum(ledger, 'debit'), received: stmtSum(ledger, 'credit'), balance: bal };
 }
 function stmtData() { return stmtDataFor(stmtScope()); }
+// الرسوم المسجلة في مراحل الإجراءات: بتتحمّل على حساب الممول (المصروفات لأ)
+const stageFeeLines = () => stageFinancialLines().filter(x => x.kind !== 'مصروفات الإجراءات');
+const clientFeesTotal = n => stmtSum(stageFeeLines().filter(x => x.client === n), 'amount');
 // ممول واحد → كشف واحد. حساب مركزي → كشف مستقل لكل ممول تحته + إجمالي عام
 function stmtParts() {
   const sc = stmtScope();
@@ -2496,10 +2502,10 @@ function stmtDocHtml() {
     <div class="body"><div class="lh"><img src="${LOGO_URL}" alt=""><div class="nm"><h1>Hamada Ahmed Ali</h1><div class="sub">ACCOUNTING, AUDITING AND TAXATION</div></div><div class="doc">كشف حساب<br>${todayStr()}</div></div>
       <div class="ttl"><h2>كشف حساب ${c ? 'مركزي' : 'ممول'}</h2><div class="bar"></div></div>
       <div class="info">${info.map(([k, v]) => `<div><b>${k}:</b>${esc(v)}</div>`).join('')}</div>
-      <div class="sum"><div><small>إجمالي الفواتير</small><b>${fmtMoney(T.billed)}</b></div><div><small>إجمالي التوريدات</small><b style="color:#1e8c56">${fmtMoney(T.received)}</b></div><div class="due"><small>${c ? 'إجمالي المطلوب' : 'الرصيد'} — ${st}</small><b>${fmtMoney(Math.abs(T.balance))} ج.م</b></div></div>
+      <div class="sum"><div><small>إجمالي الفواتير والرسوم</small><b>${fmtMoney(T.billed)}</b></div><div><small>إجمالي التوريدات</small><b style="color:#1e8c56">${fmtMoney(T.received)}</b></div><div class="due"><small>${c ? 'إجمالي المطلوب' : 'الرصيد'} — ${st}</small><b>${fmtMoney(Math.abs(T.balance))} ج.م</b></div></div>
       ${body}
       <div class="sig"><div>المحاسب</div><div>المراجعة</div><div>ختم واعتماد المكتب</div></div>
-      <div class="foot"><span>الفواتير الملغاة غير محسوبة · الرصيد = الفواتير − التوريدات</span><span>Hamada Ahmed Ali — ${todayStr()}</span></div></div></div>`;
+      <div class="foot"><span>الفواتير الملغاة غير محسوبة · الرصيد = الفواتير + الرسوم − التوريدات</span><span>Hamada Ahmed Ali — ${todayStr()}</span></div></div></div>`;
 }
 async function renderClientStatement(el) {
   if (!can('revenue')) return;
@@ -2512,9 +2518,9 @@ function drawStatement(el) {
   const opt = (v, t) => `<option value="${esc(v)}" ${sc.sel === v ? 'selected' : ''}>${esc(t)}</option>`;
   let extra = '';
   if (!c && parts[0]) {
-    const d = parts[0], exp = d.lines.filter(x => x.kind === 'مصروفات الإجراءات'), fees = d.lines.filter(x => x.kind !== 'مصروفات الإجراءات');
+    const d = parts[0], exp = d.lines.filter(x => x.kind === 'مصروفات الإجراءات');
     const prof = d.prof.map(x => ({ date: x.fee_date, procedure: x.procedure_no || '—', client: x.client_name, description: x.description, amount: x.amount, service: x.service_description || '' }));
-    extra = `<p class="muted" style="margin:14px 4px 0">التفاصيل التالية للمرجع فقط (مصروفات ورسوم وأتعاب الإجراءات) ولا تدخل في الرصيد ولا في الطباعة.</p>${statementTable('مصروفات الإجراءات', exp)}${statementTable('الرسوم الحكومية والإدارية', fees)}${statementTable('الأتعاب المهنية', prof)}`;
+    extra = `<p class="muted" style="margin:14px 4px 0">الرسوم داخلة في الكشف فوق. التفاصيل التالية للمرجع فقط (مصروفات وأتعاب الإجراءات) ولا تدخل في الرصيد ولا في الطباعة.</p>${statementTable('مصروفات الإجراءات', exp)}${statementTable('الأتعاب المهنية', prof)}`;
   }
   stmtEl.innerHTML = `<div class="section-title"><span class="accent">🧾</span> كشف حساب الممولين
       <span style="margin-right:auto;display:flex;gap:6px;flex-wrap:wrap"><button class="btn-gold btn-sm" onclick="exportClientStatement()">📊 Excel</button><button class="btn-ghost btn-sm" onclick="previewClientStatement()">👁 معاينة</button><button class="btn-primary btn-sm" onclick="printClientStatement()">📄 PDF / طباعة</button></span></div>
@@ -2536,7 +2542,7 @@ function previewClientStatement() { const h = stmtDocHtml(); openReportPreview(h
 function printClientStatement() { printDocument(stmtDocHtml()); }
 function exportClientStatement() {
   const { sc, parts } = stmtParts(), c = sc.central, T = stmtTotals(parts);
-  const head = ['التاريخ', 'النوع', 'المرجع', 'البيان', 'مدين (فواتير)', 'دائن (توريدات)', 'الرصيد'], rows = [];
+  const head = ['التاريخ', 'النوع', 'المرجع', 'البيان', 'مدين (فواتير ورسوم)', 'دائن (توريدات)', 'الرصيد'], rows = [];
   parts.forEach(p => {
     if (c) rows.push([`الممول: ${stmtName(p)}`]);
     if (stmtFrom) rows.push([stmtFrom, 'رصيد سابق', '', 'الرصيد قبل بداية الفترة', '', '', p.opening]);
@@ -2754,8 +2760,9 @@ let sumEl = null;
 function accountsSummaryData() {
   const live = invoicesList.filter(i => i.status !== 'cancelled');
   const central = Object.fromEntries(billingClients.map(c => [c.name, (c.central_account || '').trim()]));
-  const names = [...new Set([...billingClients.map(c => c.name), ...live.map(i => i.client_name), ...cashReceipts.map(r => r.client_name)])];
-  const rows = names.map(n => { const billed = stmtSum(live.filter(i => i.client_name === n), 'total'), received = stmtSum(cashReceipts.filter(r => r.client_name === n), 'amount');
+  const feeL = stageFeeLines();
+  const names = [...new Set([...billingClients.map(c => c.name), ...live.map(i => i.client_name), ...cashReceipts.map(r => r.client_name), ...feeL.map(x => x.client).filter(Boolean)])];
+  const rows = names.map(n => { const billed = stmtSum(live.filter(i => i.client_name === n), 'total') + stmtSum(feeL.filter(x => x.client === n), 'amount'), received = stmtSum(cashReceipts.filter(r => r.client_name === n), 'amount');
     return { name: n, central: central[n] || '', billed, received, balance: billed - received }; }).filter(r => r.billed || r.received).sort((a, b) => b.balance - a.balance);
   const revBy = {}; revenueItems().forEach(x => { revBy[x.name] = (revBy[x.name] || 0) + x.amount; });
   const revenue = stmtSum(live, 'total'), other = revenue - Object.values(revBy).reduce((s, v) => s + v, 0);
@@ -2767,7 +2774,7 @@ function accountsSummaryData() {
     billed: stmtSum(rows, 'billed'), received: stmtSum(rows, 'received') };
 }
 function summaryTables(d) {
-  const clients = vTable(['الحساب المركزي', 'الممول', 'الفواتير', 'التوريدات', 'المديونية'],
+  const clients = vTable(['الحساب المركزي', 'الممول', 'الفواتير والرسوم', 'التوريدات', 'المديونية'],
     d.rows.map(r => `<tr><td>${esc(r.central || '—')}</td><td style="text-align:right">${esc(r.name)}</td><td>${fmtMoney(r.billed)}</td><td>${fmtMoney(r.received)}</td><td style="color:${r.balance > 0 ? 'var(--red)' : 'var(--green)'}"><b>${fmtMoney(r.balance)}</b></td></tr>`)
       .concat(`<tr class="stages-total"><td colspan="2">الإجمالي</td><td>${fmtMoney(d.billed)}</td><td>${fmtMoney(d.received)}</td><td>${fmtMoney(d.billed - d.received)}</td></tr>`), 'لا توجد فواتير أو توريدات بعد');
   const by = (o, tot) => vTable(['البند', 'الإجمالي'], Object.entries(o).sort((a, b) => b[1] - a[1]).map(([k, v]) => `<tr><td style="text-align:right">${esc(k)}</td><td>${fmtMoney(v)}</td></tr>`).concat(`<tr class="stages-total"><td>الإجمالي</td><td>${fmtMoney(tot)}</td></tr>`), 'لا توجد بيانات');
