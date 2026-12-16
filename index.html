@@ -3020,6 +3020,8 @@ const EXAM_STATUSES = [
   ['court', 'تم صدور قرار لجنة طعن وتم رفع دعوي بالمحكمة', 'المحكمة']];
 const EXAM_STAGES = ['المأمورية', 'لجنة داخلية', 'لجنة الطعن', 'المحكمة'];
 const EXAM_TAXES = ['القيمة المضافة', 'ضريبة الدخل', 'كسب العمل (المرتبات)', 'الدمغة', 'مكافحة التهرب الضريبي', 'أخرى'];
+const EXAM_METHODS = [['regular', 'حسابات منتظمة'], ['estimated', 'فحص تقديري']];
+const examMethodLabel = e => ((EXAM_METHODS.find(x => x[0] === (e || {}).method) || [])[1]) || '';
 const EXAM_COURTS = ['المحكمة الابتدائية', 'محكمة الاستئناف', 'محكمة القضاء الإداري', 'محكمة النقض'];
 let examVals = {}, _examReady = null;
 const isExamTask = title => EXAM_RE.test(title || '');
@@ -3059,16 +3061,19 @@ function examToggle(t) {
   const opts = (list, cur, ph) => `<option value="">${ph}</option>${list.map(x => `<option ${x === cur ? 'selected' : ''}>${esc(x)}</option>`).join('')}`;
   box.innerHTML = `<div style="border:1px solid var(--line);border-radius:10px;padding:12px;background:#faf8f3"><b>⚖️ خصائص الفحص</b>
     <div class="formgrid" style="margin-top:10px">
-      <div class="form-group"><label>نوع الضريبة</label><select id="exTax" onchange="examSync()">${opts(EXAM_TAXES, examVals.tax, 'اختر النوع')}</select></div>
+      <div class="form-group"><label>نوع الضريبة</label><select id="exTax" onchange="examSync();examMethodShow()">${opts(EXAM_TAXES, examVals.tax, 'اختر النوع')}</select></div>
+      <div class="form-group" id="exMethodBox"><label>نوع الفحص *</label><select id="exMethod" onchange="examSync()"><option value="">اختر نوع الفحص</option>${EXAM_METHODS.map(([k, l]) => `<option value="${k}" ${k === examVals.method ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
       <div class="form-group"><label>سنوات النزاع — من</label><select id="exYf" onchange="examSync()">${opts(yrs, examVals.years_from, 'من سنة')}</select></div>
       <div class="form-group"><label>إلى</label><select id="exYt" onchange="examSync()">${opts(yrs, examVals.years_to, 'إلى سنة')}</select></div>
       <div class="form-group full"><label>حالة الفحص *</label><select id="exStatus" onchange="examStatusChange()"><option value="">اختر الحالة</option>${EXAM_STATUSES.map(([k, l]) => `<option value="${k}" ${k === examVals.status ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
       <div class="full" id="examDyn" style="display:contents"></div></div>
     <p class="muted" id="examWarn" style="display:none;margin-top:6px;color:var(--red)">بيانات الفحص مش هتتحفظ لحد ما تشغّل ملف sql/exam.sql في Supabase.</p></div>`;
-  examDyn(); examReady().then(ok => { if (!ok) document.getElementById('examWarn')?.style.setProperty('display', ''); });
+  examMethodShow(); examDyn(); examReady().then(ok => { if (!ok) document.getElementById('examWarn')?.style.setProperty('display', ''); });
 }
+const examHasMethod = tax => tax === 'ضريبة الدخل';
+function examMethodShow() { const b = document.getElementById('exMethodBox'); if (b) b.style.display = examHasMethod(examVals.tax) ? '' : 'none'; }
 function examSync() {
-  const v = id => document.getElementById(id)?.value, map = { tax: 'exTax', years_from: 'exYf', years_to: 'exYt', status: 'exStatus', assess_date: 'exAssess', session_date: 'exSession', committee_no: 'exCommittee', court: 'exCourt', court_other: 'exCourtOther' };
+  const v = id => document.getElementById(id)?.value, map = { tax: 'exTax', years_from: 'exYf', years_to: 'exYt', status: 'exStatus', method: 'exMethod', assess_date: 'exAssess', session_date: 'exSession', committee_no: 'exCommittee', court: 'exCourt', court_other: 'exCourtOther' };
   Object.entries(map).forEach(([k, id]) => { const x = v(id); if (x !== undefined) examVals[k] = x; });
 }
 function examStatusChange() { examSync(); examDyn(); }
@@ -3092,6 +3097,7 @@ function examDyn() {
 }
 function examRead() {
   examSync(); const v = examVals, out = { tax: v.tax || '', years_from: v.years_from || '', years_to: v.years_to || '', status: v.status || '' };
+  if (examHasMethod(v.tax) && v.method) out.method = v.method;
   if (v.status === 'assessed_open') { out.assess_date = v.assess_date || ''; out.appeal_deadline = examAddDays(v.assess_date, 30); }
   if (['internal', 'appeal_committee', 'court'].includes(v.status)) out.session_date = v.session_date || '';
   if (v.status === 'internal' || v.status === 'appeal_committee') out.committee_no = v.committee_no || '';
@@ -3103,12 +3109,18 @@ async function attachExam(obj) {
   const editId = document.getElementById('editId').value, old = editId ? tasks.find(x => x.id === editId) : null;
   if (!isExamTask(obj.title)) { if (old && old.exam && await examReady()) obj.exam = null; return true; }
   const d = examRead();
+  if (!editId && examHasMethod(d.tax) && !d.method) { showToast('اختر نوع الفحص: حسابات منتظمة أو فحص تقديري'); return false; }
   if (!d.status) { if (old && old.exam) return true; if (editId) return true; showToast('اختر حالة الفحص'); return false; }
   if (d.status === 'assessed_open' && !d.assess_date) { showToast('اكتب تاريخ نموذج الربط'); return false; }
   if (['internal', 'appeal_committee', 'court'].includes(d.status) && !d.session_date) { showToast('اكتب تاريخ الجلسة'); return false; }
   if (d.status === 'court' && !d.court) { showToast('اختر المحكمة'); return false; }
   if (!(await examReady())) { showToast('المهمة هتتحفظ لكن بيانات الفحص لأ — شغّل sql/exam.sql في Supabase'); return true; }
-  obj.exam = d; return true;
+  obj.exam = d;
+  if (old && old.title === obj.title && hasGuides) {
+    const was = guideKeyOf(old), now = guideKeyOf({ title: obj.title, exam: d });
+    if (was !== now && guideTpl(now)) obj.guide = guideSwitch(guideOf(old), now);
+  }
+  return true;
 }
 
 /* ── تقرير ميعاد جلسات الفحص ── */
@@ -4516,11 +4528,23 @@ async function fetchGuides() {
   if (r.error) { if (sqlMissing(r.error)) hasGuides = false; return; }
   hasGuides = true; guides = Object.fromEntries((r.data || []).map(g => [g.title, g]));
 }
+// فحص تقديري: لو فيه دليل «اسم الإجراء - تقديري» المهمة بتاخده (sql/guides4.sql)
+const guideKeyOf = t => t && t.exam && t.exam.method === 'estimated' && guides[t.title + ' - تقديري'] ? t.title + ' - تقديري' : (t ? t.title : '');
+// دليل جديد للمهمة: العلامات على البنود المتشابهة بتفضل، والبنود الخاصة بالمهمة بتتنقل، والملاحظة كمان
+function guideSwitch(old, key) {
+  const g = guides[key], o = old || { docs: [], steps: [], closing: [], note: '' }, out = { note: o.note || '' };
+  GUIDE_PARTS.forEach(([k]) => {
+    const done = new Set((o[k] || []).filter(x => x.d).map(x => String(x.t).trim()));
+    out[k] = (g[k] || []).map(x => ({ t: x, d: done.has(String(x).trim()) }));
+    (o[k] || []).filter(x => x.x && !out[k].some(y => y.t === x.t)).forEach(x => out[k].push({ ...x }));
+  });
+  return out;
+}
 const guideTpl = title => { const g = guides[title]; return g && GUIDE_PARTS.some(([k]) => (g[k] || []).length) ? g : null; };
 function guideOf(t) {           // نسخة المهمة لو موجودة، وإلا الدليل الحالي لنوعها
   if (!t) return null;
   if (t.guide && GUIDE_PARTS.some(([k]) => (t.guide[k] || []).length)) { const g = JSON.parse(JSON.stringify(t.guide)); GUIDE_PARTS.forEach(([k]) => { g[k] = g[k] || []; }); g.note = g.note || ''; return g; }
-  const g = guideTpl(t.title); if (!g) return null;
+  const g = guideTpl(guideKeyOf(t)); if (!g) return null;
   return { ...Object.fromEntries(GUIDE_PARTS.map(([k]) => [k, (g[k] || []).map(x => ({ t: x, d: false }))])), note: '' };
 }
 const guideCount = (g, k) => `${g[k].filter(x => x.d).length}/${g[k].length}`;
@@ -4545,7 +4569,7 @@ function openGuide(id, finishing = false) {
   }
   const part = ([k, label]) => g[k].length ? `<h3 style="margin:14px 0 6px">${label} <span class="muted" style="font-size:12px">(${guideCount(g, k)})</span></h3><div class="tablewrap"><table><thead><tr><th style="width:40px">م</th><th style="text-align:right">${GUIDE_COL[k]}</th><th style="width:56px">تم</th></tr></thead><tbody>${g[k].map((x, i) =>
     `<tr><td><b>${i + 1}</b></td><td style="text-align:right"><label for="gd_${k}_${i}" style="cursor:pointer">${esc(x.t)}</label>${x.x ? ' <span class="pill" style="font-size:11px">خاص بالمهمة</span>' : ''}</td><td><input type="checkbox" id="gd_${k}_${i}" style="width:auto" data-k="${k}" data-i="${i}" ${x.d ? 'checked' : ''} ${ed ? '' : 'disabled'}></td></tr>`).join('')}</tbody></table></div>` : '';
-  openVModal('guideForm', '📘 دليل الإجراء', `<div class="dep-box" style="display:block;background:#f3f0ea"><b>${esc(t.client)}</b> — ${esc(tName(t))}<div class="muted">${esc(getProcedureNo(t))} | المحاسب: ${esc(t.assignee || '—')}</div></div>
+  openVModal('guideForm', '📘 دليل الإجراء', `<div class="dep-box" style="display:block;background:#f3f0ea"><b>${esc(t.client)}</b> — ${esc(tName(t))}${examMethodLabel(t.exam) ? ` <span class="pill" style="font-size:11px">${examMethodLabel(t.exam)}</span>` : ''}<div class="muted">${esc(getProcedureNo(t))} | المحاسب: ${esc(t.assignee || '—')}</div></div>
     ${finishing ? '<p style="color:var(--red);margin-top:10px"><b>قبل ما تنهي المهمة اكتب بيانات مستند الإنهاء.</b></p>' : ''}
     ${GUIDE_PARTS.map(part).join('')}
     ${ed ? `<div style="margin-top:10px"><button class="btn-ghost btn-sm" type="button" onclick="openGuideAdd('${t.id}')">＋ إضافة مستند أو خطوة للدليل</button></div>` : ''}
@@ -4574,7 +4598,7 @@ function openGuideAdd(id) {
     <div class="form-group"><label>البند *</label><input id="gaText" maxlength="300" placeholder="مثال: بيان تحليلي للمبيعات (Excel Sheet)"></div>
     <div class="form-group"><label>يتطبق على</label>
       <label style="display:flex;gap:8px;align-items:center;margin:4px 0"><input type="radio" name="gaScope" value="task" style="width:auto" checked> المهمة دي بس</label>
-      <label style="display:flex;gap:8px;align-items:center;margin:4px 0;${all ? '' : 'opacity:.5'}"><input type="radio" name="gaScope" value="all" style="width:auto" ${all ? '' : 'disabled'}> كل مهام «${esc(t.title)}» (الدليل الأساسي والمهام المفتوحة)</label>
+      <label style="display:flex;gap:8px;align-items:center;margin:4px 0;${all ? '' : 'opacity:.5'}"><input type="radio" name="gaScope" value="all" style="width:auto" ${all ? '' : 'disabled'}> كل مهام «${esc(guideKeyOf(t))}» (الدليل الأساسي والمهام المفتوحة)</label>
       ${all ? '' : '<p class="muted" style="font-size:12px">الإضافة للدليل الأساسي للمديرين فقط.</p>'}</div>
     <div class="actions"><button class="btn-success" id="gaSave" onclick="saveGuideAdd('${t.id}')">✓ إضافة</button></div>`, 520);
   document.getElementById('gaText').focus();
@@ -4592,12 +4616,12 @@ async function saveGuideAdd(id) {
   g[k].push(scope === 'all' ? { t: text, d: false } : { t: text, d: false, x: true });
   let { error } = await db.from('tasks').update({ guide: g, updated_date: todayStr() }).eq('id', id);
   if (!error && scope === 'all') {
-    const tpl = guides[t.title] || { docs: [], steps: [], closing: [] }, row = { title: t.title, category: tpl.category || t.category || '', kind: tpl.kind || '', docs: [...(tpl.docs || [])], steps: [...(tpl.steps || [])], closing: [...(tpl.closing || [])], updated_by: currentUser.name, updated_at: new Date().toISOString() };
+    const key = guideKeyOf(t), tpl = guides[key] || { docs: [], steps: [], closing: [] }, row = { title: key, category: tpl.category || t.category || '', kind: tpl.kind || '', docs: [...(tpl.docs || [])], steps: [...(tpl.steps || [])], closing: [...(tpl.closing || [])], updated_by: currentUser.name, updated_at: new Date().toISOString() };
     if (!row[k].includes(text)) row[k].push(text);
     if (k !== 'closing' && row.kind && row.kind !== 'both' && row.kind !== k) row.kind = 'both';
     if (row.kind === 'none' || !row.kind) row.kind = row.docs.length && row.steps.length ? 'both' : row.docs.length ? 'docs' : row.steps.length ? 'steps' : 'both';
     ({ error } = await db.from('procedure_guides').upsert(row, { onConflict: 'title' }));
-    if (!error) for (const o of tasks.filter(o => o.id !== id && o.title === t.title && isOpen(o) && o.guide && GUIDE_PARTS.some(([p]) => (o.guide[p] || []).length))) {
+    if (!error) for (const o of tasks.filter(o => o.id !== id && guideKeyOf(o) === key && isOpen(o) && o.guide && GUIDE_PARTS.some(([p]) => (o.guide[p] || []).length))) {
       const og = guideOf(o); if (same(og[k])) continue; og[k].push({ t: text, d: false });
       await db.from('tasks').update({ guide: og }).eq('id', o.id);
     }
@@ -4621,7 +4645,7 @@ function examReport(id) {
   const stTable = stages.length ? `<h3 style="margin:16px 0 6px;color:#1b2a4e">📋 سجل مراحل الفحص</h3><table><thead><tr><th style="width:40px">م</th><th>التاريخ</th><th style="text-align:right">ما تم</th><th style="text-align:right">المستندات</th><th>المصروفات</th><th>الرسوم</th><th style="text-align:right">ملاحظات</th></tr></thead><tbody>
     ${stages.map((x, i) => `<tr><td>${i + 1}</td><td>${esc(x.date || '—')}</td><td style="text-align:right">${esc(x.action || '')}</td><td style="text-align:right">${esc(x.documents || '')}</td><td>${num(x.expense_amount) ? fmtMoney(x.expense_amount) : '—'}</td><td>${num(x.fee_amount) ? fmtMoney(x.fee_amount) : '—'}</td><td style="text-align:right">${esc(x.notes || '')}</td></tr>`).join('')}
     <tr style="background:#f3f0ea;font-weight:700"><td colspan="4">الإجمالي</td><td>${fmtMoney(exp)}</td><td>${fmtMoney(fee)}</td><td>${fmtMoney(exp + fee)}</td></tr></tbody></table>` : '';
-  const examRows = [['المرحلة', st ? st[2] : '—'], ['الموقف', st ? st[1] : '—'], ['تاريخ نموذج الربط', e.assess_date], ['آخر موعد للطعن', e.appeal_deadline], ['ميعاد الجلسة', e.session_date], ['رقم اللجنة', e.committee_no], ['المحكمة', e.court]].filter(([, v]) => v);
+  const examRows = [['نوع الفحص', examMethodLabel(e)], ['المرحلة', st ? st[2] : '—'], ['الموقف', st ? st[1] : '—'], ['تاريخ نموذج الربط', e.assess_date], ['آخر موعد للطعن', e.appeal_deadline], ['ميعاد الجلسة', e.session_date], ['رقم اللجنة', e.committee_no], ['المحكمة', e.court]].filter(([, v]) => v);
   const log = reviewLog(t);
   const html = `<div class="pdf-header"><div><h1>Hamada Ahmed Ali — ${esc('تقرير ' + t.title)}</h1><div class="sub">ACCOUNTING, AUDITING AND TAXATION</div></div><div class="meta">تاريخ الإصدار: ${cairoToday()}</div></div>
     ${voucherMeta([['الممول', t.client], ['رقم الإجراء', getProcedureNo(t)], ['الإجراء', tName(t)], ['نوع الضريبة', e.tax || '—'], ['سنوات الفحص', years], ['القسم', t.category], ['المحاسب', t.assignee], ['المراجع', t.reviewer || '—'], ['تاريخ البداية', t.created_date], ['تاريخ الإنهاء', t.completed_date || '—']])}
