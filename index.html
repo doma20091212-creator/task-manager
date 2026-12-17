@@ -7,7 +7,7 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Playfair+Display:wght@500;600;700&family=Cairo:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Noto+Naskh+Arabic:wght@500;600;700&family=Playfair+Display:wght@500;600;700&family=Cairo:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
 /* ═══════════════════ DESIGN TOKENS ═══════════════════ */
 :root{
@@ -488,6 +488,159 @@ td b,td strong{color:var(--navy-ink)}
   .section-tabs{top:56px}
 }
 @media print{.sidebar,.section-tabs,.topbar{position:static}}
+/* ═══════════════════ شكل "دفتر الحسابات" — ديسمبر 2026 ═══════════════════
+   تنسيق فقط، من غير ما يغيّر أي وظيفة: ورق وحبر وخطوط مسطّرة بدل الكروت المدوّرة والظلال والتدرّجات.
+   خط IBM Plex Sans Arabic للنصوص والأرقام، و Noto Naskh Arabic للعناوين. الأيقونات خطوط SVG بدل الإيموجي. */
+:root{
+  --paper:#F3F0E8;--sheet:#FFFEFA;--ink:#18212F;--ink-2:#3A4556;--muted:#6B6A63;
+  --rule:#D8D2C4;--rule-soft:#E9E4D8;--navy:#1E3150;--navy-deep:#152338;--navy-light:#2D4469;--navy-ink:#121C2C;
+  --gold:#9A7B32;--gold-dark:#7A5F22;--gold-light:#D9C28A;--gold-line:#9A7B32;
+  --green:#2F6B47;--red:#9E3328;--bg:var(--paper);--cream:#F8F5EE;--line:var(--rule);--line-soft:var(--rule-soft);
+  --radius:3px;--shadow:none;--side-w:236px;
+  --serif:'Noto Naskh Arabic','Amiri',serif;
+}
+body{font-family:'IBM Plex Sans Arabic','Segoe UI',Tahoma,Arial,sans-serif;background:var(--paper);color:var(--ink);font-size:14px;line-height:1.6}
+button,input,select,textarea{font-family:inherit}
+table,.num,td{font-variant-numeric:tabular-nums lining-nums}
+::selection{background:#E8DDBE;color:var(--ink)}
+*,*::before,*::after{transition-duration:.12s}
+button:hover,.btn:hover,.stat:hover,.auth-btn:hover{transform:none!important}
+
+/* أيقونات الخطوط */
+.ic{width:1.08em;height:1.08em;display:inline-block;vertical-align:-.18em;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;flex:none}
+
+/* الدخول: صفحة مقسومة، شريط حبر وورقة بيضاء */
+.auth-banner{background:var(--navy-ink);padding:44px 48px 36px;border-bottom:3px double var(--gold)}
+.auth-banner::after{display:none}
+.auth-logo{filter:none;height:60px}
+.auth-banner h1{font-family:var(--serif);font-size:30px;letter-spacing:0}
+.auth-banner .tagline{color:var(--gold-light);letter-spacing:.22em;font-size:11px}
+.gold-bar{display:none}
+.auth-body{background:var(--paper);padding-top:44px}
+.auth-card{margin-top:0;border-radius:2px;box-shadow:none;border:1px solid var(--rule);border-top:3px solid var(--ink);padding:34px 34px 28px}
+.auth-card h2{font-family:var(--serif);font-size:24px;color:var(--ink);padding-bottom:12px;margin-bottom:22px;border-bottom:1px solid var(--rule)}
+.auth-card label{color:var(--ink-2);font-size:12.5px}
+.auth-card input[type="text"],.auth-card input[type="email"],.auth-card input[type="password"],.auth-card input[type="tel"]{background:#fff;border:1px solid var(--rule);border-radius:2px}
+.auth-btn{background:var(--ink);border-radius:2px;letter-spacing:.02em}
+.auth-btn:hover{background:var(--navy);box-shadow:none}
+.auth-footer{background:var(--paper);border-top:1px solid var(--rule)}
+
+/* الشريط العلوي والقائمة */
+.topbar{background:linear-gradient(to left,var(--navy-ink) var(--side-w),var(--sheet) var(--side-w));border-bottom:1px solid var(--rule);box-shadow:none}
+.topbar .logo-sm{filter:none}
+.topbar .brand{font-family:var(--serif);font-weight:700;letter-spacing:0}
+@media(min-width:521px){.topbar .brand{font-size:15px}}
+.topbar .brand small{font-family:'IBM Plex Sans Arabic',sans-serif;color:var(--gold-light);letter-spacing:.02em;font-size:8px}
+.notif-btn{background:transparent;border:1px solid var(--rule);border-radius:2px;color:var(--ink)}
+.notif-btn:hover{background:var(--cream)}
+.notif-badge{background:var(--red);border-radius:2px;border-color:var(--sheet);top:-8px;left:-8px}
+.topbar .act-as{border-radius:2px;background:var(--sheet)}
+.topbar .user-pill{background:transparent;border:1px solid var(--rule);border-radius:2px;padding:3px 10px 3px 3px}
+.topbar .user-pill .avatar{border-radius:2px;background:var(--ink);font-family:var(--serif)}
+.topbar .logout-btn{border-radius:2px}
+.sync-dot.online{box-shadow:none;background:var(--green)}
+
+.sidebar{background:var(--navy-ink);border-top:0;padding:18px 0 22px;gap:0}
+.sidebar .nav-item{border-radius:0;padding:.66rem 1.15rem;color:#B9C3D2;font-weight:500;box-shadow:none;border-right:3px solid transparent}
+.sidebar .nav-item:hover{background:rgba(255,255,255,.05);color:#fff}
+.sidebar .nav-item.active{background:rgba(255,255,255,.07);color:#fff;font-weight:700;box-shadow:none;border-right-color:var(--gold-light)}
+.sidebar .nav-item .icon{font-size:16px;opacity:.85}
+.sidebar .nav-item .badge{background:transparent;color:var(--gold-light);border:1px solid rgba(217,194,138,.55);border-radius:2px;padding:0 6px;font-weight:600}
+.sidebar .nav-sep{background:rgba(255,255,255,.1);margin:10px 18px}
+.sidebar .nav-group{color:#7F8B9D;letter-spacing:.08em;padding:14px 18px 6px}
+
+.section-tabs{background:var(--sheet);box-shadow:none}
+.section-tabs button{font-weight:500}
+.section-tabs button.active{font-weight:700;color:var(--ink);border-bottom:2px solid var(--ink)}
+.section-tabs .badge,.mobile-nav .badge{background:transparent;color:var(--red);border:1px solid currentColor;border-radius:2px;font-weight:700}
+.main{background:var(--paper)}
+
+/* العناوين */
+.section-title{font-family:var(--serif);font-size:24px;font-weight:700;color:var(--ink);letter-spacing:0;padding-bottom:10px;margin-bottom:20px;border-bottom:1px solid var(--rule)}
+.section-title .accent{color:var(--gold);font-size:.8em}
+.panel{background:var(--sheet);border:1px solid var(--rule);border-radius:var(--radius);box-shadow:none}
+.panel h2{font-family:var(--serif);font-size:17.5px;font-weight:700;color:var(--ink);padding-bottom:10px;border-bottom:1px solid var(--rule-soft)}
+.panel h2 .icon{color:var(--gold)}
+.modalhead h2,.notif-head h3,.stages-add-box h3{font-family:var(--serif);color:var(--ink)}
+
+/* الأرقام: شريط واحد مقسوم بخطوط بدل كروت منفصلة */
+.stats{gap:0;background:var(--sheet);border:1px solid var(--rule);border-radius:var(--radius)}
+.stat{background:transparent;border:0;border-left:1px solid var(--rule-soft);border-radius:0;box-shadow:none;padding:14px 20px 16px}
+.stat:last-child{border-left:0}
+.stat::before{display:none}
+.stat small{color:var(--muted);font-weight:500;font-size:12px}
+.stat .num{font-size:28px;font-weight:600;color:var(--ink);letter-spacing:-.01em;margin-top:2px}
+
+/* الزراير: مسطّحة وزوايا خفيفة */
+button,.btn{border-radius:2px;font-weight:600;box-shadow:none!important}
+.btn-primary{background:var(--ink);color:#fff;border-color:var(--ink)}
+.btn-primary:hover{background:var(--navy)}
+.btn-gold{background:var(--gold);color:#fff;border-color:var(--gold)}
+.btn-gold:hover{background:var(--gold-dark);color:#fff}
+.btn-ghost,.btn-stages{background:var(--sheet);color:var(--ink);border:1px solid var(--rule)}
+.btn-ghost:hover,.btn-stages:hover{background:var(--cream);border-color:#BFB7A6}
+.btn-success{background:var(--sheet);color:var(--green);border:1px solid #B9CDBE}
+.btn-success:hover{background:#EEF4EF}
+.btn-danger{background:var(--sheet);color:var(--red);border:1px solid #DDBDB7}
+.btn-danger:hover{background:#F8EDEA}
+.btn-sm{border-radius:2px}
+.report-tabs button{border-radius:2px}
+.report-tabs button.active,.report-tabs button:hover{background:var(--ink);border-color:var(--ink)}
+.stages-count{border-radius:2px;background:var(--ink)}
+.pay-methods button{border-radius:2px}
+.pay-methods button.on{background:var(--cream);border-color:var(--ink);color:var(--ink)}
+
+/* الحقول */
+input,select,textarea{background:#fff;border:1px solid var(--rule);border-radius:2px}
+input:focus,select:focus,textarea:focus{border-color:var(--ink);box-shadow:0 0 0 1px var(--ink)}
+.form-group label{color:var(--ink-2);font-weight:600}
+
+/* الجداول: دفتر مسطّر */
+.tablewrap{background:var(--sheet);border:1px solid var(--rule);border-radius:var(--radius);box-shadow:none}
+th{background:transparent;color:var(--ink);font-weight:700;font-size:12px;border-bottom:2px solid var(--ink);border-radius:0!important}
+td{border-bottom:1px solid var(--rule-soft)}
+tbody tr:nth-child(even) td{background:transparent}
+tr:hover td,tbody tr:nth-child(even):hover td{background:#F7F3E8}
+tfoot td,.stages-total td{border-top:1px solid var(--ink);border-bottom:3px double var(--ink)!important;background:var(--cream)!important}
+.stages-table th,.stages-table th.sub{background:var(--cream);color:var(--ink)}
+
+/* الحالات: علامة مربعة صغيرة بدل الكبسولة */
+.pill{border-radius:2px;font-weight:600;font-size:11.5px;padding:2px 8px;border:1px solid currentColor;background:transparent!important}
+.p-open{color:#2A4F7F}.p-work,.p-pending{color:#8A6516}.p-wait{color:#5D4A86}
+.p-done,.p-approved{color:var(--green)}.p-late,.p-rejected{color:var(--red)}
+.p-admin{color:var(--gold-dark)}
+
+/* الإشعارات والتنبيهات */
+.notice,.acting-banner{background:#F6EFDC;border:1px solid #E2D4AE;border-right:3px solid var(--gold);border-radius:2px;color:#5E4A16}
+.notif-panel{border-radius:2px;border:1px solid var(--rule);border-top:2px solid var(--ink);box-shadow:0 18px 40px -18px rgba(18,28,44,.35)}
+.notif-head{background:var(--sheet)}
+.notif-icon{border-radius:2px;background:var(--cream);color:var(--ink-2)}
+.notif-item.unread{background:#FBF7EC}
+.auth-msg{border-radius:2px}
+
+/* النوافذ */
+.modal{background:rgba(18,28,44,.5);backdrop-filter:none}
+.modalbox{border-radius:3px;border-top:3px solid var(--ink);box-shadow:0 30px 60px -30px rgba(18,28,44,.55);animation:none}
+.stages-meta,.stages-add-box{border-radius:2px}
+.toast{border-radius:2px;background:var(--ink)}
+.chart-item{border-radius:0}
+.chart-item.sel{background:#F6EFDC;border-right-color:var(--gold)}
+
+/* الموبايل */
+@media(max-width:900px){
+  .topbar{background:var(--navy-ink)}
+  .notif-btn,.topbar .user-pill,.topbar .logout-btn,.topbar .act-as{border-color:rgba(255,255,255,.2);background:transparent;color:#fff}
+  .topbar .user-pill .avatar{background:var(--gold);color:var(--ink)}
+  .mobile-nav{background:var(--navy-ink);border-top:1px solid rgba(255,255,255,.08)}
+  .mobile-nav .mob-item{border-radius:0;color:#9AA6B8}
+  .mobile-nav .mob-item.active{background:transparent;color:#fff;box-shadow:inset 0 2px 0 var(--gold-light)}
+  .stats{grid-template-columns:1fr 1fr}
+  .stat{border-left:0;border-bottom:1px solid var(--rule-soft)}
+  .stat:nth-child(odd){border-left:1px solid var(--rule-soft)}
+  .main .tablewrap.cards tr{border-radius:2px;box-shadow:none;border:1px solid var(--rule);background:var(--sheet)}
+  .main .tablewrap.cards td{border-bottom:1px solid var(--rule-soft)}
+}
+@media print{.ic{stroke:#000}}
 </style>
 </head>
 <body>
@@ -5812,6 +5965,91 @@ function renderWorkerCompleted(el) {
   const queue = () => { if (!queued) { queued = true; requestAnimationFrame(labelTables); } };
   new MutationObserver(queue).observe(document.body, { childList: true, subtree: true });
   queue();
+})();
+
+/* ═══════════════════ أيقونات خطوط بدل الإيموجي ══════════════════
+   تنسيق فقط: أي إيموجي معروف في الصفحة بيتبدّل بأيقونة SVG بنفس لون النص. الإيموجي الزخرفي (🎉 ✨ ⚡) بيتشال.
+   النص نفسه في الكود زي ما هو، فالتصدير والطباعة والرسائل مايتأثروش. */
+(function () {
+  const P = {
+    home: '<path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M10 21v-6h4v6"/>',
+    clip: '<rect x="5" y="4" width="14" height="17" rx="1"/><path d="M9 4V3h6v1"/><path d="M8.5 10h7M8.5 14h7M8.5 18h4"/>',
+    cal: '<rect x="3.5" y="5" width="17" height="15.5" rx="1"/><path d="M3.5 10h17M8 3v4M16 3v4"/>',
+    search: '<circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/>',
+    checkSq: '<rect x="4" y="4" width="16" height="16" rx="1"/><path d="m8.5 12.5 2.5 2.5 4.5-5"/>',
+    square: '<rect x="4" y="4" width="16" height="16" rx="1"/>',
+    scale: '<path d="M12 4v16M7 20h10M5 7h14"/><path d="m5 7-3 7a3 3 0 0 0 6 0Z"/><path d="m19 7-3 7a3 3 0 0 0 6 0Z"/>',
+    users: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.6 3.2-5.5 6.5-5.5s5.9 1.9 6.5 5.5"/><path d="M15.5 4.8a3.4 3.4 0 0 1 0 6.4M18 14.8c2 .7 3.2 2.5 3.5 5.2"/>',
+    user: '<circle cx="12" cy="8" r="4"/><path d="M4.5 21c.7-4 3.6-6.3 7.5-6.3s6.8 2.3 7.5 6.3"/>',
+    receipt: '<path d="M5 3h14v18l-2.3-1.5L14.3 21 12 19.5 9.7 21l-2.4-1.5L5 21Z"/><path d="M8.5 8h7M8.5 12h7M8.5 16h4"/>',
+    cash: '<rect x="2.5" y="6" width="19" height="12" rx="1"/><circle cx="12" cy="12" r="2.6"/><path d="M6 9.5v5M18 9.5v5"/>',
+    wallet: '<path d="M4 7h15a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a2 2 0 0 1 2-2h11v3"/><path d="M15.5 13.5h.01"/>',
+    calc: '<rect x="5" y="3" width="14" height="18" rx="1"/><path d="M8 7h8M8 11.5h.01M12 11.5h.01M16 11.5h.01M8 15h.01M12 15h.01M16 15v3M8 18h.01M12 18h.01"/>',
+    book: '<path d="M4 4.5A1.5 1.5 0 0 1 5.5 3H20v15H5.5A1.5 1.5 0 0 0 4 19.5Z"/><path d="M4 19.5A1.5 1.5 0 0 0 5.5 21H20"/>',
+    building: '<path d="M4 21V4h10v17M14 9h6v12"/><path d="M2.5 21h19M7.5 8h3M7.5 12h3M7.5 16h3M17 13h.01M17 17h.01"/>',
+    doc: '<path d="M6 3h8.5L19 7.5V21H6Z"/><path d="M14 3v5h5M9 12.5h7M9 16.5h7"/>',
+    pen: '<path d="M4 20h4L19.5 8.5a2.1 2.1 0 0 0-4-4L4 16Z"/><path d="m14 6 4 4"/>',
+    clock: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',
+    award: '<circle cx="12" cy="9" r="5.5"/><path d="m8.5 13.5-1.5 7.5 5-2.5 5 2.5-1.5-7.5"/>',
+    gear: '<circle cx="12" cy="12" r="3"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/>',
+    bell: '<path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15Z"/><path d="M10 20.5a2 2 0 0 0 4 0"/>',
+    print: '<path d="M7 8V3h10v5"/><rect x="3" y="8" width="18" height="9" rx="1"/><path d="M7 14h10v7H7Z"/>',
+    chart: '<path d="M4 20h16"/><path d="M7 16v-5M12 16V6M17 16v-8"/>',
+    trash: '<path d="M4 6.5h16M9 6.5V4h6v2.5M6 6.5 7 21h10l1-14.5"/><path d="M10 11v6M14 11v6"/>',
+    eye: '<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="2.8"/>',
+    down: '<path d="M12 4v11M7 10.5l5 5 5-5M5 20h14"/>',
+    lock: '<rect x="5" y="10.5" width="14" height="10" rx="1"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/>',
+    unlock: '<rect x="5" y="10.5" width="14" height="10" rx="1"/><path d="M8 10.5V7.5a4 4 0 0 1 7.7-1.5"/>',
+    save: '<path d="M5 3h11.5L20 6.5V21H5Z"/><path d="M8 3v5h7V3M8 21v-7h8v7"/>',
+    refresh: '<path d="M20 11a8 8 0 0 0-14.5-4.5L4 8"/><path d="M4 3.5V8h4.5M4 13a8 8 0 0 0 14.5 4.5L20 16"/><path d="M20 20.5V16h-4.5"/>',
+    folder: '<path d="M3 6a1 1 0 0 1 1-1h5l2 2.5h9a1 1 0 0 1 1 1V19a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1Z"/>',
+    cloud: '<path d="M7 18.5a4.5 4.5 0 0 1-.6-9 6 6 0 0 1 11.4 1.6A3.8 3.8 0 0 1 17.5 18.5Z"/>',
+    alert: '<path d="M12 3.5 2.5 20h19Z"/><path d="M12 10v4.5M12 17.5h.01"/>',
+    plus: '<path d="M12 5v14M5 12h14"/>',
+    x: '<path d="M6 6l12 12M18 6 6 18"/>',
+    phone: '<rect x="6.5" y="2.5" width="11" height="19" rx="1.5"/><path d="M11 18.5h2"/>',
+    mail: '<rect x="3" y="5.5" width="18" height="13" rx="1"/><path d="m3.5 6.5 8.5 6.5 8.5-6.5"/>',
+    bank: '<path d="M3 9.5 12 4l9 5.5M4.5 9.5h15M3 20.5h18M6 12v6M10 12v6M14 12v6M18 12v6"/>',
+    steps: '<path d="M4 20h5v-5h5v-5h5V5"/>',
+    card: '<rect x="2.5" y="5.5" width="19" height="13" rx="1"/><path d="M2.5 10h19M6.5 15h4"/>',
+    inbox: '<path d="M3 13.5 5.5 5h13l2.5 8.5V19a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1Z"/><path d="M3 13.5h5l1.5 2.5h5l1.5-2.5h5"/>',
+    power: '<path d="M12 3v8.5"/><path d="M6.6 6.5a7.5 7.5 0 1 0 10.8 0"/>',
+  };
+  const MAP = {
+    '🏠': 'home', '📋': 'clip', '📅': 'cal', '🗓': 'cal', '🔍': 'search', '✅': 'checkSq', '☑': 'checkSq', '☐': 'square',
+    '⚖': 'scale', '👥': 'users', '👤': 'user', '🧾': 'receipt', '💵': 'cash', '💰': 'wallet', '🧮': 'calc',
+    '📒': 'book', '📘': 'book', '📚': 'book', '🏢': 'building', '📑': 'doc', '📄': 'doc', '📝': 'pen', '✏': 'pen',
+    '🕘': 'clock', '⏰': 'clock', '⏳': 'clock', '🏆': 'award', '⚙': 'gear', '🔔': 'bell', '🖨': 'print',
+    '📊': 'chart', '📈': 'chart', '🗑': 'trash', '👁': 'eye', '📥': 'inbox', '⬇': 'down', '🔒': 'lock', '🔐': 'lock',
+    '🔓': 'unlock', '💾': 'save', '🔁': 'refresh', '🔄': 'refresh', '📂': 'folder', '☁': 'cloud', '⚠': 'alert',
+    '➕': 'plus', '＋': 'plus', '✕': 'x', '✖': 'x', '📱': 'phone', '📨': 'mail', '🏦': 'bank', '🪜': 'steps',
+    '💳': 'card', '⏻': 'power', '🎉': '', '✨': '', '⚡': '',
+  };
+  const keys = Object.keys(MAP).sort((a, b) => b.length - a.length).map(k => k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+  const RE = new RegExp('(' + keys.join('|') + ')\\uFE0F?', 'g');
+  const TEST = new RegExp(RE.source);
+  const SKIP = new Set(['SCRIPT', 'STYLE', 'TEXTAREA', 'INPUT', 'TITLE', 'svg']);
+  const svg = n => P[n] ? `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${P[n]}</svg>` : '';
+  function fixText(t) {
+    const el = t.parentNode;
+    if (!el || SKIP.has(el.nodeName) || el.closest('svg')) return;
+    if (el.nodeName === 'OPTION' || el.nodeName === 'OPTGROUP') { t.nodeValue = t.nodeValue.replace(RE, '').replace(/^\s+/, ''); return; }
+    const span = document.createElement('span');
+    span.innerHTML = esc(t.nodeValue).replace(RE, (m, k) => svg(MAP[k]));
+    const frag = document.createDocumentFragment();
+    while (span.firstChild) frag.appendChild(span.firstChild);
+    el.replaceChild(frag, t);
+  }
+  function scan(root) {
+    if (root.nodeType === 3) { if (TEST.test(root.nodeValue)) fixText(root); return; }
+    if (root.nodeType !== 1 || SKIP.has(root.nodeName)) return;
+    const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, { acceptNode: n => TEST.test(n.nodeValue) ? 1 : 3 });
+    const list = []; while (w.nextNode()) list.push(w.currentNode);
+    list.forEach(fixText);
+  }
+  new MutationObserver(ms => ms.forEach(m => m.type === 'characterData' ? scan(m.target) : m.addedNodes.forEach(scan)))
+    .observe(document.body, { childList: true, subtree: true, characterData: true });
+  scan(document.body);
 })();
 </script>
 </body>
