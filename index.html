@@ -5998,7 +5998,7 @@ function claimBtn(t) {
 // اقتراح البنود: سطر أتعاب المكتب بس (تتكتب قيمته). الرسوم والمصروفات بتتسجل على حساب الممول من المراحل،
 // فمش بتتضاف للمطالبة. أي بند تاني يتضاف يدوي.
 function claimTaskLines(t) {
-  return [{ code: 'fee', description: `أتعاب ${tName(t) || t.category || ''} — إجراء ${getProcedureNo(t)}`, amount: '' }];
+  return [{ code: 'fee', description: `أتعاب ومصروفات ${tName(t) || t.category || ''} — إجراء ${getProcedureNo(t)}`, amount: '' }];
 }
 function claimFormHtml(c, t) {
   const clients = billingClients.filter(x => x.active || x.id === c.client_id);
