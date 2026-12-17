@@ -608,9 +608,10 @@ td b,td strong{color:var(--navy-ink)}
             <option>أعمال إدارية</option><option>تجديدات المستندات</option><option>ضريبية المرتبات</option><option>أخرى</option>
           </select>
         </div>
-        <div class="form-group"><label>اسم الإجراء / المهمة *</label><select id="title" required onchange="examToggle()"><option value="">اختر الإجراء</option></select></div>
+        <div class="form-group"><label>اسم الإجراء / المهمة *</label><select id="title" required onchange="examToggle();entityToggle()"><option value="">اختر الإجراء</option></select></div>
+        <div class="form-group" id="entityBox" style="display:none"><label>الكيان القانوني *</label><select id="legalEntity"></select><div class="muted" id="entityWarn" style="display:none;color:var(--red);font-size:11px">شغّل ملف sql/entities.sql في Supabase الأول</div></div>
         <div class="form-group"><label>المحاسب المسؤول *</label><select id="assignee" required onchange="taskPeopleChange()"></select></div>
-        <div class="form-group" id="reviewerBox"><label>المراجع</label><select id="reviewer" onchange="taskPeopleChange()"></select></div>
+        <div class="form-group" id="reviewerBox"><label>المراجع *</label><select id="reviewer" onchange="taskPeopleChange()"></select></div>
         <div class="form-group"><label>تاريخ الإضافة</label><input id="created" type="date"></div>
         <div class="form-group"><label>تاريخ الاستحقاق *</label><input id="due" type="date" required></div>
         <div class="form-group"><label>الأولوية</label>
@@ -774,7 +775,7 @@ async function fetchTasks() {
 }
 
 async function fetchAll() {
-  await Promise.all([fetchUsers(), fetchTasks(), fetchNotifications(), fetchGuides(), fetchTaxMeta()]);
+  await Promise.all([fetchUsers(), fetchTasks(), fetchNotifications(), fetchGuides(), fetchTaxMeta(), fetchCustomProcs()]);
 }
 
 /* ═══════════════════ NOTIFICATION CENTER ═══════════════════ */
@@ -924,7 +925,7 @@ function openNotifItem(id) {
     if (t) {
       if (canReview(t) || canFinal(t)) (canFinal(t) ? openFinal : openReview)(t.id);
       else if (n.action_type === 'stages') openStagesModal(t.id);
-      else if (canEditTask(t)) editTask(t.id);
+      else if (canEditForm(t)) editTask(t.id);
       else openStagesModal(t.id);
     }
   }
@@ -2977,31 +2978,58 @@ async function ensureChart() {
 const PROCEDURES = {
   'الفحوصات': ['فحص ضريبة الدخل', 'فحص ضريبة القيمة المضافة', 'فحص ضريبة المرتبات', 'فحص ضريبة الدمغة', 'فحص مكافحة التهرب الضريبي'],
   'الالتزامات الضريبية': ['تقديم إقرار القيمة المضافة', 'تقديم إقرار ضريبة الدخل', 'تقديم إقرار المرتبات', 'تقديم إقرار التسوية المرتبات السنوية', 'تقديم إقرار الضريبة العقارية'],
-  'تأسيس وتعديلات': ['تأسيس جديد', 'اعتماد جمعية غير عادية', 'تعديل في عقد تأسيس شركة أشخاص', 'اعتماد جمعية عادية', 'اعتماد محضر مجلس إدارة', 'التسجيل في سجل المستوردين', 'التسجيل في سجل المصدرين',
-    'التسجيل في سجل الوكلاء العقاريين', 'التسجيل في القيمة المضافة', 'التوقف النهائي ومحو السجل التجاري', 'عمل تصفية للمنشأة', 'عمل تعديل على منظومة الساب', 'التسجيل في منظومة الفاتورة الإلكترونية', 'خدمات تعديل أخرى'],
+  'تأسيس وتعديلات': ['تأسيس جديد', 'اعتماد جمعية غير عادية', 'اعتماد جمعية عادية ومحضر مجلس إدارة', 'تعديل في عقد تأسيس شركة أشخاص', 'التسجيل في سجل المستوردين', 'التسجيل في سجل المصدرين',
+    'التسجيل في سجل الوكلاء العقاريين', 'التسجيل في القيمة المضافة', 'التصفية والتوقف النهائي ومحو السجل التجاري', 'عمل تعديل على منظومة الساب', 'التسجيل في منظومة الفاتورة الإلكترونية', 'خدمات تعديل أخرى'],
   'تجديد المستندات': ['تجديد البطاقة الضريبية', 'تجديد السجل التجاري', 'تجديد البطاقة الاستيرادية', 'تجديد البطاقة التصديرية', 'تجديد شهادة القيمة المضافة', 'تجديد توكين الفاتورة الإلكترونية'],
   'حسابات ومراجعة': ['مراجعة القوائم المالية'],
   'استشارات مهنية': ['استشارات مهنية'],
   'مقابل خدمات مستمرة': ['إصدار فواتير إلكترونية شهرية', 'الأرشيف الإلكتروني', 'متابعة منظومة الساب', 'تكويد الأصناف على منظومة الفاتورة الإلكترونية'],
   'خدمات أخرى': null };                                   // مربع كتابة يدوي
+// الكيان القانوني: إجباري للإجراءات دي (sql/entities.sql)
+const ENTITIES_4 = ['شركة مساهمة', 'ذات مسؤولية محدودة', 'شركة أشخاص', 'منشأة فردية'], ENTITIES_2 = ENTITIES_4.slice(0, 2);
+const ENTITY_PROCS = { 'تأسيس جديد': ENTITIES_4, 'اعتماد جمعية غير عادية': ENTITIES_2, 'اعتماد جمعية عادية ومحضر مجلس إدارة': ENTITIES_2, 'التصفية والتوقف النهائي ومحو السجل التجاري': ENTITIES_4 };
+let _entityReady = null;
+async function entityReady() { if (_entityReady !== null) return _entityReady; const r = await db.from('tasks').select('legal_entity').limit(1); _entityReady = !r.error; return _entityReady; }
+function entityToggle(t) {
+  const box = document.getElementById('entityBox'), sel = document.getElementById('legalEntity'); if (!box || !sel) return;
+  const opts = ENTITY_PROCS[document.getElementById('title')?.value || ''];
+  if (!opts) { box.style.display = 'none'; sel.innerHTML = ''; return; }
+  const cur = sel.value || (t && t.legal_entity) || '';
+  sel.innerHTML = `<option value="">اختر الكيان القانوني</option>${opts.map(x => `<option ${x === cur ? 'selected' : ''}>${esc(x)}</option>`).join('')}${cur && !opts.includes(cur) ? `<option selected>${esc(cur)}</option>` : ''}`;
+  box.style.display = '';
+  entityReady().then(ok => { const w = document.getElementById('entityWarn'); if (w) w.style.display = ok ? 'none' : ''; });
+}
+// النوع اللي بيميّز الإجراء: الكيان القانوني أو نوع الفحص — بيظهر جنب الاسم، وليه وزن ودليل خاص لو موجودين
+const EXAM_VARIANT = { regular: 'حسابات منتظمة', estimated: 'تقديري', taysir: 'تيسيرات' };
+const taskVariant = t => !t ? '' : (ENTITY_PROCS[t.title] && t.legal_entity) || (t.exam && EXAM_VARIANT[t.exam.method]) || '';
+
+// إجراءات إضافية بيضيفها المدير العام (من استيراد Excel في إعدادات التقييم) — sql/procedures.sql
+let customProcs = [];
+async function fetchCustomProcs() { const r = await db.rpc('app_procedures'); if (!r.error && Array.isArray(r.data)) customProcs = r.data.filter(x => x && x.title && x.cat); }
+function procMap(extra = []) {             // الإجراءات الثابتة + الإضافية، و«خدمات أخرى» بيفضل في الآخر
+  const m = {}; Object.entries(PROCEDURES).forEach(([c, l]) => { if (l) m[c] = l.slice(); });
+  const all = new Set(Object.values(m).flat());
+  [...customProcs, ...extra].forEach(({ cat, title }) => { if (!cat || cat === 'خدمات أخرى' || all.has(title)) return; (m[cat] = m[cat] || []).push(title); all.add(title); });
+  m['خدمات أخرى'] = null; return m;
+}
 const TASK_CATEGORIES = Object.keys(PROCEDURES);
 let taskPickClients = [];
 function renderCategoryOptions(cur) {
   const c = document.getElementById('category'); if (!c) return;
-  const list = TASK_CATEGORIES.slice(); if (cur && !list.includes(cur)) list.push(cur);
-  c.innerHTML = `<option value="">اختر القسم</option>${list.map(x => `<option value="${esc(x)}">${esc(x)}${TASK_CATEGORIES.includes(x) ? '' : ' (قديم)'}</option>`).join('')}`;
+  const cats = Object.keys(procMap()), list = cats.slice(); if (cur && !list.includes(cur)) list.push(cur);
+  c.innerHTML = `<option value="">اختر القسم</option>${list.map(x => `<option value="${esc(x)}">${esc(x)}${cats.includes(x) ? '' : ' (قديم)'}</option>`).join('')}`;
   c.value = cur || '';
 }
 function renderTitleField(cat, cur) {        // اسم الإجراء: قايمة حسب القسم، ومربع كتابة لـ "خدمات أخرى"
   const el = document.getElementById('title'); if (!el) return;
   if (cat === 'خدمات أخرى') { el.outerHTML = `<input id="title" required placeholder="اكتب نوع الخدمة الأخرى" value="${esc(cur || '')}" oninput="examToggle()">`; return; }
-  const list = PROCEDURES[cat], opts = (list || []).slice(); if (cur && !opts.includes(cur)) opts.push(cur);
-  el.outerHTML = `<select id="title" required onchange="examToggle()"><option value="">${list ? 'اختر الإجراء' : 'اختر القسم أولاً'}</option>${opts.map(x => `<option value="${esc(x)}" ${x === cur ? 'selected' : ''}>${esc(x)}${list && list.includes(x) ? '' : ' (قديم)'}</option>`).join('')}</select>`;
+  const list = procMap()[cat], opts = (list || []).slice(); if (cur && !opts.includes(cur)) opts.push(cur);
+  el.outerHTML = `<select id="title" required onchange="examToggle();entityToggle()"><option value="">${list ? 'اختر الإجراء' : 'اختر القسم أولاً'}</option>${opts.map(x => `<option value="${esc(x)}" ${x === cur ? 'selected' : ''}>${esc(x)}${list && list.includes(x) ? '' : ' (قديم)'}</option>`).join('')}</select>`;
 }
 function categoryChange() {
   const cat = document.getElementById('category').value, t = document.getElementById('title'), cur = t ? t.value : '';
-  renderTitleField(cat, cat === 'خدمات أخرى' || (PROCEDURES[cat] || []).includes(cur) ? cur : '');
-  examToggle();
+  renderTitleField(cat, cat === 'خدمات أخرى' || (procMap()[cat] || []).includes(cur) ? cur : '');
+  examToggle(); entityToggle();
 }
 async function populateTaskPickers(t) {
   const fill = () => {
@@ -3012,7 +3040,7 @@ async function populateTaskPickers(t) {
     const catEl = document.getElementById('category'), titleEl = document.getElementById('title');
     const curCat = t ? t.category || '' : (catEl ? catEl.value : ''), curTitle = t ? t.title || '' : (titleEl ? titleEl.value : '');
     renderCategoryOptions(curCat); renderTitleField(curCat, curTitle);
-    examToggle(t);
+    examToggle(t); entityToggle(t);
   };
   fill();
   const cl = await db.from('billing_clients').select('name').eq('active', true).order('name');
@@ -3389,7 +3417,7 @@ const EXAM_STATUSES = [
   ['court', 'تم صدور قرار لجنة طعن وتم رفع دعوي بالمحكمة', 'المحكمة']];
 const EXAM_STAGES = ['المأمورية', 'لجنة داخلية', 'لجنة الطعن', 'المحكمة'];
 const EXAM_TAXES = ['القيمة المضافة', 'ضريبة الدخل', 'كسب العمل (المرتبات)', 'الدمغة', 'مكافحة التهرب الضريبي', 'أخرى'];
-const EXAM_METHODS = [['regular', 'حسابات منتظمة'], ['estimated', 'فحص تقديري']];
+const EXAM_METHODS = [['regular', 'حسابات منتظمة'], ['estimated', 'فحص تقديري'], ['taysir', 'تيسيرات']];
 const examMethodLabel = e => ((EXAM_METHODS.find(x => x[0] === (e || {}).method) || [])[1]) || '';
 const EXAM_COURTS = ['المحكمة الابتدائية', 'محكمة الاستئناف', 'محكمة القضاء الإداري', 'محكمة النقض'];
 let examVals = {}, _examReady = null;
@@ -3439,7 +3467,7 @@ function examToggle(t) {
     <p class="muted" id="examWarn" style="display:none;margin-top:6px;color:var(--red)">بيانات الفحص مش هتتحفظ لحد ما تشغّل ملف sql/exam.sql في Supabase.</p></div>`;
   examMethodShow(); examDyn(); examReady().then(ok => { if (!ok) document.getElementById('examWarn')?.style.setProperty('display', ''); });
 }
-const examHasMethod = tax => tax === 'ضريبة الدخل';
+const examHasMethod = () => true;            // نوع الفحص لكل الفحوصات
 function examMethodShow() { const b = document.getElementById('exMethodBox'); if (b) b.style.display = examHasMethod(examVals.tax) ? '' : 'none'; }
 function examSync() {
   const v = id => document.getElementById(id)?.value, map = { tax: 'exTax', years_from: 'exYf', years_to: 'exYt', status: 'exStatus', method: 'exMethod', assess_date: 'exAssess', session_date: 'exSession', committee_no: 'exCommittee', court: 'exCourt', court_other: 'exCourtOther' };
@@ -3478,7 +3506,7 @@ async function attachExam(obj) {
   const editId = document.getElementById('editId').value, old = editId ? tasks.find(x => x.id === editId) : null;
   if (!isExamTask(obj.title)) { if (old && old.exam && await examReady()) obj.exam = null; return true; }
   const d = examRead();
-  if (!editId && examHasMethod(d.tax) && !d.method) { showToast('اختر نوع الفحص: حسابات منتظمة أو فحص تقديري'); return false; }
+  if (!d.method) { showToast('اختر نوع الفحص: حسابات منتظمة أو تقديري أو تيسيرات'); return false; }
   if (!d.status) { if (old && old.exam) return true; if (editId) return true; showToast('اختر حالة الفحص'); return false; }
   if (d.status === 'assessed_open' && !d.assess_date) { showToast('اكتب تاريخ نموذج الربط'); return false; }
   if (['internal', 'appeal_committee', 'court'].includes(d.status) && !d.session_date) { showToast('اكتب تاريخ الجلسة'); return false; }
@@ -3716,7 +3744,8 @@ const isReviewer = t => !!t && !!t.reviewer && t.reviewer === currentUser.name;
 const canReview = t => !!t && t.status === ST_REV && (isReviewer(t) || isGM());
 const canFinal = t => !!t && t.status === ST_FIN && isGM();
 const needsMe = t => (t.status === ST_REV && isReviewer(t)) || canFinal(t);
-const canDeleteTask = t => pcan('tasks-all', 'd') || (ownTask(t) && pcan('my-tasks', 'd'));
+const canDeleteTask = t => isGM();          // المدير العام بس اللي يحذف
+const canEditForm = t => isGM();             // ... واللي يعدّل المهمة نفسها بعد ما تتحفظ (المحاسب بينفّذ ويرفع للمراجعة بس)
 const denied = () => showToast('غير مصرّح لك بهذا الإجراء');
 const sqlMissing = e => !!e && /schema cache|does not exist|could not find/i.test(e.message || '');
 const cairoToday = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Cairo' }).format(new Date());
@@ -4700,7 +4729,7 @@ function populateAssignee() {
 }
 
 function openForm(t = null) {
-  if (t ? !canEditTask(t) : !(pcan('tasks-all', 'e') || pcan('my-tasks', 'e'))) return denied();
+  if (t ? !canEditForm(t) : !(pcan('tasks-all', 'e') || pcan('my-tasks', 'e'))) return denied();
   renderTaskNav(t);
   document.getElementById('taskForm').reset();
   populateAssignee();
@@ -4779,7 +4808,12 @@ async function saveTask(e) {
   const cleanNotes = document.getElementById('notes').value.trim();
   const reviewer = hasReview ? document.getElementById('reviewer').value : '', bonusNow = taskBonusOn() ? toAmount(document.getElementById('taskBonus').value) : 0;
   if (_taskBonusWas !== null && taskBonusOn() && !document.getElementById('taskBonusKind').disabled && !(bonusNow > 0)) return showToast('اكتب قيمة المكافأة، أو اختار «غير منطبق»');
+  if (!document.getElementById('assignee').value) return showToast('اختار المحاسب المسؤول');
+  if (hasReview && !reviewer) return showToast('اختار المراجع — مفيش مهمة من غير محاسب ومراجع');
   if (reviewer && reviewer === document.getElementById('assignee').value) return showToast('المراجع لازم يكون شخص تاني غير المحاسب المسؤول');
+  const entityOpts = ENTITY_PROCS[document.getElementById('title').value], entity = entityOpts ? document.getElementById('legalEntity').value : '';
+  if (entityOpts && !entity) return showToast('اختار الكيان القانوني');
+  if (entityOpts && !(await entityReady())) return showToast('شغّل ملف sql/entities.sql في Supabase الأول عشان الكيان القانوني يتحفظ');
   if (!isGM() && status === 'مكتمل' && existingTask && isOpen(existingTask) && needsTaxSent(existingTask)) return showToast('اكتب تاريخ إرسال الإقرار من زرار «🧾 بيانات الإقرار» الأول');
   if (!isGM() && status === 'مكتمل' && existingTask && isOpen(existingTask) && needsClosing({ ...existingTask, title: document.getElementById('title').value.trim() })) return showToast('اكتب بيانات مستند الإنهاء من زرار «📘 الدليل» الأول');
   // «مكتمل» لمهمة ليها مراجع أو مكافأة بتعدي على مسار الاعتماد بعد الحفظ
@@ -4801,6 +4835,7 @@ async function saveTask(e) {
     created_by: currentUser.name
   };
   if (hasReview) obj.reviewer = reviewer;
+  if (entity || (existingTask && existingTask.legal_entity)) obj.legal_entity = entity || null;
   if (hasStagesColumn === true) obj.stages = existingStages;
   if (!(await attachExam(obj))) return;
 
@@ -4871,7 +4906,7 @@ const TAX_KINDS = { income: 'إقرار الدخل', vat: 'القيمة المض
 const TAX_Q = { Q1: 'الربع الأول', Q2: 'الربع الثاني', Q3: 'الربع الثالث', Q4: 'الربع الرابع' };
 // خانات كل إقرار: [مبلغ الضريبة، المسدد منها، تاريخ السداد]
 const TAX_PARTS = { income: [['tax', 'الضريبة من واقع الإقرار'], ['div', 'ضريبة التوزيعات'], ['takaful', 'المساهمة التكافلية']], vat: [['tax', 'ضريبة الإقرار']], payroll: [['tax', 'ضريبة المرتبات']] };
-const tName = t => (t && t.tax_label) || (t && t.title) || '';
+const tName = t => { const b = (t && t.tax_label) || (t && t.title) || '', v = t && !t.tax_label ? taskVariant(t) : ''; return v ? `${b} (${v})` : b; };
 const canAssignTax = () => isGM() || pcan('tasks-all', 'e') || pcan('clients-data', 'e');
 const needsTaxSent = t => !!t && !!t.tax_kind && !String((t.tax_data || {}).sent_date || '').trim();
 const taxNum = v => { const n = Number(String(v ?? '').replace(/,/g, '')); return Number.isFinite(n) ? n : 0; };
@@ -5092,7 +5127,7 @@ async function fetchGuides() {
   hasGuides = true; guides = Object.fromEntries((r.data || []).map(g => [g.title, g]));
 }
 // فحص تقديري: لو فيه دليل «اسم الإجراء - تقديري» المهمة بتاخده (sql/guides4.sql)
-const guideKeyOf = t => t && t.exam && t.exam.method === 'estimated' && guides[t.title + ' - تقديري'] ? t.title + ' - تقديري' : (t ? t.title : '');
+const guideKeyOf = t => { if (!t) return ''; const v = taskVariant(t); return v && guides[t.title + ' - ' + v] ? t.title + ' - ' + v : t.title; };
 // دليل جديد للمهمة: العلامات على البنود المتشابهة بتفضل، والبنود الخاصة بالمهمة بتتنقل، والملاحظة كمان
 function guideSwitch(old, key) {
   const g = guides[key], o = old || { docs: [], steps: [], closing: [], note: '' }, out = { note: o.note || '' };
@@ -5132,7 +5167,7 @@ function openGuide(id, finishing = false) {
   }
   const part = ([k, label]) => g[k].length ? `<h3 style="margin:14px 0 6px">${label} <span class="muted" style="font-size:12px">(${guideCount(g, k)})</span></h3><div class="tablewrap"><table><thead><tr><th style="width:40px">م</th><th style="text-align:right">${GUIDE_COL[k]}</th><th style="width:56px">تم</th></tr></thead><tbody>${g[k].map((x, i) =>
     `<tr><td><b>${i + 1}</b></td><td style="text-align:right"><label for="gd_${k}_${i}" style="cursor:pointer">${esc(x.t)}</label>${x.x ? ' <span class="pill" style="font-size:11px">خاص بالمهمة</span>' : ''}</td><td><input type="checkbox" id="gd_${k}_${i}" style="width:auto" data-k="${k}" data-i="${i}" ${x.d ? 'checked' : ''} ${ed ? '' : 'disabled'}></td></tr>`).join('')}</tbody></table></div>` : '';
-  openVModal('guideForm', '📘 دليل الإجراء', `<div class="dep-box" style="display:block;background:#f3f0ea"><b>${esc(t.client)}</b> — ${esc(tName(t))}${examMethodLabel(t.exam) ? ` <span class="pill" style="font-size:11px">${examMethodLabel(t.exam)}</span>` : ''}<div class="muted">${esc(getProcedureNo(t))} | المحاسب: ${esc(t.assignee || '—')}</div></div>
+  openVModal('guideForm', '📘 دليل الإجراء', `<div class="dep-box" style="display:block;background:#f3f0ea"><b>${esc(t.client)}</b> — ${esc(tName(t))}<div class="muted">${esc(getProcedureNo(t))} | المحاسب: ${esc(t.assignee || '—')}</div></div>
     ${finishing ? '<p style="color:var(--red);margin-top:10px"><b>قبل ما تنهي المهمة اكتب بيانات مستند الإنهاء.</b></p>' : ''}
     ${GUIDE_PARTS.map(part).join('')}
     ${ed ? `<div style="margin-top:10px"><button class="btn-ghost btn-sm" type="button" onclick="openGuideAdd('${t.id}')">＋ إضافة مستند أو خطوة للدليل</button></div>` : ''}
@@ -5294,7 +5329,7 @@ async function setGuideKind(i, kind, category) {
   if (kind !== 'none' && !guideTpl(title)) openGuideEditor(title, row.category); else navigateTo(currentView);
 }
 function guideNamesByCat() {
-  const cats = {}; Object.entries(PROCEDURES).forEach(([c, l]) => (l || []).forEach(p => { (cats[c] = cats[c] || []).includes(p) || cats[c].push(p); }));
+  const cats = {}; Object.entries(procMap()).forEach(([c, l]) => (l || []).forEach(p => { (cats[c] = cats[c] || []).includes(p) || cats[c].push(p); }));
   Object.values(guides).forEach(g => { const c = g.category || 'خدمات أخرى'; if (!Object.values(cats).some(l => l.includes(g.title))) (cats[c] = cats[c] || []).push(g.title); });
   return cats;
 }
@@ -5372,7 +5407,10 @@ function rtSettings(s) {
   Object.keys(RT_DEF).forEach(k => { if (typeof RT_DEF[k] === 'number') o[k] = rtNum(o[k], RT_DEF[k]); });
   return o;
 }
-const rtWeight = (S, title) => rtNum(S.weights[title], S.defWeight);
+// الوزن: «الإجراء - الكيان/نوع الفحص» لو ليه وزن، وإلا وزن الإجراء، وإلا الوزن الافتراضي
+const rtWeight = (S, title, v) => rtNum(v && S.weights[title + ' - ' + v] !== undefined ? S.weights[title + ' - ' + v] : S.weights[title], S.defWeight);
+const rtW = (S, t) => rtWeight(S, t.title, t.variant);
+const procVariants = title => ENTITY_PROCS[title] || (isExamTask(title) ? Object.values(EXAM_VARIANT) : null);
 const rtPct = v => v === null || v === undefined ? '—' : Math.round(v) + '%';
 const rtR1 = v => Math.round(v * 10) / 10;
 function rtDays(from, to) { const out = [], end = to < cairoToday() ? to : cairoToday(); for (let d = new Date(from + 'T00:00:00Z'); d.toISOString().slice(0, 10) <= end; d.setUTCDate(d.getUTCDate() + 1)) out.push(d.toISOString().slice(0, 10)); return out; }
@@ -5394,11 +5432,11 @@ function rtCompute(data, from, to) {
       if (!a && !done.length && !mins) return;                             // يوم مالوش أي تسجيل مش بيتحسب
       const late = a && +a.late > grace ? +a.late : 0, early = a ? +a.early || 0 : 0;
       const attS = !a ? null : a.s === 'absent' ? 0 : Math.max(0, 100 - late * S.latePen - early * S.earlyPen);
-      const pts = done.reduce((s, t) => s + rtWeight(S, t.title) * (t.due && d > t.due ? S.lateFactor / 100 : 1), 0) + mins / 60 * S.hourPts;
+      const pts = done.reduce((s, t) => s + rtW(S, t) * (t.due && d > t.due ? S.lateFactor / 100 : 1), 0) + mins / 60 * S.hourPts;
       const ach = S.target > 0 ? Math.min(100, pts / S.target * 100) : null;
-      const wq = done.reduce((s, t) => s + rtWeight(S, t.title), 0);
-      const qual = done.length ? (wq > 0 ? done.reduce((s, t) => s + rtWeight(S, t.title) * tq(t), 0) / wq : rtAvg(done.map(tq))) : null;
-      const load = mine.filter(t => t.created && t.created <= d && (!t.done || t.done >= d)).reduce((s, t) => s + rtWeight(S, t.title), 0);
+      const wq = done.reduce((s, t) => s + rtW(S, t), 0);
+      const qual = done.length ? (wq > 0 ? done.reduce((s, t) => s + rtW(S, t) * tq(t), 0) / wq : rtAvg(done.map(tq))) : null;
+      const load = mine.filter(t => t.created && t.created <= d && (!t.done || t.done >= d)).reduce((s, t) => s + rtW(S, t), 0);
       list.push({ d, a, late, early, att: attS, pts, ach, qual, load, done, mins });
     });
     return { u, days: list };
@@ -5475,7 +5513,7 @@ function openRatingDetails(id) {
   const ST = { present: 'حاضر', absent: 'غائب' };
   openVModal('ratingDetails', `⭐ تقييم ${esc(r.u.name)} يوم بيوم`, vTable(['اليوم', 'الحضور', ...RT_CRIT.map(c => c[1]), 'التقييم', 'النقاط'],
     r.days.slice().reverse().map(x => `<tr><td>${esc(x.d)}</td><td>${x.a ? ST[x.a.s] || x.a.s : '—'}${x.late ? `<div class="muted">تأخير ${x.late} د</div>` : ''}${x.early ? `<div class="muted">انصراف بدري ${x.early} د</div>` : ''}</td>
-      <td>${rtPct(x.att)}</td><td>${rtPct(x.ach)}<div class="muted">${rtR1(x.pts)} نقطة${x.done.length ? ` · ${x.done.length} مهمة` : ''}${x.mins ? ` · ${dwFmt(x.mins)} أعمال يومية` : ''}</div>${x.done.map(t => `<div class="muted">• ${esc(t.title)} (${rtWeight(rtSet, t.title)})${t.due && x.d > t.due ? ' ⏰ متأخرة' : ''}</div>`).join('')}</td>
+      <td>${rtPct(x.att)}</td><td>${rtPct(x.ach)}<div class="muted">${rtR1(x.pts)} نقطة${x.done.length ? ` · ${x.done.length} مهمة` : ''}${x.mins ? ` · ${dwFmt(x.mins)} أعمال يومية` : ''}</div>${x.done.map(t => `<div class="muted">• ${esc(t.title)}${t.variant ? ` (${esc(t.variant)})` : ''} — وزن ${rtW(rtSet, t)}${t.due && x.d > t.due ? ' ⏰ متأخرة' : ''}</div>`).join('')}</td>
       <td>${rtPct(x.qual)}</td><td>${rtPct(x.loadS)}<div class="muted">${rtR1(x.load)} نقطة مفتوحة</div></td><td><b>${rtPct(x.score)}</b></td><td><b>${x.points}</b></td></tr>`), 'مفيش أيام'), 900);
 }
 function exportRatings() {
@@ -5483,13 +5521,25 @@ function exportRatings() {
   exportRowsExcel('تقييم_المحاسبين_' + (from === to ? from : from + '_' + to), ['الترتيب', 'المحاسب', ...RT_CRIT.map(c => c[1].replace(/^\S+\s/, '') + ' %'), 'التقييم العام %', 'النقاط', 'نقاط الإنجاز', 'المهام المنجزة', 'أيام التقييم'],
     rtRes.rows.map(r => [r.rank, r.u.name, ...['att', 'ach', 'qual', 'load', 'score'].map(k => r[k] === null ? '' : Math.round(r[k])), r.points, r.pts, r.nDone, r.days.length]));
 }
-function openRatingSettings() {
-  if (!isGM()) return denied();
-  const S = rtSet, cats = guideNamesByCat(), seen = new Set(Object.values(cats).flat());
-  const extra = [...new Set([...tasks.map(t => t.title), ...Object.keys(S.weights)].filter(x => x && !seen.has(x)))];
+let rtDraft = null;                         // نتيجة استيراد Excel لحد ما المدير يدوس حفظ
+const RT_ANY = 'أي خدمة بتتكتب يدوي (الوزن الافتراضي)';
+function rtCats(pending = []) {             // كل الإجراءات: الثابتة + الإضافية + الأدلة + المستوردة لسه + أي اسم قديم في المهام
+  const cats = guideNamesByCat(), seen = new Set(Object.values(cats).flat());
+  pending.forEach(({ cat, title }) => { if (!seen.has(title)) { (cats[cat] = cats[cat] || []).push(title); seen.add(title); } });
+  const isVar = n => { const i = n.lastIndexOf(' - '); return i > 0 && seen.has(n.slice(0, i)) && (procVariants(n.slice(0, i)) || []).includes(n.slice(i + 3)); };
+  Object.keys(cats).forEach(c => { cats[c] = cats[c].filter(n => !isVar(n)); if (!cats[c].length) delete cats[c]; });
+  const extra = [...new Set([...tasks.map(t => t.title), ...Object.keys(rtSet.weights)].filter(x => x && !seen.has(x) && !isVar(x)))];
   if (extra.length) cats['أخرى (من المهام)'] = extra;
+  return cats;
+}
+function openRatingSettings(draft) {
+  if (!isGM()) return denied();
+  rtDraft = draft || null;
+  const S = draft ? draft.S : rtSet, pending = draft ? draft.procs : [], isNew = new Set(pending.map(x => x.title)), cats = rtCats(pending);
   const num = (id, v, l, hint = '') => `<div class="form-group"><label>${l}</label><input type="number" min="0" step="any" id="${id}" value="${v}">${hint ? `<div class="muted" style="font-size:11px">${hint}</div>` : ''}</div>`;
-  openVModal('ratingSettings', '⚙ إعدادات التقييم', `<h3 style="margin-bottom:8px">نسبة كل بند في التقييم العام</h3><div class="form-grid" style="display:grid;grid-template-columns:1fr 1fr;gap:0 12px">${RT_CRIT.map(([k, l]) => num('rsw_' + k, S.w[k], l + ' %')).join('')}</div>
+  openVModal('ratingSettings', '⚙ إعدادات التقييم', `<div class="actions" style="justify-content:flex-start;margin-bottom:10px"><label class="btn-gold btn-sm" style="cursor:pointer">📥 استيراد الأوزان من Excel<input type="file" accept=".xlsx,.xls" hidden onchange="importRatingExcel(this)"></label><button class="btn-ghost btn-sm" onclick="exportRatingWeights()">📤 تنزيل شيت الأوزان</button></div>
+    ${draft ? `<div class="panel" style="border-right:4px solid var(--gold);margin-bottom:10px">${draft.note}<div class="muted" style="margin-top:4px">راجع الأرقام تحت، والتغييرات مش هتتحفظ غير لما تدوس «حفظ».</div></div>` : ''}
+    <h3 style="margin-bottom:8px">نسبة كل بند في التقييم العام</h3><div class="form-grid" style="display:grid;grid-template-columns:1fr 1fr;gap:0 12px">${RT_CRIT.map(([k, l]) => num('rsw_' + k, S.w[k], l + ' %')).join('')}</div>
     <h3 style="margin:12px 0 8px">طريقة الحساب</h3><div class="form-grid" style="display:grid;grid-template-columns:1fr 1fr;gap:0 12px">
       ${num('rs_target', S.target, 'الهدف اليومي (نقاط إنجاز)', 'لو المحاسب جمع النقاط دي في اليوم ياخد 100% في الإنجاز')}
       ${num('rs_lateFactor', S.lateFactor, 'المهمة المتأخرة تاخد كام % من وزنها', 'لو اتقفلت بعد تاريخ الاستحقاق')}
@@ -5498,8 +5548,10 @@ function openRatingSettings() {
       ${num('rs_returnPen', S.returnPen, 'خصم الجودة عن كل إرجاع للتعديل %')}
       ${num('rs_hourPts', S.hourPts, 'نقاط كل ساعة من الأعمال اليومية')}
       ${num('rs_defWeight', S.defWeight, 'الوزن الافتراضي لأي إجراء', 'للإجراءات اللي ملهاش وزن تحت')}</div>
-    <h3 style="margin:12px 0 8px">الوزن النسبي لكل إجراء (من 1 لـ 10)</h3><p class="muted" style="margin-bottom:8px">سيب الخانة فاضية عشان ياخد الوزن الافتراضي.</p>
-    <div id="rsWeights" style="max-height:340px;overflow:auto">${Object.entries(cats).map(([c, list]) => `<div style="margin-bottom:10px"><b>${esc(c)}</b>${list.map(n => `<div style="display:flex;gap:8px;align-items:center;margin-top:4px"><span style="flex:1">${esc(n)}</span><input type="number" min="0" max="10" step="any" style="width:80px" data-title="${esc(n)}" value="${S.weights[n] ?? ''}" placeholder="${S.defWeight}"></div>`).join('')}</div>`).join('')}</div>
+    <h3 style="margin:12px 0 8px">الوزن النسبي لكل إجراء (من 1 لـ 10)</h3><p class="muted" style="margin-bottom:8px">سيب الخانة فاضية عشان ياخد الوزن الافتراضي. الإجراء المعلَّم 🆕 هيتضاف لقايمة الإجراءات في نموذج المهمة ودليل الإجراءات بعد الحفظ.</p>
+    <div id="rsWeights" style="max-height:340px;overflow:auto">${Object.entries(cats).map(([c, list]) => `<div style="margin-bottom:10px"><b>${esc(c)}</b>${list.map(n => { const row = (key, label, ph, sub) => `<div style="display:flex;gap:8px;align-items:center;margin-top:4px${sub ? ';padding-right:18px' : ''}"><span style="flex:1${sub ? ';color:var(--muted,#667085)' : ''}">${label}</span><input type="number" min="0" max="10" step="any" style="width:80px" data-title="${esc(key)}" value="${S.weights[key] ?? ''}" placeholder="${ph}"></div>`;
+      const base = S.weights[n] ?? S.defWeight;
+      return row(n, `${isNew.has(n) ? '🆕 ' : ''}${esc(n)}${procVariants(n) ? ' <span class="muted">(عام)</span>' : ''}`, S.defWeight) + (procVariants(n) || []).map(v => row(n + ' - ' + v, '↳ ' + esc(v), base, true)).join(''); }).join('')}</div>`).join('')}</div>
     <div class="actions"><button class="btn-success" onclick="saveRatingSettings(this)">حفظ</button></div>`, 680);
 }
 async function saveRatingSettings(btn) {
@@ -5510,9 +5562,50 @@ async function saveRatingSettings(btn) {
   ['target', 'lateFactor', 'latePen', 'earlyPen', 'returnPen', 'hourPts', 'defWeight'].forEach(k => { S[k] = Math.max(0, rtNum(g('rs_' + k), RT_DEF[k])); });
   if (!(S.target > 0)) return showToast('الهدف اليومي لازم يكون أكبر من صفر');
   document.querySelectorAll('#rsWeights input[data-title]').forEach(i => { if (i.value !== '') S.weights[i.dataset.title] = Math.max(0, +i.value); });
+  const procs = (rtSet.procs || customProcs).slice();
+  (rtDraft ? rtDraft.procs : []).forEach(p => { if (!procs.some(x => x.title === p.title)) procs.push(p); });
+  S.procs = procs;
   btn.disabled = true; const { error } = await db.rpc('rating_save_settings', { p_value: S }); btn.disabled = false;
   if (error) return showToast('خطأ: ' + error.message);
-  document.getElementById('ratingSettings')?.remove(); showToast('تم حفظ إعدادات التقييم ✓'); navigateTo('ratings');
+  const added = rtDraft ? rtDraft.procs.length : 0; rtDraft = null; customProcs = procs;
+  document.getElementById('ratingSettings')?.remove(); showToast(added ? `تم الحفظ ✓ واتضاف ${added} إجراء جديد` : 'تم حفظ إعدادات التقييم ✓'); navigateTo('ratings');
+}
+// الشيت: أعمدة «القسم» و«الإجراء» و«الوزن» (عمود «وزن مقترح» بيتاخد بس لو عمود الوزن كله فاضي)
+async function importRatingExcel(inp) {
+  const f = inp.files && inp.files[0]; inp.value = ''; if (!f) return;
+  if (typeof XLSX === 'undefined') return showToast('تعذر تحميل مكتبة Excel');
+  let rows;
+  try { const wb = XLSX.read(await f.arrayBuffer(), { type: 'array' }), ws = wb.Sheets['أوزان الإجراءات'] || wb.Sheets[wb.SheetNames[0]]; rows = XLSX.utils.sheet_to_json(ws, { header: 1, defval: '' }); }
+  catch (e) { return showToast('الملف ده مش Excel سليم'); }
+  const clean = v => String(v ?? '').replace(/\s+/g, ' ').trim();
+  const h = rows.findIndex(r => r.some(c => clean(c) === 'الإجراء'));
+  if (h < 0) return showToast('مش لاقي عمود «الإجراء» في الشيت');
+  const head = rows[h].map(clean), iT = head.indexOf('الإجراء'), iC = head.indexOf('القسم'), iS = head.findIndex(x => x.includes('مقترح')), iW = head.findIndex(x => x.includes('الوزن') && !x.includes('مقترح')), iV = head.findIndex(x => x.includes('الكيان') || x.includes('نوع الفحص'));
+  if (iW < 0 && iS < 0) return showToast('مش لاقي عمود «الوزن» في الشيت');
+  const data = rows.slice(h + 1).map(r => ({ title: clean(r[iT]), v: iV >= 0 && !['عام', '—', '-'].includes(clean(r[iV])) ? clean(r[iV]) : '', cat: iC >= 0 ? clean(r[iC]) : '', w: iW >= 0 ? r[iW] : '', s: iS >= 0 ? r[iS] : '' })).filter(x => x.title);
+  const useSug = data.every(x => clean(x.w) === '');
+  const S = { ...rtSet, w: { ...rtSet.w }, weights: { ...rtSet.weights } }, known = new Set(Object.values(rtCats()).flat()), procs = [];
+  let n = 0, bad = 0;
+  data.forEach(x => {
+    const raw = clean(useSug ? x.s : x.w), w = raw === '' ? null : Number(raw.replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)));
+    if (raw !== '' && !(w >= 0 && w <= 10)) { bad++; return; }
+    if (x.title === RT_ANY || x.title.startsWith('أي خدمة')) { if (w !== null) S.defWeight = w; return; }
+    if (!known.has(x.title) && x.cat && x.cat !== 'خدمات أخرى' && !procs.some(p => p.title === x.title)) procs.push({ cat: x.cat, title: x.title });
+    if (w !== null) { S.weights[x.v ? x.title + ' - ' + x.v : x.title] = w; n++; }
+  });
+  if (!n && !procs.length) return showToast('مفيش أوزان في الشيت — اكتب الأرقام في عمود «الوزن»');
+  const note = `<b>📥 اتقرا من الشيت: ${n} وزن${procs.length ? ` و${procs.length} إجراء جديد 🆕` : ''}.</b>${useSug ? '<div style="color:var(--red)">عمود «الوزن» كان فاضي، فاتاخدت الأوزان المقترحة.</div>' : ''}${bad ? `<div style="color:var(--red)">${bad} سطر اتساب لأن الوزن مش رقم من 0 لـ 10.</div>` : ''}`;
+  openRatingSettings({ S, procs, note });
+}
+function exportRatingWeights() {
+  const S = rtDraft ? rtDraft.S : rtSet, cats = rtCats(rtDraft ? rtDraft.procs : []), rows = []; let i = 0;
+  Object.entries(cats).forEach(([c, list]) => list.forEach(n => {
+    const vs = procVariants(n);
+    if (!vs || S.weights[n] !== undefined) rows.push([++i, c, n, vs ? 'عام' : '', '', S.weights[n] ?? '', '']);
+    (vs || []).forEach(v => rows.push([++i, c, n, v, '', S.weights[n + ' - ' + v] ?? '', '']));
+  }));
+  rows.push([++i, 'خدمات أخرى', RT_ANY, '', '', S.defWeight, '']);
+  exportRowsExcel('أوزان الإجراءات', ['م', 'القسم', 'الإجراء', 'الكيان أو نوع الفحص', 'وزن مقترح', 'الوزن (من 1 لـ 10)', 'ملاحظات'], rows);
 }
 
 /* ═══════════════════ المراجعة والاعتماد النهائي ═══════════════════ */
@@ -5586,7 +5679,7 @@ async function sendReview(id, action, btn) {
 
 async function reopenTask(id) {
   const t = tasks.find(x => x.id === id);
-  if (!canEditTask(t)) return denied();
+  if (!canEditForm(t)) return denied();
   const { error } = await db.from('tasks').update({
     status: 'قيد التنفيذ', completed_date: null, updated_date: todayStr()
   }).eq('id', id);
@@ -5672,9 +5765,9 @@ function taskRow(t) {
     <td><span class="pill ${statusClass(t)}">${esc(t.status)}</span></td>
     <td style="white-space:nowrap">
       ${stagesBtn(t)}
-      ${!canEditTask(t) ? reviewBtn(t) : `<button class="btn-ghost btn-sm" onclick="editTask('${t.id}')">تعديل</button>
+      ${!canEditTask(t) ? reviewBtn(t) : `${canEditForm(t) ? `<button class="btn-ghost btn-sm" onclick="editTask('${t.id}')">تعديل</button>` : ''}
       ${isOpen(t) ? finishBtn(t) :
-        `<button class="btn-ghost btn-sm" onclick="reopenTask('${t.id}')">إعادة فتح</button>`}`}
+        (canEditForm(t) ? `<button class="btn-ghost btn-sm" onclick="reopenTask('${t.id}')">إعادة فتح</button>` : '')}`}
       ${canDeleteTask(t) ? `<button class="btn-danger btn-sm" onclick="deleteTask('${t.id}')">حذف</button>` : ''}
     </td></tr>`;
 }
@@ -5692,7 +5785,7 @@ function renderTodayTasks(el) {
         <td>${esc(t.due_date)}${isLate(t) ? ' <span class="pill p-late">متأخرة</span>' : ''}</td>
         <td><span class="pill ${statusClass(t)}">${esc(t.status)}</span></td>
         <td style="white-space:nowrap">${stagesBtn(t)}
-        ${canEditTask(t) ? `<button class="btn-ghost btn-sm" onclick="editTask('${t.id}')">تعديل</button>
+        ${canEditTask(t) ? `${canEditForm(t) ? `<button class="btn-ghost btn-sm" onclick="editTask('${t.id}')">تعديل</button>` : ''}
         ${finishBtn(t)}` : reviewBtn(t)}${canDeleteTask(t) && currentView === 'my-tasks' ? ` <button class="btn-danger btn-sm" onclick="deleteTask('${t.id}')">حذف</button>` : ''}</td>
       </tr>`).join('') : '<tr><td colspan="7" class="empty">لا توجد مهام مستحقة اليوم أو متأخرة 🎉</td></tr>'}</tbody></table></div>
     </div>`;
@@ -5917,7 +6010,7 @@ function renderWorkerTasks(el) {
         <td>${esc(t.priority)}</td>
         <td><span class="pill ${statusClass(t)}">${esc(t.status)}</span></td>
         <td style="white-space:nowrap">${stagesBtn(t)}
-        ${canEditTask(t) ? `<button class="btn-ghost btn-sm" onclick="editTask('${t.id}')">تعديل</button>
+        ${canEditTask(t) ? `${canEditForm(t) ? `<button class="btn-ghost btn-sm" onclick="editTask('${t.id}')">تعديل</button>` : ''}
         ${finishBtn(t)}` : reviewBtn(t)}${canDeleteTask(t) && currentView === 'my-tasks' ? ` <button class="btn-danger btn-sm" onclick="deleteTask('${t.id}')">حذف</button>` : ''}</td>
       </tr>`;
       }).join('') : '<tr><td colspan="7" class="empty">لا توجد مهام مُسندة إليك حالياً 🎉</td></tr>'}</tbody></table></div>
@@ -5937,7 +6030,7 @@ function renderWorkerToday(el) {
         <td>${esc(t.due_date)}${isLate(t) ? ' <span class="pill p-late">متأخرة</span>' : ''}</td>
         <td><span class="pill ${statusClass(t)}">${esc(t.status)}</span></td>
         <td style="white-space:nowrap">${stagesBtn(t)}
-        ${canEditTask(t) ? `<button class="btn-ghost btn-sm" onclick="editTask('${t.id}')">تعديل</button>
+        ${canEditTask(t) ? `${canEditForm(t) ? `<button class="btn-ghost btn-sm" onclick="editTask('${t.id}')">تعديل</button>` : ''}
         ${finishBtn(t)}` : reviewBtn(t)}${canDeleteTask(t) && currentView === 'my-tasks' ? ` <button class="btn-danger btn-sm" onclick="deleteTask('${t.id}')">حذف</button>` : ''}</td>
       </tr>`).join('') : '<tr><td colspan="6" class="empty">لا توجد مهام مستحقة اليوم 🎉</td></tr>'}</tbody></table></div>
     </div>`;
