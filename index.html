@@ -5609,7 +5609,7 @@ async function deleteTask(id) {
 
 /* ═══════════════════ ALL TASKS (Admin) ═══════════════════ */
 let taskBonusLoaded = false;         // لحد ما المكافآت تتحمّل، العمود بيعرض … بدل «غير منطبق»
-const TASK_FILTERS = ['q', 'fStatus', 'fEmployee', 'fCategory', 'fBonus'];
+const TASK_FILTERS = ['q', 'fStatus', 'fEmployee', 'fCategory', 'fBonus', 'fClaim'];
 function renderAllTasks(el) {
   const keep = TASK_FILTERS.map(id => document.getElementById(id)?.value || ''), money = repBonusMode() === 'all'; taskBonusLoaded = false;     // الفلتر بيفضل زي ما هو بعد حفظ مهمة
   el.innerHTML = `
@@ -5625,6 +5625,7 @@ function renderAllTasks(el) {
         <select id="fEmployee" onchange="filterTasks()"><option value="">كل المحاسبين</option>${getApprovedWorkers().map(u => `<option>${esc(u.name)}</option>`).join('')}</select>
         <select id="fCategory" onchange="filterTasks()"><option value="">كل الأقسام</option>${[...new Set([...SERVICE_CATEGORIES, ...tasks.map(t => t.category).filter(Boolean)])].map(c => `<option>${esc(c)}</option>`).join('')}</select>
         ${money ? '<select id="fBonus" onchange="filterTasks()"><option value="">كل المكافآت</option><option value="without">غير منطبق</option><option value="with">ليها مكافأة</option></select>' : ''}
+        ${isGM() ? '<select id="fClaim" onchange="filterTasks()"><option value="">كل المطالبات</option><option value="without">بدون مطالبة</option><option value="with">ليها مطالبة</option></select>' : ''}
       </div>
       <p class="muted" id="taskCount" style="margin-bottom:8px"></p>
       <div class="tablewrap"><table><thead><tr><th>رقم الإجراء</th><th>العميل</th><th>الإجراء</th><th>المحاسب</th>${money ? '<th>المكافأة</th>' : ''}<th>الاستحقاق</th><th>الأولوية</th><th>الحالة</th><th>إجراء</th></tr></thead>
@@ -5644,10 +5645,12 @@ function filterTasks() {
   const s = document.getElementById('fStatus')?.value || '';
   const e = document.getElementById('fEmployee')?.value || '';
   const c = document.getElementById('fCategory')?.value || '', m = taskBonusLoaded ? document.getElementById('fBonus')?.value || '' : '';
+  const cl = claimsReady ? document.getElementById('fClaim')?.value || '' : '';   // بدون مطالبة = المهام اللي ينفع يتعمل لها مطالبة (مالهاش خطة إيراد) ولسه ماتعملتش
   const arr = tasks.filter(t => {
     const stagesText = getTaskStages(t).map(st => [st.date, st.action, st.documents, st.notes].join(' ')).join(' ');
     return (!q || [t.procedure_no, t.id, t.client, t.title, t.tax_label || '', getCleanNotes(t), stagesText].join(' ').toLowerCase().includes(q)) &&
-      (!s || t.status === s) && (!e || t.assignee === e) && (!c || t.category === c) && (!m || (m === 'with') === !!taskBonus(t.id));
+      (!s || t.status === s) && (!e || t.assignee === e) && (!c || t.category === c) && (!m || (m === 'with') === !!taskBonus(t.id)) &&
+      (!cl || (cl === 'with' ? !!activeClaim(t.id) : !activeClaim(t.id) && !taskInPlan(t)));
   });
   const count = document.getElementById('taskCount'); if (count) count.textContent = `عدد المهام المعروضة: ${arr.length} من ${tasks.length}`;
   taskNavIds = arr.map(t => t.id);
@@ -5992,13 +5995,10 @@ function claimBtn(t) {
   if (c) return ` <button class="btn-ghost btn-sm" type="button" onclick="openClaimView('${esc(c.id)}')" title="${CLAIM_STATUS[c.status][0]}">📄 ${esc(c.claim_no)}</button>`;
   return taskInPlan(t) ? '' : ` <button class="btn-gold btn-sm" type="button" onclick="openClaimForm('${esc(t.id)}')">💰 إنشاء مطالبة</button>`;
 }
-function claimTaskLines(t) {        // اقتراح البنود: أتعاب المكتب (تتكتب) + رسوم ومصروفات المراحل اللي لسه ماتضافتش لحساب الممول
-  const no = getProcedureNo(t), lines = [{ code: 'fee', description: `أتعاب ${tName(t) || t.category || ''} — إجراء ${no}`, amount: '' }];
-  getTaskStages(t).forEach(s => {
-    if (toAmount(s.fee_amount)) lines.push({ code: 'gov_fee', description: `${s.fee_type || 'رسوم'} — إجراء ${no}`, amount: toAmount(s.fee_amount) });
-    if (toAmount(s.expense_amount) && !s.bill) lines.push({ code: 'expense', description: `${s.expense_type || 'مصروفات'} — إجراء ${no}`, amount: toAmount(s.expense_amount) });
-  });
-  return lines;
+// اقتراح البنود: سطر أتعاب المكتب بس (تتكتب قيمته). الرسوم والمصروفات بتتسجل على حساب الممول من المراحل،
+// فمش بتتضاف للمطالبة. أي بند تاني يتضاف يدوي.
+function claimTaskLines(t) {
+  return [{ code: 'fee', description: `أتعاب ومصروفات ${tName(t) || t.category || ''} — إجراء ${getProcedureNo(t)}`, amount: '' }];
 }
 function claimFormHtml(c, t) {
   const clients = billingClients.filter(x => x.active || x.id === c.client_id);
