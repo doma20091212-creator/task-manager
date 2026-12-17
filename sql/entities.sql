@@ -92,6 +92,8 @@ begin
                  -- الكيان القانوني أو نوع الفحص (ليهم وزن خاص لو متحدد)
                  'variant', coalesce(nullif(j->>'legal_entity', ''), case j->'exam'->>'method' when 'regular' then 'حسابات منتظمة'
                               when 'estimated' then 'تقديري' when 'taysir' then 'تيسيرات' end),
+                 -- الوزن المكتوب يدوي في المهمة (sql/task-weight.sql) — بيتقدّم على وزن الإجراء
+                 'weight', j->'weight',
                  'created', left(j->>'created_date', 10), 'due', left(j->>'due_date', 10), 'done', left(j->>'completed_date', 10),
                  'quality', coalesce(q->(j->>'id'), j->'quality'),
                  'returns', (select count(*) from jsonb_array_elements(case when jsonb_typeof(j->'review_log') = 'array' then j->'review_log' else '[]' end) e
