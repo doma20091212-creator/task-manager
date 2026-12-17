@@ -7,7 +7,7 @@
 ```
 npx serve .
 ```
-قاعدة البيانات: شغّل ملفات `sql/` في Supabase → SQL Editor بالترتيب: `billing.sql` ثم `custody.sql` ثم `security.sql`.
+قاعدة البيانات: شغّل ملفات `sql/` في Supabase → SQL Editor بالترتيب: `billing.sql` ثم `custody.sql` ثم `security.sql` ثم `sso.sql` (زرار التنقل بينه وبين بوابة المستندات).
 
 ## الملفات
 | الملف | المحتوى |

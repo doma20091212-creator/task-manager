@@ -367,6 +367,10 @@ button,input,select,textarea{font-family:inherit}
 .topbar .user-pill.acting{background:#FBF3DC;color:var(--gold-dark)}
 .topbar .logout-btn{background:transparent;border:1px solid var(--line);color:var(--ink);border-radius:9px;padding:7px 14px;font-weight:600}
 .topbar .logout-btn:hover{background:#FAECEB;border-color:#F0CFCB;color:var(--red)}
+.topbar .portal-btn{background:#FBF3DC;border:1px solid rgba(200,164,78,.6);color:var(--navy-ink);border-radius:9px;padding:7px 14px;font-family:inherit;font-size:13px;font-weight:700;white-space:nowrap;cursor:pointer}
+.topbar .portal-btn:hover{background:#fff}
+.topbar .portal-btn:disabled{opacity:.6;cursor:wait}
+@media(max-width:900px){.topbar .portal-btn{background:rgba(255,255,255,.1);padding:7px 9px}.topbar .portal-btn span{display:none}}
 
 /* القايمة الجانبية: نفس كحلي البورتال الغامق */
 .sidebar{width:var(--side-w);background:linear-gradient(180deg,var(--navy-ink),#071223);border-left:0;border-top:1px solid var(--gold-line);
@@ -573,6 +577,7 @@ td b,td strong{color:var(--navy-ink)}
       <span id="userNameDisplay">المدير</span>
       <span class="sync-dot online" id="syncDot" title="متصل"></span>
     </div>
+    <button class="portal-btn" id="portalBtn" type="button" onclick="openPortal()" title="فتح بوابة المستندات بنفس حسابك" aria-label="بوابة المستندات">🗂️ <span>بوابة المستندات</span></button>
     <button class="logout-btn" onclick="doLogout()">تسجيل الخروج ⏻</button>
   </div>
   <div class="app-body">
@@ -1091,6 +1096,35 @@ async function doLogout() {
   document.getElementById('loginPass').value = '';
 }
   
+/* ═══════════════════ التنقل لبوابة المستندات بنفس الحساب (sql/sso.sql) ═══════════════════ */
+const PORTAL_URL = 'https://hamada-portal.onrender.com';
+async function openPortal() {
+  const btn = document.getElementById('portalBtn');
+  btn.disabled = true;
+  try {
+    const { data, error } = await db.rpc('app_sso_issue', { p_return_url: location.origin + location.pathname });
+    if (error) { console.error('openPortal error:', error); return showToast(error.code === 'PGRST202' ? 'لازم تشغيل ملف sql/sso.sql في Supabase الأول' : 'تعذر فتح البوابة. حاول مرة أخرى'); }
+    if (!data) return showToast('انتهت الجلسة. سجّل الدخول مرة أخرى');
+    location.href = `${PORTAL_URL}/sso#code=${data}`;
+  } finally { btn.disabled = false; }
+}
+
+// جاي من البوابة بكود لمرة واحدة: بيتحوّل لجلسة عادية. بيرجّع false لو الكود مرفوض
+async function redeemPortalCode() {
+  const code = new URLSearchParams(location.hash.slice(1)).get('sso');
+  if (!code) return true;
+  history.replaceState(null, '', location.pathname + location.search);   // الكود مايفضلش في العنوان
+  showMsg('loginMsg', 'جاري فتح حسابك...', 'warning');
+  const { data, error } = await db.rpc('app_sso_login', { p_code: code });
+  if (error || !data) {
+    if (error) console.error('SSO error:', error);
+    showMsg('loginMsg', error ? 'تعذر الدخول من البوابة. حاول مرة أخرى أو سجّل الدخول هنا.' : 'انتهت صلاحية رابط الدخول. ارجع للبوابة واضغط الزرار مرة أخرى.', 'error');
+    return false;
+  }
+  localStorage.setItem(SESSION_KEY, JSON.stringify({ id: data.id, token: data.token }));
+  return true;
+}
+
 /* ═══════════════════ APP INIT ═══════════════════ */
 async function enterApp() {
   document.getElementById('loginPage').style.display = 'none';
@@ -5928,6 +5962,7 @@ function drawClaims() {
 /* ═══════════════════ AUTO-LOGIN ON LOAD ═══════════════════ */
 (async function init() {
   showPage('loginPage');
+  if (!await redeemPortalCode()) return;
   let session = null;
   try { session = JSON.parse(localStorage.getItem(SESSION_KEY) || 'null'); } catch { session = null; }
   if (!session?.token) { localStorage.removeItem(SESSION_KEY); return; }
