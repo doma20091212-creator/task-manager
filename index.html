@@ -618,6 +618,9 @@ td b,td strong{color:var(--navy-ink)}
         <div class="form-group"><label>الأولوية</label>
           <select id="priority"><option>عالية</option><option selected>متوسطة</option><option>منخفضة</option></select>
         </div>
+        <div class="form-group" id="eisenBox"><label>هام وعاجل</label>
+          <select id="eisen"><option value="">تلقائي (حسب القواعد)</option><option value="q1">هام وعاجل</option><option value="q2">هام وغير عاجل</option><option value="q3">عاجل وغير هام</option><option value="q4">غير هام وغير عاجل</option></select>
+        </div>
         <div class="form-group"><label>الحالة</label>
           <select id="status"><option>جديد</option><option>قيد التنفيذ</option><option>بانتظار مستندات</option><option>بانتظار المراجعة</option><option>بانتظار الاعتماد</option><option>مكتمل</option><option>مؤجل</option></select>
         </div>
@@ -776,7 +779,7 @@ async function fetchTasks() {
 }
 
 async function fetchAll() {
-  await Promise.all([fetchUsers(), fetchTasks(), fetchNotifications(), fetchGuides(), fetchTaxMeta(), fetchCustomProcs()]);
+  await Promise.all([fetchUsers(), fetchTasks(), fetchNotifications(), fetchGuides(), fetchTaxMeta(), fetchCustomProcs(), fetchEisSet()]);
 }
 
 /* ═══════════════════ NOTIFICATION CENTER ═══════════════════ */
@@ -3336,8 +3339,64 @@ function openReportPreview(title, html, opts) {
     <div class="pv-paper" style="background:#fff;box-shadow:0 2px 14px rgba(0,0,0,.2);padding:22px;margin:0 auto;direction:rtl;overflow:hidden">${PDF_CSS}<div class="mrep">${html}</div></div></div></div>`);
 }
 
+/* ───────── مصفوفة هام وعاجل: خانة يدوية في المهمة (sql/eisenhower.sql)، والتلقائي للباقي ───────── */
+const EIS_Q = [['q1', 'هام وعاجل', 'نفّذ فوراً'], ['q2', 'هام وغير عاجل', 'خطّط له'], ['q3', 'عاجل وغير هام', 'خلّصه بسرعة أو فوّضه'], ['q4', 'غير هام وغير عاجل', 'يتأجل']];
+const EIS_DEF = { mode: 'man', imp: 'pw', days: 7, ses: true };
+const EIS_IMP = { p: 'أولويتها «عالية» بس', pw: 'أولويتها عالية أو وزن الإجراء 7 فأكثر', pwe: 'أولويتها عالية أو وزنها 7 فأكثر أو فحص في لجنة طعن أو محكمة' };
+let eisSet = { ...EIS_DEF }, _eisReady = null, _eisSeed = null;
+const eisName = k => (EIS_Q.find(x => x[0] === k) || [])[1] || '';
+async function eisReady() { if (_eisReady !== null) return _eisReady; const r = await db.from('tasks').select('eisenhower').limit(1); _eisReady = !r.error; return _eisReady; }
+async function fetchEisSet() { try { const r = await db.rpc('app_matrix'); if (!r.error && r.data) eisSet = { ...EIS_DEF, ...r.data }; } catch (e) { /* لسه sql/eisenhower.sql ما اتشغّلش: القواعد الافتراضية */ } }
+const eisWeights = () => Object.keys((rtSet && rtSet.weights) || {}).length ? rtSet : (_eisSeed = _eisSeed || rtSettings(null));
+function eisImportant(t) {
+  if (t.priority === 'عالية') return true;
+  if (eisSet.imp === 'p') return false;
+  if (rtW(eisWeights(), { ...t, variant: t.legal_entity || (t.exam && EXAM_VARIANT[t.exam.method]) || '' }) >= 7) return true;
+  return eisSet.imp === 'pwe' && !!t.exam && ['appeal_committee', 'court'].includes(t.exam.status);
+}
+function eisUrgent(t) {   // متأخرة، أو استحقاقها خلال المدة، أو جلسة فحصها خلال المدة
+  const n = Number(eisSet.days) || 7, d = examDays(t.due_date), s = t.exam && t.exam.session_date ? examDays(t.exam.session_date) : null;
+  return (d !== null && d <= n) || (eisSet.ses !== false && s !== null && s >= 0 && s <= n);
+}
+const eisManual = t => eisSet.mode !== 'auto' && EIS_Q.some(q => q[0] === t.eisenhower);
+function eisQuad(t) { if (!isOpen(t)) return ''; if (eisManual(t)) return t.eisenhower; const i = eisImportant(t), u = eisUrgent(t); return i ? (u ? 'q1' : 'q2') : (u ? 'q3' : 'q4'); }
+const examKindOf = t => isExamTask(t.title) ? (examMethodLabel(t.exam) || 'فحص مالوش نوع') : '';
+function openEisSettings() {
+  if (!isGM()) return denied();
+  const o = (list, cur) => list.map(([k, l]) => `<option value="${k}" ${String(cur) === String(k) ? 'selected' : ''}>${l}</option>`).join('');
+  openVModal('eisSetM', '⚙ قواعد مصفوفة هام وعاجل', `
+    <div class="form-group"><label>طريقة التحديد</label><select id="eMode">${o([['man', 'اللي اتحدد بإيدك في المهمة، والباقي تلقائي'], ['auto', 'تلقائي لكل المهام (من غير ما يمسح الاختيارات اليدوية)']], eisSet.mode)}</select></div>
+    <div class="form-group"><label>التلقائي: المهمة «هامة» لو</label><select id="eImp">${o(Object.entries(EIS_IMP), eisSet.imp)}</select></div>
+    <div class="form-group"><label>التلقائي: المهمة «عاجلة» لو متأخرة أو استحقاقها خلال</label><select id="eDays">${o([[3, '3 أيام'], [7, '7 أيام'], [14, '14 يوم']], eisSet.days)}</select></div>
+    <div class="form-group"><label>جلسة فحص قريبة</label><select id="eSes">${o([['1', 'تخلي المهمة عاجلة'], ['0', 'مش بتأثر']], eisSet.ses === false ? '0' : '1')}</select></div>
+    <p class="muted">المهام المنتهية مش بتدخل المصفوفة. الوزن من أوزان التقييم.</p>
+    <div class="actions"><button class="btn-gold" onclick="saveEisSettings()">حفظ</button></div>`, 480);
+}
+async function saveEisSettings() {
+  const v = id => document.getElementById(id).value, value = { mode: v('eMode'), imp: v('eImp'), days: Number(v('eDays')), ses: v('eSes') === '1' };
+  const { error } = await db.rpc('matrix_save', { p_value: value });
+  if (error) return showToast(/function|schema|find/i.test(error.message) ? 'شغّل ملف sql/eisenhower.sql في Supabase الأول' : 'خطأ: ' + error.message);
+  eisSet = { ...EIS_DEF, ...value }; document.getElementById('eisSetM')?.remove(); showToast('اتحفظت قواعد المصفوفة ✓'); myRepChange();
+}
+const REP_GROUP = { '': 'بدون تجميع', acc: 'المحاسب', rev: 'المراجع', quad: 'خانة المصفوفة', exam: 'نوع الفحص', cat: 'القسم' };
+const REP_EXAM = { '': 'كل المهام', any: 'مهام الفحص بس', regular: 'حسابات منتظمة', estimated: 'فحص تقديري', taysir: 'تيسيرات', none: 'فحص لسه مالوش نوع' };
+function repGroupKey(t, g) {
+  return g === 'acc' ? (t.assignee || '—') : g === 'rev' ? (t.reviewer || 'بدون مراجع') : g === 'quad' ? (eisName(eisQuad(t)) || 'منتهية')
+    : g === 'exam' ? (examKindOf(t) || 'مش فحص') : g === 'cat' ? (t.category || '—') : '';
+}
+// شكل المصفوفة في المعاينة والـ PDF والطباعة: 4 خانات، وجوه كل خانة المهام المفتوحة بالأقرب استحقاقاً
+function eisMatrixHtml(rows) {
+  const open = rows.filter(isOpen), col = { q1: '#C2483E', q2: '#1C3457', q3: '#a86a12', q4: '#6b7280' }, bg = { q1: '#fbeceb', q2: '#e9eef7', q3: '#fbf1df', q4: '#f0f1f3' };
+  const cell = ([k, l, h]) => { const list = open.filter(t => eisQuad(t) === k).sort((a, b) => String(a.due_date || '9999').localeCompare(String(b.due_date || '9999')));
+    return `<td style="width:50%;vertical-align:top;background:${bg[k]};border:1px solid #ddd;padding:8px;text-align:right"><div style="font-weight:700;color:${col[k]};font-size:14px">${l} (${list.length})</div><div style="font-size:11px;color:#555;margin-bottom:6px">${h}</div>
+      ${list.map(t => `<div style="background:#fff;border:1px solid #e4e2d8;border-radius:6px;padding:5px 7px;margin-top:5px;font-size:11.5px"><b>${esc(tName(t))}</b> — ${esc(t.client || '')}<br><span style="color:#555">${esc(getProcedureNo(t))} · ${esc(t.assignee || '—')}${t.reviewer ? ' ← ' + esc(t.reviewer) : ''} · ${isLate(t) ? '<b style="color:#C2483E">متأخرة</b>' : 'الاستحقاق ' + esc(t.due_date || '—')}${examKindOf(t) ? ' · ' + esc(examKindOf(t)) : ''}${eisManual(t) ? ' · يدوي' : ''}</span></div>`).join('') || '<div style="font-size:11px;color:#888">مفيش</div>'}</td>`; };
+  const done = rows.length - open.length;
+  return `<table style="width:100%;border-collapse:collapse;table-layout:fixed"><tr>${cell(EIS_Q[0])}${cell(EIS_Q[1])}</tr><tr>${cell(EIS_Q[2])}${cell(EIS_Q[3])}</tr></table>${done ? `<p style="font-size:11px;color:#666;margin-top:6px">${done} مهمة منتهية مش داخلة في المصفوفة.</p>` : ''}`;
+}
+const repGroupOrder = (t, g) => g === 'quad' ? (eisQuad(t) || 'q9') : g === 'exam' ? (isExamTask(t.title) ? '0' : '1') + repGroupKey(t, g) : repGroupKey(t, g);
+
 /* ───────── تقرير المهام: المحاسب (مهامه بس) والمدير (كل المهام بفلاتر) ───────── */
-let myRepFilter = { status: 'all', from: '', to: '', employee: '', client: '', reviewer: '', bonus: '', role: 'acc', category: '' }, tasksRepMode = 'me';
+let myRepFilter = { status: 'all', from: '', to: '', employee: '', client: '', reviewer: '', bonus: '', role: 'acc', category: '', exam: '', quad: '', group: '', view: 'list' }, tasksRepMode = 'me';
 const MY_REP_STATUS = { all: 'كل المهام', open: 'المهام المفتوحة', late: 'المهام المتأخرة', review: 'بانتظار المراجعة', final: 'بانتظار اعتماد المدير العام', done: 'المهام المنتهية' };
 const REP_BONUS = { '': 'كل المهام', with: 'ليها مكافأة', without: 'غير منطبق' }, REP_ROLE = { acc: 'أنا المحاسب المسؤول', rev: 'أنا المراجع', both: 'الاتنين' };
 // مبالغ المكافآت: صلاحية المكافآت تشوف الكل، وصلاحية «مكافآتي» تشوف نصيبها بس، وغير كده التقرير من غيرها
@@ -3346,10 +3405,12 @@ function myTasksRows() {
   const f = myRepFilter, adm = tasksRepMode === 'admin' && pcan('tasks-all'), key = t => (t.status === 'مكتمل' ? t.completed_date : t.due_date) || '';   // الفترة: الاستحقاق للمفتوحة، والإنجاز للمنتهية
   return tasks.filter(t => (adm ? (!f.employee || t.assignee === f.employee) && (!f.client || t.client === f.client) && (!f.reviewer || (f.reviewer === '-' ? !t.reviewer : t.reviewer === f.reviewer)) : (f.role !== 'rev' && t.assignee === currentUser.name) || (f.role !== 'acc' && isReviewer(t)))
       && (!f.category || t.category === f.category)
+      && (!f.exam || (f.exam === 'any' ? isExamTask(t.title) : f.exam === 'none' ? isExamTask(t.title) && !(t.exam && t.exam.method) : !!t.exam && t.exam.method === f.exam))
+      && (!f.quad || eisQuad(t) === f.quad)
       && (!f.bonus || !repBonusMode() || (f.bonus === 'with') === !!taskBonus(t.id))
       && (f.status === 'all' || (f.status === 'open' && isOpen(t)) || (f.status === 'late' && isLate(t)) || (f.status === 'review' && t.status === ST_REV) || (f.status === 'final' && t.status === ST_FIN) || (f.status === 'done' && t.status === 'مكتمل'))
       && inRange(key(t), f.from, f.to))
-    .sort((a, b) => (adm ? String(a.assignee || '').localeCompare(String(b.assignee || ''), 'ar') : 0) || (a.status === 'مكتمل') - (b.status === 'مكتمل') || String(a.due_date || '9999').localeCompare(String(b.due_date || '9999')));
+    .sort((a, b) => (f.group ? String(repGroupOrder(a, f.group)).localeCompare(String(repGroupOrder(b, f.group)), 'ar') : 0) || (adm ? String(a.assignee || '').localeCompare(String(b.assignee || ''), 'ar') : 0) || (a.status === 'مكتمل') - (b.status === 'مكتمل') || String(a.due_date || '9999').localeCompare(String(b.due_date || '9999')));
 }
 async function openMyTasksReport() {
   tasksRepMode = pcan('tasks-all') ? 'admin' : 'me';
@@ -3362,6 +3423,11 @@ async function openMyTasksReport() {
     ${!adm && hasReview ? `<div class="form-group"><label>صفتي في المهمة</label><select id="mtRole" onchange="myRepChange()">${opts(REP_ROLE, f.role)}</select></div>` : ''}
     ${repBonusMode() ? `<div class="form-group"><label>المكافأة</label><select id="mtBonus" onchange="myRepChange()">${opts(REP_BONUS, f.bonus)}</select></div>` : ''}
     <div class="form-group"><label>القسم</label>${sel('mtCat', [...new Set([...SERVICE_CATEGORIES, ...tasks.map(t => t.category).filter(Boolean)])], f.category, 'كل الأقسام')}</div>
+    <div class="grid2" style="gap:10px"><div class="form-group"><label>نوع الفحص</label><select id="mtExam" onchange="myRepChange()">${opts(REP_EXAM, f.exam)}</select></div>
+      <div class="form-group"><label>خانة المصفوفة</label><select id="mtQuad" onchange="myRepChange()"><option value="">كل الخانات</option>${EIS_Q.map(([k, l]) => `<option value="${k}" ${f.quad === k ? 'selected' : ''}>${l}</option>`).join('')}</select></div></div>
+    <div class="grid2" style="gap:10px"><div class="form-group"><label>تجميع حسب</label><select id="mtGroup" onchange="myRepChange()">${opts(REP_GROUP, f.group)}</select></div>
+      <div class="form-group"><label>شكل التقرير</label><select id="mtView" onchange="myRepChange()">${opts({ list: 'قائمة', matrix: 'مصفوفة هام وعاجل' }, f.view)}</select></div></div>
+    <p class="muted" id="mtEisNote" style="margin-bottom:10px"></p>
     <div class="form-group"><label>المهام</label><select id="mtStatus" onchange="myRepChange()">${Object.entries(MY_REP_STATUS).map(([k, l]) => `<option value="${k}" ${f.status === k ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
     <div class="grid2" style="gap:10px"><div class="form-group"><label>من تاريخ</label><input type="date" id="mtFrom" value="${esc(f.from)}" onchange="myRepChange()"></div>
       <div class="form-group"><label>إلى تاريخ</label><input type="date" id="mtTo" value="${esc(f.to)}" onchange="myRepChange()"></div></div>
@@ -3372,30 +3438,46 @@ async function openMyTasksReport() {
 }
 function myRepChange() {
   const v = id => document.getElementById(id)?.value;
-  myRepFilter = { status: v('mtStatus') || 'all', from: v('mtFrom') || '', to: v('mtTo') || '', employee: v('mtEmp') || '', client: v('mtClient') || '', reviewer: v('mtRev') || '', bonus: v('mtBonus') || '', role: v('mtRole') || 'acc', category: v('mtCat') || '' };
-  const c = document.getElementById('mtCount'); if (c) c.textContent = myTasksRows().length;
+  myRepFilter = { status: v('mtStatus') || 'all', from: v('mtFrom') || '', to: v('mtTo') || '', employee: v('mtEmp') || '', client: v('mtClient') || '', reviewer: v('mtRev') || '', bonus: v('mtBonus') || '', role: v('mtRole') || 'acc', category: v('mtCat') || '', exam: v('mtExam') || '', quad: v('mtQuad') || '', group: v('mtGroup') || '', view: v('mtView') || 'list' };
+  const rows = myTasksRows(), c = document.getElementById('mtCount'); if (c) c.textContent = rows.length;
+  const n = document.getElementById('mtEisNote');
+  if (n) n.innerHTML = `${EIS_Q.map(([k, l]) => `${l}: <b>${rows.filter(t => eisQuad(t) === k).length}</b>`).join(' · ')}<br>${eisSet.mode === 'auto' ? 'المصفوفة تلقائي لكل المهام' : 'الخانة اللي اتحددت في المهمة، والباقي تلقائي'}${isGM() ? ' — <a href="#" onclick="openEisSettings();return false">⚙ قواعد المصفوفة</a>' : ''}`;
 }
 function myTasksReport() {
   myRepChange();
   const rows = myTasksRows(), f = myRepFilter, adm = tasksRepMode === 'admin' && pcan('tasks-all');
   if (!rows.length) { showToast('لا توجد مهام مطابقة للتقرير'); return null; }
   const mode = repBonusMode(), all = mode === 'all', share = p => p ? Number(p.status === 'potential' ? p.base_amount : p.amount) : 0, people = adm || f.role !== 'acc';
-  const head = ['رقم الإجراء', 'الممول', 'الإجراء', ...(people ? ['المحاسب'] : []), ...(hasReview ? ['المراجع'] : []), 'الاستحقاق', 'الحالة', 'تاريخ الإنجاز', ...(all ? ['المكافأة', 'الجودة', 'نصيب المحاسب', 'نصيب المراجع', 'حالة المكافأة'] : mode ? ['نصيبي من المكافأة', 'الجودة', 'حالة المكافأة'] : [])];
+  const anyExam = rows.some(t => isExamTask(t.title));
+  // قسم الالتزامات الضريبية: بيانات الإقرار مفرودة في خانات
+  const taxOn = f.category === 'الالتزامات الضريبية' || rows.every(t => t.tax_kind), TAX_REP_HEAD = ['الفترة', 'تاريخ الإرسال', 'الضريبة', 'الضريبة المسددة', 'الباقي'], txTot = { due: 0, paid: 0, rest: 0 };
+  const head = ['رقم الإجراء', 'الممول', 'الإجراء', ...(people ? ['المحاسب'] : []), ...(hasReview ? ['المراجع'] : []), 'الاستحقاق', 'الحالة', 'تاريخ الإنجاز', 'هام وعاجل', ...(anyExam ? ['نوع الفحص'] : []), ...(taxOn ? TAX_REP_HEAD : []), ...(all ? ['المكافأة', 'الجودة', 'نصيب المحاسب', 'نصيب المراجع', 'حالة المكافأة'] : mode ? ['نصيبي من المكافأة', 'الجودة', 'حالة المكافأة'] : [])];
   const tot = { n: 0, base: 0, acc: 0, rev: 0, potential: 0, approved: 0, paid: 0 }, data = rows.map(t => { const b = mode ? taskBonus(t.id) : null;
     if (b) { tot.n++; tot.base += b.base_amount; tot.acc += share(b.acc); tot.rev += share(b.rev); b.parts.forEach(p => { tot[p.status] += share(p); }); }
     const q = b && b.quality != null ? Number(b.quality) : '', money = !mode ? [] : all ? (b ? [b.base_amount, q, share(b.acc), b.rev ? share(b.rev) : '', BONUS_STATUS[b.status]] : ['', '', '', '', 'غير منطبق']) : b ? [share(b.acc) + share(b.rev), q, BONUS_STATUS[b.status]] : ['', '', 'غير منطبق'];
-    return { t, cells: [getProcedureNo(t), t.client, tName(t), ...(people ? [t.assignee || '—'] : []), ...(hasReview ? [t.reviewer || '—'] : []), t.due_date || '—', isLate(t) ? `${t.status} (متأخرة)` : t.status, t.completed_date || '—'], money }; });
-  const lead = 3 + people + !!hasReview + 3, m = v => v === '' ? '—' : fmtMoney(v);
-  const body = data.map(({ t, cells, money }) => { const n = getCleanNotes(t), qi = all ? 1 : mode ? 1 : -1;
-    return `<tr>${cells.map((c, i) => `<td${i === 1 || i === 2 ? ' style="text-align:right"' : ''}>${esc(c)}${i === 2 ? `<div style="font-size:11px;color:#666">${esc(t.category || '')}${n ? ' — ' + esc(n) : ''}</div>` : ''}</td>`).join('')}${money.map((v, i) => `<td>${i === qi ? (v === '' ? '—' : v + '%') : typeof v === 'number' || v === '' ? m(v) : esc(v)}</td>`).join('')}</tr>`; });
+    let tx = [];
+    if (taxOn) { if (t.tax_kind) { const d = t.tax_data || {}, s = taxSums(t), has = s.pay !== '—'; if (has) { txTot.due += s.due; txTot.paid += s.paid; txTot.rest += s.rest; }
+      tx = [taxPeriodLabel(t.tax_period), d.sent_date || 'لم يُرسل', has ? s.due : '', has ? s.paid : '', has ? s.rest : '']; } else tx = ['—', '—', '', '', '']; }
+    return { t, tx, cells: [getProcedureNo(t), t.client, tName(t), ...(people ? [t.assignee || '—'] : []), ...(hasReview ? [t.reviewer || '—'] : []), t.due_date || '—', isLate(t) ? `${t.status} (متأخرة)` : t.status, t.completed_date || '—', eisName(eisQuad(t)) || '—', ...(anyExam ? [examKindOf(t) || '—'] : [])], money }; });
+  const lead = 3 + people + !!hasReview + 3 + 1 + anyExam, m = v => v === '' ? '—' : fmtMoney(v);
+  const txN = taxOn ? TAX_REP_HEAD.length : 0, cols = lead + txN + (mode ? (all ? 5 : 3) : 0); let lastG = null;
+  const txCell = (v, i) => `<td>${i < 2 ? esc(v) : v === '' ? '—' : fmtMoney(v)}</td>`;
+  const body = data.map(({ t, cells, money, tx }) => { const n = getCleanNotes(t), qi = all ? 1 : mode ? 1 : -1, g = f.group ? repGroupKey(t, f.group) : null;
+    let gh = '';
+    if (f.group && g !== lastG) { lastG = g; const gr = rows.filter(x => repGroupKey(x, f.group) === g), gl = gr.filter(isLate).length;
+      gh = `<tr><td colspan="${cols}" style="text-align:right;background:#f3ecd8;font-weight:700;color:#1C3457">${esc(g)} — ${gr.length} مهمة${gl ? ` (منها ${gl} متأخرة)` : ''}</td></tr>`; }
+    return gh + `<tr>${cells.map((c, i) => `<td${i === 1 || i === 2 ? ' style="text-align:right"' : ''}>${esc(c)}${i === 2 ? `<div style="font-size:11px;color:#666">${esc(t.category || '')}${n ? ' — ' + esc(n) : ''}</div>` : ''}</td>`).join('')}${tx.map(txCell).join('')}${money.map((v, i) => `<td>${i === qi ? (v === '' ? '—' : v + '%') : typeof v === 'number' || v === '' ? m(v) : esc(v)}</td>`).join('')}</tr>`; });
   const sums = !mode ? [] : all ? [tot.base, '', tot.acc, tot.rev, ''] : [tot.acc + tot.rev, '', ''];
-  if (mode) body.push(`<tr class="stages-total"><td colspan="${lead}">الإجمالي</td>${sums.map(v => `<td>${v === '' ? '' : fmtMoney(v)}</td>`).join('')}</tr>`);
-  const pairs = [['المحاسب', adm ? (f.employee || 'كل المحاسبين') : `${currentUser.name}${f.role === 'acc' ? '' : ' — ' + REP_ROLE[f.role]}`], ...(adm ? [['الممول', f.client || 'كل الممولين'], ...(f.reviewer ? [['المراجع', f.reviewer === '-' ? 'بدون مراجع' : f.reviewer]] : [])] : []), ...(f.category ? [['القسم', f.category]] : []), ['التقرير', MY_REP_STATUS[f.status] + (mode && f.bonus ? ` — ${REP_BONUS[f.bonus]}` : '')],
+  const txSums = taxOn ? ['', '', txTot.due, txTot.paid, txTot.rest] : [];
+  if (mode || taxOn) body.push(`<tr class="stages-total"><td colspan="${lead}">الإجمالي</td>${[...txSums, ...sums].map(v => `<td>${v === '' ? '' : fmtMoney(v)}</td>`).join('')}</tr>`);
+  const pairs = [['المحاسب', adm ? (f.employee || 'كل المحاسبين') : `${currentUser.name}${f.role === 'acc' ? '' : ' — ' + REP_ROLE[f.role]}`], ...(adm ? [['الممول', f.client || 'كل الممولين'], ...(f.reviewer ? [['المراجع', f.reviewer === '-' ? 'بدون مراجع' : f.reviewer]] : [])] : []), ...(f.category ? [['القسم', f.category]] : []), ...(f.exam ? [['نوع الفحص', REP_EXAM[f.exam]]] : []), ...(f.quad ? [['خانة المصفوفة', eisName(f.quad)]] : []), ...(f.group ? [['تجميع حسب', REP_GROUP[f.group]]] : []), ['التقرير', MY_REP_STATUS[f.status] + (mode && f.bonus ? ` — ${REP_BONUS[f.bonus]}` : '')],
     ['الفترة', f.from || f.to ? `${f.from || 'البداية'} ← ${f.to || 'اليوم'}` : 'كل الفترات'], ['عدد المهام', rows.length],
     ['مفتوحة', String(rows.filter(isOpen).length)], ['متأخرة', String(rows.filter(isLate).length)], ['منتهية', String(rows.filter(t => t.status === 'مكتمل').length)],
+    ...(taxOn ? [['إجمالي الضريبة', fmtMoney(txTot.due) + ' ج.م'], ['المسدد', fmtMoney(txTot.paid) + ' ج.م'], ['الباقي', fmtMoney(txTot.rest) + ' ج.م'], ['إقرارات اتبعتت', `${rows.filter(t => t.tax_kind && (t.tax_data || {}).sent_date).length} من ${rows.filter(t => t.tax_kind).length}`]] : []),
+    ['المصفوفة', EIS_Q.map(([k, l]) => `${l}: ${rows.filter(t => eisQuad(t) === k).length}`).join(' · ')],
     ...(mode ? [['ليها مكافأة', String(tot.n)], ['غير منطبق', String(rows.length - tot.n)], ['محتملة', fmtMoney(tot.potential) + ' ج.م'], ['مستحقة', fmtMoney(tot.approved) + ' ج.م'], ['مصروفة', fmtMoney(tot.paid) + ' ج.م']] : [])];
-  return { title: (adm ? `تقرير المهام${f.employee ? ' — ' + f.employee : ''}` : `تقرير مهام ${currentUser.name}`) + (f.category ? ' — ' + f.category : ''), html: voucherMeta(pairs) + vTable(head, body, '') + (mode ? '<p style="font-size:11px;color:#666;margin-top:6px">الأنصبة المحتملة قبل تقييم الجودة، والمستحقة والمصروفة بعده.</p>' : '') + voucherSignatures(adm ? 'المدير العام' : 'المحاسب', 'المراجعة'),
-    excel: { head: [...head.slice(0, 2), 'الخدمة', ...head.slice(2), 'ملاحظات'], rows: [...data.map(({ t, cells, money }) => [...cells.slice(0, 2), t.category || '', ...cells.slice(2), ...money, getCleanNotes(t)]), ...(mode ? [['الإجمالي', ...Array(lead).fill(''), ...sums]] : [])] } };
+  return { title: (adm ? `تقرير المهام${f.employee ? ' — ' + f.employee : ''}` : `تقرير مهام ${currentUser.name}`) + (f.category ? ' — ' + f.category : ''), html: voucherMeta(pairs) + (f.view === 'matrix' ? eisMatrixHtml(rows) : vTable(head, body, '')) + (mode ? '<p style="font-size:11px;color:#666;margin-top:6px">الأنصبة المحتملة قبل تقييم الجودة، والمستحقة والمصروفة بعده.</p>' : '') + voucherSignatures(adm ? 'المدير العام' : 'المحاسب', 'المراجعة'),
+    excel: { head: [...head.slice(0, 2), 'الخدمة', ...head.slice(2), 'ملاحظات'], rows: [...data.map(({ t, cells, money, tx }) => [...cells.slice(0, 2), t.category || '', ...cells.slice(2), ...tx, ...money, getCleanNotes(t)]), ...(mode || taxOn ? [['الإجمالي', ...Array(lead).fill(''), ...txSums, ...sums]] : [])] } };
 }
 function exportMyTasksReport() { const r = myTasksReport(); if (r) exportRowsExcel(r.title.replace(/[\\\/?*:\[\]]/g, ' ').replace(/\s+/g, '_'), r.excel.head, r.excel.rows); }
 function printMyTasksReport() {
@@ -4754,6 +4836,8 @@ function openForm(t = null) {
   document.getElementById('formTitle').textContent = t ? `تعديل المهمة — ${getProcedureNo(t)}` : 'إضافة مهمة جديدة';
   document.getElementById('created').value = t?.created_date || todayStr();
   document.getElementById('taskWeight').value = t && t.weight !== null && t.weight !== undefined ? t.weight : '';
+  document.getElementById('eisen').value = (t && t.eisenhower) || '';
+  document.getElementById('eisen').disabled = !canSetWeight();
   if (t) {
     document.getElementById('client').value = t.client || '';
     document.getElementById('category').value = t.category || '';
@@ -4832,6 +4916,8 @@ async function saveTask(e) {
   const wOn = rtManual(document.getElementById('category').value, document.getElementById('title').value.trim()), wRaw = document.getElementById('taskWeight').value.trim();
   const wSet = wOn && canSetWeight() && (await weightReady());
   if (wSet && !(Number(wRaw) > 0)) return showToast('اكتب وزن الإجراء (رقم أكبر من صفر) — الإجراء ده وزنه بيتحدد يدوي');
+  const eisV = document.getElementById('eisen').value, eisSet_ = canSetWeight() && (await eisReady());
+  if (canSetWeight() && eisV && !eisSet_) return showToast('شغّل ملف sql/eisenhower.sql في Supabase الأول عشان خانة «هام وعاجل» تتحفظ');
   if (!isGM() && status === 'مكتمل' && existingTask && isOpen(existingTask) && needsTaxSent(existingTask)) return showToast('اكتب تاريخ إرسال الإقرار من زرار «🧾 بيانات الإقرار» الأول');
   if (!isGM() && status === 'مكتمل' && existingTask && isOpen(existingTask) && needsClosing({ ...existingTask, title: document.getElementById('title').value.trim() })) return showToast('اكتب بيانات مستند الإنهاء من زرار «📘 الدليل» الأول');
   // «مكتمل» لمهمة ليها مراجع أو مكافأة بتعدي على مسار الاعتماد بعد الحفظ
@@ -4855,6 +4941,7 @@ async function saveTask(e) {
   if (hasReview) obj.reviewer = reviewer;
   if (entity || (existingTask && existingTask.legal_entity)) obj.legal_entity = entity || null;
   if (wSet) obj.weight = Number(wRaw);
+  if (eisSet_) obj.eisenhower = eisV || null;   // فاضي = تلقائي حسب قواعد المصفوفة
   else if (!wOn && existingTask && existingTask.weight !== null && existingTask.weight !== undefined) obj.weight = null;   // الإجراء اتغيّر لإجراء وزنه ثابت
   if (hasStagesColumn === true) obj.stages = existingStages;
   if (!(await attachExam(obj))) return;
