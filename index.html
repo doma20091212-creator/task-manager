@@ -5995,15 +5995,10 @@ function claimBtn(t) {
   if (c) return ` <button class="btn-ghost btn-sm" type="button" onclick="openClaimView('${esc(c.id)}')" title="${CLAIM_STATUS[c.status][0]}">📄 ${esc(c.claim_no)}</button>`;
   return taskInPlan(t) ? '' : ` <button class="btn-gold btn-sm" type="button" onclick="openClaimForm('${esc(t.id)}')">💰 إنشاء مطالبة</button>`;
 }
-// اقتراح البنود: أتعاب المكتب (تتكتب) + مصروفات المراحل اللي لسه مش على حساب الممول.
-// الرسوم الحكومية/الإدارية بتتسجل على حساب الممول تلقائياً من المراحل، والمصروفات لما تتعلم «يضاف لحساب الممول»،
-// فمش بنكررهم في المطالبة.
+// اقتراح البنود: سطر أتعاب المكتب بس (تتكتب قيمته). الرسوم والمصروفات بتتسجل على حساب الممول من المراحل،
+// فمش بتتضاف للمطالبة. أي بند تاني يتضاف يدوي.
 function claimTaskLines(t) {
-  const no = getProcedureNo(t), lines = [{ code: 'fee', description: `أتعاب ${tName(t) || t.category || ''} — إجراء ${no}`, amount: '' }];
-  getTaskStages(t).forEach(s => {
-    if (toAmount(s.expense_amount) && !s.bill) lines.push({ code: 'expense', description: `${s.expense_type || 'مصروفات'} — إجراء ${no}`, amount: toAmount(s.expense_amount) });
-  });
-  return lines;
+  return [{ code: 'fee', description: `أتعاب ${tName(t) || t.category || ''} — إجراء ${getProcedureNo(t)}`, amount: '' }];
 }
 function claimFormHtml(c, t) {
   const clients = billingClients.filter(x => x.active || x.id === c.client_id);
