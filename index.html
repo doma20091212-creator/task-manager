@@ -626,6 +626,7 @@ td b,td strong{color:var(--navy-ink)}
       <div class="actions">
         <button class="btn-gold" type="submit">حفظ المهمة</button>
         <button class="btn-ghost" type="button" onclick="closeForm()">إلغاء</button>
+        <span id="taskClaimSlot"></span>
       </div>
     </form>
   </div>
@@ -1117,7 +1118,7 @@ const SECTIONS = [
   { key: 'home', icon: '🏠', label: 'الرئيسية', pages: [['dashboard', 'الرئيسية']] },
   { key: 'tasks', icon: '📋', label: 'المهام', pages: [['tasks-all', 'كل المهام', 'جميع المهام', '📋'], ['tasks-today', 'اليوم', 'متابعة اليوم', '📅'], ['task-review', 'المراجعة والاعتماد', 'المراجعة والاعتماد', '🔍'], ['completed', 'المنجزات', 'سجل المنجزات', '✅'], ['exam-sessions', 'جلسات الفحص', 'جلسات الفحص', '⚖️'], ['tax-obligations', 'الالتزامات الضريبية', 'الالتزامات الضريبية', '🧾']] },
   { key: 'clients', icon: '👥', label: 'العملاء', pages: [['clients-data', 'العملاء']] },
-  { key: 'billing', icon: '🧾', label: 'الفواتير والتحصيل', pages: [['invoices', 'الفواتير'], ['receipts', 'التوريدات'], ['client-statement', 'كشف الحساب'], ['accounts-summary', 'إجمالي الحسابات'], ['revenue-plan', 'خطة الإيراد']] },
+  { key: 'billing', icon: '🧾', label: 'الفواتير والتحصيل', pages: [['invoices', 'الفواتير'], ['receipts', 'التوريدات'], ['client-statement', 'كشف الحساب'], ['accounts-summary', 'إجمالي الحسابات'], ['revenue-plan', 'خطة الإيراد'], ['claims', 'المطالبات']] },
   { key: 'cash', icon: '💰', label: 'الخزنة والمصروفات', pages: [['cash-vouchers', 'أذون الصرف', 'إذن صرف نقدية', '💵'], ['custody', 'العهدة', 'العهدة', '💰'], ['office-expenses', 'مصروفات المكتب', 'مصروفات المكتب', '🧮'], ['financial', 'ملخص الإدارة المالية', 'الإدارة المالية', '📒'], ['chart-accounts', 'دليل الحسابات', 'دليل الحسابات', '📚']] },
   { key: 'hr', icon: '🏢', label: 'الموارد البشرية', pages: [['hr', 'الموارد البشرية']] },
   { key: 'reports', icon: '📑', label: 'التقارير', pages: [['reports', 'التقارير']] },
@@ -1244,6 +1245,7 @@ function navigateTo(view) {
     case 'chart-accounts': pending = renderChartAccounts(main); break;
     case 'accounts-summary': pending = renderAccountsSummary(main); break;
     case 'revenue-plan': pending = renderRevenuePlan(main); break;
+    case 'claims': pending = renderClaims(main); break;
     case 'exam-sessions': pending = renderExamSessions(main); break;
     case 'cash-vouchers': pending = renderCashVouchers(main); break;
     case 'receipts': pending = renderReceipts(main); break;
@@ -1300,7 +1302,7 @@ function buildNotesWithStages(cleanNotes, stages) {
 
 function stagesBtn(t) {
   const count = getTaskStages(t).length;
-  return `<button class="btn-stages btn-sm" type="button" onclick="openStagesModal('${t.id}')">📋 المراحل${count > 0 ? `<span class="stages-count">${count}</span>` : ''}</button>${guideBtn(t)}${taxBtn(t)}${examRepBtn(t)}`;
+  return `<button class="btn-stages btn-sm" type="button" onclick="openStagesModal('${t.id}')">📋 المراحل${count > 0 ? `<span class="stages-count">${count}</span>` : ''}</button>${guideBtn(t)}${taxBtn(t)}${examRepBtn(t)}${claimBtn(t)}`;
 }
 
 function openStagesModal(id) {
@@ -1824,6 +1826,7 @@ async function fetchBilling() {
   billingReady = !(c.error || s.error || i.error);
   billingClients = c.data || []; billingServices = s.data || []; const inv = i.data || [];
   draftInvoices = inv.filter(x => x.status === 'draft'); invoicesList = inv.filter(x => x.status !== 'draft');   // المسودات مش محسوبة في أي رصيد أو تقرير
+  if (isGM()) await fetchClaims();   // عشان المهام اللي عليها مطالبة ماتتفوترش مرتين من الفاتورة اليدوية
 }
 
 async function renderInvoices(el) {
@@ -2152,7 +2155,7 @@ async function confirmBillingImport() {
 /* ───────── فاتورة اتعاب ومستحقات الممول ───────── */
 const INVOICE_TITLE = 'فاتورة اتعاب ومستحقات الممول';
 function invoiceClient() { return billingClients.find(x => x.id === document.getElementById('invClient')?.value); }
-function clientOpenTasks(c) { return c ? tasks.filter(t => isOpen(t) && t.client === c.name) : []; }
+function clientOpenTasks(c) { return c ? tasks.filter(t => isOpen(t) && t.client === c.name && !activeClaim(t.id)) : []; }   // المهمة اللي عليها مطالبة بتتفوتر من صفحة المطالبات
 function taskStagesTotal(t) { return getTaskStages(t).reduce((a, s) => a + toAmount(s.expense_amount) + toAmount(s.fee_amount), 0); }
 
 // تحل محل النسخ القديمة (امسح القديمة أو سيبها: آخر تعريف هو اللي بيشتغل)
@@ -3538,9 +3541,10 @@ function revenuePlanData() {
   const planned = Array(12).fill(0), billed = Array(12).fill(0), received = Array(12).fill(0);
   rows.forEach(r => r.m.forEach((v, i) => { planned[i] += v; }));
   const mo = d => Number(String(d).slice(5, 7)) - 1, yr = d => String(d || '').slice(0, 4) === String(year);
-  invoicesList.filter(i => i.status !== 'cancelled' && yr(i.issue_date)).forEach(i => { billed[mo(i.issue_date)] += Number(i.total) || 0; });
+  const fromClaims = Array(12).fill(0);
+  invoicesList.filter(i => i.status !== 'cancelled' && yr(i.issue_date)).forEach(i => { billed[mo(i.issue_date)] += Number(i.total) || 0; if (isClaimInvoice(i)) fromClaims[mo(i.issue_date)] += Number(i.total) || 0; });
   cashReceipts.filter(r => yr(r.receipt_date)).forEach(r => { received[mo(r.receipt_date)] += Number(r.amount) || 0; });
-  return { rows, planned, billed, received };
+  return { rows, planned, billed, received, fromClaims };
 }
 function planPeriods(view) {
   if (view === 'quarterly') return [['الربع الأول', [0, 1, 2]], ['الربع الثاني', [3, 4, 5]], ['الربع الثالث', [6, 7, 8]], ['الربع الرابع', [9, 10, 11]]];
@@ -3553,7 +3557,7 @@ function planTables(d) {
   const tot = a => a.reduce((s, v) => s + v, 0), cmpHead = ['البند', ...P.map(p => p[0]), 'الإجمالي'];
   const line = (label, arr, cls = '') => `<tr${cls}><td style="text-align:right"><b>${label}</b></td>${P.map(p => `<td>${z(planSum(arr, p[1]))}</td>`).join('')}<td><b>${z(tot(arr))}</b></td></tr>`;
   const diff = d.billed.map((v, i) => v - d.planned[i]);
-  const cmpRows = [line('المخطط (من جدول الأتعاب)', d.planned), line('المفوتر فعلياً', d.billed), line('المحصّل (إذون التوريد)', d.received), line('الفرق (المفوتر − المخطط)', diff),
+  const cmpRows = [line('المخطط (من جدول الأتعاب)', d.planned), line('المفوتر فعلياً', d.billed), ...(d.fromClaims.some(v => v) ? [line('منها: مفوتر من المطالبات (خارج الخطة)', d.fromClaims)] : []), line('المحصّل (إذون التوريد)', d.received), line('الفرق (المفوتر − المخطط)', diff),
     `<tr><td style="text-align:right"><b>نسبة التحقق (المفوتر ÷ المخطط)</b></td>${P.map(p => `<td>${pct(planSum(d.billed, p[1]), planSum(d.planned, p[1]))}</td>`).join('')}<td><b>${pct(tot(d.billed), tot(d.planned))}</b></td></tr>`];
   const gl = { service: 'الخدمة', client: 'الممول', central: 'الحساب المركزي' }[planState.group], grand = tot(d.planned);
   const detHead = [gl, ...P.map(p => p[0]), 'الإجمالي', ...(planState.view === 'annual' ? ['متوسط شهري', '% من الإجمالي'] : [])];
@@ -3646,7 +3650,7 @@ const HR_CATALOG = [
     ['export', 'تصدير نسخة من المهام', 'v', 'v', ''],
     ['act-as', 'العمل بصفة موظف', 'v', 'v', '', 'على الموظفين فقط']]]];
 const HR_PAGES = Object.fromEntries(HR_CATALOG.flatMap(g => g[1]).map(p => [p[0], p]));
-const GM_PAGES = { invoices: 'الفواتير', 'client-statement': 'كشف حساب الممولين', 'accounts-summary': 'إجمالي حسابات الممولين', 'revenue-plan': 'خطة الإيراد', receipts: 'أذون التوريد', 'client-fees': 'أتعاب العملاء' };
+const GM_PAGES = { invoices: 'الفواتير', 'client-statement': 'كشف حساب الممولين', 'accounts-summary': 'إجمالي حسابات الممولين', 'revenue-plan': 'خطة الإيراد', receipts: 'أذون التوريد', 'client-fees': 'أتعاب العملاء', claims: 'المطالبات المالية' };
 const HR_TABS = [['hr-employees', '👤 الموظفون'], ['hr-approvals', '📨 طلبات التسجيل'], ['hr-perms', '🔐 الصلاحيات'], ['hr-attendance', '🕘 الحضور والانصراف'], ['hr-payroll', '💵 المرتبات'], ['hr-bonuses', '🏆 مكافآت الإنجاز الفعال']];
 const AUTO_INVOICE_START = '2027-01';
 let hrReady = null, hrTab = '', gmAlerts = { drafts: 0, quality: 0 };
@@ -4123,14 +4127,14 @@ async function deleteBonus(id) {
 /* ═══════════════════ مسودات الفواتير التلقائية: مراجعة وتعديل قبل التأكيد ═══════════════════ */
 let draftInvoices = [], draftMonth = '';
 function draftsPanel() {
-  const old = draftInvoices.filter(i => (i.period_key || '') < AUTO_INVOICE_START), cur = draftInvoices.filter(i => (i.period_key || '') >= AUTO_INVOICE_START), months = [...new Set(cur.map(i => i.period_key))].sort();
+  const old = draftInvoices.filter(i => !isClaimInvoice(i) && (i.period_key || '') < AUTO_INVOICE_START), cur = draftInvoices.filter(i => isClaimInvoice(i) || (i.period_key || '') >= AUTO_INVOICE_START), months = [...new Set(cur.map(i => i.period_key))].sort();
   if (draftMonth && !months.includes(draftMonth)) draftMonth = '';
   const list = cur.filter(i => !draftMonth || i.period_key === draftMonth);
   return `${old.length ? `<div class="panel" style="border-right:4px solid var(--gold);margin-bottom:14px;display:flex;gap:10px;align-items:center;flex-wrap:wrap"><span><b>${old.length} مسودة قديمة</b> لفترات قبل 1/1/2027، مش محسوبة في أي رقم.</span><button class="btn-ghost btn-sm" style="margin-right:auto" onclick="cancelOldDrafts()">إلغاء المسودات القديمة</button></div>` : ''}
-    <div class="panel" style="margin-bottom:14px"><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:10px"><h2 style="margin:0">⏳ فواتير تلقائية بانتظار التأكيد (${cur.length})</h2>
+    <div class="panel" style="margin-bottom:14px"><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:10px"><h2 style="margin:0">⏳ فواتير بانتظار التأكيد (${cur.length})</h2>
       ${months.length > 1 ? `<select style="width:auto" onchange="draftMonth=this.value;renderInvoicesTab()"><option value="">كل الشهور</option>${months.map(m => `<option ${m === draftMonth ? 'selected' : ''}>${m}</option>`).join('')}</select>` : ''}
       ${list.length ? `<button class="btn-success btn-sm" style="margin-right:auto" onclick="confirmDrafts()">✓ تأكيد وإصدار المحدد</button>` : ''}</div>
-      ${list.length ? `<div class="tablewrap"><table><thead><tr><th style="width:40px"><input type="checkbox" aria-label="تحديد الكل" onchange="document.querySelectorAll('.dr-c').forEach(c=>c.checked=this.checked)"></th><th>العميل</th><th>الفترة</th><th>البنود</th><th>الإجمالي</th><th>إجراء</th></tr></thead><tbody>${list.map(i => `<tr><td><input type="checkbox" class="dr-c" value="${esc(i.id)}" aria-label="تحديد فاتورة ${esc(i.client_name)}"></td><td style="text-align:right"><b>${esc(i.client_name)}</b></td><td>${esc(i.period_label)}</td><td style="text-align:right">${(i.items || []).map(x => `${esc(x.description)}: ${fmtMoney(x.amount)}`).join('<br>')}</td><td><b>${fmtMoney(i.total)}</b></td>
+      ${list.length ? `<div class="tablewrap"><table><thead><tr><th style="width:40px"><input type="checkbox" aria-label="تحديد الكل" onchange="document.querySelectorAll('.dr-c').forEach(c=>c.checked=this.checked)"></th><th>العميل</th><th>الفترة</th><th>البنود</th><th>الإجمالي</th><th>إجراء</th></tr></thead><tbody>${list.map(i => `<tr><td><input type="checkbox" class="dr-c" value="${esc(i.id)}" aria-label="تحديد فاتورة ${esc(i.client_name)}"></td><td style="text-align:right"><b>${esc(i.client_name)}</b>${isClaimInvoice(i) ? ' <span class="muted" title="من المطالبات">💰</span>' : ''}</td><td>${esc(i.period_label)}</td><td style="text-align:right">${(i.items || []).map(x => `${esc(x.description)}: ${fmtMoney(x.amount)}`).join('<br>')}</td><td><b>${fmtMoney(i.total)}</b></td>
         <td style="white-space:nowrap"><button class="btn-gold btn-sm" onclick="openDraft('${esc(i.id)}')">✏️ تعديل</button> <button class="btn-success btn-sm" onclick="confirmDrafts(['${esc(i.id)}'])">✓ تأكيد</button> <button class="btn-danger btn-sm" onclick="rejectDraft('${esc(i.id)}')">رفض</button></td></tr>`).join('')}</tbody></table></div>`
       : `<p class="muted">الفواتير بتتجهّز تلقائياً أول كل شهر من 1/1/2027 حسب خطة أتعاب كل عميل، وبتستنى تأكيدك هنا قبل ما تصدر.</p>`}</div>`;
 }
@@ -4147,7 +4151,7 @@ async function rejectDraft(id) {
   const { error } = await db.from('invoices').update({ status: 'cancelled' }).eq('id', id); if (error) return showToast('خطأ: ' + error.message); await reloadInvoices();
 }
 async function cancelOldDrafts() {
-  const ids = draftInvoices.filter(i => (i.period_key || '') < AUTO_INVOICE_START).map(i => i.id); if (!ids.length || !confirm(`إلغاء ${ids.length} مسودة لفترات قبل 2027؟`)) return;
+  const ids = draftInvoices.filter(i => !isClaimInvoice(i) && (i.period_key || '') < AUTO_INVOICE_START).map(i => i.id); if (!ids.length || !confirm(`إلغاء ${ids.length} مسودة لفترات قبل 2027؟`)) return;
   const { error } = await db.from('invoices').update({ status: 'cancelled' }).in('id', ids).eq('status', 'draft'); if (error) return showToast('خطأ: ' + error.message); showToast('تم الإلغاء ✓'); await reloadInvoices();
 }
 function openDraft(id) {
@@ -4665,6 +4669,7 @@ function openForm(t = null) {
   document.getElementById('taskForm').reset();
   populateAssignee();
   document.getElementById('editId').value = t?.id || '';
+  document.getElementById('taskClaimSlot').innerHTML = t ? claimBtn(t) : '';
   examReset();
   populateTaskPickers(t);
   document.getElementById('formTitle').textContent = t ? `تعديل المهمة — ${getProcedureNo(t)}` : 'إضافة مهمة جديدة';
@@ -5756,6 +5761,168 @@ function renderWorkerCompleted(el) {
         <td>${stagesBtn(t)}</td>
       </tr>`).join('') : '<tr><td colspan="7" class="empty">لا توجد إجراءات منتهية بعد</td></tr>'}</tbody></table></div>
     </div>`;
+}
+
+/* ═══════════════════ المطالبات المالية: مهمة ← مطالبة ← مسودة فاتورة ← فاتورة (المدير العام فقط) ═══════════════════
+   المطالبة للمهام اللي مالهاش خطة إيراد بس. المهمة "ليها خطة" لو إجراءها مقابل خدمة من جدول الأتعاب
+   والعميل عنده أتعاب مسجلة للخدمة دي (شهري / ربع سنوي / سنوي بقيمة). التنفيذ في sql/claims.sql */
+let claimsList = [], claimsReady = null, claimsLoading = null, claimFilter = { status: 'open', q: '' }, claimDraft = null;
+const CLAIM_STATUS = { open: ['مفتوحة', 'p-work'], invoiced: ['مفوترة', 'p-done'], cancelled: ['ملغاة', 'p-wait'] };
+const PLAN_PROC_SERVICE = {
+  'تقديم إقرار القيمة المضافة': 'vat_return', 'تقديم إقرار ضريبة الدخل': 'income_return', 'تقديم إقرار المرتبات': 'payroll_return', 'تقديم إقرار التسوية المرتبات السنوية': 'payroll_return',
+  'إصدار فواتير إلكترونية شهرية': 'e_invoice', 'تكويد الأصناف على منظومة الفاتورة الإلكترونية': 'e_invoice', 'الأرشيف الإلكتروني': 'archiving', 'متابعة منظومة الساب': 'system_follow',
+  'فحص ضريبة القيمة المضافة': 'exam_vat', 'فحص ضريبة الدخل': 'exam_income', 'فحص ضريبة المرتبات': 'exam_payroll', 'فحص مكافحة التهرب الضريبي': 'exam_evasion',
+  'مراجعة القوائم المالية': 'final_accounts_review', 'استشارات مهنية': 'tax_consulting' };
+const isClaimInvoice = i => (i.items || []).some(x => String(x.code || '').startsWith('claim:'));
+const activeClaim = taskId => claimsList.find(c => c.task_id === taskId && c.status !== 'cancelled');
+const claimClient = t => billingClients.find(c => c.name.trim() === String(t.client || '').trim());
+function taskInPlan(t) {
+  const code = PLAN_PROC_SERVICE[String(t.title || '').trim()], c = claimClient(t); if (!code || !c) return false;
+  return billingServices.some(s => s.client_id === c.id && s.service_code === code && s.frequency !== 'none' && Number(s.amount) > 0);
+}
+async function fetchClaims() {
+  if (!isGM()) return;
+  const r = await fetchAllRows('claims', ['claim_date', 'created_at']);
+  claimsReady = !r.error; claimsList = r.data || [];
+}
+// أول مرة المدير العام يشوف جدول مهام: بنحمّل المطالبات والأتعاب في الخلفية ونعيد رسم الجدول
+function loadClaimsOnce() {
+  if (claimsLoading || !isGM()) return; claimsLoading = (async () => {
+    await Promise.all([fetchClaims(), billingServices.length ? null : fetchBilling()]);
+    if (['tasks-all', 'tasks-today', 'completed', 'task-review'].includes(currentView) && !document.querySelector('.modal.show')) keepScroll(() => navigateTo(currentView));
+  })();
+}
+function claimBtn(t) {
+  if (!isGM() || !t) return '';
+  if (claimsReady === null) { loadClaimsOnce(); return ''; }
+  if (!claimsReady) return '';
+  const c = activeClaim(t.id);
+  if (c) return ` <button class="btn-ghost btn-sm" type="button" onclick="openClaimView('${esc(c.id)}')" title="${CLAIM_STATUS[c.status][0]}">📄 ${esc(c.claim_no)}</button>`;
+  return taskInPlan(t) ? '' : ` <button class="btn-gold btn-sm" type="button" onclick="openClaimForm('${esc(t.id)}')">💰 إنشاء مطالبة</button>`;
+}
+function claimTaskLines(t) {        // اقتراح البنود: أتعاب المكتب (تتكتب) + رسوم ومصروفات المراحل اللي لسه ماتضافتش لحساب الممول
+  const no = getProcedureNo(t), lines = [{ code: 'fee', description: `أتعاب ${tName(t) || t.category || ''} — إجراء ${no}`, amount: '' }];
+  getTaskStages(t).forEach(s => {
+    if (toAmount(s.fee_amount)) lines.push({ code: 'gov_fee', description: `${s.fee_type || 'رسوم'} — إجراء ${no}`, amount: toAmount(s.fee_amount) });
+    if (toAmount(s.expense_amount) && !s.bill) lines.push({ code: 'expense', description: `${s.expense_type || 'مصروفات'} — إجراء ${no}`, amount: toAmount(s.expense_amount) });
+  });
+  return lines;
+}
+function claimFormHtml(c, t) {
+  const clients = billingClients.filter(x => x.active || x.id === c.client_id);
+  return `${t ? voucherMeta([['رقم الإجراء', getProcedureNo(t)], ['المهمة', tName(t)], ['القسم', t.category], ['العميل في المهمة', t.client]]) : ''}
+    <div class="grid2" style="gap:10px;margin-top:10px">
+      <div class="form-group"><label>العميل *</label><select id="clmClient"><option value="">اختر العميل</option>${clients.map(x => `<option value="${esc(x.id)}" ${x.id === c.client_id ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select></div>
+      <div class="form-group"><label>تاريخ المطالبة</label><input type="date" id="clmDate" value="${esc(c.claim_date || todayStr())}"></div></div>
+    <div class="tablewrap"><table><thead><tr><th>البيان</th><th style="width:130px">المبلغ</th><th style="width:50px"></th></tr></thead><tbody id="invItems"></tbody></table></div>
+    <button class="btn-ghost btn-sm" type="button" style="margin:10px 0" onclick="addInvoiceLine()">＋ بند</button>
+    <div class="dep-box" style="background:#e1f3e8;color:#167044;font-weight:700"><span>الإجمالي</span><span id="invTotal">0</span></div>
+    <div class="form-group"><label>ملاحظات</label><textarea id="clmNotes">${esc(c.notes || '')}</textarea></div>
+    <div class="actions" style="justify-content:flex-start"><button class="btn-primary" type="button" onclick="saveClaim()">✓ حفظ المطالبة</button></div>`;
+}
+async function openClaimForm(taskId) {
+  if (!isGM()) return showToast('متاح للمدير العام فقط');
+  const t = tasks.find(x => x.id === taskId); if (!t) return;
+  if (document.getElementById('taskModal')?.classList.contains('show')) closeForm();
+  if (claimsReady !== true || !billingClients.length) { await fetchBilling(); await fetchClaims(); }
+  if (claimsReady === false) return showToast('جدول المطالبات غير موجود — شغّل sql/claims.sql في Supabase');
+  const ex = activeClaim(t.id); if (ex) return openClaimView(ex.id);
+  if (taskInPlan(t)) return showToast('المهمة دي ليها خطة إيراد في جدول أتعاب العميل — بتتفوتر من الخطة');
+  const cl = claimClient(t);
+  invDraft = { items: claimTaskLines(t) };
+  claimDraft = { id: null, task: t, client_id: cl ? cl.id : '' };
+  openVModal('claimForm', `💰 إنشاء مطالبة مالية — ${esc(t.client || '')}`, claimFormHtml({ client_id: claimDraft.client_id }, t), 720);
+  renderInvItems();
+  if (!cl) showToast('اسم العميل في المهمة مش موجود في بيانات العملاء — اختاره من القائمة');
+}
+function openClaimEdit(id) {
+  const c = claimsList.find(x => x.id === id); if (!c || c.status !== 'open') return;
+  invDraft = { items: (c.items || []).map(x => ({ ...x })) };
+  claimDraft = { id, task: tasks.find(x => x.id === c.task_id) || null, client_id: c.client_id };
+  document.getElementById('claimView')?.remove();
+  openVModal('claimForm', `✏️ تعديل المطالبة ${esc(c.claim_no)}`, claimFormHtml(c, claimDraft.task), 720);
+  renderInvItems();
+}
+async function saveClaim() {
+  const client = billingClients.find(x => x.id === document.getElementById('clmClient').value); if (!client) return showToast('اختر العميل');
+  const items = invDraft.items.map(x => ({ code: x.code || 'custom', description: (x.description || '').trim(), amount: toAmount(x.amount) })).filter(x => x.description && x.amount);
+  if (!items.length) return showToast('لازم بند واحد على الأقل بقيمة');
+  const total = Math.round(items.reduce((a, x) => a + x.amount, 0) * 100) / 100, t = claimDraft.task;
+  const row = { client_id: client.id, client_name: client.name, claim_date: document.getElementById('clmDate').value || todayStr(), items, total, notes: document.getElementById('clmNotes').value.trim() };
+  let res;
+  if (claimDraft.id) res = await db.from('claims').update(row).eq('id', claimDraft.id).eq('status', 'open').select().single();
+  else res = await db.from('claims').insert({ ...row, id: genId('CLM'), task_id: t.id, procedure_no: getProcedureNo(t), task_title: tName(t), category: t.category || '', created_by: currentUser.name }).select().single();
+  if (res.error) return showToast('خطأ: ' + (/claims_task_active|duplicate/.test(res.error.message) ? 'المهمة دي عليها مطالبة بالفعل' : res.error.message));
+  await logActivity('revenue', claimDraft.id ? 'تعديل مطالبة' : 'إنشاء مطالبة', `${res.data.claim_no} — ${client.name} — ${fmtMoney(total)} ج.م`, res.data.task_id);
+  document.getElementById('claimForm')?.remove(); showToast(`تم حفظ المطالبة ${res.data.claim_no} ✓`);
+  await fetchClaims(); keepScroll(() => navigateTo(currentView));
+}
+function openClaimView(id) {
+  const c = claimsList.find(x => x.id === id); if (!c) return;
+  const inv = c.invoice_id ? [...invoicesList, ...draftInvoices].find(x => x.id === c.invoice_id) : null;
+  const rows = (c.items || []).map((it, n) => `<tr><td>${n + 1}</td><td style="text-align:right">${esc(it.description)}</td><td>${fmtMoney(it.amount)}</td></tr>`);
+  rows.push(`<tr class="stages-total"><td colspan="2">الإجمالي</td><td>${fmtMoney(c.total)}</td></tr>`);
+  openVModal('claimView', `💰 مطالبة مالية ${esc(c.claim_no)}`, `${voucherMeta([['رقم المطالبة', c.claim_no], ['التاريخ', c.claim_date], ['العميل', c.client_name], ['رقم الإجراء', c.procedure_no], ['المهمة', c.task_title], ['الحالة', CLAIM_STATUS[c.status][0]], ...(c.invoice_id ? [['الفاتورة', inv ? (inv.status === 'draft' ? 'مسودة بانتظار التأكيد' : inv.invoice_no) : '—']] : [])])}
+    ${vTable(['#', 'البيان', 'المبلغ (ج.م)'], rows, '')}
+    ${c.notes ? `<p style="margin-top:10px;font-size:13px"><b>ملاحظات:</b> ${esc(c.notes)}</p>` : ''}
+    <div class="actions" style="margin-top:12px;justify-content:flex-start"><button class="btn-primary btn-sm" onclick="printClaim('${esc(c.id)}')">🖨 طباعة / PDF</button>
+      ${c.status === 'open' ? `<button class="btn-gold btn-sm" onclick="openClaimEdit('${esc(c.id)}')">✏️ تعديل</button> <button class="btn-success btn-sm" onclick="invoiceClaims(['${esc(c.id)}'])">🧾 فوترة</button> <button class="btn-danger btn-sm" onclick="cancelClaim('${esc(c.id)}')">إلغاء المطالبة</button>` : ''}</div>`, 640);
+}
+function printClaim(id) {
+  const c = claimsList.find(x => x.id === id); if (!c) return;
+  const rows = (c.items || []).map((it, n) => `<tr><td>${n + 1}</td><td style="text-align:right">${esc(it.description)}</td><td>${fmtMoney(it.amount)}</td></tr>`).join('');
+  printFinancial(`مطالبة مالية رقم ${c.claim_no}`, `
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px 24px;margin:10px 0 16px;font-size:13px">
+      <div><b>العميل:</b> ${esc(c.client_name)}</div><div><b>رقم المطالبة:</b> ${esc(c.claim_no)}</div>
+      <div><b>الإجراء:</b> ${esc(c.procedure_no || '—')} — ${esc(c.task_title || '')}</div><div><b>التاريخ:</b> ${esc(c.claim_date)}</div></div>
+    <div class="tablewrap"><table><thead><tr><th style="width:40px">#</th><th>البيان</th><th style="width:120px">المبلغ (ج.م)</th></tr></thead>
+      <tbody>${rows}<tr class="stages-total"><td colspan="2" style="text-align:left">الإجمالي</td><td>${fmtMoney(c.total)}</td></tr></tbody></table></div>
+    ${c.notes ? `<p style="margin-top:12px;font-size:12px"><b>ملاحظات:</b> ${esc(c.notes)}</p>` : ''}`);
+}
+async function cancelClaim(id) {
+  const c = claimsList.find(x => x.id === id); if (!c || c.status !== 'open' || !confirm(`إلغاء المطالبة ${c.claim_no}؟ المهمة هيرجع عليها زرار "إنشاء مطالبة".`)) return;
+  const { error } = await db.from('claims').update({ status: 'cancelled' }).eq('id', id).eq('status', 'open'); if (error) return showToast('خطأ: ' + error.message);
+  await logActivity('revenue', 'إلغاء مطالبة', `${c.claim_no} — ${c.client_name}`, c.task_id);
+  document.getElementById('claimView')?.remove(); showToast('تم إلغاء المطالبة'); await fetchClaims(); keepScroll(() => navigateTo(currentView));
+}
+async function invoiceClaims(ids) {
+  ids = ids || [...document.querySelectorAll('.clm-c:checked')].map(c => c.value); if (!ids.length) return showToast('حدّد مطالبة واحدة على الأقل');
+  const sel = claimsList.filter(c => ids.includes(c.id) && c.status === 'open'); if (!sel.length) return;
+  const nClients = new Set(sel.map(c => c.client_id || c.client_name)).size, sum = sel.reduce((a, c) => a + Number(c.total), 0);
+  if (!confirm(`فوترة ${sel.length} مطالبة بإجمالي ${fmtMoney(sum)} ج.م؟\nهتطلع ${nClients} مسودة فاتورة (واحدة لكل عميل) بتستنى تأكيدك في صفحة الفواتير.`)) return;
+  const { data, error } = await db.rpc('invoice_claims', { p_ids: sel.map(c => c.id), p_by: currentUser.name }); if (error) return showToast('خطأ: ' + error.message);
+  await logActivity('revenue', 'فوترة مطالبات', `${sel.length} مطالبة → ${data} مسودة فاتورة`);
+  document.getElementById('claimView')?.remove(); showToast(`اتعملت ${data} مسودة فاتورة ✓ — أكّدها من صفحة الفواتير`);
+  await fetchBilling(); if (currentView === 'claims') drawClaims(); else keepScroll(() => navigateTo(currentView)); refreshGmAlerts();
+}
+let claimsEl = null;
+async function renderClaims(el) {
+  if (!isGM()) return;
+  claimsEl = el; el.innerHTML = '<div class="empty">جاري التحميل…</div>';
+  await fetchBilling(); drawClaims();
+}
+function drawClaims() {
+  const f = claimFilter, q = f.q.trim().toLowerCase();
+  const list = claimsList.filter(c => (!f.status || c.status === f.status) && (!q || [c.client_name, c.claim_no, c.procedure_no, c.task_title].some(v => String(v || '').toLowerCase().includes(q))));
+  const sumOf = st => claimsList.filter(c => c.status === st).reduce((a, c) => a + Number(c.total), 0);
+  const invNo = c => { const i = c.invoice_id && [...invoicesList, ...draftInvoices].find(x => x.id === c.invoice_id); return !i ? '—' : i.status === 'draft' ? 'مسودة' : esc(i.invoice_no); };
+  const open = f.status === 'open' || !f.status;
+  claimsEl.innerHTML = `<div class="section-title"><span class="accent">💰</span> المطالبات المالية
+      <span class="muted" style="font-size:12px">— للمهام اللي مالهاش خطة إيراد. أنشئ المطالبة من زرار «💰 إنشاء مطالبة» على المهمة.</span></div>
+    ${claimsReady === false ? `<div class="panel" style="border-right:4px solid var(--red)"><b>جدول المطالبات غير موجود.</b><p class="muted" style="margin-top:6px">شغّل ملف <code>sql/claims.sql</code> في Supabase → SQL Editor ثم أعد تحميل الصفحة.</p></div>` : ''}
+    <div class="stats"><div class="stat"><small>مطالبات مفتوحة</small><div class="num">${fmtMoney(sumOf('open'))}</div></div>
+      <div class="stat"><small>مطالبات مفوترة</small><div class="num" style="color:var(--green)">${fmtMoney(sumOf('invoiced'))}</div></div>
+      <div class="stat"><small>عدد المفتوحة</small><div class="num">${claimsList.filter(c => c.status === 'open').length}</div></div></div>
+    <div class="panel"><div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;align-items:center">
+      <input type="text" id="clmQ" placeholder="بحث بالعميل أو رقم المطالبة أو الإجراء" value="${esc(f.q)}" oninput="claimFilter.q=this.value;drawClaims();const e=document.getElementById('clmQ');e.focus();e.setSelectionRange(e.value.length,e.value.length)" style="flex:1;min-width:200px">
+      <select style="width:auto" onchange="claimFilter.status=this.value;drawClaims()"><option value="">كل الحالات</option>${Object.entries(CLAIM_STATUS).map(([k, v]) => `<option value="${k}" ${f.status === k ? 'selected' : ''}>${v[0]}</option>`).join('')}</select>
+      ${open && list.some(c => c.status === 'open') ? `<button class="btn-success btn-sm" style="margin-right:auto" onclick="invoiceClaims()">🧾 فوترة المحدد</button>` : ''}</div>
+    ${list.length ? `<div class="tablewrap"><table><thead><tr><th style="width:40px">${open ? `<input type="checkbox" aria-label="تحديد الكل" onchange="document.querySelectorAll('.clm-c').forEach(c=>c.checked=this.checked)">` : ''}</th><th>رقم المطالبة</th><th>التاريخ</th><th>العميل</th><th>الإجراء</th><th>الإجمالي</th><th>الحالة</th><th>الفاتورة</th><th>إجراء</th></tr></thead>
+      <tbody>${list.map(c => `<tr${c.status === 'cancelled' ? ' style="opacity:.5"' : ''}><td>${c.status === 'open' ? `<input type="checkbox" class="clm-c" value="${esc(c.id)}" aria-label="تحديد ${esc(c.claim_no)}">` : ''}</td>
+        <td><b>${esc(c.claim_no)}</b></td><td>${esc(c.claim_date)}</td><td style="text-align:right">${esc(c.client_name)}</td><td style="text-align:right">${esc(c.procedure_no || '')}<div class="muted">${esc(c.task_title || '')}</div></td>
+        <td><b>${fmtMoney(c.total)}</b></td><td><span class="pill ${CLAIM_STATUS[c.status][1]}">${CLAIM_STATUS[c.status][0]}</span></td><td>${invNo(c)}</td>
+        <td style="white-space:nowrap"><button class="btn-ghost btn-sm" onclick="openClaimView('${esc(c.id)}')">👁 عرض</button>${c.status === 'open' ? ` <button class="btn-success btn-sm" onclick="invoiceClaims(['${esc(c.id)}'])">🧾 فوترة</button>` : ''}</td></tr>`).join('')}</tbody></table></div>`
+      : '<div class="empty">لا توجد مطالبات مطابقة</div>'}</div>`;
 }
 
 /* ═══════════════════ AUTO-LOGIN ON LOAD ═══════════════════ */
