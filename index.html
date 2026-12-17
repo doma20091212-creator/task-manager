@@ -774,7 +774,7 @@ async function fetchTasks() {
 }
 
 async function fetchAll() {
-  await Promise.all([fetchUsers(), fetchTasks(), fetchNotifications(), fetchGuides(), fetchTaxMeta()]);
+  await Promise.all([fetchUsers(), fetchTasks(), fetchNotifications(), fetchGuides(), fetchTaxMeta(), fetchCustomProcs()]);
 }
 
 /* ═══════════════════ NOTIFICATION CENTER ═══════════════════ */
@@ -2984,23 +2984,32 @@ const PROCEDURES = {
   'استشارات مهنية': ['استشارات مهنية'],
   'مقابل خدمات مستمرة': ['إصدار فواتير إلكترونية شهرية', 'الأرشيف الإلكتروني', 'متابعة منظومة الساب', 'تكويد الأصناف على منظومة الفاتورة الإلكترونية'],
   'خدمات أخرى': null };                                   // مربع كتابة يدوي
+// إجراءات إضافية بيضيفها المدير العام (من استيراد Excel في إعدادات التقييم) — sql/procedures.sql
+let customProcs = [];
+async function fetchCustomProcs() { const r = await db.rpc('app_procedures'); if (!r.error && Array.isArray(r.data)) customProcs = r.data.filter(x => x && x.title && x.cat); }
+function procMap(extra = []) {             // الإجراءات الثابتة + الإضافية، و«خدمات أخرى» بيفضل في الآخر
+  const m = {}; Object.entries(PROCEDURES).forEach(([c, l]) => { if (l) m[c] = l.slice(); });
+  const all = new Set(Object.values(m).flat());
+  [...customProcs, ...extra].forEach(({ cat, title }) => { if (!cat || cat === 'خدمات أخرى' || all.has(title)) return; (m[cat] = m[cat] || []).push(title); all.add(title); });
+  m['خدمات أخرى'] = null; return m;
+}
 const TASK_CATEGORIES = Object.keys(PROCEDURES);
 let taskPickClients = [];
 function renderCategoryOptions(cur) {
   const c = document.getElementById('category'); if (!c) return;
-  const list = TASK_CATEGORIES.slice(); if (cur && !list.includes(cur)) list.push(cur);
-  c.innerHTML = `<option value="">اختر القسم</option>${list.map(x => `<option value="${esc(x)}">${esc(x)}${TASK_CATEGORIES.includes(x) ? '' : ' (قديم)'}</option>`).join('')}`;
+  const cats = Object.keys(procMap()), list = cats.slice(); if (cur && !list.includes(cur)) list.push(cur);
+  c.innerHTML = `<option value="">اختر القسم</option>${list.map(x => `<option value="${esc(x)}">${esc(x)}${cats.includes(x) ? '' : ' (قديم)'}</option>`).join('')}`;
   c.value = cur || '';
 }
 function renderTitleField(cat, cur) {        // اسم الإجراء: قايمة حسب القسم، ومربع كتابة لـ "خدمات أخرى"
   const el = document.getElementById('title'); if (!el) return;
   if (cat === 'خدمات أخرى') { el.outerHTML = `<input id="title" required placeholder="اكتب نوع الخدمة الأخرى" value="${esc(cur || '')}" oninput="examToggle()">`; return; }
-  const list = PROCEDURES[cat], opts = (list || []).slice(); if (cur && !opts.includes(cur)) opts.push(cur);
+  const list = procMap()[cat], opts = (list || []).slice(); if (cur && !opts.includes(cur)) opts.push(cur);
   el.outerHTML = `<select id="title" required onchange="examToggle()"><option value="">${list ? 'اختر الإجراء' : 'اختر القسم أولاً'}</option>${opts.map(x => `<option value="${esc(x)}" ${x === cur ? 'selected' : ''}>${esc(x)}${list && list.includes(x) ? '' : ' (قديم)'}</option>`).join('')}</select>`;
 }
 function categoryChange() {
   const cat = document.getElementById('category').value, t = document.getElementById('title'), cur = t ? t.value : '';
-  renderTitleField(cat, cat === 'خدمات أخرى' || (PROCEDURES[cat] || []).includes(cur) ? cur : '');
+  renderTitleField(cat, cat === 'خدمات أخرى' || (procMap()[cat] || []).includes(cur) ? cur : '');
   examToggle();
 }
 async function populateTaskPickers(t) {
@@ -5294,7 +5303,7 @@ async function setGuideKind(i, kind, category) {
   if (kind !== 'none' && !guideTpl(title)) openGuideEditor(title, row.category); else navigateTo(currentView);
 }
 function guideNamesByCat() {
-  const cats = {}; Object.entries(PROCEDURES).forEach(([c, l]) => (l || []).forEach(p => { (cats[c] = cats[c] || []).includes(p) || cats[c].push(p); }));
+  const cats = {}; Object.entries(procMap()).forEach(([c, l]) => (l || []).forEach(p => { (cats[c] = cats[c] || []).includes(p) || cats[c].push(p); }));
   Object.values(guides).forEach(g => { const c = g.category || 'خدمات أخرى'; if (!Object.values(cats).some(l => l.includes(g.title))) (cats[c] = cats[c] || []).push(g.title); });
   return cats;
 }
@@ -5483,13 +5492,23 @@ function exportRatings() {
   exportRowsExcel('تقييم_المحاسبين_' + (from === to ? from : from + '_' + to), ['الترتيب', 'المحاسب', ...RT_CRIT.map(c => c[1].replace(/^\S+\s/, '') + ' %'), 'التقييم العام %', 'النقاط', 'نقاط الإنجاز', 'المهام المنجزة', 'أيام التقييم'],
     rtRes.rows.map(r => [r.rank, r.u.name, ...['att', 'ach', 'qual', 'load', 'score'].map(k => r[k] === null ? '' : Math.round(r[k])), r.points, r.pts, r.nDone, r.days.length]));
 }
-function openRatingSettings() {
-  if (!isGM()) return denied();
-  const S = rtSet, cats = guideNamesByCat(), seen = new Set(Object.values(cats).flat());
-  const extra = [...new Set([...tasks.map(t => t.title), ...Object.keys(S.weights)].filter(x => x && !seen.has(x)))];
+let rtDraft = null;                         // نتيجة استيراد Excel لحد ما المدير يدوس حفظ
+const RT_ANY = 'أي خدمة بتتكتب يدوي (الوزن الافتراضي)';
+function rtCats(pending = []) {             // كل الإجراءات: الثابتة + الإضافية + الأدلة + المستوردة لسه + أي اسم قديم في المهام
+  const cats = guideNamesByCat(), seen = new Set(Object.values(cats).flat());
+  pending.forEach(({ cat, title }) => { if (!seen.has(title)) { (cats[cat] = cats[cat] || []).push(title); seen.add(title); } });
+  const extra = [...new Set([...tasks.map(t => t.title), ...Object.keys(rtSet.weights)].filter(x => x && !seen.has(x)))];
   if (extra.length) cats['أخرى (من المهام)'] = extra;
+  return cats;
+}
+function openRatingSettings(draft) {
+  if (!isGM()) return denied();
+  rtDraft = draft || null;
+  const S = draft ? draft.S : rtSet, pending = draft ? draft.procs : [], isNew = new Set(pending.map(x => x.title)), cats = rtCats(pending);
   const num = (id, v, l, hint = '') => `<div class="form-group"><label>${l}</label><input type="number" min="0" step="any" id="${id}" value="${v}">${hint ? `<div class="muted" style="font-size:11px">${hint}</div>` : ''}</div>`;
-  openVModal('ratingSettings', '⚙ إعدادات التقييم', `<h3 style="margin-bottom:8px">نسبة كل بند في التقييم العام</h3><div class="form-grid" style="display:grid;grid-template-columns:1fr 1fr;gap:0 12px">${RT_CRIT.map(([k, l]) => num('rsw_' + k, S.w[k], l + ' %')).join('')}</div>
+  openVModal('ratingSettings', '⚙ إعدادات التقييم', `<div class="actions" style="justify-content:flex-start;margin-bottom:10px"><label class="btn-gold btn-sm" style="cursor:pointer">📥 استيراد الأوزان من Excel<input type="file" accept=".xlsx,.xls" hidden onchange="importRatingExcel(this)"></label><button class="btn-ghost btn-sm" onclick="exportRatingWeights()">📤 تنزيل شيت الأوزان</button></div>
+    ${draft ? `<div class="panel" style="border-right:4px solid var(--gold);margin-bottom:10px">${draft.note}<div class="muted" style="margin-top:4px">راجع الأرقام تحت، والتغييرات مش هتتحفظ غير لما تدوس «حفظ».</div></div>` : ''}
+    <h3 style="margin-bottom:8px">نسبة كل بند في التقييم العام</h3><div class="form-grid" style="display:grid;grid-template-columns:1fr 1fr;gap:0 12px">${RT_CRIT.map(([k, l]) => num('rsw_' + k, S.w[k], l + ' %')).join('')}</div>
     <h3 style="margin:12px 0 8px">طريقة الحساب</h3><div class="form-grid" style="display:grid;grid-template-columns:1fr 1fr;gap:0 12px">
       ${num('rs_target', S.target, 'الهدف اليومي (نقاط إنجاز)', 'لو المحاسب جمع النقاط دي في اليوم ياخد 100% في الإنجاز')}
       ${num('rs_lateFactor', S.lateFactor, 'المهمة المتأخرة تاخد كام % من وزنها', 'لو اتقفلت بعد تاريخ الاستحقاق')}
@@ -5498,8 +5517,8 @@ function openRatingSettings() {
       ${num('rs_returnPen', S.returnPen, 'خصم الجودة عن كل إرجاع للتعديل %')}
       ${num('rs_hourPts', S.hourPts, 'نقاط كل ساعة من الأعمال اليومية')}
       ${num('rs_defWeight', S.defWeight, 'الوزن الافتراضي لأي إجراء', 'للإجراءات اللي ملهاش وزن تحت')}</div>
-    <h3 style="margin:12px 0 8px">الوزن النسبي لكل إجراء (من 1 لـ 10)</h3><p class="muted" style="margin-bottom:8px">سيب الخانة فاضية عشان ياخد الوزن الافتراضي.</p>
-    <div id="rsWeights" style="max-height:340px;overflow:auto">${Object.entries(cats).map(([c, list]) => `<div style="margin-bottom:10px"><b>${esc(c)}</b>${list.map(n => `<div style="display:flex;gap:8px;align-items:center;margin-top:4px"><span style="flex:1">${esc(n)}</span><input type="number" min="0" max="10" step="any" style="width:80px" data-title="${esc(n)}" value="${S.weights[n] ?? ''}" placeholder="${S.defWeight}"></div>`).join('')}</div>`).join('')}</div>
+    <h3 style="margin:12px 0 8px">الوزن النسبي لكل إجراء (من 1 لـ 10)</h3><p class="muted" style="margin-bottom:8px">سيب الخانة فاضية عشان ياخد الوزن الافتراضي. الإجراء المعلَّم 🆕 هيتضاف لقايمة الإجراءات في نموذج المهمة ودليل الإجراءات بعد الحفظ.</p>
+    <div id="rsWeights" style="max-height:340px;overflow:auto">${Object.entries(cats).map(([c, list]) => `<div style="margin-bottom:10px"><b>${esc(c)}</b>${list.map(n => `<div style="display:flex;gap:8px;align-items:center;margin-top:4px"><span style="flex:1">${isNew.has(n) ? '🆕 ' : ''}${esc(n)}</span><input type="number" min="0" max="10" step="any" style="width:80px" data-title="${esc(n)}" value="${S.weights[n] ?? ''}" placeholder="${S.defWeight}"></div>`).join('')}</div>`).join('')}</div>
     <div class="actions"><button class="btn-success" onclick="saveRatingSettings(this)">حفظ</button></div>`, 680);
 }
 async function saveRatingSettings(btn) {
@@ -5510,9 +5529,46 @@ async function saveRatingSettings(btn) {
   ['target', 'lateFactor', 'latePen', 'earlyPen', 'returnPen', 'hourPts', 'defWeight'].forEach(k => { S[k] = Math.max(0, rtNum(g('rs_' + k), RT_DEF[k])); });
   if (!(S.target > 0)) return showToast('الهدف اليومي لازم يكون أكبر من صفر');
   document.querySelectorAll('#rsWeights input[data-title]').forEach(i => { if (i.value !== '') S.weights[i.dataset.title] = Math.max(0, +i.value); });
+  const procs = (rtSet.procs || customProcs).slice();
+  (rtDraft ? rtDraft.procs : []).forEach(p => { if (!procs.some(x => x.title === p.title)) procs.push(p); });
+  S.procs = procs;
   btn.disabled = true; const { error } = await db.rpc('rating_save_settings', { p_value: S }); btn.disabled = false;
   if (error) return showToast('خطأ: ' + error.message);
-  document.getElementById('ratingSettings')?.remove(); showToast('تم حفظ إعدادات التقييم ✓'); navigateTo('ratings');
+  const added = rtDraft ? rtDraft.procs.length : 0; rtDraft = null; customProcs = procs;
+  document.getElementById('ratingSettings')?.remove(); showToast(added ? `تم الحفظ ✓ واتضاف ${added} إجراء جديد` : 'تم حفظ إعدادات التقييم ✓'); navigateTo('ratings');
+}
+// الشيت: أعمدة «القسم» و«الإجراء» و«الوزن» (عمود «وزن مقترح» بيتاخد بس لو عمود الوزن كله فاضي)
+async function importRatingExcel(inp) {
+  const f = inp.files && inp.files[0]; inp.value = ''; if (!f) return;
+  if (typeof XLSX === 'undefined') return showToast('تعذر تحميل مكتبة Excel');
+  let rows;
+  try { const wb = XLSX.read(await f.arrayBuffer(), { type: 'array' }), ws = wb.Sheets['أوزان الإجراءات'] || wb.Sheets[wb.SheetNames[0]]; rows = XLSX.utils.sheet_to_json(ws, { header: 1, defval: '' }); }
+  catch (e) { return showToast('الملف ده مش Excel سليم'); }
+  const clean = v => String(v ?? '').replace(/\s+/g, ' ').trim();
+  const h = rows.findIndex(r => r.some(c => clean(c) === 'الإجراء'));
+  if (h < 0) return showToast('مش لاقي عمود «الإجراء» في الشيت');
+  const head = rows[h].map(clean), iT = head.indexOf('الإجراء'), iC = head.indexOf('القسم'), iS = head.findIndex(x => x.includes('مقترح')), iW = head.findIndex(x => x.includes('الوزن') && !x.includes('مقترح'));
+  if (iW < 0 && iS < 0) return showToast('مش لاقي عمود «الوزن» في الشيت');
+  const data = rows.slice(h + 1).map(r => ({ title: clean(r[iT]), cat: iC >= 0 ? clean(r[iC]) : '', w: iW >= 0 ? r[iW] : '', s: iS >= 0 ? r[iS] : '' })).filter(x => x.title);
+  const useSug = data.every(x => clean(x.w) === '');
+  const S = { ...rtSet, w: { ...rtSet.w }, weights: { ...rtSet.weights } }, known = new Set(Object.values(rtCats()).flat()), procs = [];
+  let n = 0, bad = 0;
+  data.forEach(x => {
+    const raw = clean(useSug ? x.s : x.w), w = raw === '' ? null : Number(raw.replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)));
+    if (raw !== '' && !(w >= 0 && w <= 10)) { bad++; return; }
+    if (x.title === RT_ANY || x.title.startsWith('أي خدمة')) { if (w !== null) S.defWeight = w; return; }
+    if (!known.has(x.title) && x.cat && x.cat !== 'خدمات أخرى' && !procs.some(p => p.title === x.title)) procs.push({ cat: x.cat, title: x.title });
+    if (w !== null) { S.weights[x.title] = w; n++; }
+  });
+  if (!n && !procs.length) return showToast('مفيش أوزان في الشيت — اكتب الأرقام في عمود «الوزن»');
+  const note = `<b>📥 اتقرا من الشيت: ${n} وزن${procs.length ? ` و${procs.length} إجراء جديد 🆕` : ''}.</b>${useSug ? '<div style="color:var(--red)">عمود «الوزن» كان فاضي، فاتاخدت الأوزان المقترحة.</div>' : ''}${bad ? `<div style="color:var(--red)">${bad} سطر اتساب لأن الوزن مش رقم من 0 لـ 10.</div>` : ''}`;
+  openRatingSettings({ S, procs, note });
+}
+function exportRatingWeights() {
+  const S = rtDraft ? rtDraft.S : rtSet, cats = rtCats(rtDraft ? rtDraft.procs : []), rows = []; let i = 0;
+  Object.entries(cats).forEach(([c, list]) => list.forEach(n => rows.push([++i, c, n, '', S.weights[n] ?? '', ''])));
+  rows.push([++i, 'خدمات أخرى', RT_ANY, '', S.defWeight, '']);
+  exportRowsExcel('أوزان الإجراءات', ['م', 'القسم', 'الإجراء', 'وزن مقترح', 'الوزن (من 1 لـ 10)', 'ملاحظات'], rows);
 }
 
 /* ═══════════════════ المراجعة والاعتماد النهائي ═══════════════════ */
