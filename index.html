@@ -187,6 +187,7 @@ tr:last-child td{border-bottom:none}
 .p-wait{background:#f0eafe;color:#6842a0}
 .p-done{background:#e1f3e8;color:#167044}
 .p-late{background:#fde7e5;color:#a52d24}
+.p-na{background:#EEF0F3;color:#6B7686}
 .p-pending{background:#fff8e7;color:#74551a}
 .p-approved{background:#e1f3e8;color:#167044}
 .p-rejected{background:#fde7e5;color:#a52d24}
@@ -615,7 +616,8 @@ td b,td strong{color:var(--navy-ink)}
         </div>
         <div class="form-group"><label>تاريخ الإنجاز</label><input id="completedDate" type="date"></div>
         <div class="form-group full" id="taskBonusBox" style="display:none"><div class="formgrid">
-          <div class="form-group"><label>مكافأة الإجراء (ج.م)</label><input type="number" min="0" step="0.01" id="taskBonus" placeholder="0" oninput="taskSharePreview()"></div>
+          <div class="form-group"><label>المكافأة</label><select id="taskBonusKind" onchange="taskBonusKindChange()"><option value="na">غير منطبق</option><option value="yes">ليها مكافأة</option></select></div>
+          <div class="form-group" id="taskBonusAmtBox"><label>قيمة المكافأة (ج.م) *</label><input type="number" min="0" step="0.01" id="taskBonus" placeholder="0" oninput="taskSharePreview()"></div>
           <div class="form-group" id="taskPctBox"><label>نسبة المحاسب %</label><input type="number" min="0" max="100" step="1" id="taskPct" oninput="taskSharePreview()"></div></div>
           <p class="muted" id="taskShare"></p></div>
         <div class="form-group full" id="examBox" style="display:none"></div>
@@ -3256,7 +3258,7 @@ function openReportPreview(title, html, opts) {
 /* ───────── تقرير المهام: الموظف (مهامه بس) والمدير (كل المهام بفلاتر) ───────── */
 let myRepFilter = { status: 'all', from: '', to: '', employee: '', client: '', reviewer: '', bonus: '', role: 'acc', category: '' }, tasksRepMode = 'me';
 const MY_REP_STATUS = { all: 'كل المهام', open: 'المهام المفتوحة', late: 'المهام المتأخرة', review: 'بانتظار المراجعة', final: 'بانتظار اعتماد المدير العام', done: 'المهام المنتهية' };
-const REP_BONUS = { '': 'كل المهام', with: 'ليها مكافأة', without: 'من غير مكافأة' }, REP_ROLE = { acc: 'أنا المحاسب المسؤول', rev: 'أنا المراجع', both: 'الاتنين' };
+const REP_BONUS = { '': 'كل المهام', with: 'ليها مكافأة', without: 'غير منطبق' }, REP_ROLE = { acc: 'أنا المحاسب المسؤول', rev: 'أنا المراجع', both: 'الاتنين' };
 // مبالغ المكافآت: صلاحية المكافآت تشوف الكل، وصلاحية «مكافآتي» تشوف نصيبها بس، وغير كده التقرير من غيرها
 const repBonusMode = () => hrReady === false ? '' : pcan('hr-bonuses') ? 'all' : pcan('my-bonuses') ? 'own' : '';
 function myTasksRows() {
@@ -3300,7 +3302,7 @@ function myTasksReport() {
   const head = ['رقم الإجراء', 'الممول', 'الإجراء', ...(people ? ['المحاسب'] : []), ...(hasReview ? ['المراجع'] : []), 'الاستحقاق', 'الحالة', 'تاريخ الإنجاز', ...(all ? ['المكافأة', 'الجودة', 'نصيب المحاسب', 'نصيب المراجع', 'حالة المكافأة'] : mode ? ['نصيبي من المكافأة', 'الجودة', 'حالة المكافأة'] : [])];
   const tot = { n: 0, base: 0, acc: 0, rev: 0, potential: 0, approved: 0, paid: 0 }, data = rows.map(t => { const b = mode ? taskBonus(t.id) : null;
     if (b) { tot.n++; tot.base += b.base_amount; tot.acc += share(b.acc); tot.rev += share(b.rev); b.parts.forEach(p => { tot[p.status] += share(p); }); }
-    const q = b && b.quality != null ? Number(b.quality) : '', money = !mode ? [] : all ? (b ? [b.base_amount, q, share(b.acc), b.rev ? share(b.rev) : '', BONUS_STATUS[b.status]] : ['', '', '', '', 'من غير مكافأة']) : b ? [share(b.acc) + share(b.rev), q, BONUS_STATUS[b.status]] : ['', '', 'من غير مكافأة'];
+    const q = b && b.quality != null ? Number(b.quality) : '', money = !mode ? [] : all ? (b ? [b.base_amount, q, share(b.acc), b.rev ? share(b.rev) : '', BONUS_STATUS[b.status]] : ['', '', '', '', 'غير منطبق']) : b ? [share(b.acc) + share(b.rev), q, BONUS_STATUS[b.status]] : ['', '', 'غير منطبق'];
     return { t, cells: [getProcedureNo(t), t.client, tName(t), ...(people ? [t.assignee || '—'] : []), ...(hasReview ? [t.reviewer || '—'] : []), t.due_date || '—', isLate(t) ? `${t.status} (متأخرة)` : t.status, t.completed_date || '—'], money }; });
   const lead = 3 + people + !!hasReview + 3, m = v => v === '' ? '—' : fmtMoney(v);
   const body = data.map(({ t, cells, money }) => { const n = getCleanNotes(t), qi = all ? 1 : mode ? 1 : -1;
@@ -3310,7 +3312,7 @@ function myTasksReport() {
   const pairs = [['الموظف', adm ? (f.employee || 'كل الموظفين') : `${currentUser.name}${f.role === 'acc' ? '' : ' — ' + REP_ROLE[f.role]}`], ...(adm ? [['الممول', f.client || 'كل الممولين'], ...(f.reviewer ? [['المراجع', f.reviewer === '-' ? 'بدون مراجع' : f.reviewer]] : [])] : []), ...(f.category ? [['القسم', f.category]] : []), ['التقرير', MY_REP_STATUS[f.status] + (mode && f.bonus ? ` — ${REP_BONUS[f.bonus]}` : '')],
     ['الفترة', f.from || f.to ? `${f.from || 'البداية'} ← ${f.to || 'اليوم'}` : 'كل الفترات'], ['عدد المهام', rows.length],
     ['مفتوحة', String(rows.filter(isOpen).length)], ['متأخرة', String(rows.filter(isLate).length)], ['منتهية', String(rows.filter(t => t.status === 'مكتمل').length)],
-    ...(mode ? [['ليها مكافأة', String(tot.n)], ['من غير مكافأة', String(rows.length - tot.n)], ['محتملة', fmtMoney(tot.potential) + ' ج.م'], ['مستحقة', fmtMoney(tot.approved) + ' ج.م'], ['مصروفة', fmtMoney(tot.paid) + ' ج.م']] : [])];
+    ...(mode ? [['ليها مكافأة', String(tot.n)], ['غير منطبق', String(rows.length - tot.n)], ['محتملة', fmtMoney(tot.potential) + ' ج.م'], ['مستحقة', fmtMoney(tot.approved) + ' ج.م'], ['مصروفة', fmtMoney(tot.paid) + ' ج.م']] : [])];
   return { title: (adm ? `تقرير المهام${f.employee ? ' — ' + f.employee : ''}` : `تقرير مهام ${currentUser.name}`) + (f.category ? ' — ' + f.category : ''), html: voucherMeta(pairs) + vTable(head, body, '') + (mode ? '<p style="font-size:11px;color:#666;margin-top:6px">الأنصبة المحتملة قبل تقييم الجودة، والمستحقة والمصروفة بعده.</p>' : '') + voucherSignatures(adm ? 'المدير العام' : 'الموظف', 'المراجعة'),
     excel: { head: [...head.slice(0, 2), 'الخدمة', ...head.slice(2), 'ملاحظات'], rows: [...data.map(({ t, cells, money }) => [...cells.slice(0, 2), t.category || '', ...cells.slice(2), ...money, getCleanNotes(t)]), ...(mode ? [['الإجمالي', ...Array(lead).fill(''), ...sums]] : [])] } };
 }
@@ -4064,7 +4066,7 @@ function drawBonuses() {
 }
 function bonusTaskTable() {
   const gm = isGM(), ed = pcan('hr-bonuses', 'e'), done = t => t.status === 'مكتمل', need = t => { const b = taskBonus(t.id); return done(t) && b && b.quality == null; };
-  const F = { open: ['مفتوحة', isOpen], rate: ['بانتظار تقييم الجودة', need], done: ['مكتملة', done], none: ['بدون مكافأة', t => !taskBonus(t.id)], all: ['الكل', () => true] };
+  const F = { open: ['مفتوحة', isOpen], rate: ['بانتظار تقييم الجودة', need], done: ['مكتملة', done], none: ['غير منطبق', t => !taskBonus(t.id)], all: ['الكل', () => true] };
   const list = tasks.filter(F[bonusTaskFilter][1]), shown = list.slice(0, 200);
   return `<div class="panel"><div class="actions" style="justify-content:flex-start;margin-bottom:12px">${Object.entries(F).map(([k, v]) => `<button class="${bonusTaskFilter === k ? 'btn-primary' : 'btn-ghost'} btn-sm" onclick="bonusTaskFilter='${k}';drawBonuses()">${v[0]} (${tasks.filter(v[1]).length})</button>`).join('')}</div>
     ${vTable(['رقم الإجراء', 'الممول / الإجراء', 'المحاسب / المراجع', 'الحالة', 'قيمة المكافأة', 'نسبة المحاسب %', 'جودة الإنجاز %', 'المستحق', ''], shown.map(t => { const b = taskBonus(t.id), lock = !ed || !hasReview || (b && b.locked) || taskHasSelf(t);
@@ -4705,18 +4707,22 @@ function taskPeopleChange() {          // الشخص الواحد مايبقاش
 }
 let _taskBonusWas = null, _taskPctWas = DEFAULT_SPLIT;           // null = الخانة مش متاحة أو لسه بتتحمّل: مش بنلمس المكافأة
 async function fillTaskBonus(t) {
-  const box = document.getElementById('taskBonusBox'), inp = document.getElementById('taskBonus'), pct = document.getElementById('taskPct');
-  _taskBonusWas = null; inp.value = ''; pct.value = DEFAULT_SPLIT; inp.disabled = pct.disabled = true;
+  const box = document.getElementById('taskBonusBox'), inp = document.getElementById('taskBonus'), pct = document.getElementById('taskPct'), kind = document.getElementById('taskBonusKind');
+  _taskBonusWas = null; inp.value = ''; pct.value = DEFAULT_SPLIT; inp.disabled = pct.disabled = kind.disabled = true; kind.value = 'na';
   box.style.display = pcan('hr-bonuses', 'e') && hrReady !== false && hasReview ? '' : 'none'; if (box.style.display) return;
   const id = t ? t.id : ''; if (t) await fetchBonuses(); if (document.getElementById('editId').value !== id) return;
   const b = t ? taskBonus(t.id) : null; _taskBonusWas = b ? b.base_amount : 0; inp.value = b ? b.base_amount : '';
   _taskPctWas = b && t.reviewer ? b.pct : DEFAULT_SPLIT; pct.value = _taskPctWas;
-  inp.disabled = pct.disabled = !!(b && b.locked) || !!(t && taskHasSelf(t));
+  inp.disabled = pct.disabled = kind.disabled = !!(b && b.locked) || !!(t && taskHasSelf(t)); kind.value = b ? 'yes' : 'na';
   taskSharePreview();
 }
+// «غير منطبق» = المهمة ملهاش مكافأة، و«ليها مكافأة» بتظهر خانة القيمة
+function taskBonusKindChange() { if (taskBonusOn()) document.getElementById('taskBonus').focus(); taskSharePreview(); }
+const taskBonusOn = () => document.getElementById('taskBonusKind').value === 'yes';
 function taskSharePreview() {
-  const rev = document.getElementById('reviewer').value, total = toAmount(document.getElementById('taskBonus').value), p = clampPct(document.getElementById('taskPct').value);
-  document.getElementById('taskPctBox').style.display = rev ? '' : 'none';
+  const on = taskBonusOn(), rev = document.getElementById('reviewer').value, total = on ? toAmount(document.getElementById('taskBonus').value) : 0, p = clampPct(document.getElementById('taskPct').value);
+  document.getElementById('taskBonusAmtBox').style.display = on ? '' : 'none';
+  document.getElementById('taskPctBox').style.display = on && rev ? '' : 'none';
   document.getElementById('taskShare').textContent = !total ? '' : rev ? `${document.getElementById('assignee').value} (محاسب) ${p}% = ${fmtMoney(total * p / 100)} ج.م — ${rev} (مراجع) ${100 - p}% = ${fmtMoney(total - total * p / 100)} ج.م. المستحق الفعلي بعد تقييم الجودة.` : 'من غير مراجع: المكافأة كلها للمحاسب.';
 }
 const clampPct = v => v === '' || isNaN(+v) ? DEFAULT_SPLIT : Math.min(100, Math.max(0, Math.round(+v * 100) / 100));
@@ -4730,7 +4736,8 @@ async function saveTask(e) {
   const existingTask = editId ? tasks.find(x => x.id === editId) : null;
   const existingStages = existingTask ? getTaskStages(existingTask) : [];
   const cleanNotes = document.getElementById('notes').value.trim();
-  const reviewer = hasReview ? document.getElementById('reviewer').value : '', bonusNow = toAmount(document.getElementById('taskBonus').value);
+  const reviewer = hasReview ? document.getElementById('reviewer').value : '', bonusNow = taskBonusOn() ? toAmount(document.getElementById('taskBonus').value) : 0;
+  if (_taskBonusWas !== null && taskBonusOn() && !document.getElementById('taskBonusKind').disabled && !(bonusNow > 0)) return showToast('اكتب قيمة المكافأة، أو اختار «غير منطبق»');
   if (reviewer && reviewer === document.getElementById('assignee').value) return showToast('المراجع لازم يكون شخص تاني غير المحاسب المسؤول');
   if (!isGM() && status === 'مكتمل' && existingTask && isOpen(existingTask) && needsTaxSent(existingTask)) return showToast('اكتب تاريخ إرسال الإقرار من زرار «🧾 بيانات الإقرار» الأول');
   if (!isGM() && status === 'مكتمل' && existingTask && isOpen(existingTask) && needsClosing({ ...existingTask, title: document.getElementById('title').value.trim() })) return showToast('اكتب بيانات مستند الإنهاء من زرار «📘 الدليل» الأول');
@@ -5363,7 +5370,7 @@ async function openFinal(id) {
 }
 function finalPreview() {
   const box = document.getElementById('rvShares'), b = taskBonus(box.dataset.task), q = document.getElementById('rvQ').value, k = q === '' ? null : Math.min(100, Math.max(0, +q)) / 100;
-  box.innerHTML = !b ? 'المهمة دي من غير مكافأة.' : `<b>المكافأة: ${fmtMoney(b.base_amount)} ج.م</b>${b.parts.map(p => `<div>${esc(p.employee_name)} (${p.share_role === 'reviewer' ? 'مراجع' : 'محاسب'} ${Number(p.share_pct)}%): ${fmtMoney(p.base_amount)}${k === null ? '' : ` ← المستحق <b>${fmtMoney(Math.round(p.base_amount * k * 100) / 100)}</b>`}</div>`).join('')}`;
+  box.innerHTML = !b ? 'المكافأة: غير منطبق.' : `<b>المكافأة: ${fmtMoney(b.base_amount)} ج.م</b>${b.parts.map(p => `<div>${esc(p.employee_name)} (${p.share_role === 'reviewer' ? 'مراجع' : 'محاسب'} ${Number(p.share_pct)}%): ${fmtMoney(p.base_amount)}${k === null ? '' : ` ← المستحق <b>${fmtMoney(Math.round(p.base_amount * k * 100) / 100)}</b>`}</div>`).join('')}`;
 }
 async function sendReview(id, action, btn) {
   const t = tasks.find(x => x.id === id), note = action === 'submit' ? '' : (document.getElementById('rvNote')?.value || '').trim(), q = action === 'final' ? document.getElementById('rvQ').value : '';
@@ -5404,7 +5411,7 @@ async function deleteTask(id) {
 }
 
 /* ═══════════════════ ALL TASKS (Admin) ═══════════════════ */
-let taskBonusLoaded = false;         // لحد ما المكافآت تتحمّل، العمود بيعرض … بدل «من غير مكافأة»
+let taskBonusLoaded = false;         // لحد ما المكافآت تتحمّل، العمود بيعرض … بدل «غير منطبق»
 const TASK_FILTERS = ['q', 'fStatus', 'fEmployee', 'fCategory', 'fBonus'];
 function renderAllTasks(el) {
   const keep = TASK_FILTERS.map(id => document.getElementById(id)?.value || ''), money = repBonusMode() === 'all'; taskBonusLoaded = false;     // الفلتر بيفضل زي ما هو بعد حفظ مهمة
@@ -5420,7 +5427,7 @@ function renderAllTasks(el) {
         <select id="fStatus" onchange="filterTasks()"><option value="">كل الحالات</option><option>جديد</option><option>قيد التنفيذ</option><option>بانتظار مستندات</option>${hasReview ? `<option>${ST_REV}</option><option>${ST_FIN}</option>` : ''}<option>مكتمل</option><option>مؤجل</option></select>
         <select id="fEmployee" onchange="filterTasks()"><option value="">كل الموظفين</option>${getApprovedWorkers().map(u => `<option>${esc(u.name)}</option>`).join('')}</select>
         <select id="fCategory" onchange="filterTasks()"><option value="">كل الأقسام</option>${[...new Set([...SERVICE_CATEGORIES, ...tasks.map(t => t.category).filter(Boolean)])].map(c => `<option>${esc(c)}</option>`).join('')}</select>
-        ${money ? '<select id="fBonus" onchange="filterTasks()"><option value="">كل المكافآت</option><option value="without">من غير مكافأة</option><option value="with">ليها مكافأة</option></select>' : ''}
+        ${money ? '<select id="fBonus" onchange="filterTasks()"><option value="">كل المكافآت</option><option value="without">غير منطبق</option><option value="with">ليها مكافأة</option></select>' : ''}
       </div>
       <p class="muted" id="taskCount" style="margin-bottom:8px"></p>
       <div class="tablewrap"><table><thead><tr><th>رقم الإجراء</th><th>العميل</th><th>الإجراء</th><th>الموظف</th>${money ? '<th>المكافأة</th>' : ''}<th>الاستحقاق</th><th>الأولوية</th><th>الحالة</th><th>إجراء</th></tr></thead>
@@ -5432,7 +5439,7 @@ function renderAllTasks(el) {
 }
 function bonusCell(t) {
   if (!taskBonusLoaded) return '<td>…</td>';
-  const b = taskBonus(t.id); return b ? `<td><b>${fmtMoney(b.base_amount)}</b><div class="muted">${BONUS_STATUS[b.status]}</div></td>` : '<td><span class="pill p-late">من غير مكافأة</span></td>';
+  const b = taskBonus(t.id); return b ? `<td><b>${fmtMoney(b.base_amount)}</b><div class="muted">${BONUS_STATUS[b.status]}</div></td>` : '<td><span class="pill p-na">غير منطبق</span></td>';
 }
 
 function filterTasks() {
