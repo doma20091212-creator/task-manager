@@ -47,6 +47,9 @@ begin
                from daily_work_logs l where l.work_date::date between p_from and p_to),
     'tasks', (select coalesce(jsonb_agg(jsonb_build_object(
                  'id', j->>'id', 'title', j->>'title', 'who', j->>'assignee',
+                 -- الكيان القانوني أو نوع الفحص (ليهم وزن خاص لو متحدد)
+                 'variant', coalesce(nullif(j->>'legal_entity', ''), case j->'exam'->>'method' when 'regular' then 'حسابات منتظمة'
+                              when 'estimated' then 'تقديري' when 'taysir' then 'تيسيرات' end),
                  'created', left(j->>'created_date', 10), 'due', left(j->>'due_date', 10), 'done', left(j->>'completed_date', 10),
                  'quality', coalesce(q->(j->>'id'), j->'quality'),
                  'returns', (select count(*) from jsonb_array_elements(case when jsonb_typeof(j->'review_log') = 'array' then j->'review_log' else '[]' end) e
