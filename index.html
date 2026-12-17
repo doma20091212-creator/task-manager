@@ -3449,35 +3449,27 @@ function myTasksReport() {
   if (!rows.length) { showToast('لا توجد مهام مطابقة للتقرير'); return null; }
   const mode = repBonusMode(), all = mode === 'all', share = p => p ? Number(p.status === 'potential' ? p.base_amount : p.amount) : 0, people = adm || f.role !== 'acc';
   const anyExam = rows.some(t => isExamTask(t.title));
-  // قسم الالتزامات الضريبية: بيانات الإقرار مفرودة في خانات
-  const taxOn = f.category === 'الالتزامات الضريبية' || rows.every(t => t.tax_kind), TAX_REP_HEAD = ['الفترة', 'تاريخ الإرسال', 'الضريبة', 'الضريبة المسددة', 'الباقي'], txTot = { due: 0, paid: 0, rest: 0 };
-  const head = ['رقم الإجراء', 'الممول', 'الإجراء', ...(people ? ['المحاسب'] : []), ...(hasReview ? ['المراجع'] : []), 'الاستحقاق', 'الحالة', 'تاريخ الإنجاز', 'هام وعاجل', ...(anyExam ? ['نوع الفحص'] : []), ...(taxOn ? TAX_REP_HEAD : []), ...(all ? ['المكافأة', 'الجودة', 'نصيب المحاسب', 'نصيب المراجع', 'حالة المكافأة'] : mode ? ['نصيبي من المكافأة', 'الجودة', 'حالة المكافأة'] : [])];
+  const head = ['رقم الإجراء', 'الممول', 'الإجراء', ...(people ? ['المحاسب'] : []), ...(hasReview ? ['المراجع'] : []), 'الاستحقاق', 'الحالة', 'تاريخ الإنجاز', 'هام وعاجل', ...(anyExam ? ['نوع الفحص'] : []), ...(all ? ['المكافأة', 'الجودة', 'نصيب المحاسب', 'نصيب المراجع', 'حالة المكافأة'] : mode ? ['نصيبي من المكافأة', 'الجودة', 'حالة المكافأة'] : [])];
   const tot = { n: 0, base: 0, acc: 0, rev: 0, potential: 0, approved: 0, paid: 0 }, data = rows.map(t => { const b = mode ? taskBonus(t.id) : null;
     if (b) { tot.n++; tot.base += b.base_amount; tot.acc += share(b.acc); tot.rev += share(b.rev); b.parts.forEach(p => { tot[p.status] += share(p); }); }
     const q = b && b.quality != null ? Number(b.quality) : '', money = !mode ? [] : all ? (b ? [b.base_amount, q, share(b.acc), b.rev ? share(b.rev) : '', BONUS_STATUS[b.status]] : ['', '', '', '', 'غير منطبق']) : b ? [share(b.acc) + share(b.rev), q, BONUS_STATUS[b.status]] : ['', '', 'غير منطبق'];
-    let tx = [];
-    if (taxOn) { if (t.tax_kind) { const d = t.tax_data || {}, s = taxSums(t), has = s.pay !== '—'; if (has) { txTot.due += s.due; txTot.paid += s.paid; txTot.rest += s.rest; }
-      tx = [taxPeriodLabel(t.tax_period), d.sent_date || 'لم يُرسل', has ? s.due : '', has ? s.paid : '', has ? s.rest : '']; } else tx = ['—', '—', '', '', '']; }
-    return { t, tx, cells: [getProcedureNo(t), t.client, tName(t), ...(people ? [t.assignee || '—'] : []), ...(hasReview ? [t.reviewer || '—'] : []), t.due_date || '—', isLate(t) ? `${t.status} (متأخرة)` : t.status, t.completed_date || '—', eisName(eisQuad(t)) || '—', ...(anyExam ? [examKindOf(t) || '—'] : [])], money }; });
+    return { t, cells: [getProcedureNo(t), t.client, tName(t), ...(people ? [t.assignee || '—'] : []), ...(hasReview ? [t.reviewer || '—'] : []), t.due_date || '—', isLate(t) ? `${t.status} (متأخرة)` : t.status, t.completed_date || '—', eisName(eisQuad(t)) || '—', ...(anyExam ? [examKindOf(t) || '—'] : [])], money }; });
   const lead = 3 + people + !!hasReview + 3 + 1 + anyExam, m = v => v === '' ? '—' : fmtMoney(v);
-  const txN = taxOn ? TAX_REP_HEAD.length : 0, cols = lead + txN + (mode ? (all ? 5 : 3) : 0); let lastG = null;
-  const txCell = (v, i) => `<td>${i < 2 ? esc(v) : v === '' ? '—' : fmtMoney(v)}</td>`;
-  const body = data.map(({ t, cells, money, tx }) => { const n = getCleanNotes(t), qi = all ? 1 : mode ? 1 : -1, g = f.group ? repGroupKey(t, f.group) : null;
+  const cols = lead + (mode ? (all ? 5 : 3) : 0); let lastG = null;
+  const body = data.map(({ t, cells, money }) => { const n = getCleanNotes(t), qi = all ? 1 : mode ? 1 : -1, g = f.group ? repGroupKey(t, f.group) : null;
     let gh = '';
     if (f.group && g !== lastG) { lastG = g; const gr = rows.filter(x => repGroupKey(x, f.group) === g), gl = gr.filter(isLate).length;
       gh = `<tr><td colspan="${cols}" style="text-align:right;background:#f3ecd8;font-weight:700;color:#1C3457">${esc(g)} — ${gr.length} مهمة${gl ? ` (منها ${gl} متأخرة)` : ''}</td></tr>`; }
-    return gh + `<tr>${cells.map((c, i) => `<td${i === 1 || i === 2 ? ' style="text-align:right"' : ''}>${esc(c)}${i === 2 ? `<div style="font-size:11px;color:#666">${esc(t.category || '')}${n ? ' — ' + esc(n) : ''}</div>` : ''}</td>`).join('')}${tx.map(txCell).join('')}${money.map((v, i) => `<td>${i === qi ? (v === '' ? '—' : v + '%') : typeof v === 'number' || v === '' ? m(v) : esc(v)}</td>`).join('')}</tr>`; });
+    return gh + `<tr>${cells.map((c, i) => `<td${i === 1 || i === 2 ? ' style="text-align:right"' : ''}>${esc(c)}${i === 2 ? `<div style="font-size:11px;color:#666">${esc(t.category || '')}${n ? ' — ' + esc(n) : ''}</div>` : ''}</td>`).join('')}${money.map((v, i) => `<td>${i === qi ? (v === '' ? '—' : v + '%') : typeof v === 'number' || v === '' ? m(v) : esc(v)}</td>`).join('')}</tr>`; });
   const sums = !mode ? [] : all ? [tot.base, '', tot.acc, tot.rev, ''] : [tot.acc + tot.rev, '', ''];
-  const txSums = taxOn ? ['', '', txTot.due, txTot.paid, txTot.rest] : [];
-  if (mode || taxOn) body.push(`<tr class="stages-total"><td colspan="${lead}">الإجمالي</td>${[...txSums, ...sums].map(v => `<td>${v === '' ? '' : fmtMoney(v)}</td>`).join('')}</tr>`);
+  if (mode) body.push(`<tr class="stages-total"><td colspan="${lead}">الإجمالي</td>${sums.map(v => `<td>${v === '' ? '' : fmtMoney(v)}</td>`).join('')}</tr>`);
   const pairs = [['المحاسب', adm ? (f.employee || 'كل المحاسبين') : `${currentUser.name}${f.role === 'acc' ? '' : ' — ' + REP_ROLE[f.role]}`], ...(adm ? [['الممول', f.client || 'كل الممولين'], ...(f.reviewer ? [['المراجع', f.reviewer === '-' ? 'بدون مراجع' : f.reviewer]] : [])] : []), ...(f.category ? [['القسم', f.category]] : []), ...(f.exam ? [['نوع الفحص', REP_EXAM[f.exam]]] : []), ...(f.quad ? [['خانة المصفوفة', eisName(f.quad)]] : []), ...(f.group ? [['تجميع حسب', REP_GROUP[f.group]]] : []), ['التقرير', MY_REP_STATUS[f.status] + (mode && f.bonus ? ` — ${REP_BONUS[f.bonus]}` : '')],
     ['الفترة', f.from || f.to ? `${f.from || 'البداية'} ← ${f.to || 'اليوم'}` : 'كل الفترات'], ['عدد المهام', rows.length],
     ['مفتوحة', String(rows.filter(isOpen).length)], ['متأخرة', String(rows.filter(isLate).length)], ['منتهية', String(rows.filter(t => t.status === 'مكتمل').length)],
-    ...(taxOn ? [['إجمالي الضريبة', fmtMoney(txTot.due) + ' ج.م'], ['المسدد', fmtMoney(txTot.paid) + ' ج.م'], ['الباقي', fmtMoney(txTot.rest) + ' ج.م'], ['إقرارات اتبعتت', `${rows.filter(t => t.tax_kind && (t.tax_data || {}).sent_date).length} من ${rows.filter(t => t.tax_kind).length}`]] : []),
     ['المصفوفة', EIS_Q.map(([k, l]) => `${l}: ${rows.filter(t => eisQuad(t) === k).length}`).join(' · ')],
     ...(mode ? [['ليها مكافأة', String(tot.n)], ['غير منطبق', String(rows.length - tot.n)], ['محتملة', fmtMoney(tot.potential) + ' ج.م'], ['مستحقة', fmtMoney(tot.approved) + ' ج.م'], ['مصروفة', fmtMoney(tot.paid) + ' ج.م']] : [])];
   return { title: (adm ? `تقرير المهام${f.employee ? ' — ' + f.employee : ''}` : `تقرير مهام ${currentUser.name}`) + (f.category ? ' — ' + f.category : ''), html: voucherMeta(pairs) + (f.view === 'matrix' ? eisMatrixHtml(rows) : vTable(head, body, '')) + (mode ? '<p style="font-size:11px;color:#666;margin-top:6px">الأنصبة المحتملة قبل تقييم الجودة، والمستحقة والمصروفة بعده.</p>' : '') + voucherSignatures(adm ? 'المدير العام' : 'المحاسب', 'المراجعة'),
-    excel: { head: [...head.slice(0, 2), 'الخدمة', ...head.slice(2), 'ملاحظات'], rows: [...data.map(({ t, cells, money, tx }) => [...cells.slice(0, 2), t.category || '', ...cells.slice(2), ...tx, ...money, getCleanNotes(t)]), ...(mode || taxOn ? [['الإجمالي', ...Array(lead).fill(''), ...txSums, ...sums]] : [])] } };
+    excel: { head: [...head.slice(0, 2), 'الخدمة', ...head.slice(2), 'ملاحظات'], rows: [...data.map(({ t, cells, money }) => [...cells.slice(0, 2), t.category || '', ...cells.slice(2), ...money, getCleanNotes(t)]), ...(mode ? [['الإجمالي', ...Array(lead).fill(''), ...sums]] : [])] } };
 }
 function exportMyTasksReport() { const r = myTasksReport(); if (r) exportRowsExcel(r.title.replace(/[\\\/?*:\[\]]/g, ' ').replace(/\s+/g, '_'), r.excel.head, r.excel.rows); }
 function printMyTasksReport() {
@@ -3829,7 +3821,7 @@ const can = p => p === 'revenue' ? isGM() : p === 'vouchers' ? pcan('vouchers-ma
 const roleLabel = u => u.is_gm ? 'مدير عام' : u.role === 'admin' ? 'مدير' : 'موظف';
 const ROUTE_ALIAS = { employees: 'hr-employees', approvals: 'hr-approvals' };
 const hrTabs = () => HR_TABS.filter(t => pcan(t[0]));
-const routeAllowed = v => v === 'ratings' ? !!currentUser : v === 'hr' ? hrTabs().length > 0 : v === 'daily-report' ? pcan('reports') : v === 'guides' ? hasGuides !== false && !!currentUser : v === 'tax-obligations' ? hasTax === true && (pcan('tasks-all') || pcan('reports')) : v === 'task-review' ? !!hasReview && (pcan('tasks-all') || tasks.some(isReviewer)) : pcan(v);
+const routeAllowed = v => v === 'ratings' ? !!currentUser : v === 'hr' ? hrTabs().length > 0 : v === 'daily-report' ? pcan('reports') : v === 'guides' ? hasGuides !== false && !!currentUser : v === 'tax-obligations' ? hasTax === true && canAssignTax() : v === 'task-review' ? !!hasReview && (pcan('tasks-all') || tasks.some(isReviewer)) : pcan(v);
 function homeView() { return pcan('dashboard') ? 'dashboard' : pcan('my-tasks') ? 'my-tasks' : (navList()[0] || { pages: [['settings']] }).pages[0][0]; }
 const ownTask = t => !!t && t.assignee === currentUser.name;
 const canEditTask = t => pcan('tasks-all', 'e') || (ownTask(t) && pcan('my-tasks', 'e'));
@@ -4629,13 +4621,14 @@ async function gmDailyAuto() {
 let activeReport = 'accomplishments';
 function renderReportsHub(el) {
   if (!pcan('reports')) return;
-  if ((activeReport === 'procedure-expenses' && !pcan('financial')) || (activeReport === 'office-expenses' && !pcan('office-expenses')) || (activeReport === 'client-statement' && !isGM())) activeReport = 'accomplishments';
+  if ((activeReport === 'procedure-expenses' && !pcan('financial')) || (activeReport === 'office-expenses' && !pcan('office-expenses')) || (activeReport === 'client-statement' && !isGM()) || (activeReport === 'tax' && hasTax !== true)) activeReport = 'accomplishments';
   el.innerHTML = `<div class="section-title"><span class="accent">📑</span> التقارير</div>
     <div class="panel"><p class="muted">اختر التقرير المطلوب. بتظهر لك التقارير المسموح لك بيها.</p>
       <div class="report-tabs">
         ${isGM() ? `<button class="${activeReport==='gm-daily'?'active':''}" onclick="selectReport('gm-daily')">📊 التقرير اليومي الشامل</button>` : ''}
         <button class="${activeReport==='accomplishments'?'active':''}" onclick="selectReport('accomplishments')">إنجازات الموظفين</button>
         ${pcan('tasks-all') ? '<button onclick="openMyTasksReport()">📋 تقرير المهام والمكافآت</button>' : ''}
+        ${hasTax === true ? `<button class="${activeReport==='tax'?'active':''}" onclick="selectReport('tax')">🧾 تقارير الالتزامات الضريبية</button>` : ''}
         ${pcan('financial') ? `<button class="${activeReport==='procedure-expenses'?'active':''}" onclick="selectReport('procedure-expenses')">مصروفات الإجراءات</button>` : ''}
         ${pcan('office-expenses') ? `<button class="${activeReport==='office-expenses'?'active':''}" onclick="selectReport('office-expenses')">مصروفات المكتب</button>` : ''}
         ${can('revenue') ? `<button class="${activeReport==='client-statement'?'active':''}" onclick="selectReport('client-statement')">كشف حساب الممولين</button>` : ''}
@@ -4647,6 +4640,7 @@ function renderSelectedReport() {
   const body=document.getElementById('reportBody'); if(!body) return;
   if(activeReport==='gm-daily') return isGM() ? renderGmDaily(body) : renderDailyActivityReport(body);
   if(activeReport==='accomplishments') return renderDailyActivityReport(body);
+  if(activeReport==='tax') return renderTaxReports(body);
   if(activeReport==='procedure-expenses') return renderFinancialCenter(body);
   if(activeReport==='office-expenses') return renderOfficeExpenses(body);
   return renderClientStatement(body);
@@ -5007,8 +5001,9 @@ async function completeTask(id) {
 }
 
 /* ═══════════════════ الالتزامات الضريبية: إقرارات الدخل والقيمة المضافة والمرتبات (sql/tax.sql) ═══════════════════ */
-let hasTax = null, taxServices = [], taxAssign = [], taxClients = [], taxTab = 'report';
-let taxFilter = { kind: '', year: '', period: '', central: '', client: '', accountant: '', state: '' };
+let hasTax = null, taxServices = [], taxAssign = [], taxClients = [];
+const TAX_F0 = { kind: '', freq: '', year: '', client: '', accountant: '', reviewer: '', sent: '' };
+let taxFilter = { ...TAX_F0 };
 const TAX_KINDS = { income: 'إقرار الدخل', vat: 'القيمة المضافة', payroll: 'المرتبات' };
 const TAX_Q = { Q1: 'الربع الأول', Q2: 'الربع الثاني', Q3: 'الربع الثالث', Q4: 'الربع الرابع' };
 // خانات كل إقرار: [مبلغ الضريبة، المسدد منها، تاريخ السداد]
@@ -5081,31 +5076,85 @@ async function saveTaxData(id, finish) {
   if (finish) await completeTask(id);
 }
 
-/* ── صفحة الالتزامات الضريبية: التقرير + توزيع المحاسبين ── */
+/* ── تقارير الالتزامات الضريبية (في صفحة التقارير): جدول لكل نوع إقرار ── */
+const TAX_FREQ = { m: 'شهري', q: 'ربع سنوي', y: 'سنوي' };
+const taxFreq = p => /-Q\d$/.test(p || '') ? 'q' : /-\d{2}$/.test(p || '') ? 'm' : 'y';
 function taxRows() {
   const f = taxFilter;
-  return tasks.filter(t => t.tax_kind && (!f.kind || t.tax_kind === f.kind) && (!f.year || (t.tax_period || '').slice(0, 4) === f.year) && (!f.period || t.tax_period === f.period)
-      && (!f.central || (f.central === '-' ? !taxCentral(t) : taxCentral(t) === f.central)) && (!f.client || t.client === f.client)
-      && (!f.accountant || (f.accountant === '-' ? !t.assignee : t.assignee === f.accountant))
-      && (!f.state || (f.state === 'unpaid' ? taxSums(t).rest > 0 : taxState(t) === f.state)))
-    .sort((a, b) => (taxCentral(a) || 'ي').localeCompare(taxCentral(b) || 'ي') || (a.client || '').localeCompare(b.client || '') || (a.tax_period || '').localeCompare(b.tax_period || '') || a.tax_kind.localeCompare(b.tax_kind));
+  return tasks.filter(t => t.tax_kind && (!f.kind || t.tax_kind === f.kind) && (!f.freq || taxFreq(t.tax_period) === f.freq) && (!f.year || (t.tax_period || '').slice(0, 4) === f.year)
+      && (!f.client || t.client === f.client) && (!f.accountant || (f.accountant === '-' ? !t.assignee : t.assignee === f.accountant))
+      && (!f.reviewer || (f.reviewer === '-' ? !t.reviewer : t.reviewer === f.reviewer)) && (!f.sent || (f.sent === 'sent') === !!(t.tax_data || {}).sent_date))
+    .sort((a, b) => (b.tax_period || '').localeCompare(a.tax_period || '') || (a.client || '').localeCompare(b.client || '', 'ar'));
 }
-const TAX_HEAD = ['رقم الإجراء', 'الحساب المركزي', 'الممول', 'الإقرار', 'الفترة', 'المحاسب', 'المراجع', 'آخر ميعاد', 'تاريخ الإرسال', 'الضريبة', 'المسدد', 'الباقي', 'السداد', 'الحالة'];
-function taxCells(t) {
-  const s = taxSums(t), d = t.tax_data || {};
-  return [getProcedureNo(t), taxCentral(t) || '—', t.client || '', TAX_KINDS[t.tax_kind], taxPeriodLabel(t.tax_period), t.assignee || 'من غير محاسب', t.reviewer || '—', t.due_date || '—', d.sent_date || '—',
-    s.pay === '—' ? '—' : fmtMoney(s.due), s.pay === '—' ? '—' : fmtMoney(s.paid), s.pay === '—' ? '—' : fmtMoney(s.rest), s.pay, TAX_STATE[taxState(t)][0]];
-}
-function taxTotals(rows) {
-  const sum = k => rows.reduce((n, t) => n + taxSums(t)[k], 0);
-  return { due: sum('due'), paid: sum('paid'), rest: sum('rest'), sent: rows.filter(t => taxState(t) === 'sent').length, late: rows.filter(t => taxState(t) === 'late').length };
-}
+const TAX_BASE = ['رقم الإجراء', 'اسم العميل', 'الإجراء', 'فترة الإقرار', 'المحاسب', 'المراجع', 'تاريخ الإرسال'];
+// خانات كل نوع: القيمة المضافة والمرتبات خانة واحدة، والدخل كل خانات بيانات الإقرار
+const taxRepParts = k => TAX_PARTS[k] || [];
+const taxRepHead = k => { const p = taxRepParts(k); return p.length > 1 ? p.flatMap(([, l]) => [l, l + ' — المسدد', l + ' — تاريخ السداد']) : [p[0][1], 'الضريبة المسددة', 'تاريخ السداد']; };
+function taxRepKinds(rows) { return ['vat', 'income', 'payroll'].map(k => [k, rows.filter(t => t.tax_kind === k)]).filter(([, r]) => r.length); }
 function taxFilterText() {
-  const f = taxFilter, st = { open: 'لم يُقدَّم', sent: 'مقدَّم', late: 'متأخر', unpaid: 'عليه سداد' };
-  return [f.kind && TAX_KINDS[f.kind], f.year && 'سنة ' + f.year, f.period && taxPeriodLabel(f.period), f.central && 'الحساب المركزي: ' + (f.central === '-' ? 'بدون' : f.central),
-    f.client && 'الممول: ' + f.client, f.accountant && 'المحاسب: ' + (f.accountant === '-' ? 'من غير محاسب' : f.accountant), f.state && st[f.state]].filter(Boolean).join(' — ') || 'كل الإقرارات';
+  const f = taxFilter, rv = f.reviewer === '-' ? 'من غير مراجع' : f.reviewer;
+  return [f.kind && TAX_KINDS[f.kind], f.freq && TAX_FREQ[f.freq], f.year && 'سنة ' + f.year, f.client && 'العميل: ' + f.client,
+    f.accountant && 'المحاسب: ' + (f.accountant === '-' ? 'من غير محاسب' : f.accountant), rv && 'المراجع: ' + rv, f.sent && (f.sent === 'sent' ? 'اتبعت' : 'لسه ما اتبعتش')].filter(Boolean).join(' — ') || 'كل الإقرارات';
 }
-function setTaxFilter(k, v) { taxFilter[k] = v; if (k === 'kind' || k === 'year') taxFilter.period = ''; renderTaxPage(document.getElementById('mainContent')); }
+// screen = true بيزود زرار بيانات الإقرار في آخر كل سطر
+function taxRepHtml(rows, screen) {
+  const val = v => v === '' || v == null ? '—' : fmtMoney(taxNum(v));
+  return taxRepKinds(rows).map(([k, rs]) => {
+    const parts = taxRepParts(k), two = parts.length > 1, ncol = TAX_BASE.length + parts.length * 3 + (screen ? 1 : 0), sent = rs.filter(t => (t.tax_data || {}).sent_date).length, tot = {};
+    const thead = two
+      ? `<tr>${TAX_BASE.map(h => `<th rowspan="2">${h}</th>`).join('')}${parts.map(([, l]) => `<th colspan="3" style="text-align:center">${l}</th>`).join('')}${screen ? '<th rowspan="2"></th>' : ''}</tr><tr>${parts.map(() => '<th>المبلغ</th><th>المسدد</th><th>تاريخ السداد</th>').join('')}</tr>`
+      : `<tr>${[...TAX_BASE, ...taxRepHead(k)].map(h => `<th>${h}</th>`).join('')}${screen ? '<th></th>' : ''}</tr>`;
+    let lastP = null, body = '';
+    for (const t of rs) {
+      const d = t.tax_data || {};
+      if (t.tax_period !== lastP) { lastP = t.tax_period; const g = rs.filter(x => x.tax_period === lastP);
+        body += `<tr><td colspan="${ncol}" style="text-align:right;background:#f3ecd8;font-weight:700;color:#1C3457">${esc(taxPeriodLabel(lastP))} — ${g.length} إقرار، اتبعت منهم ${g.filter(x => (x.tax_data || {}).sent_date).length}</td></tr>`; }
+      const money = parts.map(([p]) => { if (d[p] !== '' && d[p] != null) { tot[p] = (tot[p] || 0) + taxNum(d[p]); tot[p + '_paid'] = (tot[p + '_paid'] || 0) + taxNum(d[p + '_paid']); }
+        return `<td>${val(d[p])}</td><td>${val(d[p + '_paid'])}</td><td>${esc(d[p + '_date'] || '—')}</td>`; }).join('');
+      body += `<tr><td>${esc(getProcedureNo(t))}</td><td style="text-align:right">${esc(t.client || '')}</td><td style="text-align:right">${esc(tName(t))}</td><td>${TAX_FREQ[taxFreq(t.tax_period)]}</td><td>${esc(t.assignee || 'من غير محاسب')}</td><td>${esc(t.reviewer || '—')}</td><td>${d.sent_date ? esc(d.sent_date) : '<b style="color:#C2483E">لم يُرسل</b>'}</td>${money}${screen ? `<td style="white-space:nowrap"><button class="btn-ghost btn-sm" onclick="openTaxData('${t.id}')">🧾</button></td>` : ''}</tr>`;
+    }
+    body += `<tr style="font-weight:700;background:#f3f0ea"><td colspan="${TAX_BASE.length}">الإجمالي — ${rs.length} إقرار</td>${parts.map(([p]) => `<td>${fmtMoney(tot[p] || 0)}</td><td>${fmtMoney(tot[p + '_paid'] || 0)}</td><td></td>`).join('')}${screen ? '<td></td>' : ''}</tr>`;
+    return `<h3 style="margin:16px 0 6px;color:#1C3457">${TAX_KINDS[k]} <small style="color:#666;font-weight:600">${rs.length} إقرار · اتبعت ${sent} · لسه ${rs.length - sent}</small></h3><div class="tablewrap"><table><thead>${thead}</thead><tbody>${body}</tbody></table></div>`;
+  }).join('');
+}
+function setTaxFilter(k, v) { taxFilter[k] = v; renderTaxReports(document.getElementById('reportBody')); }
+function renderTaxReports(el) {
+  if (!el) return;
+  if (hasTax !== true) { el.innerHTML = '<div class="panel empty">الالتزامات الضريبية لم تُفعّل بعد — يرجى تشغيل ملف sql/tax.sql</div>'; return; }
+  const all = tasks.filter(t => t.tax_kind), f = taxFilter, rows = taxRows();
+  const opt = (v, l, cur) => `<option value="${esc(v)}" ${String(cur) === String(v) ? 'selected' : ''}>${esc(l)}</option>`;
+  const sel = (k, first, list) => `<select onchange="setTaxFilter('${k}', this.value)">${opt('', first, f[k])}${list.map(([v, l]) => opt(v, l, f[k])).join('')}</select>`;
+  const uniq = a => [...new Set(a.filter(Boolean))].sort((x, y) => String(x).localeCompare(String(y), 'ar'));
+  const years = uniq(all.map(t => (t.tax_period || '').slice(0, 4))).reverse(), clients = uniq(all.map(t => t.client)), accs = uniq(all.map(t => t.assignee)), revs = uniq(all.map(t => t.reviewer));
+  el.innerHTML = `<div class="panel"><div class="filters">
+      <div class="form-group"><label>نوع الإقرار</label>${sel('kind', 'كل الإقرارات', Object.entries(TAX_KINDS))}</div>
+      <div class="form-group"><label>فترة الإقرار</label>${sel('freq', 'الكل', Object.entries(TAX_FREQ))}</div>
+      <div class="form-group"><label>السنة</label>${sel('year', 'كل السنين', years.map(y => [y, y]))}</div>
+      <div class="form-group"><label>العميل</label>${sel('client', 'كل العملاء', clients.map(c => [c, c]))}</div>
+      <div class="form-group"><label>المحاسب</label>${sel('accountant', 'كل المحاسبين', [...accs.map(a => [a, a]), ['-', 'من غير محاسب']])}</div>
+      <div class="form-group"><label>المراجع</label>${sel('reviewer', 'كل المراجعين', [...revs.map(a => [a, a]), ['-', 'من غير مراجع']])}</div>
+      <div class="form-group"><label>الإرسال</label>${sel('sent', 'الكل', [['sent', 'اتبعت'], ['not', 'لسه ما اتبعتش']])}</div></div>
+    <div class="actions"><button class="btn-gold" onclick="previewTaxReport()">👁 معاينة وطباعة / PDF</button><button class="btn-success" onclick="exportTaxReport()">⬇ Excel</button>${f.client ? '<button class="btn-ghost" onclick="taxFilter={...TAX_F0};renderTaxReports(document.getElementById(\'reportBody\'))">مسح الفلاتر</button>' : ''}</div>
+    ${rows.length ? taxRepHtml(rows, true) : `<div class="empty">${all.length ? 'لا توجد إقرارات بالفلاتر دي' : 'لسه مفيش مهام إقرارات. بتتعمل أول كل شهر من الأتعاب المسجلة لكل ممول.'}</div>`}</div>`;
+}
+function previewTaxReport() {
+  const rows = taxRows(); if (!rows.length) return showToast('لا توجد إقرارات للطباعة');
+  openReportPreview('تقارير الالتزامات الضريبية', `<div class="pdf-header"><div><h1>Hamada Ahmed Ali — تقارير الالتزامات الضريبية</h1><div class="sub">ACCOUNTING, AUDITING AND TAXATION</div></div><div class="meta">تاريخ التقرير: ${cairoToday()}<br>${esc(taxFilterText())}</div></div>${taxRepHtml(rows, false)}`);
+}
+// Excel: شيت لكل نوع إقرار
+function exportTaxReport() {
+  const rows = taxRows(); if (!rows.length) return showToast('لا توجد إقرارات');
+  if (typeof XLSX === 'undefined') return showToast('تعذر تحميل مكتبة Excel');
+  const wb = XLSX.utils.book_new(), n = v => (v === '' || v == null ? '' : taxNum(v)); wb.Workbook = { Views: [{ RTL: true }] };
+  for (const [k, rs] of taxRepKinds(rows)) {
+    const parts = taxRepParts(k), head = [...TAX_BASE.slice(0, 3), 'الفترة', ...TAX_BASE.slice(3), ...taxRepHead(k), 'ملاحظات'];
+    const data = rs.map(t => { const d = t.tax_data || {};
+      return [getProcedureNo(t), t.client || '', tName(t), taxPeriodLabel(t.tax_period), TAX_FREQ[taxFreq(t.tax_period)], t.assignee || '', t.reviewer || '', d.sent_date || '', ...parts.flatMap(([p]) => [n(d[p]), n(d[p + '_paid']), d[p + '_date'] || '']), d.notes || '']; });
+    const ws = XLSX.utils.aoa_to_sheet([head, ...data]); ws['!views'] = [{ rightToLeft: true }];
+    XLSX.utils.book_append_sheet(wb, ws, TAX_KINDS[k]);
+  }
+  XLSX.writeFile(wb, `تقارير_الالتزامات_الضريبية_${cairoToday()}.xlsx`);
+}
 // بعد تعديل بيانات ممول أو أتعابه: مهامه الضريبية بتتظبط لوحدها (sql/tax2.sql)
 async function taxSync(ids) {
   if (!hasTax || !ids.length) return;
@@ -5118,46 +5167,11 @@ async function taxSync(ids) {
   if (removed || added) showToast(`الالتزامات الضريبية اتحدّثت: ${added ? `اتضاف ${added} مهمة` : ''}${added && removed ? ' و' : ''}${removed ? `اتشال ${removed} مهمة مش مطابقة` : ''} ✓`);
   await fetchTasks();
 }
+// صفحة الالتزامات الضريبية بقت لتوزيع المحاسبين والمراجعين بس، والتقارير في صفحة التقارير
 function renderTaxPage(el) {
   if (!hasTax) { el.innerHTML = '<div class="panel empty">الالتزامات الضريبية لم تُفعّل بعد — يرجى تشغيل ملف sql/tax.sql</div>'; return; }
-  const tabs = `<div class="filters" style="margin-bottom:12px"><button class="${taxTab === 'report' ? 'btn-primary' : 'btn-ghost'} btn-sm" onclick="taxTab='report';renderTaxPage(document.getElementById('mainContent'))">📑 تقرير الالتزامات الضريبية</button>${canAssignTax() ? `<button class="${taxTab === 'assign' ? 'btn-primary' : 'btn-ghost'} btn-sm" onclick="taxTab='assign';renderTaxPage(document.getElementById('mainContent'))">👥 المحاسبين والمراجعين</button>` : ''}</div>`;
-  if (taxTab === 'assign' && canAssignTax()) return renderTaxAssign(el, tabs);
-  const all = tasks.filter(t => t.tax_kind), f = taxFilter, rows = taxRows(), tot = taxTotals(rows);
-  const opt = (v, l, cur) => `<option value="${esc(v)}" ${String(cur) === String(v) ? 'selected' : ''}>${esc(l)}</option>`;
-  const sel = (k, first, list) => `<select onchange="setTaxFilter('${k}', this.value)">${opt('', first, f[k])}${list.map(([v, l]) => opt(v, l, f[k])).join('')}</select>`;
-  const uniq = a => [...new Set(a.filter(Boolean))].sort();
-  const years = uniq(all.map(t => (t.tax_period || '').slice(0, 4))).reverse(), periods = uniq(all.filter(t => (!f.kind || t.tax_kind === f.kind) && (!f.year || t.tax_period.startsWith(f.year))).map(t => t.tax_period));
-  const centrals = uniq(all.map(taxCentral)), clients = uniq(all.map(t => t.client)), accs = uniq(all.map(t => t.assignee));
-  el.innerHTML = tabs + `<div class="panel"><div class="filters">
-      <div class="form-group"><label>نوع الإقرار</label>${sel('kind', 'كل الإقرارات', Object.entries(TAX_KINDS))}</div>
-      <div class="form-group"><label>السنة</label>${sel('year', 'كل السنين', years.map(y => [y, y]))}</div>
-      <div class="form-group"><label>الفترة</label>${sel('period', 'كل الفترات', periods.map(p => [p, taxPeriodLabel(p)]))}</div>
-      <div class="form-group"><label>الحساب المركزي</label>${sel('central', 'كل الحسابات', [...centrals.map(c => [c, c]), ['-', 'بدون حساب مركزي']])}</div>
-      <div class="form-group"><label>الممول</label>${sel('client', 'كل الممولين', clients.map(c => [c, c]))}</div>
-      <div class="form-group"><label>المحاسب</label>${sel('accountant', 'كل المحاسبين', [...accs.map(a => [a, a]), ['-', 'من غير محاسب']])}</div>
-      <div class="form-group"><label>الحالة</label>${sel('state', 'الكل', [['open', 'لم يُقدَّم'], ['late', 'متأخر'], ['sent', 'مقدَّم'], ['unpaid', 'عليه سداد']])}</div></div>
-    <div class="actions"><button class="btn-gold" onclick="previewTaxReport()">👁 معاينة وطباعة / PDF</button><button class="btn-success" onclick="exportTaxReport()">⬇ Excel</button></div></div>
-    <div class="stats"><div class="stat"><small>عدد الإقرارات</small><div class="num">${rows.length}</div></div><div class="stat"><small>مقدَّم</small><div class="num" style="color:var(--green)">${tot.sent}</div></div>
-      <div class="stat"><small>متأخر</small><div class="num" style="color:var(--red)">${tot.late}</div></div><div class="stat"><small>الضريبة</small><div class="num">${fmtMoney(tot.due)}</div></div>
-      <div class="stat"><small>المسدد</small><div class="num">${fmtMoney(tot.paid)}</div></div><div class="stat"><small>الباقي</small><div class="num" style="color:${tot.rest > 0 ? 'var(--red)' : 'var(--green)'}">${fmtMoney(tot.rest)}</div></div></div>
-    <div class="panel">${vTable([...TAX_HEAD, ''], rows.map(t => { const c = taxCells(t); return `<tr>${c.map((v, i) => i === 13 ? `<td><span class="pill ${TAX_STATE[taxState(t)][1]}">${esc(v)}</span></td>` : `<td${i === 2 || i === 3 ? ' style="text-align:right"' : ''}>${esc(v)}</td>`).join('')}<td style="white-space:nowrap"><button class="btn-ghost btn-sm" onclick="openTaxData('${t.id}')">🧾</button></td></tr>`; }), all.length ? 'لا توجد إقرارات بالفلاتر دي' : 'لسه مفيش مهام إقرارات. بتتعمل أول كل شهر من الأتعاب المسجلة لكل ممول.')}</div>`;
-}
-function taxReportHtml(rows) {
-  const tot = taxTotals(rows);
-  return `<div class="pdf-header"><div><h1>Hamada Ahmed Ali — تقرير الالتزامات الضريبية</h1><div class="sub">ACCOUNTING, AUDITING AND TAXATION</div></div><div class="meta">تاريخ التقرير: ${cairoToday()}<br>${esc(taxFilterText())}</div></div>
-    <table><thead><tr>${TAX_HEAD.map(h => `<th>${h}</th>`).join('')}</tr></thead><tbody>${rows.map(t => `<tr>${taxCells(t).map(v => `<td>${esc(v)}</td>`).join('')}</tr>`).join('')}
-    <tr style="font-weight:700;background:#f3f0ea"><td colspan="9">الإجمالي — ${rows.length} إقرار (مقدَّم ${tot.sent}، متأخر ${tot.late})</td><td>${fmtMoney(tot.due)}</td><td>${fmtMoney(tot.paid)}</td><td>${fmtMoney(tot.rest)}</td><td colspan="2"></td></tr></tbody></table>`;
-}
-function previewTaxReport() { const rows = taxRows(); if (!rows.length) return showToast('لا توجد إقرارات للطباعة'); openReportPreview('تقرير الالتزامات الضريبية', taxReportHtml(rows)); }
-function exportTaxReport() {
-  const rows = taxRows(); if (!rows.length) return showToast('لا توجد إقرارات');
-  const head = ['رقم الإجراء', 'الحساب المركزي', 'الممول', 'الإقرار', 'الفترة', 'المحاسب', 'المراجع', 'آخر ميعاد', 'تاريخ الإرسال', 'الحالة',
-    'الضريبة', 'المسدد', 'تاريخ السداد', 'ضريبة التوزيعات', 'المسدد منها', 'تاريخ سدادها', 'المساهمة التكافلية', 'المسدد منها', 'تاريخ سدادها', 'إجمالي المستحق', 'إجمالي المسدد', 'الباقي', 'ملاحظات'];
-  const n = v => (v === '' || v == null ? '' : taxNum(v));
-  exportRowsExcel('تقرير_الالتزامات_الضريبية_' + cairoToday(), head, rows.map(t => {
-    const d = t.tax_data || {}, s = taxSums(t), c = taxCells(t);
-    return [...c.slice(0, 9), c[13], n(d.tax), n(d.tax_paid), d.tax_date || '', n(d.div), n(d.div_paid), d.div_date || '', n(d.takaful), n(d.takaful_paid), d.takaful_date || '', s.due, s.paid, s.rest, d.notes || ''];
-  }));
+  const tabs = pcan('reports') ? `<div class="filters" style="margin-bottom:12px"><button class="btn-ghost btn-sm" onclick="activeReport='tax';navigateTo('reports')">📑 تقارير الالتزامات الضريبية في صفحة التقارير</button></div>` : '';
+  return renderTaxAssign(el, tabs);
 }
 
 /* ── توزيع المحاسبين والمراجعين على الممولين ── */
@@ -5186,7 +5200,7 @@ function taxClientPanel(c) {
   const kinds = taxClientKinds(c.id); if (!kinds.length) return '';
   const open = tasks.filter(t => t.tax_client_id === c.id && t.tax_kind && isOpen(t)).length;
   return `<div class="panel"><h2>🧾 الالتزامات الضريبية</h2>${vTable(['الإقرار', 'المحاسب والمراجع'], Object.keys(TAX_KINDS).filter(k => kinds.some(s => s.kind === k)).map(k => `<tr><td style="text-align:right">${TAX_KINDS[k]}</td><td>${taxPeopleCell(c.id, k)}</td></tr>`))}
-    <div class="actions">${canAssignTax() ? `<button class="btn-ghost btn-sm" onclick="openTaxAssign('${c.id}')">✏️ تعديل المحاسب والمراجع</button>` : ''}${routeAllowed('tax-obligations') ? `<button class="btn-ghost btn-sm" data-c="${esc(c.name)}" onclick="taxFilter={kind:'',year:'',period:'',central:'',client:this.dataset.c,accountant:'',state:''};taxTab='report';navigateTo('tax-obligations')">📑 إقراراته${open ? ` (${open} مفتوح)` : ''}</button>` : ''}</div></div>`;
+    <div class="actions">${canAssignTax() ? `<button class="btn-ghost btn-sm" onclick="openTaxAssign('${c.id}')">✏️ تعديل المحاسب والمراجع</button>` : ''}${pcan('reports') ? `<button class="btn-ghost btn-sm" data-c="${esc(c.name)}" onclick="taxFilter={...TAX_F0,client:this.dataset.c};activeReport='tax';navigateTo('reports')">📑 إقراراته${open ? ` (${open} مفتوح)` : ''}</button>` : ''}</div></div>`;
 }
 function openTaxAssign(cid) {
   if (!canAssignTax()) return denied();
