@@ -1122,6 +1122,7 @@ const SECTIONS = [
   { key: 'cash', icon: '💰', label: 'الخزنة والمصروفات', pages: [['cash-vouchers', 'أذون الصرف', 'إذن صرف نقدية', '💵'], ['custody', 'العهدة', 'العهدة', '💰'], ['office-expenses', 'مصروفات المكتب', 'مصروفات المكتب', '🧮'], ['financial', 'ملخص الإدارة المالية', 'الإدارة المالية', '📒'], ['chart-accounts', 'دليل الحسابات', 'دليل الحسابات', '📚']] },
   { key: 'hr', icon: '🏢', label: 'الموارد البشرية', pages: [['hr', 'الموارد البشرية']] },
   { key: 'reports', icon: '📑', label: 'التقارير', pages: [['reports', 'التقارير']] },
+  { key: 'ratings', icon: '⭐', label: 'تقييم المحاسبين', pages: [['ratings', 'تقييم المحاسبين']] },
   { key: 'my-work', personal: true, icon: '📋', label: 'مهامي', pages: [['my-tasks', 'كل مهامي', 'مهامي', '📋'], ['my-today', 'اليوم', 'متابعة اليوم', '📅'], ['task-review', 'للمراجعة', 'للمراجعة', '🔍'], ['my-completed', 'المنجزات', 'المنجزات', '✅'], ['exam-sessions', 'جلسات الفحص', 'جلسات الفحص', '⚖️']] },
   { key: 'my-daily', personal: true, icon: '📝', label: 'أعمالي اليومية', pages: [['my-daily', 'أعمالي اليومية']] },
   { key: 'my-money', personal: true, icon: '💰', label: 'العهدة والصرف', pages: [['my-custody', 'عهدتي', 'عهدتي', '💰'], ['cash-vouchers', 'أذون الصرف', 'إذن صرف نقدية', '💵']] },
@@ -1250,6 +1251,7 @@ function navigateTo(view) {
     case 'cash-vouchers': pending = renderCashVouchers(main); break;
     case 'receipts': pending = renderReceipts(main); break;
     case 'reports': pending = renderReportsHub(main); break;
+    case 'ratings': pending = renderRatings(main); break;
     case 'daily-report': renderDailyActivityReport(main); break;
     case 'office-expenses': pending = renderOfficeExpenses(main); break;
     case 'client-statement': pending = renderClientStatement(main); break;
@@ -3669,7 +3671,7 @@ const can = p => p === 'revenue' ? isGM() : p === 'vouchers' ? pcan('vouchers-ma
 const roleLabel = u => u.is_gm ? 'مدير عام' : u.role === 'admin' ? 'مدير' : 'موظف';
 const ROUTE_ALIAS = { employees: 'hr-employees', approvals: 'hr-approvals' };
 const hrTabs = () => HR_TABS.filter(t => pcan(t[0]));
-const routeAllowed = v => v === 'hr' ? hrTabs().length > 0 : v === 'daily-report' ? pcan('reports') : v === 'guides' ? hasGuides !== false && !!currentUser : v === 'tax-obligations' ? hasTax === true && (pcan('tasks-all') || pcan('reports')) : v === 'task-review' ? !!hasReview && (pcan('tasks-all') || tasks.some(isReviewer)) : pcan(v);
+const routeAllowed = v => v === 'ratings' ? !!currentUser : v === 'hr' ? hrTabs().length > 0 : v === 'daily-report' ? pcan('reports') : v === 'guides' ? hasGuides !== false && !!currentUser : v === 'tax-obligations' ? hasTax === true && (pcan('tasks-all') || pcan('reports')) : v === 'task-review' ? !!hasReview && (pcan('tasks-all') || tasks.some(isReviewer)) : pcan(v);
 function homeView() { return pcan('dashboard') ? 'dashboard' : pcan('my-tasks') ? 'my-tasks' : (navList()[0] || { pages: [['settings']] }).pages[0][0]; }
 const ownTask = t => !!t && t.assignee === currentUser.name;
 const canEditTask = t => pcan('tasks-all', 'e') || (ownTask(t) && pcan('my-tasks', 'e'));
@@ -5324,6 +5326,161 @@ function taskGuidePdf(id) {
     + guideBlock(t.title, g, true) + (g.closing.length ? `<p><b>بيانات مستند الإنهاء:</b> ${esc(g.note || '—')}</p>` : ''));
 }
 
+/* ═══════════════════ ⭐ تقييم المحاسبين اليومي + محاسب الشهر (sql/rating.sql) ═══════════════════
+   التقييم مش بيتخزن: بيتحسب كل مرة من الحضور + المهام المنجزة (بالوزن النسبي) + الأعمال اليومية + الجودة.
+   كل يوم ليه تقييم عام من 100 = نقاط اليوم، والنقاط بتتجمع، وأعلى نقاط في الشهر = محاسب الشهر. */
+const RT_DEF = { w: { att: 25, ach: 35, qual: 30, load: 10 }, target: 6, lateFactor: 70, latePen: 2, earlyPen: 1, returnPen: 10, hourPts: 1, defWeight: 3, weights: {} };
+const RT_CRIT = [['att', '🕘 الحضور والانصراف'], ['ach', '✅ الإنجاز'], ['qual', '⭐ الجودة'], ['load', '📋 المهام الموكلة']];
+let rtMode = 'day', rtDay = '', rtFrom = '', rtTo = '', rtMonth = '', rtSet = RT_DEF, rtRes = null, rtReady = null, rtWinner = null;
+const rtNum = (v, d) => { const n = Number(v); return v === '' || v === null || v === undefined || !isFinite(n) ? d : n; };
+function rtSettings(s) {
+  s = s || {}; const o = { ...RT_DEF, ...s, w: { ...RT_DEF.w, ...(s.w || {}) }, weights: { ...(s.weights || {}) } };
+  Object.keys(RT_DEF).forEach(k => { if (typeof RT_DEF[k] === 'number') o[k] = rtNum(o[k], RT_DEF[k]); });
+  return o;
+}
+const rtWeight = (S, title) => rtNum(S.weights[title], S.defWeight);
+const rtPct = v => v === null || v === undefined ? '—' : Math.round(v) + '%';
+const rtR1 = v => Math.round(v * 10) / 10;
+function rtDays(from, to) { const out = [], end = to < cairoToday() ? to : cairoToday(); for (let d = new Date(from + 'T00:00:00Z'); d.toISOString().slice(0, 10) <= end; d.setUTCDate(d.getUTCDate() + 1)) out.push(d.toISOString().slice(0, 10)); return out; }
+const rtAvg = a => { const v = a.filter(x => x !== null); return v.length ? v.reduce((s, x) => s + x, 0) / v.length : null; };
+
+// الحساب: بيرجّع لكل محاسب أيامه وملخصه
+function rtCompute(data, from, to) {
+  const S = rtSettings(data.settings), grace = +data.grace || 0, days = rtDays(from, to), people = data.users || [];
+  const att = {}, logs = {};
+  (data.att || []).forEach(a => { att[a.emp + '|' + a.d] = a; });
+  (data.logs || []).forEach(l => { const k = l.emp + '|' + l.d; logs[k] = (logs[k] || 0) + (+l.m || 0); });
+  const tasksOf = {}; (data.tasks || []).forEach(t => (tasksOf[t.who] = tasksOf[t.who] || []).push(t));
+  const tq = t => Math.max(0, rtNum(t.quality, 100) - (+t.returns || 0) * S.returnPen);
+  const rows = people.map(u => {
+    const mine = tasksOf[u.name] || [], list = [];
+    days.forEach(d => {
+      const a = att[u.id + '|' + d], done = mine.filter(t => t.done === d), mins = logs[u.id + '|' + d] || 0;
+      if (a && (a.s === 'leave' || a.s === 'holiday')) return;            // الإجازة والعطلة مش بتتحسب
+      if (!a && !done.length && !mins) return;                             // يوم مالوش أي تسجيل مش بيتحسب
+      const late = a && +a.late > grace ? +a.late : 0, early = a ? +a.early || 0 : 0;
+      const attS = !a ? null : a.s === 'absent' ? 0 : Math.max(0, 100 - late * S.latePen - early * S.earlyPen);
+      const pts = done.reduce((s, t) => s + rtWeight(S, t.title) * (t.due && d > t.due ? S.lateFactor / 100 : 1), 0) + mins / 60 * S.hourPts;
+      const ach = S.target > 0 ? Math.min(100, pts / S.target * 100) : null;
+      const wq = done.reduce((s, t) => s + rtWeight(S, t.title), 0);
+      const qual = done.length ? (wq > 0 ? done.reduce((s, t) => s + rtWeight(S, t.title) * tq(t), 0) / wq : rtAvg(done.map(tq))) : null;
+      const load = mine.filter(t => t.created && t.created <= d && (!t.done || t.done >= d)).reduce((s, t) => s + rtWeight(S, t.title), 0);
+      list.push({ d, a, late, early, att: attS, pts, ach, qual, load, done, mins });
+    });
+    return { u, days: list };
+  });
+  // المهام الموكلة: مقارنة بأعلى محاسب في نفس اليوم
+  const maxLoad = {}; rows.forEach(r => r.days.forEach(x => { maxLoad[x.d] = Math.max(maxLoad[x.d] || 0, x.load); }));
+  rows.forEach(r => {
+    r.days.forEach(x => {
+      x.loadS = maxLoad[x.d] > 0 ? x.load / maxLoad[x.d] * 100 : null;
+      let sw = 0, sv = 0; RT_CRIT.forEach(([k]) => { const v = k === 'load' ? x.loadS : x[k]; if (v !== null && S.w[k] > 0) { sw += S.w[k]; sv += S.w[k] * v; } });
+      x.score = sw ? sv / sw : 0; x.points = rtR1(x.score);
+    });
+    const col = k => rtAvg(r.days.map(x => k === 'load' ? x.loadS : x[k]));
+    Object.assign(r, { att: col('att'), ach: col('ach'), qual: col('qual'), load: col('load'), score: rtAvg(r.days.map(x => x.score)),
+      points: rtR1(r.days.reduce((s, x) => s + x.points, 0)), pts: rtR1(r.days.reduce((s, x) => s + x.pts, 0)), nDone: r.days.reduce((s, x) => s + x.done.length, 0) });
+  });
+  const ranked = rows.filter(r => r.days.length).sort((a, b) => b.points - a.points || (b.qual ?? -1) - (a.qual ?? -1) || a.u.name.localeCompare(b.u.name, 'ar'));
+  ranked.forEach((r, i) => { r.rank = i + 1; });
+  return { S, rows: ranked, from, to };
+}
+async function rtFetch(from, to) {
+  const r = await db.rpc('rating_data', { p_from: from, p_to: to });
+  if (r.error) { if (sqlMissing(r.error) || /rating_data/.test(r.error.message || '')) rtReady = false; else showToast('خطأ: ' + r.error.message); return null; }
+  rtReady = true; return r.data;
+}
+function rtRange() {
+  const t = cairoToday();
+  if (rtMode === 'day') return [rtDay, rtDay];
+  if (rtMode === 'month') return [rtMonth + '-01', monthEnd(rtMonth)];
+  return rtFrom <= rtTo ? [rtFrom, rtTo] : [rtTo, rtFrom];
+}
+async function renderRatings(el) {
+  const t = cairoToday(); rtDay = rtDay || t; rtMonth = rtMonth || t.slice(0, 7); rtTo = rtTo || t; rtFrom = rtFrom || t.slice(0, 8) + '01';
+  el.innerHTML = '<div class="empty">جاري حساب التقييم…</div>';
+  const [from, to] = rtRange(), wm = (rtMode === 'month' ? rtMonth : to.slice(0, 7));
+  const same = rtMode === 'month';
+  const [data, mdata] = await Promise.all([rtFetch(from, to), same ? null : rtFetch(wm + '-01', monthEnd(wm))]);
+  if (currentView !== 'ratings') return;
+  if (!data) { rtRes = null; return drawRatings(el); }
+  rtSet = rtSettings(data.settings); rtRes = rtCompute(data, from, to);
+  const m = same ? rtRes : mdata ? rtCompute(mdata, wm + '-01', monthEnd(wm)) : null;
+  rtWinner = m && m.rows[0] && m.rows[0].points > 0 ? { month: wm, r: m.rows[0], second: m.rows[1] } : { month: wm, r: null };
+  drawRatings(el);
+}
+function drawRatings(el) {
+  el = el || document.getElementById('mainContent');
+  const btn = (k, l) => `<button class="${rtMode === k ? 'btn-primary' : 'btn-ghost'} btn-sm" onclick="rtMode='${k}';navigateTo('ratings')">${l}</button>`;
+  const inputs = rtMode === 'day' ? `<input type="date" value="${rtDay}" max="${cairoToday()}" style="width:auto" onchange="rtDay=this.value||cairoToday();navigateTo('ratings')">`
+    : rtMode === 'month' ? `<input type="month" value="${rtMonth}" style="width:auto" onchange="rtMonth=this.value||cairoToday().slice(0,7);navigateTo('ratings')">`
+    : `<span>من</span><input type="date" value="${rtFrom}" style="width:auto" onchange="rtFrom=this.value||rtFrom;navigateTo('ratings')"><span>إلى</span><input type="date" value="${rtTo}" style="width:auto" onchange="rtTo=this.value||rtTo;navigateTo('ratings')">`;
+  const head = `<div class="section-title"><span class="accent">⭐</span> تقييم المحاسبين <span class="muted" style="font-size:12px">— تقييم يومي بالنقاط، وأعلى نقاط في الشهر = محاسب الشهر</span></div>
+    <div class="panel"><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">${btn('day', 'يوم')}${btn('range', 'من فترة لفترة')}${btn('month', 'شهر')}${inputs}
+      <span style="margin-right:auto"></span>${rtRes ? `<button class="btn-gold btn-sm" onclick="exportRatings()">📊 Excel</button>` : ''}${isGM() && rtReady ? `<button class="btn-ghost btn-sm" onclick="openRatingSettings()">⚙ إعدادات التقييم</button>` : ''}</div></div>`;
+  if (rtReady === false) { el.innerHTML = head + `<div class="panel" style="border-right:4px solid var(--red)"><b>نظام التقييم لسه متفعلش.</b><p class="muted" style="margin-top:6px">شغّل ملف <code>sql/rating.sql</code> في Supabase → SQL Editor ثم حدّث الصفحة.</p></div>`; return; }
+  if (!rtRes) { el.innerHTML = head + '<div class="empty">تعذر تحميل التقييم</div>'; return; }
+  const W = rtWinner, mName = W ? new Date(W.month + '-01T00:00:00Z').toLocaleDateString('ar-EG', { month: 'long', year: 'numeric', timeZone: 'UTC' }) : '';
+  const done = W && W.month < cairoToday().slice(0, 7);
+  const win = W ? `<div class="panel" style="border-right:4px solid var(--gold);display:flex;gap:14px;align-items:center;flex-wrap:wrap"><div style="font-size:34px">🏆</div>
+    <div>${W.r ? `<div class="muted">${done ? 'محاسب شهر' : 'المتصدر حتى الآن — شهر'} ${esc(mName)}</div><div style="font-size:20px;font-weight:800">${esc(W.r.u.name)}</div><div class="muted">${W.r.points} نقطة · التقييم العام ${rtPct(W.r.score)}${W.second ? ` · الثاني: ${esc(W.second.u.name)} (${W.second.points} نقطة)` : ''}</div>`
+      : `<div class="muted">محاسب شهر ${esc(mName)}</div><b>لسه مفيش تقييمات في الشهر ده</b>`}</div></div>` : '';
+  const rows = rtRes.rows, me = currentUser.name;
+  const medal = n => n === 1 ? '🥇' : n === 2 ? '🥈' : n === 3 ? '🥉' : n;
+  const cell = v => `<td>${v === null ? '—' : `<b style="color:${v >= 85 ? 'var(--green)' : v >= 60 ? 'inherit' : 'var(--red)'}">${Math.round(v)}%</b>`}</td>`;
+  const one = rtMode === 'day';
+  const table = vTable(['الترتيب', 'المحاسب', ...RT_CRIT.map(c => `${c[1]}<div class="muted" style="font-weight:400">${rtSet.w[c[0]]}%</div>`), 'التقييم العام', 'النقاط', one ? 'نقاط الإنجاز' : 'أيام التقييم', ''],
+    rows.map(r => `<tr${r.u.name === me ? ' style="background:rgba(200,164,78,.12)"' : ''}><td><b>${medal(r.rank)}</b></td><td><b>${esc(r.u.name)}</b><div class="muted">${r.nDone} مهمة منجزة</div></td>
+      ${cell(r.att)}${cell(r.ach)}${cell(r.qual)}${cell(r.load)}${cell(r.score)}<td><b>${r.points}</b></td><td>${one ? rtR1(r.pts) : r.days.length}</td>
+      <td><button class="btn-ghost btn-sm" onclick="openRatingDetails('${esc(r.u.id)}')">التفاصيل</button></td></tr>`), 'مفيش تقييمات في الفترة دي (الأيام اللي مالهاش حضور ولا شغل مش بتتحسب)');
+  el.innerHTML = head + win + `<div class="panel">${table}
+    <p class="muted" style="margin-top:8px">التقييم العام لليوم = نقاط اليوم (من 100). الإنجاز بالوزن النسبي للإجراءات مش بعددها، والهدف اليومي ${rtSet.target} نقطة. البند اللي مالوش بيانات في يوم (زي الجودة لو مفيش مهام اتقفلت) وزنه بيتوزع على الباقي. الإجازة والعطلة الرسمية مش بيتحسبوا.</p></div>`;
+}
+function openRatingDetails(id) {
+  const r = rtRes && rtRes.rows.find(x => x.u.id === id); if (!r) return;
+  const ST = { present: 'حاضر', absent: 'غائب' };
+  openVModal('ratingDetails', `⭐ تقييم ${esc(r.u.name)} يوم بيوم`, vTable(['اليوم', 'الحضور', ...RT_CRIT.map(c => c[1]), 'التقييم', 'النقاط'],
+    r.days.slice().reverse().map(x => `<tr><td>${esc(x.d)}</td><td>${x.a ? ST[x.a.s] || x.a.s : '—'}${x.late ? `<div class="muted">تأخير ${x.late} د</div>` : ''}${x.early ? `<div class="muted">انصراف بدري ${x.early} د</div>` : ''}</td>
+      <td>${rtPct(x.att)}</td><td>${rtPct(x.ach)}<div class="muted">${rtR1(x.pts)} نقطة${x.done.length ? ` · ${x.done.length} مهمة` : ''}${x.mins ? ` · ${dwFmt(x.mins)} أعمال يومية` : ''}</div>${x.done.map(t => `<div class="muted">• ${esc(t.title)} (${rtWeight(rtSet, t.title)})${t.due && x.d > t.due ? ' ⏰ متأخرة' : ''}</div>`).join('')}</td>
+      <td>${rtPct(x.qual)}</td><td>${rtPct(x.loadS)}<div class="muted">${rtR1(x.load)} نقطة مفتوحة</div></td><td><b>${rtPct(x.score)}</b></td><td><b>${x.points}</b></td></tr>`), 'مفيش أيام'), 900);
+}
+function exportRatings() {
+  if (!rtRes) return; const [from, to] = [rtRes.from, rtRes.to];
+  exportRowsExcel('تقييم_المحاسبين_' + (from === to ? from : from + '_' + to), ['الترتيب', 'المحاسب', ...RT_CRIT.map(c => c[1].replace(/^\S+\s/, '') + ' %'), 'التقييم العام %', 'النقاط', 'نقاط الإنجاز', 'المهام المنجزة', 'أيام التقييم'],
+    rtRes.rows.map(r => [r.rank, r.u.name, ...['att', 'ach', 'qual', 'load', 'score'].map(k => r[k] === null ? '' : Math.round(r[k])), r.points, r.pts, r.nDone, r.days.length]));
+}
+function openRatingSettings() {
+  if (!isGM()) return denied();
+  const S = rtSet, cats = guideNamesByCat(), seen = new Set(Object.values(cats).flat());
+  const extra = [...new Set([...tasks.map(t => t.title), ...Object.keys(S.weights)].filter(x => x && !seen.has(x)))];
+  if (extra.length) cats['أخرى (من المهام)'] = extra;
+  const num = (id, v, l, hint = '') => `<div class="form-group"><label>${l}</label><input type="number" min="0" step="any" id="${id}" value="${v}">${hint ? `<div class="muted" style="font-size:11px">${hint}</div>` : ''}</div>`;
+  openVModal('ratingSettings', '⚙ إعدادات التقييم', `<h3 style="margin-bottom:8px">نسبة كل بند في التقييم العام</h3><div class="form-grid" style="display:grid;grid-template-columns:1fr 1fr;gap:0 12px">${RT_CRIT.map(([k, l]) => num('rsw_' + k, S.w[k], l + ' %')).join('')}</div>
+    <h3 style="margin:12px 0 8px">طريقة الحساب</h3><div class="form-grid" style="display:grid;grid-template-columns:1fr 1fr;gap:0 12px">
+      ${num('rs_target', S.target, 'الهدف اليومي (نقاط إنجاز)', 'لو المحاسب جمع النقاط دي في اليوم ياخد 100% في الإنجاز')}
+      ${num('rs_lateFactor', S.lateFactor, 'المهمة المتأخرة تاخد كام % من وزنها', 'لو اتقفلت بعد تاريخ الاستحقاق')}
+      ${num('rs_latePen', S.latePen, 'خصم كل دقيقة تأخير (نقطة)', 'بعد فترة السماح')}
+      ${num('rs_earlyPen', S.earlyPen, 'خصم كل دقيقة انصراف بدري (نقطة)')}
+      ${num('rs_returnPen', S.returnPen, 'خصم الجودة عن كل إرجاع للتعديل %')}
+      ${num('rs_hourPts', S.hourPts, 'نقاط كل ساعة من الأعمال اليومية')}
+      ${num('rs_defWeight', S.defWeight, 'الوزن الافتراضي لأي إجراء', 'للإجراءات اللي ملهاش وزن تحت')}</div>
+    <h3 style="margin:12px 0 8px">الوزن النسبي لكل إجراء (من 1 لـ 10)</h3><p class="muted" style="margin-bottom:8px">سيب الخانة فاضية عشان ياخد الوزن الافتراضي.</p>
+    <div id="rsWeights" style="max-height:340px;overflow:auto">${Object.entries(cats).map(([c, list]) => `<div style="margin-bottom:10px"><b>${esc(c)}</b>${list.map(n => `<div style="display:flex;gap:8px;align-items:center;margin-top:4px"><span style="flex:1">${esc(n)}</span><input type="number" min="0" max="10" step="any" style="width:80px" data-title="${esc(n)}" value="${S.weights[n] ?? ''}" placeholder="${S.defWeight}"></div>`).join('')}</div>`).join('')}</div>
+    <div class="actions"><button class="btn-success" onclick="saveRatingSettings(this)">حفظ</button></div>`, 680);
+}
+async function saveRatingSettings(btn) {
+  if (!isGM()) return denied();
+  const g = id => document.getElementById(id).value, S = { w: {}, weights: {} };
+  RT_CRIT.forEach(([k]) => { S.w[k] = Math.max(0, rtNum(g('rsw_' + k), 0)); });
+  if (!Object.values(S.w).some(v => v > 0)) return showToast('لازم بند واحد على الأقل يكون ليه نسبة');
+  ['target', 'lateFactor', 'latePen', 'earlyPen', 'returnPen', 'hourPts', 'defWeight'].forEach(k => { S[k] = Math.max(0, rtNum(g('rs_' + k), RT_DEF[k])); });
+  if (!(S.target > 0)) return showToast('الهدف اليومي لازم يكون أكبر من صفر');
+  document.querySelectorAll('#rsWeights input[data-title]').forEach(i => { if (i.value !== '') S.weights[i.dataset.title] = Math.max(0, +i.value); });
+  btn.disabled = true; const { error } = await db.rpc('rating_save_settings', { p_value: S }); btn.disabled = false;
+  if (error) return showToast('خطأ: ' + error.message);
+  document.getElementById('ratingSettings')?.remove(); showToast('تم حفظ إعدادات التقييم ✓'); navigateTo('ratings');
+}
+
 /* ═══════════════════ المراجعة والاعتماد النهائي ═══════════════════ */
 const peopleCell = t => `${esc(t.assignee || '—')}${t.reviewer ? `<div class="muted">مراجع: ${esc(t.reviewer)}</div>` : ''}`;
 const taskHasSelf = t => users.some(u => (u.name === t.assignee || (t.reviewer && u.name === t.reviewer)) && hrSelf(u.id));
@@ -5386,6 +5543,7 @@ async function sendReview(id, action, btn) {
   const { data, error } = await db.rpc('task_review', { p_task: String(id), p_action: action, p_note: note, p_quality: q === '' ? null : +q });
   if (btn) btn.disabled = false;
   if (error) return showToast('خطأ: ' + error.message);
+  if (action === 'final' && q !== '') await db.from('tasks').update({ quality: +q }).eq('id', id);   // للتقييم اليومي (sql/rating.sql) — لو العمود لسه مش موجود مش مشكلة
   document.getElementById('reviewForm')?.remove();
   showToast(action === 'submit' && data === ST_FIN ? 'اترفعت للمدير العام للاعتماد ✓' : REVIEW_ACTS[action][2]);
   await logActivity(action === 'final' ? 'complete' : action === 'return' ? 'reopen' : 'edit', REVIEW_ACTS[action][1], `${getProcedureNo(t)} — ${t.client} | ${tName(t)}`, id);
