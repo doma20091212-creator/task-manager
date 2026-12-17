@@ -3269,7 +3269,8 @@ const PDF_CSS = `<style>.mrep{direction:rtl;font-family:inherit;color:#1d2a44;pa
   .mrep .pdf-header h1{font-size:18px;margin:0;color:#fff}.mrep .pdf-header .sub{font-size:10px;color:#e2cc8a;letter-spacing:1.5px}.mrep .pdf-header .meta{font-size:11px;color:#f7f5f0}
   .mrep .tablewrap{overflow:visible;border:0}.mrep table{width:100%;border-collapse:collapse;font-size:12px}
   .mrep th{background:#1b2a4e;color:#fff;padding:7px 6px;border:1px solid #1b2a4e}
-  .mrep td{padding:6px;border:1px solid #d9d5c8;text-align:center;vertical-align:top}.mrep tr{page-break-inside:avoid}</style>`;
+  .mrep td{padding:6px;border:1px solid #d9d5c8;text-align:center;vertical-align:top}.mrep tr{page-break-inside:avoid}
+  .mrep .taxpdf th,.mrep .taxpdf td{padding:5px 3px;overflow-wrap:anywhere;word-break:break-word}</style>`;
 // علامة مائية للـ PDF: اللوجو الأبيض بيتحوّل لنسخة كحلي شفافة (محتاج السيرفر يسمح بتحميل الصورة CORS)
 let _wmPromise = null;
 function logoWatermark() {
@@ -3301,7 +3302,12 @@ function addPdfWatermark(pdf, wm) {
 function pdfFixArabic(root) {
   const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT), nodes = [];
   while (w.nextNode()) if (/[\u0600-\u06FF]/.test(w.currentNode.nodeValue) && / /.test(w.currentNode.nodeValue)) nodes.push(w.currentNode);
-  nodes.forEach(n => { const r = document.createRange(); r.selectNodeContents(n); if (new Set([...r.getClientRects()].map(x => Math.round(x.top))).size <= 1) n.nodeValue = n.nodeValue.replace(/ /g, '\u00A0'); });
+  nodes.forEach(n => { const r = document.createRange(); r.selectNodeContents(n);
+    if (new Set([...r.getClientRects()].map(x => Math.round(x.top))).size <= 1) { n.nodeValue = n.nodeValue.replace(/ /g, '\u00A0'); return; }
+    // نص ملفوف على أكتر من سطر: كل كلمة في صندوق لوحدها، فالكلمات ما تلزقش في بعض والسطر يتلف عادي
+    const f = document.createDocumentFragment();
+    n.nodeValue.split(/( +)/).forEach(w => { if (!w) return; if (/^ +$/.test(w)) f.appendChild(document.createTextNode(' ')); else { const s = document.createElement('span'); s.style.display = 'inline-block'; s.textContent = w; f.appendChild(s); } });
+    n.parentNode.replaceChild(f, n); });
 }
 // html = محتوى التقرير بالهيدر. بيرجّع: ok | fallback (يتحوّل للطباعة) | error
 async function downloadPdf(html, base, btnId, opts = {}) {
@@ -3319,14 +3325,17 @@ async function downloadPdf(html, base, btnId, opts = {}) {
   el.style.cssText = 'position:absolute;left:-10000px;top:0'; document.body.appendChild(el);
   if (document.fonts) await document.fonts.ready;
   pdfFixArabic(el); el.remove(); el.style.cssText = '';
+  // لو الصفحة متحركة لتحت، محرك الصور بيزق الرسمة: فراغ فوق والجدول يتقص من تحت ومن الجنب. بنرجع لأول الصفحة وقت الرسم
+  const sx = window.scrollX, sy = window.scrollY; window.scrollTo(0, 0);
   try {
     let w = html2pdf().set({ margin: [8, 8, 10, 8], filename: base.replace(/[\\\/:*?"<>|]/g, ' ') + '.pdf', image: { type: 'jpeg', quality: 0.98 },
-      html2canvas: { scale: rows > 250 ? 1.4 : 2, useCORS: true, backgroundColor: '#ffffff' }, jsPDF: { unit: 'mm', format: 'a4', orientation: wide ? 'landscape' : 'portrait' },
+      html2canvas: { scale: rows > 250 ? 1.4 : 2, useCORS: true, backgroundColor: '#ffffff', scrollX: 0, scrollY: 0, windowWidth: wide ? 1200 : 900 }, jsPDF: { unit: 'mm', format: 'a4', orientation: wide ? 'landscape' : 'portrait' },
       pagebreak: { mode: ['css', 'legacy'], avoid: 'tr' } }).from(el);
     if (wm) w = w.toPdf().get('pdf').then(pdf => addPdfWatermark(pdf, wm));
     await w.save();
     showToast(opts.watermark && !wm ? 'تم تحميل الملف — من غير علامة مائية (سيرفر اللوجو مش بيسمح بتحميله)' : 'تم تحميل ملف الـ PDF ✓'); return 'ok';
   } catch (e) { reset(); showToast('تعذر إنشاء الملف: ' + e.message); return 'error'; }
+  finally { window.scrollTo(sx, sy); }
 }
 // معاينة أي تقرير قبل التحميل أو الطباعة
 function openReportPreview(title, html, opts) {
@@ -5099,7 +5108,7 @@ function taxFilterText() {
 // screen = true بيزود زرار بيانات الإقرار في آخر كل سطر
 function taxRepHtml(rows, screen) {
   const val = v => v === '' || v == null ? '—' : fmtMoney(taxNum(v));
-  return taxRepKinds(rows).map(([k, rs]) => {
+  return taxRepKinds(rows).map(([k, rs], i) => {
     const parts = taxRepParts(k), two = parts.length > 1, ncol = TAX_BASE.length + parts.length * 3 + (screen ? 1 : 0), sent = rs.filter(t => (t.tax_data || {}).sent_date).length, tot = {};
     const thead = two
       ? `<tr>${TAX_BASE.map(h => `<th rowspan="2">${h}</th>`).join('')}${parts.map(([, l]) => `<th colspan="3" style="text-align:center">${l}</th>`).join('')}${screen ? '<th rowspan="2"></th>' : ''}</tr><tr>${parts.map(() => '<th>المبلغ</th><th>المسدد</th><th>تاريخ السداد</th>').join('')}</tr>`
@@ -5108,13 +5117,18 @@ function taxRepHtml(rows, screen) {
     for (const t of rs) {
       const d = t.tax_data || {};
       if (t.tax_period !== lastP) { lastP = t.tax_period; const g = rs.filter(x => x.tax_period === lastP);
-        body += `<tr><td colspan="${ncol}" style="text-align:right;background:#f3ecd8;font-weight:700;color:#1C3457">${esc(taxPeriodLabel(lastP))} — ${g.length} إقرار، اتبعت منهم ${g.filter(x => (x.tax_data || {}).sent_date).length}</td></tr>`; }
+        body += `<tr><td colspan="${ncol}" style="text-align:right;background:#f3ecd8;font-weight:700;color:#1C3457"><span>${esc(taxPeriodLabel(lastP))}</span><span style="margin-right:18px;font-weight:600;color:#555">${g.length} إقرار</span><span style="margin-right:12px;font-weight:600;color:#555">اتبعت منهم ${g.filter(x => (x.tax_data || {}).sent_date).length}</span></td></tr>`; }
       const money = parts.map(([p]) => { if (d[p] !== '' && d[p] != null) { tot[p] = (tot[p] || 0) + taxNum(d[p]); tot[p + '_paid'] = (tot[p + '_paid'] || 0) + taxNum(d[p + '_paid']); }
         return `<td>${val(d[p])}</td><td>${val(d[p + '_paid'])}</td><td>${esc(d[p + '_date'] || '—')}</td>`; }).join('');
       body += `<tr><td>${esc(getProcedureNo(t))}</td><td style="text-align:right">${esc(t.client || '')}</td><td style="text-align:right">${esc(tName(t))}</td><td>${TAX_FREQ[taxFreq(t.tax_period)]}</td><td>${esc(t.assignee || 'من غير محاسب')}</td><td>${esc(t.reviewer || '—')}</td><td>${d.sent_date ? esc(d.sent_date) : '<b style="color:#C2483E">لم يُرسل</b>'}</td>${money}${screen ? `<td style="white-space:nowrap"><button class="btn-ghost btn-sm" onclick="openTaxData('${t.id}')">🧾</button></td>` : ''}</tr>`;
     }
     body += `<tr style="font-weight:700;background:#f3f0ea"><td colspan="${TAX_BASE.length}">الإجمالي — ${rs.length} إقرار</td>${parts.map(([p]) => `<td>${fmtMoney(tot[p] || 0)}</td><td>${fmtMoney(tot[p + '_paid'] || 0)}</td><td></td>`).join('')}${screen ? '<td></td>' : ''}</tr>`;
-    return `<h3 style="margin:16px 0 6px;color:#1C3457">${TAX_KINDS[k]} <small style="color:#666;font-weight:600">${rs.length} إقرار · اتبعت ${sent} · لسه ${rs.length - sent}</small></h3><div class="tablewrap"><table><thead>${thead}</thead><tbody>${body}</tbody></table></div>`;
+    const title = `<div style="display:flex;align-items:baseline;gap:14px;margin:${i && !screen ? 0 : 16}px 0 6px;color:#1C3457"><b style="font-size:17px">${TAX_KINDS[k]}</b><span style="color:#666;font-weight:600;font-size:12.5px">${rs.length} إقرار</span><span style="color:#666;font-weight:600;font-size:12.5px">اتبعت ${sent}</span><span style="color:#666;font-weight:600;font-size:12.5px">لسه ${rs.length - sent}</span></div>`;
+    // في الـ PDF: عرض أعمدة ثابت عشان الجدول ما يطلعش برّه الصفحة، وكل نوع إقرار يبدأ في صفحة جديدة
+    const w = two ? [66, 92, 112, 40, 58, 58, 62, ...parts.flatMap(() => [58, 58, 62])] : [82, 130, 196, 50, 80, 80, 78, 112, 112, 100];
+    const table = screen ? `<div class="tablewrap"><table><thead>${thead}</thead><tbody>${body}</tbody></table></div>`
+      : `<table class="taxpdf" style="table-layout:fixed;font-size:${two ? 9.5 : 11}px"><colgroup>${w.map(x => `<col style="width:${x}px">`).join('')}</colgroup><thead>${thead}</thead><tbody>${body}</tbody></table>`;
+    return `<div${i && !screen ? ' style="page-break-before:always"' : ''}>${title}${table}</div>`;
   }).join('');
 }
 function setTaxFilter(k, v) { taxFilter[k] = v; renderTaxReports(document.getElementById('reportBody')); }
