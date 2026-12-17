@@ -610,6 +610,7 @@ td b,td strong{color:var(--navy-ink)}
         </div>
         <div class="form-group"><label>اسم الإجراء / المهمة *</label><select id="title" required onchange="examToggle();entityToggle()"><option value="">اختر الإجراء</option></select></div>
         <div class="form-group" id="entityBox" style="display:none"><label>الكيان القانوني *</label><select id="legalEntity"></select><div class="muted" id="entityWarn" style="display:none;color:var(--red);font-size:11px">شغّل ملف sql/entities.sql في Supabase الأول</div></div>
+        <div class="form-group" id="weightBox" style="display:none"><label>وزن الإجراء في التقييم *</label><input type="number" min="0" step="any" id="taskWeight" placeholder="من 1 لـ 10"><div class="muted" id="weightHint" style="font-size:11px">الإجراء ده وزنه بيتحدد يدوي حسب حجمه (1 بسيط – 10 أصعب إجراء).</div><div class="muted" id="weightWarn" style="display:none;color:var(--red);font-size:11px">شغّل ملف sql/task-weight.sql في Supabase الأول عشان الوزن يتحفظ</div></div>
         <div class="form-group"><label>المحاسب المسؤول *</label><select id="assignee" required onchange="taskPeopleChange()"></select></div>
         <div class="form-group" id="reviewerBox"><label>المراجع *</label><select id="reviewer" onchange="taskPeopleChange()"></select></div>
         <div class="form-group"><label>تاريخ الإضافة</label><input id="created" type="date"></div>
@@ -2990,7 +2991,20 @@ const ENTITIES_4 = ['شركة مساهمة', 'ذات مسؤولية محدودة
 const ENTITY_PROCS = { 'تأسيس جديد': ENTITIES_4, 'اعتماد جمعية غير عادية': ENTITIES_2, 'اعتماد جمعية عادية ومحضر مجلس إدارة': ENTITIES_2, 'التصفية والتوقف النهائي ومحو السجل التجاري': ENTITIES_4 };
 let _entityReady = null;
 async function entityReady() { if (_entityReady !== null) return _entityReady; const r = await db.from('tasks').select('legal_entity').limit(1); _entityReady = !r.error; return _entityReady; }
+// وزن يدوي للإجراءات اللي وزنها بيتحدد حسب حجمها (sql/task-weight.sql) — بيكتبه المدير العام أو اللي بيوزّع المهام
+let _weightReady = null;
+async function weightReady() { if (_weightReady !== null) return _weightReady; const r = await db.from('tasks').select('weight').limit(1); _weightReady = !r.error; return _weightReady; }
+const canSetWeight = () => isGM() || pcan('tasks-all', 'e');
+function weightToggle() {
+  const box = document.getElementById('weightBox'), inp = document.getElementById('taskWeight'); if (!box || !inp) return;
+  const on = rtManual(document.getElementById('category')?.value || '', (document.getElementById('title')?.value || '').trim());
+  box.style.display = on ? '' : 'none'; if (!on) return;
+  inp.disabled = !canSetWeight();
+  document.getElementById('weightHint').textContent = canSetWeight() ? 'الإجراء ده وزنه بيتحدد يدوي حسب حجمه (1 بسيط – 10 أصعب إجراء).' : 'الوزن بيحدده المدير. لو فاضي بياخد الوزن الافتراضي.';
+  weightReady().then(ok => { const w = document.getElementById('weightWarn'); if (w) w.style.display = ok ? 'none' : ''; });
+}
 function entityToggle(t) {
+  weightToggle();
   const box = document.getElementById('entityBox'), sel = document.getElementById('legalEntity'); if (!box || !sel) return;
   const opts = ENTITY_PROCS[document.getElementById('title')?.value || ''];
   if (!opts) { box.style.display = 'none'; sel.innerHTML = ''; return; }
@@ -3022,7 +3036,7 @@ function renderCategoryOptions(cur) {
 }
 function renderTitleField(cat, cur) {        // اسم الإجراء: قايمة حسب القسم، ومربع كتابة لـ "خدمات أخرى"
   const el = document.getElementById('title'); if (!el) return;
-  if (cat === 'خدمات أخرى') { el.outerHTML = `<input id="title" required placeholder="اكتب نوع الخدمة الأخرى" value="${esc(cur || '')}" oninput="examToggle()">`; return; }
+  if (cat === 'خدمات أخرى') { el.outerHTML = `<input id="title" required placeholder="اكتب نوع الخدمة الأخرى" value="${esc(cur || '')}" oninput="examToggle();weightToggle()">`; return; }
   const list = procMap()[cat], opts = (list || []).slice(); if (cur && !opts.includes(cur)) opts.push(cur);
   el.outerHTML = `<select id="title" required onchange="examToggle();entityToggle()"><option value="">${list ? 'اختر الإجراء' : 'اختر القسم أولاً'}</option>${opts.map(x => `<option value="${esc(x)}" ${x === cur ? 'selected' : ''}>${esc(x)}${list && list.includes(x) ? '' : ' (قديم)'}</option>`).join('')}</select>`;
 }
@@ -4739,6 +4753,7 @@ function openForm(t = null) {
   populateTaskPickers(t);
   document.getElementById('formTitle').textContent = t ? `تعديل المهمة — ${getProcedureNo(t)}` : 'إضافة مهمة جديدة';
   document.getElementById('created').value = t?.created_date || todayStr();
+  document.getElementById('taskWeight').value = t && t.weight !== null && t.weight !== undefined ? t.weight : '';
   if (t) {
     document.getElementById('client').value = t.client || '';
     document.getElementById('category').value = t.category || '';
@@ -4814,6 +4829,9 @@ async function saveTask(e) {
   const entityOpts = ENTITY_PROCS[document.getElementById('title').value], entity = entityOpts ? document.getElementById('legalEntity').value : '';
   if (entityOpts && !entity) return showToast('اختار الكيان القانوني');
   if (entityOpts && !(await entityReady())) return showToast('شغّل ملف sql/entities.sql في Supabase الأول عشان الكيان القانوني يتحفظ');
+  const wOn = rtManual(document.getElementById('category').value, document.getElementById('title').value.trim()), wRaw = document.getElementById('taskWeight').value.trim();
+  const wSet = wOn && canSetWeight() && (await weightReady());
+  if (wSet && !(Number(wRaw) > 0)) return showToast('اكتب وزن الإجراء (رقم أكبر من صفر) — الإجراء ده وزنه بيتحدد يدوي');
   if (!isGM() && status === 'مكتمل' && existingTask && isOpen(existingTask) && needsTaxSent(existingTask)) return showToast('اكتب تاريخ إرسال الإقرار من زرار «🧾 بيانات الإقرار» الأول');
   if (!isGM() && status === 'مكتمل' && existingTask && isOpen(existingTask) && needsClosing({ ...existingTask, title: document.getElementById('title').value.trim() })) return showToast('اكتب بيانات مستند الإنهاء من زرار «📘 الدليل» الأول');
   // «مكتمل» لمهمة ليها مراجع أو مكافأة بتعدي على مسار الاعتماد بعد الحفظ
@@ -4836,6 +4854,8 @@ async function saveTask(e) {
   };
   if (hasReview) obj.reviewer = reviewer;
   if (entity || (existingTask && existingTask.legal_entity)) obj.legal_entity = entity || null;
+  if (wSet) obj.weight = Number(wRaw);
+  else if (!wOn && existingTask && existingTask.weight !== null && existingTask.weight !== undefined) obj.weight = null;   // الإجراء اتغيّر لإجراء وزنه ثابت
   if (hasStagesColumn === true) obj.stages = existingStages;
   if (!(await attachExam(obj))) return;
 
@@ -5399,17 +5419,75 @@ function taskGuidePdf(id) {
    التقييم مش بيتخزن: بيتحسب كل مرة من الحضور + المهام المنجزة (بالوزن النسبي) + الأعمال اليومية + الجودة.
    كل يوم ليه تقييم عام من 100 = نقاط اليوم، والنقاط بتتجمع، وأعلى نقاط في الشهر = محاسب الشهر. */
 const RT_DEF = { w: { att: 25, ach: 35, qual: 30, load: 10 }, target: 6, lateFactor: 70, latePen: 2, earlyPen: 1, returnPen: 10, hourPts: 1, defWeight: 3, weights: {} };
+// أوزان الإجراءات v3 (شيت procedure-weights-v3 — عمود «الوزن» اللي اختاره المدير العام).
+// بتتطبق لوحدها لو لسه مفيش أوزان محفوظة، أو من زرار «📋 أوزان الشيت v3» في إعدادات التقييم (مراجعة ثم حفظ).
+const RT_SEED = {
+  'فحص ضريبة الدخل - حسابات منتظمة': 9,
+  'فحص ضريبة الدخل - تقديري': 4.5,
+  'فحص ضريبة الدخل - تيسيرات': 4.5,
+  'فحص ضريبة القيمة المضافة - حسابات منتظمة': 8,
+  'فحص ضريبة القيمة المضافة - تقديري': 4,
+  'فحص ضريبة القيمة المضافة - تيسيرات': 4,
+  'فحص ضريبة المرتبات - حسابات منتظمة': 6,
+  'فحص ضريبة المرتبات - تقديري': 3,
+  'فحص ضريبة المرتبات - تيسيرات': 3,
+  'فحص ضريبة الدمغة - حسابات منتظمة': 4,
+  'فحص ضريبة الدمغة - تقديري': 2,
+  'فحص ضريبة الدمغة - تيسيرات': 2,
+  'فحص مكافحة التهرب الضريبي - حسابات منتظمة': 6,
+  'فحص مكافحة التهرب الضريبي - تقديري': 3,
+  'فحص مكافحة التهرب الضريبي - تيسيرات': 3,
+  'تقديم إقرار القيمة المضافة': 2,
+  'تقديم إقرار ضريبة الدخل': 4,
+  'تقديم إقرار المرتبات': 2,
+  'تقديم إقرار التسوية المرتبات السنوية': 2,
+  'تقديم إقرار الضريبة العقارية': 2,
+  'تأسيس جديد - شركة مساهمة': 10,
+  'تأسيس جديد - ذات مسؤولية محدودة': 7,
+  'تأسيس جديد - شركة أشخاص': 5,
+  'تأسيس جديد - منشأة فردية': 3,
+  'اعتماد جمعية غير عادية - شركة مساهمة': 5,
+  'اعتماد جمعية غير عادية - ذات مسؤولية محدودة': 4,
+  'اعتماد جمعية عادية ومحضر مجلس إدارة - شركة مساهمة': 2,
+  'اعتماد جمعية عادية ومحضر مجلس إدارة - ذات مسؤولية محدودة': 1,
+  'تعديل في عقد تأسيس شركة أشخاص': 2,
+  'التسجيل في سجل المستوردين': 4,
+  'التسجيل في سجل المصدرين': 2,
+  'التسجيل في سجل الوكلاء العقاريين': 2,
+  'التسجيل في القيمة المضافة': 2,
+  'التصفية والتوقف النهائي ومحو السجل التجاري - شركة مساهمة': 15,
+  'التصفية والتوقف النهائي ومحو السجل التجاري - ذات مسؤولية محدودة': 13,
+  'التصفية والتوقف النهائي ومحو السجل التجاري - شركة أشخاص': 6,
+  'التصفية والتوقف النهائي ومحو السجل التجاري - منشأة فردية': 3,
+  'عمل تعديل على منظومة الساب': 1,
+  'التسجيل في منظومة الفاتورة الإلكترونية': 2,
+  'تجديد البطاقة الضريبية': 1,
+  'تجديد السجل التجاري': 1,
+  'تجديد البطاقة الاستيرادية': 2,
+  'تجديد البطاقة التصديرية': 2,
+  'تجديد شهادة القيمة المضافة': 1,
+  'تجديد توكين الفاتورة الإلكترونية': 1,
+  'إصدار فواتير إلكترونية شهرية': 2,
+  'الأرشيف الإلكتروني': 5,
+  'متابعة منظومة الساب': 2,
+  'تكويد الأصناف على منظومة الفاتورة الإلكترونية': 4 };
+// إجراءات وزنها بيتكتب يدوي في نموذج المهمة حسب حجمها، وكمان أي خدمة في قسم «خدمات أخرى»
+const RT_MANUAL = ['خدمات تعديل أخرى', 'مراجعة القوائم المالية', 'استشارات مهنية'];
+const rtManual = (cat, title) => cat === 'خدمات أخرى' || RT_MANUAL.includes(title);
 const RT_CRIT = [['att', '🕘 الحضور والانصراف'], ['ach', '✅ الإنجاز'], ['qual', '⭐ الجودة'], ['load', '📋 المهام الموكلة']];
 let rtMode = 'day', rtDay = '', rtFrom = '', rtTo = '', rtMonth = '', rtSet = RT_DEF, rtRes = null, rtReady = null, rtWinner = null;
 const rtNum = (v, d) => { const n = Number(v); return v === '' || v === null || v === undefined || !isFinite(n) ? d : n; };
 function rtSettings(s) {
-  s = s || {}; const o = { ...RT_DEF, ...s, w: { ...RT_DEF.w, ...(s.w || {}) }, weights: { ...(s.weights || {}) } };
+  s = s || {}; const saved = s.weights && Object.keys(s.weights).length ? s.weights : RT_SEED;
+  const o = { ...RT_DEF, ...s, w: { ...RT_DEF.w, ...(s.w || {}) }, weights: { ...saved } };
   Object.keys(RT_DEF).forEach(k => { if (typeof RT_DEF[k] === 'number') o[k] = rtNum(o[k], RT_DEF[k]); });
   return o;
 }
 // الوزن: «الإجراء - الكيان/نوع الفحص» لو ليه وزن، وإلا وزن الإجراء، وإلا الوزن الافتراضي
 const rtWeight = (S, title, v) => rtNum(v && S.weights[title + ' - ' + v] !== undefined ? S.weights[title + ' - ' + v] : S.weights[title], S.defWeight);
-const rtW = (S, t) => rtWeight(S, t.title, t.variant);
+// المهمة اللي ليها وزن مكتوب يدوي (الإجراءات اليدوية) بتاخده، وإلا وزن الإجراء
+const rtTaskW = t => { const n = t && t.weight !== null && t.weight !== undefined && t.weight !== '' ? Number(t.weight) : NaN; return isFinite(n) && n > 0 ? n : null; };
+const rtW = (S, t) => rtTaskW(t) ?? rtWeight(S, t.title, t.variant);
 const procVariants = title => ENTITY_PROCS[title] || (isExamTask(title) ? Object.values(EXAM_VARIANT) : null);
 const rtPct = v => v === null || v === undefined ? '—' : Math.round(v) + '%';
 const rtR1 = v => Math.round(v * 10) / 10;
@@ -5513,7 +5591,7 @@ function openRatingDetails(id) {
   const ST = { present: 'حاضر', absent: 'غائب' };
   openVModal('ratingDetails', `⭐ تقييم ${esc(r.u.name)} يوم بيوم`, vTable(['اليوم', 'الحضور', ...RT_CRIT.map(c => c[1]), 'التقييم', 'النقاط'],
     r.days.slice().reverse().map(x => `<tr><td>${esc(x.d)}</td><td>${x.a ? ST[x.a.s] || x.a.s : '—'}${x.late ? `<div class="muted">تأخير ${x.late} د</div>` : ''}${x.early ? `<div class="muted">انصراف بدري ${x.early} د</div>` : ''}</td>
-      <td>${rtPct(x.att)}</td><td>${rtPct(x.ach)}<div class="muted">${rtR1(x.pts)} نقطة${x.done.length ? ` · ${x.done.length} مهمة` : ''}${x.mins ? ` · ${dwFmt(x.mins)} أعمال يومية` : ''}</div>${x.done.map(t => `<div class="muted">• ${esc(t.title)}${t.variant ? ` (${esc(t.variant)})` : ''} — وزن ${rtW(rtSet, t)}${t.due && x.d > t.due ? ' ⏰ متأخرة' : ''}</div>`).join('')}</td>
+      <td>${rtPct(x.att)}</td><td>${rtPct(x.ach)}<div class="muted">${rtR1(x.pts)} نقطة${x.done.length ? ` · ${x.done.length} مهمة` : ''}${x.mins ? ` · ${dwFmt(x.mins)} أعمال يومية` : ''}</div>${x.done.map(t => `<div class="muted">• ${esc(t.title)}${t.variant ? ` (${esc(t.variant)})` : ''} — وزن ${rtW(rtSet, t)}${rtTaskW(t) !== null ? ' (يدوي)' : ''}${t.due && x.d > t.due ? ' ⏰ متأخرة' : ''}</div>`).join('')}</td>
       <td>${rtPct(x.qual)}</td><td>${rtPct(x.loadS)}<div class="muted">${rtR1(x.load)} نقطة مفتوحة</div></td><td><b>${rtPct(x.score)}</b></td><td><b>${x.points}</b></td></tr>`), 'مفيش أيام'), 900);
 }
 function exportRatings() {
@@ -5537,7 +5615,7 @@ function openRatingSettings(draft) {
   rtDraft = draft || null;
   const S = draft ? draft.S : rtSet, pending = draft ? draft.procs : [], isNew = new Set(pending.map(x => x.title)), cats = rtCats(pending);
   const num = (id, v, l, hint = '') => `<div class="form-group"><label>${l}</label><input type="number" min="0" step="any" id="${id}" value="${v}">${hint ? `<div class="muted" style="font-size:11px">${hint}</div>` : ''}</div>`;
-  openVModal('ratingSettings', '⚙ إعدادات التقييم', `<div class="actions" style="justify-content:flex-start;margin-bottom:10px"><label class="btn-gold btn-sm" style="cursor:pointer">📥 استيراد الأوزان من Excel<input type="file" accept=".xlsx,.xls" hidden onchange="importRatingExcel(this)"></label><button class="btn-ghost btn-sm" onclick="exportRatingWeights()">📤 تنزيل شيت الأوزان</button></div>
+  openVModal('ratingSettings', '⚙ إعدادات التقييم', `<div class="actions" style="justify-content:flex-start;margin-bottom:10px"><label class="btn-gold btn-sm" style="cursor:pointer">📥 استيراد الأوزان من Excel<input type="file" accept=".xlsx,.xls" hidden onchange="importRatingExcel(this)"></label><button class="btn-ghost btn-sm" onclick="loadSeedWeights()">📋 أوزان الشيت v3</button><button class="btn-ghost btn-sm" onclick="exportRatingWeights()">📤 تنزيل شيت الأوزان</button></div>
     ${draft ? `<div class="panel" style="border-right:4px solid var(--gold);margin-bottom:10px">${draft.note}<div class="muted" style="margin-top:4px">راجع الأرقام تحت، والتغييرات مش هتتحفظ غير لما تدوس «حفظ».</div></div>` : ''}
     <h3 style="margin-bottom:8px">نسبة كل بند في التقييم العام</h3><div class="form-grid" style="display:grid;grid-template-columns:1fr 1fr;gap:0 12px">${RT_CRIT.map(([k, l]) => num('rsw_' + k, S.w[k], l + ' %')).join('')}</div>
     <h3 style="margin:12px 0 8px">طريقة الحساب</h3><div class="form-grid" style="display:grid;grid-template-columns:1fr 1fr;gap:0 12px">
@@ -5548,8 +5626,8 @@ function openRatingSettings(draft) {
       ${num('rs_returnPen', S.returnPen, 'خصم الجودة عن كل إرجاع للتعديل %')}
       ${num('rs_hourPts', S.hourPts, 'نقاط كل ساعة من الأعمال اليومية')}
       ${num('rs_defWeight', S.defWeight, 'الوزن الافتراضي لأي إجراء', 'للإجراءات اللي ملهاش وزن تحت')}</div>
-    <h3 style="margin:12px 0 8px">الوزن النسبي لكل إجراء (من 1 لـ 10)</h3><p class="muted" style="margin-bottom:8px">سيب الخانة فاضية عشان ياخد الوزن الافتراضي. الإجراء المعلَّم 🆕 هيتضاف لقايمة الإجراءات في نموذج المهمة ودليل الإجراءات بعد الحفظ.</p>
-    <div id="rsWeights" style="max-height:340px;overflow:auto">${Object.entries(cats).map(([c, list]) => `<div style="margin-bottom:10px"><b>${esc(c)}</b>${list.map(n => { const row = (key, label, ph, sub) => `<div style="display:flex;gap:8px;align-items:center;margin-top:4px${sub ? ';padding-right:18px' : ''}"><span style="flex:1${sub ? ';color:var(--muted,#667085)' : ''}">${label}</span><input type="number" min="0" max="10" step="any" style="width:80px" data-title="${esc(key)}" value="${S.weights[key] ?? ''}" placeholder="${ph}"></div>`;
+    <h3 style="margin:12px 0 8px">الوزن النسبي لكل إجراء (من 1 لـ 10)</h3><p class="muted" style="margin-bottom:8px">سيب الخانة فاضية عشان ياخد الوزن الافتراضي. ينفع وزن أكبر من 10 لإجراء تقيل جدًا (زي التصفية). ${RT_MANUAL.join('، ')} وأي «خدمات أخرى»: الوزن بيتكتب في نموذج المهمة، والرقم هنا بيتاخد بس لو المهمة ملهاش وزن. الإجراء المعلَّم 🆕 هيتضاف لقايمة الإجراءات في نموذج المهمة ودليل الإجراءات بعد الحفظ.</p>
+    <div id="rsWeights" style="max-height:340px;overflow:auto">${Object.entries(cats).map(([c, list]) => `<div style="margin-bottom:10px"><b>${esc(c)}</b>${list.map(n => { const row = (key, label, ph, sub) => `<div style="display:flex;gap:8px;align-items:center;margin-top:4px${sub ? ';padding-right:18px' : ''}"><span style="flex:1${sub ? ';color:var(--muted,#667085)' : ''}">${label}</span><input type="number" min="0" step="any" style="width:80px" data-title="${esc(key)}" value="${S.weights[key] ?? ''}" placeholder="${ph}"></div>`;
       const base = S.weights[n] ?? S.defWeight;
       return row(n, `${isNew.has(n) ? '🆕 ' : ''}${esc(n)}${procVariants(n) ? ' <span class="muted">(عام)</span>' : ''}`, S.defWeight) + (procVariants(n) || []).map(v => row(n + ' - ' + v, '↳ ' + esc(v), base, true)).join(''); }).join('')}</div>`).join('')}</div>
     <div class="actions"><button class="btn-success" onclick="saveRatingSettings(this)">حفظ</button></div>`, 680);
@@ -5585,17 +5663,23 @@ async function importRatingExcel(inp) {
   const data = rows.slice(h + 1).map(r => ({ title: clean(r[iT]), v: iV >= 0 && !['عام', '—', '-'].includes(clean(r[iV])) ? clean(r[iV]) : '', cat: iC >= 0 ? clean(r[iC]) : '', w: iW >= 0 ? r[iW] : '', s: iS >= 0 ? r[iS] : '' })).filter(x => x.title);
   const useSug = data.every(x => clean(x.w) === '');
   const S = { ...rtSet, w: { ...rtSet.w }, weights: { ...rtSet.weights } }, known = new Set(Object.values(rtCats()).flat()), procs = [];
-  let n = 0, bad = 0;
+  let n = 0, bad = 0; const big = [];
   data.forEach(x => {
     const raw = clean(useSug ? x.s : x.w), w = raw === '' ? null : Number(raw.replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)));
-    if (raw !== '' && !(w >= 0 && w <= 10)) { bad++; return; }
+    if (raw !== '' && !(w >= 0)) { bad++; return; }
+    if (w > 10) big.push(`${x.title}${x.v ? ' (' + x.v + ')' : ''} = ${w}`);
     if (x.title === RT_ANY || x.title.startsWith('أي خدمة')) { if (w !== null) S.defWeight = w; return; }
     if (!known.has(x.title) && x.cat && x.cat !== 'خدمات أخرى' && !procs.some(p => p.title === x.title)) procs.push({ cat: x.cat, title: x.title });
     if (w !== null) { S.weights[x.v ? x.title + ' - ' + x.v : x.title] = w; n++; }
   });
   if (!n && !procs.length) return showToast('مفيش أوزان في الشيت — اكتب الأرقام في عمود «الوزن»');
-  const note = `<b>📥 اتقرا من الشيت: ${n} وزن${procs.length ? ` و${procs.length} إجراء جديد 🆕` : ''}.</b>${useSug ? '<div style="color:var(--red)">عمود «الوزن» كان فاضي، فاتاخدت الأوزان المقترحة.</div>' : ''}${bad ? `<div style="color:var(--red)">${bad} سطر اتساب لأن الوزن مش رقم من 0 لـ 10.</div>` : ''}`;
+  const note = `<b>📥 اتقرا من الشيت: ${n} وزن${procs.length ? ` و${procs.length} إجراء جديد 🆕` : ''}.</b>${useSug ? '<div style="color:var(--red)">عمود «الوزن» كان فاضي، فاتاخدت الأوزان المقترحة.</div>' : ''}${bad ? `<div style="color:var(--red)">${bad} سطر اتساب لأن الوزن مش رقم.</div>` : ''}${big.length ? `<div class="muted">أوزان أكبر من 10 اتاخدت زي ما هي: ${big.map(esc).join('، ')}</div>` : ''}`;
   openRatingSettings({ S, procs, note });
+}
+function loadSeedWeights() {           // أوزان الشيت v3 كمسودة: بتتراجع وبعدين «حفظ»
+  if (!isGM()) return denied();
+  const S = { ...rtSet, w: { ...rtSet.w }, weights: { ...RT_SEED }, defWeight: 3 };
+  openRatingSettings({ S, procs: [], note: `<b>📋 أوزان الشيت v3: ${Object.keys(RT_SEED).length} وزن، والوزن الافتراضي 3.</b><div class="muted">الأوزان دي بتحل محل الأوزان الحالية بعد الحفظ.</div>` });
 }
 function exportRatingWeights() {
   const S = rtDraft ? rtDraft.S : rtSet, cats = rtCats(rtDraft ? rtDraft.procs : []), rows = []; let i = 0;
