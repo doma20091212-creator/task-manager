@@ -41,9 +41,10 @@ begin
   if not public.app_is_gm() then raise exception 'المطالبات للمدير العام فقط'; end if;
   for g in
     select coalesce(c.client_id, '') as client_id, c.client_name,
-           array_agg(c.id order by c.claim_no) as ids,
-           string_agg(c.claim_no, ' / ' order by c.claim_no) as nos,
-           sum(c.total) as total,
+           -- كل مطالبة بتتكرر هنا مرة لكل بند، فبنستخدم distinct ومجموع البنود نفسها (مش c.total)
+           array_agg(distinct c.id) as ids,
+           string_agg(distinct c.claim_no, ' / ' order by c.claim_no) as nos,
+           sum((x.item->>'amount')::numeric) as total,
            jsonb_agg(x.item order by c.claim_no, x.ord) as items
       from public.claims c
       cross join lateral (
@@ -79,3 +80,17 @@ end $$;
 drop trigger if exists claims_reopen on public.invoices;
 create trigger claims_reopen after update of status or delete on public.invoices
   for each row execute function public.claims_reopen_on_invoice();
+
+-- تصليح لمرة واحدة: فواتير المطالبات اللي إجماليها اتحسب غلط (مضروب في عدد البنود) قبل التعديل ده.
+-- بيرجّع الإجمالي = مجموع البنود، وبيشيل تكرار أرقام المطالبات من وصف الفترة. آمن لو اتشغّل تاني.
+update public.invoices i
+   set total = s.sum_items,
+       period_label = 'مطالبات: ' || s.nos
+  from (select inv.id,
+               sum((it->>'amount')::numeric) as sum_items,
+               (select string_agg(distinct split_part(it2->>'description', ' — ', 1), ' / ' order by split_part(it2->>'description', ' — ', 1))
+                  from jsonb_array_elements(inv.items) it2) as nos
+          from public.invoices inv, jsonb_array_elements(inv.items) it
+         where inv.items::text like '%"claim:%'
+         group by inv.id) s
+ where i.id = s.id and i.total is distinct from s.sum_items;
