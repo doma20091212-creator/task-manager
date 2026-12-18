@@ -6769,7 +6769,17 @@ async function tpSavePay(cid, key) {
   if (!(await tpAdd([{ client_id: c.id, client_name: c.name, tax: key, period: +v('tpPP'), kind: 'payment', item: v('tpPI'), amount, entry_date: v('tpPD'), doc_type: v('tpPT'), doc_no: v('tpPN'), note: v('tpPNote') }]))) return;
   document.getElementById('tpPayFormM')?.remove(); showToast('تم تسجيل السداد ✓'); tpRefresh(cid, key);
 }
-async function tpDelEntry(id, cid, key) {
+// تأكيد قبل أي مسح في الموقف الضريبي
+function tpConfirm(msg, fn) {
+  window.__tpOk = fn;
+  openVModal('tpConfirmM', '⚠️ تأكيد المسح', `<p style="margin:0 0 12px">${msg}</p><div class="actions"><button class="btn-primary" style="background:var(--red)" onclick="document.getElementById('tpConfirmM').remove();window.__tpOk&&window.__tpOk()">نعم، امسح</button><button class="btn-ghost" onclick="document.getElementById('tpConfirmM').remove()">لا، رجوع</button></div>`, 460);
+}
+function tpDelEntry(id, cid, key) {
+  const e = tpEntries.find(x => x.id === id); if (!e) return;
+  const tax = tpTax(e.tax), c = tpClients.find(x => x.id === cid) || {};
+  tpConfirm(`هتمسح سداد <b>${fmtMoney(e.amount)}</b> (${esc(e.doc_type || '—')}${e.doc_no ? ' رقم ' + esc(e.doc_no) : ''}) عن فترة ${esc(tax ? tpLabel(c, tax, +e.period) : e.period)}. متأكد؟`, () => tpDelEntryGo(id, cid, key));
+}
+async function tpDelEntryGo(id, cid, key) {
   const { error } = await db.from('tax_position_entries').delete().eq('id', id);
   if (error) return showToast('خطأ: ' + error.message); showToast('اتمسح ✓'); tpRefresh(cid, key);
 }
@@ -6778,7 +6788,8 @@ async function tpPrescribe(cid, key, a, b) {
   const rows = []; for (let y = a; y <= b; y++) if (!tpEnt(c, tpTax(key), y, 'prescribed').length) rows.push({ client_id: c.id, client_name: c.name, tax: key, period: y, kind: 'prescribed', entry_date: cairoToday(), note: '' });
   if (rows.length && await tpAdd(rows)) { showToast('اتسجلت سقطت بالتقادم ✓'); tpRefresh(); }
 }
-async function tpUnprescribe(cid, key, a, b) {
+function tpUnprescribe(cid, key, a, b) { tpConfirm('هتلغي «سقطت بالتقادم» للفترات دي. متأكد؟', () => tpUnprescribeGo(cid, key, a, b)); }
+async function tpUnprescribeGo(cid, key, a, b) {
   const c = tpClients.find(x => x.id === cid); if (!c) return;
   const ids = tpEntries.filter(e => e.client_name === c.name && e.tax === key && e.kind === 'prescribed' && +e.period >= a && +e.period <= b).map(e => e.id);
   const { error } = await db.from('tax_position_entries').delete().in('id', ids);
@@ -6787,6 +6798,7 @@ async function tpUnprescribe(cid, key, a, b) {
 async function tpOverride(cid, key, y, clear) {
   if (!isGM() || tpSet.lock) return denied();
   const c = tpClients.find(x => x.id === cid), tax = tpTax(key);
+  if (clear === true) return tpConfirm(`هتمسح التعديل اليدوي ويرجع ${esc(tax.lateLabel)} للمحسوب. متأكد؟`, () => tpOverride(cid, key, y, 'go'));
   if (clear) {
     const ids = tpEnt(c, tax, y, 'late_override').map(e => e.id);
     const { error } = await db.from('tax_position_entries').delete().in('id', ids); if (error) return showToast('خطأ: ' + error.message);
