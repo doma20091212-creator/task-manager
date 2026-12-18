@@ -16,7 +16,7 @@ create table if not exists public.tax_position_entries (
   client_name text not null,
   tax text not null,                         -- income | vat | payroll | stamp | مفتاح نوع مضاف من الإعدادات
   period int not null,                       -- سنة نهاية الفترة (2018 = 2018/2017 للفترة المتداخلة)
-  kind text not null check (kind in ('payment','prescribed','late_override','return')),
+  kind text not null check (kind in ('payment','prescribed','late_override','return','other')),   -- other = فروق أخرى
   item text default '',                      -- البند: principal | late | art87 | div | divlate | extra ...
   amount numeric(14,2) default 0,
   doc_type text default '',                  -- خصم وإضافة / جمارك / دفعات مقدمة / تصديق ...
