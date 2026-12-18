@@ -6948,7 +6948,7 @@ async function renderTaxPosition(el) {
       ${c && isGM() ? `<button class="btn-ghost" onclick="tpClientForm('${esc(c.id)}')">✏️ تواريخ الممول والفترة</button>` : ''}
       ${isGM() ? '<button class="btn-ghost" onclick="tpSettingsForm()">⚙️ الإعدادات والنسب</button><button class="btn-ghost" onclick="document.getElementById(\'tpImpFile\').click()">⬆ استيراد شيت الداتا</button><input type="file" id="tpImpFile" accept=".xlsx,.xls" style="display:none" onchange="tpImport(this.files[0]);this.value=\'\'">' : ''}
       <button class="btn-ghost" onclick="tpReady=null;renderTaxPosition(document.getElementById('reportBody'))">↻ تحديث</button></div></div>
-    ${c ? tpClientHtml(c, true) : tpSummaryHtml(list)}`;
+    ${c ? tpClientHtml(c, true) : tpSummaryHtml(list) + (tpF.central ? list.map(x => tpClientHtml(x, true)).join('') : '')}`;   // الحساب المركزي: الملخص وتحته تقرير كل ممول
 }
 function tpClientHtml(c, live) {
   const asof = tpF.asof || cairoToday(), taxes = tpTaxes().filter(x => !tpF.tax || x.key === tpF.tax);
@@ -7104,7 +7104,7 @@ const tpPdfHead = (title, c) => `<div class="pdf-header"><div><h1>Hamada Ahmed A
 function tpPreview() {
   const list = tpList(), c = list.find(x => x.name === tpF.client);
   if (!c && tpF.central) return openReportPreview(`الموقف الضريبي — ${tpF.central}`, tpPdfHead('الموقف الضريبي — الحساب المركزي', { name: 'الحساب المركزي: ' + tpF.central }) + tpSummaryHtml(list)
-    + list.map(x => `<div class="html2pdf__page-break" style="break-before:page;page-break-before:always"></div>${tpPdfHead('الموقف الضريبي للممول', x)}${tpClientHtml(x, false)}`).join(''));   // ملخص الحساب + موقف كل ممول في صفحة لوحده
+    + list.map(x => tpClientHtml(x, false)).join(''));   // ملخص الحساب وتحته تقارير الممولين كلهم تحت بعض
   if (!c) return openReportPreview('الموقف الضريبي — ملخص', tpPdfHead('الموقف الضريبي — ملخص', { name: 'كل الممولين' }) + tpSummaryHtml(list));
   openReportPreview(`الموقف الضريبي — ${c.name}`, tpPdfHead('الموقف الضريبي للممول', c) + tpClientHtml(c, false));
 }
