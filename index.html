@@ -6871,7 +6871,8 @@ function tpPeriod(c, tax, y, asof) {
   Object.keys(added).forEach(k => { out.items[k] = tpR2((out.items[k] || 0) + added[k]); });
   if (res || added.principal) {   // مقابل التأخير بيتحسب على أصل الفروق كله (الفحص + المضاف)
     out.memo = tpMemo(c, tax, y, out.items.principal || 0, asof);
-    if (tax.late) out.items.late = out.override !== null ? out.override : (out.memo ? out.memo.amount : 0);
+    // مقابل التأخير / الضريبة الإضافية مش بيعدّي أصل الدين في كل الأحوال، حتى لو الرقم متعدّل يدوي أو جاي من الشيت
+    if (tax.late) { const pr = out.items.principal || 0, v = out.override !== null ? out.override : (out.memo ? out.memo.amount : 0); out.items.late = tpR2(Math.min(v, pr)); out.ovCapped = out.override !== null && out.override > pr; }
   }
   out.due = tpR2(Object.values(out.items).reduce((n, v) => n + v, 0));
   out.paid = tpR2(pays.reduce((n, p) => n + tpN(p.amount), 0));
@@ -7059,7 +7060,7 @@ function tpMemoHtml(c, tax, p, live) {
     ${ex ? `<div class="muted" style="margin:4px 0">بيتحسب على ما يجاوز ${fmtMoney(m.exempt)} جنيه من الضريبة غير المسددة في كل شهر.</div>` : ''}
     ${m && m.undated > 0.005 ? `<div style="color:var(--red)">فيه تسديدات على أصل الضريبة من غير تاريخ (${fmtMoney(m.undated)}) مش داخلة في الحساب. اكتب تاريخها من ✏️ جنب السداد.</div>` : ''}
     ${vTable(['من', 'إلى', 'الرصيد غير المسدد', ...(ex ? [`الخاضع (ما يجاوز ${m.exempt})`] : []), 'النسبة', 'الشهور', 'المبلغ'], rows, 'مفيش رصيد عليه ' + esc(tax.lateLabel) + (m && m.exempt ? ` (الباقي ${fmtMoney(m.exempt)} جنيه أو أقل)` : ''))}
-    ${p.override !== null ? `<div><b>✎ معتمد بتعديل يدوي: ${fmtMoney(p.override)}</b>${canOv ? ` <button class="btn-ghost btn-sm" onclick="tpOverride('${esc(c.id)}','${tax.key}',${p.y},true)">رجوع للمحسوب</button>` : ''}</div>` : ''}
+    ${p.override !== null ? `<div><b>✎ معتمد بتعديل يدوي: ${fmtMoney(p.override)}</b>${p.ovCapped ? ` <span style="color:#b42318">— أكبر من أصل الدين، فاتقفل على ${fmtMoney(p.items.late)}</span>` : ''}${canOv ? ` <button class="btn-ghost btn-sm" onclick="tpOverride('${esc(c.id)}','${tax.key}',${p.y},true)">رجوع للمحسوب</button>` : ''}</div>` : ''}
     ${canOv ? `<div class="actions" style="justify-content:flex-start"><button class="btn-ghost btn-sm" onclick="tpOverride('${esc(c.id)}','${tax.key}',${p.y})">✎ تعديل يدوي</button></div>` : ''}</div>`;
 }
 function tpSettle(cid, key) {
@@ -7191,6 +7192,8 @@ async function tpOverride(cid, key, y, clear) {
 async function tpSaveOverride(cid, key, y) {
   const c = tpClients.find(x => x.id === cid), a = document.getElementById('tpOvA').value.trim();
   if (a === '' || !(tpN(a) >= 0)) return showToast('اكتب المبلغ');
+  const pr = tpPeriod(c, tpTax(key), y).items.principal || 0;
+  if (tpN(a) > pr) return showToast(`المبلغ أكبر من أصل الدين (${fmtMoney(pr)})، ومقابل التأخير مش بيعدّيه`);
   if (!(await tpAdd([{ client_id: c.id, client_name: c.name, tax: key, period: y, kind: 'late_override', item: 'late', amount: tpN(a), entry_date: cairoToday(), note: document.getElementById('tpOvN').value.trim() }]))) return;
   document.getElementById('tpOvForm')?.remove(); showToast('تم ✓'); tpRefresh(cid, key);
 }
@@ -7266,7 +7269,7 @@ function tpExcel(onlyKey) {
       if (!amt || (sd && sd.Y !== null && p.y !== sd.Y)) return;
       scols.forEach(([k, l]) => { const d = p.items[k] || 0, pd = tpPaidK(p, k); if (d || pd) settle.push([c.name, l, p.label, tpR2(d), pd, tpR2(d - pd), k === 'late' ? (p.override !== null ? 'تعديل يدوي' : 'مذكرة') : [p.resItems[k] && p.res ? [p.res.ended, p.res.date, p.res.ref].filter(Boolean).join(' — ') : '', ...p.others.filter(e => (e.item && e.item !== 'late' ? e.item : 'other') === k).map(e => e.note)].filter(Boolean).join('، ')]); });
       p.pays.filter(x => !sd || !sd.sel.off[x.item || 'principal']).forEach(x => pays.push([c.name, p.label, tpItemLabel(tax, x.item || 'principal'), tpN(x.amount), x.doc_type || '', x.doc_no || '', x.entry_date || '']));
-      if (p.memo && !(sd && sd.sel.off.late)) { p.memo.rows.forEach(r => memo.push([c.name, p.label, p.items.principal || 0, r.from, r.to.slice(0, 7), r.balance, r.base, r.rate, r.months, tpR2(r.amount), p.memo.monthly ? 'شهرياً' : 'سنوياً'])); memo.push([c.name, p.label, '', '', '', '', '', '', 'الإجمالي', p.memo.amount, (p.memo.capped ? 'اتقفل على أصل الدين' : '') + (p.override !== null ? ` — المعتمد يدوي: ${p.override}` : '')]); }
+      if (p.memo && !(sd && sd.sel.off.late)) { p.memo.rows.forEach(r => memo.push([c.name, p.label, p.items.principal || 0, r.from, r.to.slice(0, 7), r.balance, r.base, r.rate, r.months, tpR2(r.amount), p.memo.monthly ? 'شهرياً' : 'سنوياً'])); memo.push([c.name, p.label, '', '', '', '', '', '', 'الإجمالي', p.memo.amount, (p.memo.capped ? 'اتقفل على أصل الدين' : '') + (p.override !== null ? ` — المعتمد يدوي: ${p.override}` + (p.ovCapped ? ` (اتقفل على أصل الدين ${p.items.late})` : '') : '')]); }
     }); });
     add(tax.label, pos); add('تسوية ' + tax.label, settle); add('تسديدات ' + tax.label, pays); if (tax.late) add('مذكرة ' + tax.label, memo);
   });
