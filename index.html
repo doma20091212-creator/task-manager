@@ -2919,8 +2919,8 @@ const STM_CSS = `<style>
   .stm .pg{padding:16px 30px 0}
   .stm .title{display:flex;justify-content:space-between;align-items:flex-end;padding-bottom:9px;border-bottom:1px solid #0A1830}
   .stm .title h1{margin:0;font-size:23px;font-weight:800;color:#0A1830;line-height:1.15}
-  .stm .title h1 span{display:block;font-family:'Playfair Display',Georgia,serif;font-size:10px;font-weight:500;letter-spacing:3px;color:#B08A32;direction:ltr;text-align:right;margin-top:3px}
-  .stm.informal .title h1 span{color:#6B7385}
+  .stm .title h1 .en{display:block;font-family:'Playfair Display',Georgia,serif;font-size:10px;font-weight:500;letter-spacing:3px;color:#B08A32;direction:ltr;text-align:right;margin-top:3px}
+  .stm.informal .title h1 .en{color:#6B7385}
   .stm .meta{display:grid;grid-template-columns:auto auto;gap:1px 14px;font-size:10.5px;margin:0}
   .stm .meta dt{color:#6B7385}.stm .meta dd{margin:0;font-weight:700;color:#0A1830;text-align:left}
   .stm .top{display:grid;grid-template-columns:1fr 262px;gap:24px;margin:13px 0 14px}
@@ -2931,17 +2931,17 @@ const STM_CSS = `<style>
   .stm .client dt{color:#6B7385}.stm .client dd{margin:0;font-weight:600;color:#0A1830}
   .stm .recon{border:1px solid #D8D4C8;border-top:2px solid #0A1830;padding:9px 13px 7px;background:#fff}
   .stm .recon .row{display:flex;justify-content:space-between;padding:2px 0;font-size:11px}
-  .stm .recon .row span:first-child{color:#6B7385}
+  .stm .recon .row > span:first-child{color:#6B7385}
   .stm .recon .row .num{font-weight:600;color:#0A1830}
   .stm .recon .eq{margin-top:4px;padding-top:5px;border-top:1px solid #0A1830}
-  .stm .recon .eq span:first-child{color:#0A1830;font-weight:800}
+  .stm .recon .eq > span:first-child{color:#0A1830;font-weight:800}
   .stm .recon .eq .num{font-size:15px;font-weight:800;border-bottom:3px double #0A1830;line-height:1.25}
   .stm .recon .cur{font-size:8.5px;color:#6B7385;text-align:left;margin-top:3px}
   .stm .cap{display:flex;justify-content:space-between;align-items:baseline;margin:4px 0 4px}
-  .stm .cap b{font-size:11.5px;color:#0A1830;font-weight:800}.stm .cap span{font-size:9px;color:#6B7385}
+  .stm .cap b{font-size:11.5px;color:#0A1830;font-weight:800}.stm .cap > span{font-size:9px;color:#6B7385}
   .stm .cl{display:flex;justify-content:space-between;align-items:baseline;margin:16px 0 5px;padding:6px 10px;background:#F4F1E8;border-right:3px solid #B08A32}
   .stm.informal .cl{border-right-color:#0A1830}
-  .stm .cl b{font-size:12.5px;color:#0A1830}.stm .cl span{font-size:10px;color:#6B7385}
+  .stm .cl b{font-size:12.5px;color:#0A1830}.stm .cl > span{font-size:10px;color:#6B7385}
   .stm table{width:100%;border-collapse:collapse;font-size:10.5px;table-layout:fixed}
   .stm table th,.stm table td{border:0}
   .stm table thead th{color:#0A1830;background:#F4F1E8;font-weight:800;font-size:9.5px;padding:6px 5px;text-align:center;border-top:1.5px solid #0A1830;border-bottom:1px solid #0A1830;white-space:normal}
@@ -2961,7 +2961,7 @@ const STM_CSS = `<style>
   .stm .closing{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-top:14px;padding:10px 15px;border:1px solid #D8D4C8;border-right:4px solid #B08A32;background:#FBF8EF;page-break-inside:avoid;break-inside:avoid}
   .stm.informal .closing{border-right-color:#0A1830;background:#F8F6F0}
   .stm .closing .l b{display:block;font-size:12px;color:#0A1830}
-  .stm .closing .l span{font-size:10px;color:#6B7385}
+  .stm .closing .l > span{font-size:10px;color:#6B7385}
   .stm .closing .v{text-align:left;white-space:nowrap}
   .stm .closing .v .num{font-size:19px;font-weight:800;color:#0A1830}
   .stm .closing .v small{display:block;font-size:9px;font-weight:700}
@@ -3016,7 +3016,7 @@ function stmtDocHtml() {
   return `<div class="stm${off ? '' : ' informal'}" data-report-title="كشف حساب — ${esc(name)}">${STM_CSS}${off ? `<img class="stmt-wm" src="${LOGO_NAVY_URL}" alt="">` : ''}
     <div class="body">${head}
     <div class="pg">
-      <div class="title"><h1>كشف حساب${c ? ' مركزي' : ''}<span>STATEMENT OF ACCOUNT</span></h1>
+      <div class="title"><h1>كشف حساب${c ? ' مركزي' : ''}<span class="en">STATEMENT OF ACCOUNT</span></h1>
         <dl class="meta"><dt>تاريخ الإصدار</dt><dd class="num">${stmDate(today)}</dd><dt>الفترة</dt><dd>${period}</dd></dl></div>
       <div class="top">
         <div class="client"><div class="lab">مقدَّم إلى السادة</div><div class="who">${esc(name)}</div>${!c && ent(name) ? `<div class="ent">${esc(ent(name))}</div>` : ''}
