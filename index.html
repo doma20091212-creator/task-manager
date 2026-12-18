@@ -724,6 +724,14 @@ td b,td strong{color:var(--navy-ink)}
         <div class="form-group"><label>الأولوية</label>
           <select id="priority"><option>عالية</option><option selected>متوسطة</option><option>منخفضة</option></select>
         </div>
+        <div class="form-group" id="recurBox"><label>نوع المهمة</label>
+          <select id="recurType" onchange="recurToggle()"><option value="">عادية</option><option value="recur">دورية 🔁</option></select>
+        </div>
+        <div class="form-group" id="recurEveryBox" style="display:none"><label>دورية المهمة *</label>
+          <select id="recurEvery" onchange="recurToggle()"><option value="weekly">أسبوعية</option><option value="monthly" selected>شهرية</option><option value="quarterly">ربع سنوية</option><option value="semiannual">نصف سنوية</option><option value="yearly">سنوية</option></select>
+          <div class="muted" id="recurHint" style="font-size:11px;line-height:1.8"></div>
+        </div>
+        <div class="form-group full" id="recurInfo" style="display:none"></div>
         <div class="form-group" id="eisenBox"><label>هام وعاجل</label>
           <select id="eisen"><option value="">تلقائي (حسب القواعد)</option><option value="q1">هام وعاجل</option><option value="q2">هام وغير عاجل</option><option value="q3">عاجل وغير هام</option><option value="q4">غير هام وغير عاجل</option></select>
         </div>
@@ -1259,6 +1267,7 @@ async function enterApp() {
   navigateTo(homeView());
   refreshGmAlerts(true);
   ensureTaxTasks();
+  ensureRecurTasks();
   gmDailyAuto();
 }
 
@@ -5047,6 +5056,7 @@ function openForm(t = null) {
   document.getElementById('taskWeight').value = t && t.weight !== null && t.weight !== undefined ? t.weight : '';
   document.getElementById('eisen').value = (t && t.eisenhower) || '';
   document.getElementById('eisen').disabled = !canSetWeight();
+  recurFill(t);
   if (t) {
     document.getElementById('client').value = t.client || '';
     document.getElementById('category').value = t.category || '';
@@ -5130,6 +5140,9 @@ async function saveTask(e) {
   if (!isGM() && status === 'مكتمل' && existingTask && isOpen(existingTask) && needsExamResult(existingTask)) return showToast('اكتب نتيجة الفحص من زرار «⚖️ نتيجة الفحص» الأول');
   if (!isGM() && status === 'مكتمل' && existingTask && isOpen(existingTask) && needsTaxSent(existingTask)) return showToast('اكتب تاريخ إرسال الإقرار من زرار «🧾 بيانات الإقرار» الأول');
   if (!isGM() && status === 'مكتمل' && existingTask && isOpen(existingTask) && needsClosing({ ...existingTask, title: document.getElementById('title').value.trim() })) return showToast('اكتب بيانات مستند الإنهاء من زرار «📘 الدليل» الأول');
+  const rInst = !!(existingTask && existingTask.recur_parent), rOn = !rInst && document.getElementById('recurType').value === 'recur', rEvery = document.getElementById('recurEvery').value;
+  const rReady = rOn || (existingTask && existingTask.recur) ? await recurReady() : false;
+  if (rOn && !rReady) return showToast('شغّل ملف sql/recurring.sql في Supabase الأول عشان المهمة الدورية تتحفظ');
   // «مكتمل» لمهمة ليها مراجع أو مكافأة بتعدي على مسار الاعتماد بعد الحفظ
   const finishing = status === 'مكتمل' && (!existingTask || isOpen(existingTask)) && !!hasReview && (!!reviewer || (isGM() && bonusNow > 0));
 
@@ -5155,6 +5168,13 @@ async function saveTask(e) {
   else if (!wOn && existingTask && existingTask.weight !== null && existingTask.weight !== undefined) obj.weight = null;   // الإجراء اتغيّر لإجراء وزنه ثابت
   if (hasStagesColumn === true) obj.stages = existingStages;
   if (!(await attachExam(obj))) return;
+  if (rReady && !rInst) {                 // المهمة الدورية: هي نفسها أول فترة، والنسخ الجاية بتنزل لوحدها أول كل فترة
+    obj.recur = rOn ? rEvery : null;
+    if (rOn && (!existingTask || existingTask.recur !== rEvery || !existingTask.recur_last)) {
+      const a = recurStart(rEvery, obj.created_date), b = recurStart(rEvery, cairoToday());
+      obj.recur_last = a > b ? a : b;      // الفترة الحالية (أو فترة تاريخ الإضافة لو بعدها) متغطية بالمهمة دي، فمفيش نسخ قديمة بتنزل
+    }
+  }
 
   const isEdit = !!editId;
   let error, savedRows;
@@ -5194,6 +5214,94 @@ async function saveTask(e) {
   if (finishing) await completeTask(id);
   else if (!isEdit && hasGuides && canEditGuide() && !guideKind(obj.title)) openGuideEditor(obj.title, obj.category, id, 'الإجراء ده لسه ملهوش دليل. اكتبه مرة واحدة، وهيظهر لوحده في كل مهمة جديدة من نفس النوع. لو مش عايز دلوقتي اقفل النافذة.');
 }
+
+/* ═══════════════════ المهام الدورية ═══════════════════ */
+// المهمة الدورية = مهمة عادية عليها recur (أسبوعية/شهرية/...). هي نفسها أول فترة، وأول كل فترة جديدة بتنزل نسخة منها لوحدها
+// على نفس الممول (recur_parent = المهمة الأصلية). recur_last = بداية آخر فترة اتعملت لها نسخة، عشان النسخة اللي تتحذف ماترجعش.
+// مفيش جدولة على السيرفر: النسخ بتنزل أول ما أي حد يفتح البرنامج في الفترة الجديدة (وكل ساعة لو البرنامج مفتوح)،
+// ورقم النسخة ثابت (رقم الأصلية + بداية الفترة) فمستحيل تتكرر لو اتنين فتحوا في نفس اللحظة. محتاج sql/recurring.sql.
+const RECUR = { weekly: 'أسبوعية', monthly: 'شهرية', quarterly: 'ربع سنوية', semiannual: 'نصف سنوية', yearly: 'سنوية' };
+const RECUR_MONTHS = { monthly: 1, quarterly: 3, semiannual: 6, yearly: 12 };
+const RECUR_WHEN = { weekly: 'كل يوم سبت', monthly: 'يوم 1 من كل شهر', quarterly: 'يوم 1 يناير وأبريل ويوليو وأكتوبر', semiannual: 'يوم 1 يناير ويوليو', yearly: 'يوم 1 يناير من كل سنة' };
+const rD = s => { const [y, m, d] = String(s).slice(0, 10).split('-').map(Number); return new Date(Date.UTC(y, m - 1, d)); };
+const rS = d => d.toISOString().slice(0, 10);
+function recurStart(kind, date) {        // بداية الفترة اللي فيها التاريخ: الأسبوع من السبت، والشهر/الربع/النص/السنة من يوم 1
+  const d = rD(date || cairoToday());
+  if (kind === 'weekly') { d.setUTCDate(d.getUTCDate() - (d.getUTCDay() + 1) % 7); return rS(d); }
+  const n = RECUR_MONTHS[kind] || 1;
+  return rS(new Date(Date.UTC(d.getUTCFullYear(), Math.floor(d.getUTCMonth() / n) * n, 1)));
+}
+function recurNext(kind, start) {
+  const d = rD(start);
+  if (kind === 'weekly') d.setUTCDate(d.getUTCDate() + 7); else d.setUTCMonth(d.getUTCMonth() + (RECUR_MONTHS[kind] || 1));
+  return rS(d);
+}
+const recurId = (r, start) => `${r.id}-R${start.replace(/-/g, '')}`;
+let _recurReady = null;
+async function recurReady() { if (_recurReady !== null) return _recurReady; const r = await db.from('tasks').select('recur,recur_parent,recur_last').limit(1); _recurReady = !r.error; return _recurReady; }
+
+function recurToggle() {
+  const on = document.getElementById('recurBox').style.display !== 'none' && document.getElementById('recurType').value === 'recur', k = document.getElementById('recurEvery').value;
+  document.getElementById('recurEveryBox').style.display = on ? '' : 'none';
+  document.getElementById('recurHint').textContent = on ? `نسخة جديدة هتنزل لوحدها ${RECUR_WHEN[k]}، بنفس الممول والإجراء والمحاسب والمراجع، وميعاد استحقاقها بنفس البعد عن أول الفترة. عشان توقفها اختار «عادية».` : '';
+}
+function recurFill(t) {
+  const inst = !!(t && t.recur_parent), info = document.getElementById('recurInfo');
+  document.getElementById('recurBox').style.display = inst ? 'none' : '';
+  document.getElementById('recurType').value = t && !inst && RECUR[t.recur] ? 'recur' : '';
+  document.getElementById('recurEvery').value = t && RECUR[t.recur] ? t.recur : 'monthly';
+  if (inst) {
+    const root = tasks.find(x => x.id === t.recur_parent);
+    info.innerHTML = `<div class="muted" style="line-height:1.9">🔁 المهمة دي نازلة لوحدها من مهمة دورية${root && RECUR[root.recur] ? ` (${RECUR[root.recur]})` : ''}. ${root ? `عشان تغيّر الدورية أو توقفها افتح <button class="btn-ghost btn-sm" type="button" onclick="editTask('${root.id}')">المهمة الأصلية ${esc(getProcedureNo(root))}</button>` : 'المهمة الأصلية مش موجودة، فمفيش نسخ جديدة هتنزل.'}</div>`;
+    info.style.display = '';
+  } else { info.innerHTML = ''; info.style.display = 'none'; }
+  recurToggle();
+}
+const recurTag = t => !t ? '' : RECUR[t.recur] && !t.recur_parent ? ` <span class="pill p-open" style="font-size:11px" title="مهمة دورية: بتنزل منها نسخة جديدة لوحدها ${RECUR_WHEN[t.recur]}">🔁 ${RECUR[t.recur]}</span>` : t.recur_parent ? ' <span class="muted" title="نازلة لوحدها من مهمة دورية">🔁</span>' : '';
+
+function recurRow(r, start) {            // نسخة الفترة الجديدة من المهمة الأصلية
+  const o = { id: recurId(r, start), client: r.client, category: r.category, title: r.title, assignee: r.assignee, created_date: start, due_date: null,
+    priority: r.priority || 'متوسطة', status: 'جديد', completed_date: null, notes: getCleanNotes(r), updated_date: todayStr(), created_by: r.created_by || '', recur_parent: r.id };
+  if (r.due_date) {                      // الاستحقاق بنفس البعد عن أول الفترة: شهور + نفس اليوم (أو آخر الشهر لو أقصر)، والأسبوعي بالأيام
+    const p = rD(recurStart(r.recur, r.created_date)), q = rD(r.due_date), s0 = rD(start);
+    if (r.recur === 'weekly') { s0.setUTCDate(s0.getUTCDate() + Math.round((q - p) / 864e5)); o.due_date = rS(s0); }
+    else {
+      const y = s0.getUTCFullYear(), m = s0.getUTCMonth() + (q.getUTCFullYear() - p.getUTCFullYear()) * 12 + q.getUTCMonth() - p.getUTCMonth();
+      o.due_date = rS(new Date(Date.UTC(y, m, Math.min(q.getUTCDate(), new Date(Date.UTC(y, m + 1, 0)).getUTCDate()))));
+    }
+  }
+  ['reviewer', 'legal_entity', 'weight', 'eisenhower'].forEach(k => { if (r[k] !== null && r[k] !== undefined && r[k] !== '') o[k] = r[k]; });
+  if (hasStagesColumn === true) o.stages = [];
+  if (r.exam && r.exam.method) o.exam = { method: r.exam.method };
+  return o;
+}
+let _recurBusy = false;
+async function ensureRecurTasks() {
+  if (_recurBusy || !realUser || isActing()) return;
+  const roots = tasks.filter(t => RECUR[t.recur] && !t.recur_parent); if (!roots.length) return;
+  _recurBusy = true; let made = 0;
+  try {
+    for (const r of roots) {
+      const now = recurStart(r.recur, cairoToday());
+      let s = r.recur_last || recurStart(r.recur, r.created_date), last = null, n = 0;
+      while ((s = recurNext(r.recur, s)) <= now && n++ < 24) {
+        const row = recurRow(r, s);
+        if (!tasks.some(t => t.id === row.id)) {
+          const { error } = await db.from('tasks').insert(row);
+          if (error && error.code !== '23505' && !/duplicate/i.test(error.message || '')) { console.error('recur insert:', error); break; }
+          if (!error) made++;
+        }
+        last = s;
+      }
+      if (last) { const u = await db.from('tasks').update({ recur_last: last }).eq('id', r.id); if (u.error) console.error('recur_last:', u.error); else r.recur_last = last; }
+    }
+  } finally { _recurBusy = false; }
+  if (made) {
+    await logActivity('add', 'مهام دورية جديدة', `نزلت ${made} مهمة دورية لوحدها مع بداية الفترة`);
+    await fetchTasks(); buildSidebar(); navigateTo(currentView); showToast(`نزلت ${made} مهمة دورية جديدة 🔁`);
+  }
+}
+setInterval(() => { if (currentUser) ensureRecurTasks(); }, 3600e3);
 
 async function editTask(id) { const t = tasks.find(x => x.id === id); if (t) openForm(t); }
 
@@ -6099,7 +6207,7 @@ async function reopenTask(id) {
 async function deleteTask(id) {
   const t = tasks.find(x => x.id === id);
   if (!canDeleteTask(t)) return denied();
-  if (!confirm('هل تريد حذف المهمة نهائياً؟')) return;
+  if (!confirm(t && RECUR[t.recur] && !t.recur_parent ? `دي مهمة دورية (${RECUR[t.recur]}). لو اتحذفت، النسخ الجديدة هتبطّل تنزل، والنسخ اللي نزلت قبل كده هتفضل زي ما هي.\n\nهل تريد حذف المهمة نهائياً؟` : 'هل تريد حذف المهمة نهائياً؟')) return;
   const { error } = await db.from('tasks').delete().eq('id', id);
   if (error) return showToast('خطأ: ' + error.message);
   showToast('تم حذف المهمة');
@@ -6165,7 +6273,7 @@ function taskRow(t) {
   return `<tr>
     <td><span class="muted">${esc(getProcedureNo(t))}</span></td>
     <td><b>${esc(t.client)}</b><div class="muted">${esc(t.category)}</div></td>
-    <td>${esc(tName(t))}${cleanNotes ? `<div class="muted">${esc(cleanNotes)}</div>` : ''}${returnedNote(t)}</td>
+    <td>${esc(tName(t))}${recurTag(t)}${cleanNotes ? `<div class="muted">${esc(cleanNotes)}</div>` : ''}${returnedNote(t)}</td>
     <td>${peopleCell(t)}</td>${document.getElementById('fBonus') ? bonusCell(t) : ''}
     <td>${esc(t.due_date || '—')}${isLate(t) ? '<div><span class="pill p-late">متأخرة</span></div>' : ''}</td>
     <td>${esc(t.priority)}</td>
