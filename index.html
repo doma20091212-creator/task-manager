@@ -6855,7 +6855,10 @@ function tpMemo(c, tax, y, principal, asof) {
     total += fee;
   }
   const capped = Math.min(total, principal);
-  return { start, until, rows, total: tpR2(total), amount: tpR2(capped), capped: total > principal, missing: [...missing], monthly: tax.late === 'vat', exempt, undated: tpR2(undated.reduce((n, p) => n + tpN(p.amount), 0)) };
+  // للمراجعة: أصل الضريبة − التسديدات لحد آخر يوم في مهلة الإقرار = صافي الضريبة واجبة السداد، والوعاء = الصافي − 200
+  const deadline = examAddDays(start, -1), early = tpR2(pays.filter(p => p.entry_date < start).reduce((n, p) => n + tpN(p.amount), 0));
+  const net = tpR2(principal - early), later = pays.filter(p => p.entry_date >= start).map(p => ({ date: p.entry_date, amount: tpN(p.amount) }));
+  return { deadline, early, net, base0: tpR2(Math.max(net - exempt, 0)), later, start, until, rows, total: tpR2(total), amount: tpR2(capped), capped: total > principal, missing: [...missing], monthly: tax.late === 'vat', exempt, undated: tpR2(undated.reduce((n, p) => n + tpN(p.amount), 0)) };
 }
 function tpPeriod(c, tax, y, asof) {
   const pres = tpEnt(c, tax, y, 'prescribed')[0], ex = tpExamFor(c, tax, y), res = ex && ex.exam.result && ex.exam.result.ended ? ex.exam.result : null;
@@ -7057,6 +7060,10 @@ function tpMemoHtml(c, tax, p, live) {
   if (m) rows.push(`<tr style="background:#f3f0ea"><td colspan="${ex ? 6 : 5}"><b>الإجمالي${m.capped ? ' (اتقفل على أصل الدين)' : ''}</b></td><td><b>${fmtMoney(m.amount)}</b></td></tr>`);
   return `<div style="border:1px solid #e5e0d5;border-radius:10px;padding:10px;margin-bottom:10px"><b>فترة ${esc(p.label)}</b> — أصل الدين ${fmtMoney(p.items.principal || 0)}${m ? ` — من ${esc(m.start)} حتى ${esc(m.until)}` : ''}
     ${m && m.missing.length ? `<div style="color:var(--red)">ناقص نسبة البنك المركزي لسنة: ${m.missing.join('، ')} (اتحسبت صفر) — اكتبها من الإعدادات</div>` : ''}
+    ${m ? `<div style="background:#f8f5ee;border:1px solid #e5e0d5;border-radius:8px;padding:8px 10px;margin:6px 0;line-height:2">
+      أصل الضريبة <b>${fmtMoney(p.items.principal || 0)}</b> جنيه − التسديدات حتى مهلة الإقرار (${esc(m.deadline)}) <b>${fmtMoney(m.early)}</b> جنيه = صافي الضريبة واجبة السداد <b>${fmtMoney(m.net)}</b> جنيه${ex ? ` − ${fmtMoney(m.exempt)} جنيه` : ''}
+      <br>الوعاء المحسوب عليه ${esc(tax.lateLabel)} من ${esc(m.start)}: <b>${fmtMoney(m.base0)}</b> جنيه
+      ${m.later.length ? `<br>تسديدات بعد المهلة (بتنزّل الوعاء من الشهر اللي بعد تاريخها): ${m.later.map(x => `${fmtMoney(x.amount)} في ${esc(x.date)}`).join('، ')}` : ''}</div>` : ''}
     ${ex ? `<div class="muted" style="margin:4px 0">بيتحسب على ما يجاوز ${fmtMoney(m.exempt)} جنيه من الضريبة غير المسددة في كل شهر.</div>` : ''}
     ${m && m.undated > 0.005 ? `<div style="color:var(--red)">فيه تسديدات على أصل الضريبة من غير تاريخ (${fmtMoney(m.undated)}) مش داخلة في الحساب. اكتب تاريخها من ✏️ جنب السداد.</div>` : ''}
     ${vTable(['من', 'إلى', 'الرصيد غير المسدد', ...(ex ? [`الخاضع (ما يجاوز ${m.exempt})`] : []), 'النسبة', 'الشهور', 'المبلغ'], rows, 'مفيش رصيد عليه ' + esc(tax.lateLabel) + (m && m.exempt ? ` (الباقي ${fmtMoney(m.exempt)} جنيه أو أقل)` : ''))}
@@ -7269,7 +7276,7 @@ function tpExcel(onlyKey) {
       if (!amt || (sd && sd.Y !== null && p.y !== sd.Y)) return;
       scols.forEach(([k, l]) => { const d = p.items[k] || 0, pd = tpPaidK(p, k); if (d || pd) settle.push([c.name, l, p.label, tpR2(d), pd, tpR2(d - pd), k === 'late' ? (p.override !== null ? 'تعديل يدوي' : 'مذكرة') : [p.resItems[k] && p.res ? [p.res.ended, p.res.date, p.res.ref].filter(Boolean).join(' — ') : '', ...p.others.filter(e => (e.item && e.item !== 'late' ? e.item : 'other') === k).map(e => e.note)].filter(Boolean).join('، ')]); });
       p.pays.filter(x => !sd || !sd.sel.off[x.item || 'principal']).forEach(x => pays.push([c.name, p.label, tpItemLabel(tax, x.item || 'principal'), tpN(x.amount), x.doc_type || '', x.doc_no || '', x.entry_date || '']));
-      if (p.memo && !(sd && sd.sel.off.late)) { p.memo.rows.forEach(r => memo.push([c.name, p.label, p.items.principal || 0, r.from, r.to.slice(0, 7), r.balance, r.base, r.rate, r.months, tpR2(r.amount), p.memo.monthly ? 'شهرياً' : 'سنوياً'])); memo.push([c.name, p.label, '', '', '', '', '', '', 'الإجمالي', p.memo.amount, (p.memo.capped ? 'اتقفل على أصل الدين' : '') + (p.override !== null ? ` — المعتمد يدوي: ${p.override}` + (p.ovCapped ? ` (اتقفل على أصل الدين ${p.items.late})` : '') : '')]); }
+      if (p.memo && !(sd && sd.sel.off.late)) { memo.push([c.name, p.label, p.items.principal || 0, '', p.memo.deadline, '', '', '', '', '', `أصل الضريبة ${p.items.principal || 0} − التسديدات حتى مهلة الإقرار ${p.memo.early} = صافي ${p.memo.net}${p.memo.exempt ? ` − ${p.memo.exempt}` : ''} → الوعاء ${p.memo.base0}`]); p.memo.rows.forEach(r => memo.push([c.name, p.label, p.items.principal || 0, r.from, r.to.slice(0, 7), r.balance, r.base, r.rate, r.months, tpR2(r.amount), p.memo.monthly ? 'شهرياً' : 'سنوياً'])); memo.push([c.name, p.label, '', '', '', '', '', '', 'الإجمالي', p.memo.amount, (p.memo.capped ? 'اتقفل على أصل الدين' : '') + (p.override !== null ? ` — المعتمد يدوي: ${p.override}` + (p.ovCapped ? ` (اتقفل على أصل الدين ${p.items.late})` : '') : '')]); }
     }); });
     add(tax.label, pos); add('تسوية ' + tax.label, settle); add('تسديدات ' + tax.label, pays); if (tax.late) add('مذكرة ' + tax.label, memo);
   });
