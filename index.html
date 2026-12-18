@@ -883,7 +883,7 @@ async function fetchUsers() {
 }
 
 async function fetchTasks() {
-  const { data, error } = await db.from('tasks').select('*').order('created_date', { ascending: false });
+  const { data, error } = await pageAll(() => db.from('tasks').select('*').order('created_date', { ascending: false }).order('id'));
   if (error) { console.error('fetchTasks error:', error); return; }
   tasks = data || [];
   if (tasks.length > 0) {
@@ -1731,11 +1731,11 @@ let custodyViewUserId = null; // null = all employees (admin list)
 async function fetchCustody() {
   const seeAll = pcan('custody') || pcan('financial');
   const depositsQuery = seeAll
-    ? db.from('custody_deposits').select('*').order('deposit_date', { ascending: true })
-    : db.from('custody_deposits').select('*').eq('user_id', currentUser?.id || '').order('deposit_date', { ascending: true });
+    ? pageAll(() => db.from('custody_deposits').select('*').order('deposit_date', { ascending: true }).order('id'))
+    : pageAll(() => db.from('custody_deposits').select('*').eq('user_id', currentUser?.id || '').order('deposit_date', { ascending: true }).order('id'));
   const disbursementQuery = seeAll
-    ? db.from('employee_disbursements').select('*').order('transaction_date', { ascending: true })
-    : db.from('employee_disbursements').select('*').eq('employee_id', currentUser?.id || '').order('transaction_date', { ascending: true });
+    ? pageAll(() => db.from('employee_disbursements').select('*').order('transaction_date', { ascending: true }).order('id'))
+    : pageAll(() => db.from('employee_disbursements').select('*').eq('employee_id', currentUser?.id || '').order('transaction_date', { ascending: true }).order('id'));
   const [{ data, error }, disb] = await Promise.all([
     depositsQuery,
     disbursementQuery
@@ -2027,6 +2027,18 @@ async function fetchAllRows(table, order) {
   }
 }
 
+// زي fetchAllRows بس لأي استعلام (بفلاتره وترتيبه): make بيرجّع استعلام جديد كل مرة، وبنجيب ألف ألف لحد ما يخلص
+async function pageAll(make) {
+  let out = [], from = 0;
+  for (;;) {
+    const { data, error } = await make().range(from, from + 999);
+    if (error) return { data: null, error };
+    out = out.concat(data || []);
+    if (!data || data.length < 1000) return { data: out, error: null };
+    from += 1000;
+  }
+}
+
 async function fetchBilling() {
   const [c, s, i] = await Promise.all([
     db.from('billing_clients').select('*').order('name'),
@@ -2291,8 +2303,16 @@ async function saveBillingClient(id) {
   const cid = id || genId('BC');
   const crow = { name, legal_entity: document.getElementById('bcEntity').value, central_account: centralValue(), active: document.getElementById('bcActive').value === '1' };
   const tpv = tpClientRead(); if (tpv === false) return; Object.assign(crow, tpv || {});
+  // تغيير الاسم: المهام والموقف الضريبي والفواتير والتوريدات مربوطين باسم الممول، فالاسم الجديد بيتنقل لهم كلهم
+  const prevName = id ? String(billingClients.find(x => x.id === id)?.name || '').trim() : '';
+  const renamed = !!prevName && prevName !== name;
+  if (renamed) {
+    if (billingClients.some(x => x.id !== id && String(x.name || '').trim() === name)) return showToast('فيه ممول تاني بنفس الاسم ده، اختار اسم مختلف');
+    if (!confirm(`هيتغيّر اسم الممول من «${prevName}» إلى «${name}» في كل المهام والفواتير والتوريدات والمطالبات والموقف الضريبي. تكمّل؟`)) return;
+  }
   const { error } = id ? await db.from('billing_clients').update(crow).eq('id', id) : await db.from('billing_clients').insert({ id: cid, ...crow });
   if (error) return showToast('خطأ: ' + error.message);
+  if (renamed) await renameClientRefs(id, prevName, name);
   const noFees = !can('revenue');
   const rows = noFees ? [] : BILLING_SERVICE_COLS.map(sc => {
     const f = document.getElementById('bs_f_' + sc.code).value, a = toAmount(document.getElementById('bs_a_' + sc.code).value);
@@ -2307,6 +2327,29 @@ async function saveBillingClient(id) {
   await taxSync([cid]);
   await fetchBilling();
   navigateTo(currentView === 'chart-accounts' ? 'chart-accounts' : 'clients-data');
+}
+
+// بينقل اسم الممول الجديد لكل السجلات اللي متسجّلة بالاسم القديم (sql/protect.sql). لو الدالة لسه مش موجودة بنغيّر اللي نقدر عليه من هنا
+const CLIENT_NAME_REFS = [['tasks', 'client'], ['tax_position_entries', 'client_name'], ['claims', 'client_name'], ['invoices', 'client_name'],
+  ['cash_receipts', 'client_name'], ['professional_fees', 'client_name'], ['daily_work_logs', 'client_name']];
+async function renameClientRefs(id, oldName, newName) {
+  if (billingClients.some(x => x.id !== id && String(x.name || '').trim() === oldName)) {
+    return showToast(`الاسم القديم «${oldName}» متسجّل لممول تاني كمان، فالسجلات القديمة ما اتغيّرتش`);
+  }
+  const r = await db.rpc('client_rename_refs', { p_id: id, p_old: oldName, p_new: newName });
+  if (!r.error) {
+    const n = Object.values(r.data || {}).reduce((a, b) => a + (+b || 0), 0);
+    await logActivity('edit', 'تغيير اسم ممول', `${oldName} ← ${newName} (${n} سجل)`);
+    await fetchTasks();
+    return showToast(`اتغيّر الاسم في ${n} سجل ✓`);
+  }
+  if (!sqlMissing(r.error)) return showToast('اتغيّر اسم الممول بس السجلات القديمة ما اتغيّرتش: ' + r.error.message);
+  for (const [t, col] of CLIENT_NAME_REFS) {
+    const u = await db.from(t).update({ [col]: newName }).eq(col, oldName);
+    if (u.error && !sqlMissing(u.error)) console.warn('rename', t, u.error.message);
+  }
+  await logActivity('edit', 'تغيير اسم ممول', `${oldName} ← ${newName}`);
+  await fetchTasks();
 }
 
 /* ── استيراد دليل الحسابات من Excel ── */
@@ -2411,7 +2454,7 @@ let chartAccounts = [], cashReceipts = [], voucherReady = null, chartSel = null,
 let rcMode = 'on_account';
 
 async function fetchVoucherData() {
-  const rq = db.from('cash_receipts').select('*').order('receipt_date', { ascending: false });
+  const rq = can('revenue') ? pageAll(() => db.from('cash_receipts').select('*').order('receipt_date', { ascending: false }).order('id')) : null;
   const [, c, r] = await Promise.all([
     fetchCustody(),                                     // بيملأ employeeDisbursements (إذون الصرف) ورصيد العهدة
     fetchAllRows('chart_accounts', ['id']),
@@ -4117,7 +4160,7 @@ async function refreshGmAlerts(ensure = false) {
   if (ensure && cairoToday().slice(0, 7) >= AUTO_INVOICE_START) await db.rpc('hr_ensure_invoices');
   const [d, b] = await Promise.all([
     db.from('invoices').select('id', { count: 'exact', head: true }).eq('status', 'draft').gte('period_key', AUTO_INVOICE_START),
-    db.from('achievement_bonuses').select('task_id').eq('status', 'potential').not('base_amount', 'is', null)]);
+    pageAll(() => db.from('achievement_bonuses').select('task_id,id').eq('status', 'potential').not('base_amount', 'is', null).order('id'))]);
   const done = new Set(tasks.filter(t => t.status === 'مكتمل').map(t => String(t.id)));
   gmAlerts = { drafts: d.count || 0, quality: new Set((b.data || []).map(x => String(x.task_id)).filter(id => done.has(id))).size };
   if (!currentUser || isActing()) return;
@@ -4275,8 +4318,8 @@ function attCalc(r) {
 }
 async function fetchWorkHours() { const r = await db.from('hr_settings').select('value').eq('key', 'work').maybeSingle(); if (r.data) workHours = r.data.value; }
 async function fetchAttendance(from, to, emp) {
-  let q = db.from('hr_attendance_log').select('*').gte('work_date', from).lte('work_date', to).order('work_date'); if (emp) q = q.eq('employee_id', emp);
-  const r = await q.limit(5000); if (r.error) { if (sqlMissing(r.error)) hrReady = false; else showToast('خطأ: ' + r.error.message); } return r.data || [];
+  const mk = () => { let q = db.from('hr_attendance_log').select('*').gte('work_date', from).lte('work_date', to).order('work_date').order('id'); if (emp) q = q.eq('employee_id', emp); return q; };
+  const r = await pageAll(mk); if (r.error) { if (sqlMissing(r.error)) hrReady = false; else showToast('خطأ: ' + r.error.message); } return r.data || [];
 }
 async function renderAttendance(el) {
   attDate = attDate || cairoToday(); attMonth = attMonth || cairoToday().slice(0, 7);
@@ -4518,8 +4561,7 @@ function taskBonus(id) {
 }
 const shareLabel = b => b.base_amount == null ? '' : b.share_role === 'reviewer' ? `مراجع ${Number(b.share_pct)}%` : b.share_pct != null && Number(b.share_pct) < 100 ? `محاسب ${Number(b.share_pct)}%` : '';
 async function fetchBonuses() {
-  let q = db.from('achievement_bonuses').select('*').order('award_date', { ascending: false }); if (!bonusAll()) q = q.eq('employee_id', currentUser.id);
-  const r = await q; bonusReady = !r.error; bonuses = r.data || [];
+  const all = bonusAll(), r = await pageAll(() => { let q = db.from('achievement_bonuses').select('*').order('award_date', { ascending: false }).order('id'); if (!all) q = q.eq('employee_id', currentUser.id); return q; }); bonusReady = !r.error; bonuses = r.data || [];
 }
 function bonusRows() {
   const f = bonusFilter, all = bonusAll();
@@ -4668,7 +4710,7 @@ const DAILY_WORK_TYPES = ['اتصال بالممول', 'زيارة مأموري�
 let dailyLogs = [], dailyLogsReady = null, dwViewDate = '', dwEditId = null, dwClients = [];
 
 async function fetchDailyLogs() {
-  const r = await db.from('daily_work_logs').select('*').order('work_date', { ascending: false }).limit(5000);
+  const r = await pageAll(() => db.from('daily_work_logs').select('*').order('work_date', { ascending: false }).order('id'));
   dailyLogsReady = !r.error; dailyLogs = r.data || [];
 }
 function dwMinutes(from, to) {
@@ -4980,9 +5022,9 @@ let employeeDisbursements = [], officeExpenses = [], professionalFees = [];
 let financialTablesReady = null;
 async function fetchFinancialData() {
   const [d, o, p] = await Promise.all([
-    db.from('employee_disbursements').select('*').order('transaction_date', { ascending:false }),
-    db.from('office_expenses').select('*').order('expense_date', { ascending:false }),
-    db.from('professional_fees').select('*').order('fee_date', { ascending:false })
+    pageAll(() => db.from('employee_disbursements').select('*').order('transaction_date', { ascending:false }).order('id')),
+    pageAll(() => db.from('office_expenses').select('*').order('expense_date', { ascending:false }).order('id')),
+    pageAll(() => db.from('professional_fees').select('*').order('fee_date', { ascending:false }).order('id'))
   ]);
   const errors = [d.error,o.error,p.error].filter(Boolean);
   financialTablesReady = !errors.length;
@@ -6441,7 +6483,7 @@ function renderSettings(el) {
         <div class="actions">
           <button class="btn-gold" onclick="exportExcel()">📊 تصدير إلى Excel (.xlsx)</button>
           <button class="btn-primary" onclick="exportPDF()">📄 تصدير إلى PDF (.pdf)</button>
-          <button class="btn-ghost" onclick="exportJSON()">تصدير JSON (نسخة احتياطية)</button>
+          <button class="btn-ghost" onclick="exportJSON()" title="كل الجداول: المهام والعملاء والفواتير والتوريدات والعهدة والمصروفات والموقف الضريبي والحضور والمرتبات والمكافآت">تصدير JSON (نسخة احتياطية كاملة)</button>
         </div>
       </div>` : ''}
       <div class="panel">
@@ -6471,12 +6513,30 @@ async function changePassword() {
   showToast('تم تحديث كلمة المرور بنجاح ✓');
 }
 
+// النسخة الاحتياطية: كل جداول البرنامج اللي المستخدم مسموح له يشوفها، في ملف واحد.
+// tasks و users فاضلين في أول الملف زي الأول، والباقي جوه tables. الجدول اللي مش موجود أو مقفول بيتكتب في errors ومش بيوقف الباقي.
+const BACKUP_TABLES = ['billing_clients', 'billing_services', 'billing_service_types', 'invoices', 'cash_receipts', 'claims', 'professional_fees',
+  'custody_deposits', 'employee_disbursements', 'office_expenses', 'chart_accounts', 'tax_position_entries', 'tax_assignments',
+  'hr_attendance_log', 'hr_payslips', 'hr_pay_rates', 'hr_settings', 'achievement_bonuses', 'daily_work_logs', 'procedure_guides', 'notifications'];
+async function backupTable(t) {
+  let r = await pageAll(() => db.from(t).select('*').order('id'));
+  if (r.error && /id/i.test(r.error.message || '')) r = await pageAll(() => db.from(t).select('*'));   // جدول من غير عمود id
+  return r;
+}
 async function exportJSON() {
   if (!pcan('export')) return denied();
+  showToast('جاري تجهيز النسخة الاحتياطية...');
   await fetchAll();
-  const blob = new Blob([JSON.stringify({ tasks, users }, null, 2)], { type: 'application/json' });
-  download(blob, 'haa_backup_' + todayStr() + '.json');
-  showToast('تم تصدير النسخة الاحتياطية JSON ✓');
+  const tables = {}, errors = {};
+  for (const t of BACKUP_TABLES) {
+    const r = await backupTable(t);
+    if (r.error) errors[t] = r.error.message || String(r.error); else tables[t] = r.data;
+  }
+  const rows = Object.values(tables).reduce((n, x) => n + x.length, tasks.length + users.length);
+  const out = { exported_at: new Date().toISOString(), exported_by: realUser?.name || currentUser?.name || '', tasks, users, tables, errors };
+  const blob = new Blob([JSON.stringify(out, null, 2)], { type: 'application/json' });
+  download(blob, 'haa_backup_' + cairoToday() + '.json');
+  showToast(`تم تصدير النسخة الاحتياطية ✓ (${Object.keys(tables).length + 2} جدول، ${rows} سطر)`);
 }
 
 function formatStagesText(t) {
@@ -6877,7 +6937,7 @@ const tpAllItems = tax => [tax.items[0], ...(tax.late ? [['late', tax.lateLabel]
 const tpHasMoney = p => p.kind === 'done' || p.due > 0.005 || p.paid > 0.005;
 
 async function tpLoad() {
-  const [c, s, e] = await Promise.all([db.rpc('tax_pos_clients'), db.rpc('tax_pos_settings'), db.from('tax_position_entries').select('*').order('created_at')]);
+  const [c, s, e] = await Promise.all([db.rpc('tax_pos_clients'), db.rpc('tax_pos_settings'), pageAll(() => db.from('tax_position_entries').select('*').order('created_at').order('id'))]);
   if (c.error || e.error) { tpReady = false; console.warn('tax position:', (c.error || e.error).message); return; }
   tpReady = true; tpClients = c.data || []; tpEntries = e.data || [];
   tpSet = { rates: {}, lock: false, taxes: [], ...((s && s.data) || {}) };
@@ -7233,7 +7293,7 @@ async function tpAdd(rows) {
   return true;
 }
 async function tpRefresh(cid, key) {
-  const e = await db.from('tax_position_entries').select('*').order('created_at'); if (!e.error) tpEntries = e.data || [];
+  const e = await pageAll(() => db.from('tax_position_entries').select('*').order('created_at').order('id')); if (!e.error) tpEntries = e.data || [];
   renderTaxPosition(document.getElementById('reportBody'));
   if (key && document.getElementById('tpSettleForm')) tpSettleRedraw(cid, key);
 }
