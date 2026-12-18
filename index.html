@@ -4263,6 +4263,10 @@ async function savePerms() {
 /* ── الحضور والانصراف ── */
 const ATT_STATUS = { present: 'حاضر', absent: 'غائب', leave: 'إجازة', holiday: 'عطلة رسمية' };
 let attMode = 'day', attDate = '', attMonth = '', attRows = [], workHours = { start: '09:00', end: '17:00', grace: 15 };
+// الحضور على مرحلتين (sql/attendance-mission.sql): attMis = الأعمدة الجديدة موجودة؟
+let attMis = null, attEditEnt = false;
+async function fetchAttMis() { if (attMis !== null) return attMis; const r = await db.from('hr_attendance_log').select('is_mission').limit(1); attMis = !r.error; return attMis; }
+const attMisTxt = r => r && r.is_mission ? `مأمورية${r.mission_entity ? ': ' + r.mission_entity : ''}${r.office_in ? ' · وصول المكتب ' + hm(r.office_in) : r.check_out ? ' · ما رجعش المكتب' : ''}` : '';
 const hm = t => String(t || '').slice(0, 5), toMin = t => { const m = /^(\d{1,2}):(\d{2})/.exec(t || ''); return m ? +m[1] * 60 + +m[2] : null; };
 const monthEnd = m => new Date(Date.UTC(+m.slice(0, 4), +m.slice(5, 7), 0)).toISOString().slice(0, 10);
 function attCalc(r) {
@@ -4276,31 +4280,61 @@ async function fetchAttendance(from, to, emp) {
 }
 async function renderAttendance(el) {
   attDate = attDate || cairoToday(); attMonth = attMonth || cairoToday().slice(0, 7);
-  const day = attMode === 'day'; await Promise.all([fetchWorkHours(), fetchBackfill()]);
+  const day = attMode === 'day'; await Promise.all([fetchWorkHours(), fetchBackfill(), fetchAttMis()]);
   attRows = await fetchAttendance(day ? attDate : attMonth + '-01', day ? attDate : monthEnd(attMonth));
   const ed = pcan('hr-attendance', 'e'), dl = pcan('hr-attendance', 'd');
   const head = `<div class="panel"><div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
     <button class="${day ? 'btn-primary' : 'btn-ghost'} btn-sm" onclick="attMode='day';navigateTo('hr')">سجل يوم</button><button class="${day ? 'btn-ghost' : 'btn-primary'} btn-sm" onclick="attMode='month';navigateTo('hr')">ملخص شهر</button>
-    ${day ? `<input type="date" value="${attDate}" style="width:auto" onchange="attDate=this.value;navigateTo('hr')">` : `<input type="month" value="${attMonth}" style="width:auto" onchange="attMonth=this.value;navigateTo('hr')"><button class="btn-gold btn-sm" onclick="exportAttendance()">📊 Excel</button>`}
+    ${day ? `<input type="date" value="${attDate}" style="width:auto" onchange="attDate=this.value;navigateTo('hr')">` : `<input type="month" value="${attMonth}" style="width:auto" onchange="attMonth=this.value;navigateTo('hr')"><button class="btn-gold btn-sm" onclick="exportAttendance()">📊 Excel</button>${attMis ? '<button class="btn-ghost btn-sm" onclick="printMissions()">🖨 كشف المأموريات</button>' : ''}`}
     <span class="muted" style="margin-right:auto">مواعيد العمل: ${hm(workHours.start)} – ${hm(workHours.end)} · سماح ${workHours.grace} دقيقة</span>${ed ? `<button class="btn-ghost btn-sm" onclick="openWorkHours()">⚙ المواعيد</button><button class="btn-ghost btn-sm" onclick="openBackfill()">⏪ أثر رجعي${backfill.open ? ` <b style="color:var(--green)">(مفتوح ${esc(backfill.from)} ← ${esc(backfill.to)})</b>` : ''}</button>` : ''}</div></div>`;
   if (day) {
     const by = Object.fromEntries(attRows.map(r => [r.employee_id, r])), list = hrPeople();
     const n = s => attRows.filter(r => r.status === s).length;
-    el.innerHTML = head + `<div class="stats" style="margin-top:14px"><div class="stat"><small>حاضر</small><div class="num" style="color:var(--green)">${n('present')}</div></div><div class="stat"><small>متأخر</small><div class="num" style="color:var(--red)">${attRows.filter(r => attCalc(r).late).length}</div></div><div class="stat"><small>غائب</small><div class="num">${n('absent')}</div></div><div class="stat"><small>إجازة / عطلة</small><div class="num">${n('leave') + n('holiday')}</div></div><div class="stat"><small>بدون تسجيل</small><div class="num">${list.filter(u => !by[u.id]).length}</div></div></div>
-      <div class="panel">${vTable(['الموظف', 'الحالة', 'الحضور', 'الانصراف', 'التأخير', 'ساعات العمل', 'ملاحظات', ''], list.map(u => { const r = by[u.id] || {}, c = attCalc(r), off = !ed || hrSelf(u.id) ? 'disabled' : '';
+    el.innerHTML = head + `<div class="stats" style="margin-top:14px"><div class="stat"><small>حاضر</small><div class="num" style="color:var(--green)">${n('present')}</div></div>${attMis ? `<div class="stat"><small>في مأمورية</small><div class="num" style="color:var(--blue-pill)">${attRows.filter(r => r.is_mission).length}</div></div>` : ''}<div class="stat"><small>متأخر</small><div class="num" style="color:var(--red)">${attRows.filter(r => attCalc(r).late).length}</div></div><div class="stat"><small>غائب</small><div class="num">${n('absent')}</div></div><div class="stat"><small>إجازة / عطلة</small><div class="num">${n('leave') + n('holiday')}</div></div><div class="stat"><small>بدون تسجيل</small><div class="num">${list.filter(u => !by[u.id]).length}</div></div></div>
+      <div class="panel">${vTable(['الموظف', 'الحالة', 'الحضور', ...(attMis ? ['🚗 مأمورية (مكان الجهة)', 'وصول المكتب'] : []), 'الانصراف', 'التأخير', 'ساعات العمل', 'ملاحظات', ''], list.map(u => { const r = by[u.id] || {}, c = attCalc(r), off = !ed || hrSelf(u.id) ? 'disabled' : '';
         return `<tr data-emp="${esc(u.id)}"><td><b>${esc(u.name)}</b></td><td><select class="at-s" ${off}><option value="">بدون تسجيل</option>${Object.entries(ATT_STATUS).map(([k, l]) => `<option value="${k}" ${r.status === k ? 'selected' : ''}>${l}</option>`).join('')}</select></td>
-          <td><input type="time" class="at-i" value="${hm(r.check_in)}" ${off}></td><td><input type="time" class="at-o" value="${hm(r.check_out)}" ${off}></td><td>${c.late ? `<b style="color:var(--red)">${c.late} د</b>` : '—'}</td><td>${c.mins ? dwFmt(c.mins) : '—'}</td><td><input class="at-n" value="${esc(r.notes || '')}" ${off}></td>
+          <td><input type="time" class="at-i" value="${hm(r.check_in)}" ${off}></td>${attMis ? `<td><input class="at-m" value="${esc(r.mission_entity || '')}" placeholder="مكتب" maxlength="200" style="min-width:150px" ${off}></td><td><input type="time" class="at-f" value="${hm(r.office_in)}" ${off}></td>` : ''}<td><input type="time" class="at-o" value="${hm(r.check_out)}" ${off}></td><td class="at-L">${c.late ? `<b style="color:var(--red)">${c.late} د</b>` : '—'}</td><td class="at-H">${c.mins ? dwFmt(c.mins) : '—'}</td><td><input class="at-n" value="${esc(r.notes || '')}" ${off}></td>
           <td style="white-space:nowrap">${off ? '' : `<button class="btn-success btn-sm" onclick="saveAttendance(this)">حفظ</button>`}${r.id && dl && !hrSelf(u.id) ? ` <button class="btn-danger btn-sm" onclick="deleteAttendance('${esc(r.id)}')">🗑</button>` : ''}</td></tr>`; }), '')}
-        <p class="muted" style="margin-top:8px">اليوم اللي مالوش تسجيل مش بيتحسب غياب. الغياب بيتخصم من المرتب لما تختار له "غائب".</p></div>`;
+        <p class="muted" style="margin-top:8px">اليوم اللي مالوش تسجيل مش بيتحسب غياب. الغياب بيتخصم من المرتب لما تختار له "غائب".${attMis ? ' «الحضور» = أول تسجيل في اليوم (وقت المأمورية لو بدأ بمأمورية)، ومنه بيتحسب التأخير. اكتب مكان الجهة عشان اليوم يبقى مأمورية، وامسحه عشان يرجع مكتب.' : ''}</p></div>`;
     return;
   }
-  el.innerHTML = head + `<div class="panel" style="margin-top:14px">${vTable(['الموظف', 'أيام الحضور', 'أيام التأخير', 'إجمالي التأخير', 'ساعات العمل', 'غياب', 'إجازة', 'عطلة رسمية'], attSummary().map(s => `<tr><td><b>${esc(s.name)}</b></td><td>${s.present}</td><td>${s.lateDays}</td><td>${s.late ? dwFmt(s.late) : '—'}</td><td>${dwFmt(s.mins)}</td><td>${s.absent}</td><td>${s.leave}</td><td>${s.holiday}</td></tr>`), 'لا توجد بيانات')}</div>`;
+  el.innerHTML = head + `<div class="panel" style="margin-top:14px">${vTable(['الموظف', 'أيام الحضور', ...(attMis ? ['أيام مأمورية'] : []), 'أيام التأخير', 'إجمالي التأخير', 'ساعات العمل', 'غياب', 'إجازة', 'عطلة رسمية'], attSummary().map(s => `<tr><td><b>${esc(s.name)}</b></td><td>${s.present}</td>${attMis ? `<td>${s.mis || '—'}</td>` : ''}<td>${s.lateDays}</td><td>${s.late ? dwFmt(s.late) : '—'}</td><td>${dwFmt(s.mins)}</td><td>${s.absent}</td><td>${s.leave}</td><td>${s.holiday}</td></tr>`), 'لا توجد بيانات')}</div>`;
 }
 function attSummary() {
-  return hrPeople().map(u => { const o = { name: u.name, present: 0, absent: 0, leave: 0, holiday: 0, late: 0, lateDays: 0, mins: 0 };
-    attRows.filter(r => r.employee_id === u.id).forEach(r => { const c = attCalc(r); o[r.status]++; o.late += c.late; if (c.late) o.lateDays++; o.mins += c.mins; }); return o; });
+  return hrPeople().map(u => { const o = { name: u.name, present: 0, absent: 0, leave: 0, holiday: 0, late: 0, lateDays: 0, mins: 0, mis: 0 };
+    attRows.filter(r => r.employee_id === u.id).forEach(r => { const c = attCalc(r); o[r.status]++; if (r.is_mission) o.mis++; o.late += c.late; if (c.late) o.lateDays++; o.mins += c.mins; }); return o; });
 }
-function exportAttendance() { exportRowsExcel('الحضور_' + attMonth, ['الموظف', 'حضور', 'أيام التأخير', 'دقائق التأخير', 'ساعات العمل', 'غياب', 'إجازة', 'عطلة'], attSummary().map(s => [s.name, s.present, s.lateDays, s.late, Math.round(s.mins / 6) / 10, s.absent, s.leave, s.holiday])); }
+function exportAttendance() {
+  if (!attMis) return exportRowsExcel('الحضور_' + attMonth, ['الموظف', 'حضور', 'أيام التأخير', 'دقائق التأخير', 'ساعات العمل', 'غياب', 'إجازة', 'عطلة'], attSummary().map(s => [s.name, s.present, s.lateDays, s.late, Math.round(s.mins / 6) / 10, s.absent, s.leave, s.holiday]));
+  if (typeof XLSX === 'undefined') return showToast('تعذر تحميل مكتبة Excel');
+  const wb = XLSX.utils.book_new(); wb.Workbook = { Views: [{ RTL: true }] };
+  const add = (n, rows) => { const ws = XLSX.utils.aoa_to_sheet(rows); ws['!views'] = [{ rightToLeft: true }]; XLSX.utils.book_append_sheet(wb, ws, n); };
+  add('الملخص', [['الموظف', 'حضور', 'أيام مأمورية', 'أيام التأخير', 'دقائق التأخير', 'ساعات العمل', 'غياب', 'إجازة', 'عطلة'], ...attSummary().map(s => [s.name, s.present, s.mis, s.lateDays, s.late, Math.round(s.mins / 6) / 10, s.absent, s.leave, s.holiday])]);
+  add('المأموريات', [['التاريخ', 'الموظف', 'حضور المأمورية', 'مكان الجهة', 'وصول المكتب', 'الانصراف', 'التأخير (د)'], ...attMissionRows().map(r => [String(r.work_date).slice(0, 10), r.employee_name || '', hm(r.check_in), r.mission_entity || '', r.office_in ? hm(r.office_in) : (r.check_out ? 'ما رجعش المكتب' : ''), hm(r.check_out), attCalc(r).late || ''])]);
+  XLSX.writeFile(wb, `الحضور_${attMonth}_${todayStr()}.xlsx`);
+}
+const attMissionRows = () => attRows.filter(r => r.is_mission && r.status === 'present').map(r => ({ ...r, employee_name: (users.find(u => u.id === r.employee_id) || {}).name || r.employee_name }))
+  .sort((a, b) => String(a.work_date).localeCompare(String(b.work_date)) || String(a.employee_name).localeCompare(String(b.employee_name), 'ar'));
+// كشف المأموريات الشهري (نفس شكل التقارير المطبوعة: معاينة / PDF / طباعة)
+function printMissions() {
+  const list = attMissionRows(); if (!list.length) return showToast('مفيش مأموريات في الشهر ده');
+  const by = {}; list.forEach(r => { const o = by[r.employee_name] = by[r.employee_name] || { n: 0, back: 0 }; o.n++; if (r.office_in) o.back++; });
+  document.getElementById('pdfPrintArea').innerHTML = `
+    <div class="pdf-header" data-report-title="كشف المأموريات ${esc(attMonth)}">
+      <div><h1>Hamada Ahmed Ali — كشف المأموريات</h1><div class="sub">ACCOUNTING, AUDITING AND TAXATION</div></div>
+      <div class="meta"><div>الشهر: ${esc(attMonth)}</div><div>عدد المأموريات: ${list.length}</div><div>تاريخ التقرير: ${todayStr()}</div></div>
+    </div>
+    <div class="tablewrap" style="margin-bottom:14px"><table><thead><tr><th>الموظف</th><th>عدد المأموريات</th><th>رجع المكتب</th><th>ما رجعش</th></tr></thead>
+      <tbody>${Object.entries(by).map(([n, o]) => `<tr><td><b>${esc(n)}</b></td><td>${o.n}</td><td>${o.back}</td><td>${o.n - o.back}</td></tr>`).join('')}</tbody></table></div>
+    <div class="tablewrap"><table><colgroup><col style="width:12%"><col style="width:16%"><col style="width:10%"><col style="width:30%"><col style="width:12%"><col style="width:10%"><col style="width:10%"></colgroup>
+      <thead><tr><th>التاريخ</th><th>الموظف</th><th>حضور المأمورية</th><th>مكان الجهة</th><th>وصول المكتب</th><th>الانصراف</th><th>التأخير</th></tr></thead>
+      <tbody>${list.map(r => { const c = attCalc(r); return `<tr><td>${esc(String(r.work_date).slice(0, 10))}</td><td>${esc(r.employee_name)}</td><td>${hm(r.check_in) || '—'}</td><td>${esc(r.mission_entity || '—')}</td><td>${r.office_in ? hm(r.office_in) : (r.check_out ? 'ما رجعش' : '—')}</td><td>${hm(r.check_out) || '—'}</td><td>${c.late ? c.late + ' د' : '—'}</td></tr>`; }).join('')}</tbody></table></div>
+    <div style="display:flex;justify-content:space-between;margin-top:18px;font-size:11px;color:#555"><span>مواعيد العمل ${hm(workHours.start)} – ${hm(workHours.end)} · سماح ${esc(workHours.grace)} دقيقة · التأخير من أول تسجيل في اليوم</span><span>توقيع المدير: ....................</span></div>`;
+  document.body.classList.add('printing-report');
+  const cleanup = () => document.body.classList.remove('printing-report');
+  window.addEventListener('afterprint', cleanup, { once: true });
+  setTimeout(() => { window.print(); setTimeout(cleanup, 1000); }, 150);
+}
 async function saveAttendance(btn) {
   const tr = btn.closest('tr'), id = tr.dataset.emp, u = users.find(x => x.id === id), g = c => tr.querySelector(c).value;
   let status = g('.at-s'); const ci = g('.at-i'), co = g('.at-o');
@@ -4308,13 +4342,17 @@ async function saveAttendance(btn) {
   if (!status) return showToast('اختر الحالة');
   if (status === 'present' && !ci) return showToast('اكتب وقت الحضور');
   if (ci && co && toMin(co) <= toMin(ci)) return showToast('وقت الانصراف لازم يكون بعد الحضور');
+  const me = attMis ? tr.querySelector('.at-m').value.trim() : '', fo = attMis && me ? tr.querySelector('.at-f').value : '';
+  if (fo && (toMin(fo) <= toMin(ci) || (co && toMin(fo) >= toMin(co)))) return showToast('وقت وصول المكتب لازم يكون بين الحضور والانصراف');
   const p = status === 'present', old = attRows.find(r => r.employee_id === id), row = { employee_id: id, employee_name: u.name, work_date: attDate, status, check_in: p ? ci : null, check_out: p && co ? co : null, notes: g('.at-n').trim(), source: 'manual', created_by: currentUser.name, updated_at: new Date().toISOString() };
+  if (attMis) Object.assign(row, { is_mission: p && !!me, mission_entity: p && me ? me : null, office_in: p && fo ? fo : null });
   btn.disabled = true;
   const { error } = old ? await db.from('hr_attendance_log').update(row).eq('id', old.id) : await db.from('hr_attendance_log').insert(row);
   btn.disabled = false; if (error) return showToast('خطأ: ' + error.message);
   showToast(`تم حفظ حضور ${u.name} ✓`); attRows = await fetchAttendance(attDate, attDate); 
-  const r = attRows.find(x => x.employee_id === id), c = attCalc(r); tr.children[4].innerHTML = c.late ? `<b style="color:var(--red)">${c.late} د</b>` : '—'; tr.children[5].textContent = c.mins ? dwFmt(c.mins) : '—'; tr.querySelector('.at-s').value = r.status;
+  const r = attRows.find(x => x.employee_id === id), c = attCalc(r); tr.querySelector('.at-L').innerHTML = c.late ? `<b style="color:var(--red)">${c.late} د</b>` : '—'; tr.querySelector('.at-H').textContent = c.mins ? dwFmt(c.mins) : '—'; tr.querySelector('.at-s').value = r.status;
   tr.querySelector('.at-i').value = hm(r.check_in); tr.querySelector('.at-o').value = hm(r.check_out);
+  if (attMis) { tr.querySelector('.at-m').value = r.mission_entity || ''; tr.querySelector('.at-f').value = hm(r.office_in); }
 }
 async function deleteAttendance(id) { if (!confirm('حذف تسجيل اليوم ده؟')) return; const { error } = await db.from('hr_attendance_log').delete().eq('id', id); if (error) return showToast('خطأ: ' + error.message); navigateTo('hr'); }
 function openWorkHours() {
@@ -4350,9 +4388,12 @@ async function saveBackfill(open) {
 async function saveMyBackfill(btn) {
   const v = id => document.getElementById(id).value;
   if (!v('mbDate') || !v('mbIn') || !v('mbOut')) return showToast('اكتب التاريخ والحضور والانصراف');
+  const ent = attMis ? v('mbEnt').trim() : '', off = ent ? v('mbOff') : '';
+  if (off && (toMin(off) <= toMin(v('mbIn')) || toMin(off) >= toMin(v('mbOut')))) return showToast('وقت وصول المكتب لازم يكون بين الحضور والانصراف');
   btn.disabled = true;
   const { error } = await db.rpc('hr_backfill', { p_date: v('mbDate'), p_in: v('mbIn'), p_out: v('mbOut'), p_notes: v('mbNotes').trim() });
-  btn.disabled = false; if (error) return showToast(error.message);
+  const e2 = error || !attMis ? null : (await db.rpc('hr_punch2', { p_kind: 'backfill', p_date: v('mbDate'), p_entity: ent || null, p_office: off || null })).error;
+  btn.disabled = false; if (error || e2) return showToast((error || e2).message);
   showToast(`اتسجّل يوم ${v('mbDate')} ✓`); attMonth = v('mbDate').slice(0, 7); navigateTo('my-attendance');
 }
 function myBackfillPanel() {
@@ -4361,25 +4402,57 @@ function myBackfillPanel() {
   return `<div class="panel" style="margin-top:14px;border-right:4px solid var(--gold)"><h2 style="margin:0 0 6px">⏪ تسجيل أيام فاتت</h2><p class="muted">مسموح تسجّل حضورك وانصرافك من ${esc(backfill.from)} إلى ${esc(max)}. اليوم المتسجّل قبل كده ما يتغيّرش، واليوم اللي سجّلته هنا تقدر تعدّله بتسجيله تاني.</p>
     <div class="formgrid"><div class="form-group"><label>التاريخ *</label><input type="date" id="mbDate" min="${esc(backfill.from)}" max="${esc(max)}"></div>
       <div class="form-group"><label>الحضور *</label><input type="time" id="mbIn" value="${hm(workHours.start)}"></div><div class="form-group"><label>الانصراف *</label><input type="time" id="mbOut" value="${hm(workHours.end)}"></div>
+      ${attMis ? `<div class="form-group"><label>🚗 مكان الجهة (لو اليوم مأمورية)</label><input id="mbEnt" maxlength="200" placeholder="سيبه فاضي لو مكتب"></div><div class="form-group"><label>وصول المكتب (لو رجع)</label><input type="time" id="mbOff"></div>
+      <p class="muted full" style="margin:0">في يوم المأمورية: «الحضور» = وقت بداية المأمورية.</p>` : ''}
       <div class="form-group full"><label>ملاحظات</label><input id="mbNotes" maxlength="300"></div></div>
     <div class="actions"><button class="btn-success" onclick="saveMyBackfill(this)">✓ تسجيل اليوم</button></div></div>`;
 }
 async function renderMyAttendance(el) {
-  const today = cairoToday(); attMonth = attMonth || today.slice(0, 7); await Promise.all([fetchWorkHours(), fetchBackfill()]);
+  const today = cairoToday(); attMonth = attMonth || today.slice(0, 7); await Promise.all([fetchWorkHours(), fetchBackfill(), fetchAttMis()]);
   const rows = await fetchAttendance(attMonth + '-01', monthEnd(attMonth), currentUser.id), t = (await fetchAttendance(today, today, currentUser.id))[0], acting = isActing();
+  const mis = !!(t && t.is_mission), open = t && t.status === 'present' && !t.check_out, entBox = open && mis && (!t.mission_entity || attEditEnt);
+  const big = 'style="padding:14px 34px;font-size:17px"', ents = [...new Set(rows.map(r => r.mission_entity).filter(Boolean))];
+  const st = !t ? 'لم تسجّل حضورك اليوم' : t.status !== 'present' ? `اليوم: <b>${ATT_STATUS[t.status]}</b>`
+    : (mis ? `🚗 حضور مأمورية: <b>${hm(t.check_in)}</b>${t.mission_entity ? ` — ${esc(t.mission_entity)}` : ''}${t.office_in ? `<br>🏢 وصول المكتب: <b>${hm(t.office_in)}</b>` : ''}` : `🏢 الحضور: <b>${hm(t.check_in)}</b>`) + (t.check_out ? `${mis ? '<br>' : ' · '}الانصراف: <b>${hm(t.check_out)}</b>` : '');
+  const row = x => `<div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap">${x}</div>`;
+  const act = acting ? '<p class="muted">تسجيل الحضور من حساب الموظف نفسه فقط</p>'
+    : !t ? row(`<button class="btn-success" ${big} onclick="punch('in',this)">🏢 حضور مكتب</button>${attMis ? `<button class="btn-primary" ${big} onclick="punchMission(this)">🚗 حضور مأمورية</button>` : ''}`)
+    : !open ? ''
+    : entBox ? `<div style="display:flex;gap:10px;justify-content:center;align-items:flex-end;flex-wrap:wrap;background:#eef4fb;border:1px dashed var(--blue-pill);border-radius:10px;padding:12px;max-width:620px;margin:0 auto">
+        <div class="form-group" style="flex:1 1 240px;margin:0;text-align:right"><label>🚗 مكان الجهة *</label><input id="myEnt" list="myEntL" maxlength="200" value="${esc(t.mission_entity || '')}" placeholder="مثلاً: مأمورية ضرائب شبرا الخيمة"><datalist id="myEntL">${ents.map(e => `<option value="${esc(e)}">`).join('')}</datalist></div>
+        <button class="btn-primary" onclick="saveMissionEntity(this)">✓ حفظ الجهة</button>${t.mission_entity ? `<button class="btn-ghost" onclick="attEditEnt=false;navigateTo('my-attendance')">إلغاء</button>` : ''}</div>`
+    : row(`${mis && !t.office_in ? `<button class="btn-success" ${big} onclick="punchOffice(this)">🏢 تسجيل حضور المكتب</button>` : ''}<button class="btn-primary" ${big} onclick="punch('out',this)">تسجيل انصراف</button>`)
+      + (mis ? `<p style="margin-top:8px"><button class="btn-ghost btn-sm" onclick="attEditEnt=true;navigateTo('my-attendance')">✏️ تعديل مكان الجهة</button></p>` : '');
   el.innerHTML = `<div class="section-title"><span class="accent">🕘</span> حضوري وانصرافي</div>${hrNotice()}
     <div class="panel" style="text-align:center"><p class="muted">${today} · مواعيد العمل ${hm(workHours.start)} – ${hm(workHours.end)}</p>
-      <p style="margin:12px 0;font-size:16px">${!t ? 'لم تسجّل حضورك اليوم' : t.status !== 'present' ? `اليوم: <b>${ATT_STATUS[t.status]}</b>` : `الحضور: <b>${hm(t.check_in)}</b>${t.check_out ? ` · الانصراف: <b>${hm(t.check_out)}</b>` : ''}`}</p>
-      ${acting ? '<p class="muted">تسجيل الحضور من حساب الموظف نفسه فقط</p>' : !t ? `<button class="btn-success" style="padding:14px 40px;font-size:17px" onclick="punch('in',this)">تسجيل حضور</button>` : t.status === 'present' && !t.check_out ? `<button class="btn-primary" style="padding:14px 40px;font-size:17px" onclick="punch('out',this)">تسجيل انصراف</button>` : ''}</div>
+      <p style="margin:12px 0;font-size:16px;line-height:1.9">${st}</p>${mis && open && !t.office_in && !entBox ? '<p class="muted" style="margin:-6px 0 10px">لما توصل المكتب اضغط «تسجيل حضور المكتب»</p>' : ''}
+      ${act}</div>
     ${myBackfillPanel()}
     <div class="panel" style="margin-top:14px"><div style="display:flex;align-items:center;gap:10px;margin-bottom:12px"><h2 style="margin:0">سجل الشهر</h2><input type="month" value="${attMonth}" style="width:auto;margin-right:auto" onchange="attMonth=this.value;navigateTo('my-attendance')"></div>
-      ${vTable(['التاريخ', 'الحالة', 'الحضور', 'الانصراف', 'التأخير', 'ساعات العمل', 'ملاحظات'], rows.slice().reverse().map(r => { const c = attCalc(r); return `<tr><td>${esc(r.work_date)}</td><td>${ATT_STATUS[r.status]}${r.source === 'backfill' ? ' <span class="pill" style="font-size:11px">أثر رجعي</span>' : ''}</td><td>${hm(r.check_in) || '—'}</td><td>${hm(r.check_out) || '—'}</td><td>${c.late ? c.late + ' د' : '—'}</td><td>${c.mins ? dwFmt(c.mins) : '—'}</td><td>${esc(r.notes || '')}</td></tr>`; }), 'لا توجد تسجيلات في الشهر ده')}</div>`;
+      ${vTable(['التاريخ', 'الحالة', 'الحضور', ...(attMis ? ['المأمورية'] : []), 'الانصراف', 'التأخير', 'ساعات العمل', 'ملاحظات'], rows.slice().reverse().map(r => { const c = attCalc(r); return `<tr><td>${esc(r.work_date)}</td><td>${ATT_STATUS[r.status]}${r.source === 'backfill' ? ' <span class="pill" style="font-size:11px">أثر رجعي</span>' : ''}</td><td>${hm(r.check_in) || '—'}</td>${attMis ? `<td>${r.is_mission ? esc(attMisTxt(r).replace(/^مأمورية: ?/, '')) : '—'}</td>` : ''}<td>${hm(r.check_out) || '—'}</td><td>${c.late ? c.late + ' د' : '—'}</td><td>${c.mins ? dwFmt(c.mins) : '—'}</td><td>${esc(r.notes || '')}</td></tr>`; }), 'لا توجد تسجيلات في الشهر ده')}</div>`;
 }
 async function punch(kind, btn) {
   if (isActing()) return; if (kind === 'out' && !confirm('تسجيل الانصراف دلوقتي؟ مش هتقدر تعدّله بعدها.')) return;
   btn.disabled = true; const { data, error } = await db.rpc('hr_punch', { p_kind: kind }); btn.disabled = false;
   if (error) return showToast(error.message);
-  showToast(kind === 'in' ? `تم تسجيل حضورك ${hm(data.check_in)} ✓` : `تم تسجيل انصرافك ${hm(data.check_out)} ✓`); navigateTo('my-attendance');
+  showToast(kind === 'in' ? `تم تسجيل حضورك ${hm(data.check_in)} ✓` : `تم تسجيل انصرافك ${hm(data.check_out)} ✓`); attEditEnt = false; navigateTo('my-attendance');
+}
+// حضور مأمورية: بيسجّل الحضور دلوقتي ويفتح بوكس مكان الجهة
+async function punchMission(btn) {
+  if (isActing()) return; btn.disabled = true; const { data, error } = await db.rpc('hr_punch2', { p_kind: 'mission' }); btn.disabled = false;
+  if (error) return showToast(error.message);
+  showToast(`تم تسجيل حضور المأمورية ${hm(data.check_in)} ✓ اكتب مكان الجهة`); attEditEnt = false; navigateTo('my-attendance');
+}
+async function saveMissionEntity(btn) {
+  const v = (document.getElementById('myEnt').value || '').trim(); if (!v) return showToast('اكتب مكان الجهة');
+  btn.disabled = true; const { error } = await db.rpc('hr_punch2', { p_kind: 'entity', p_entity: v }); btn.disabled = false;
+  if (error) return showToast(error.message);
+  showToast('تم حفظ مكان الجهة ✓'); attEditEnt = false; navigateTo('my-attendance');
+}
+async function punchOffice(btn) {
+  if (isActing()) return; btn.disabled = true; const { data, error } = await db.rpc('hr_punch2', { p_kind: 'office' }); btn.disabled = false;
+  if (error) return showToast(error.message);
+  showToast(`تم تسجيل وصولك للمكتب ${hm(data.office_in)} ✓`); navigateTo('my-attendance');
 }
 
 /* ── المرتبات ── */
@@ -4768,7 +4841,7 @@ function gmAttCells(e) {
   if (gmAtt === null) return ['—', '—', '—'];
   const a = e.a; if (!a) return ['<span style="color:#b03a2e">لم يُسجَّل</span>', '—', '—'];
   if (a.status !== 'present') return [esc(ATT_STATUS[a.status] || a.status), '—', '—'];
-  const c = attCalc(a); return [hm(a.check_in) || '—', hm(a.check_out) || '—', c.late ? `<b style="color:#b03a2e">${c.late} د</b>` : '—'];
+  const c = attCalc(a); return [(hm(a.check_in) || '—') + (a.is_mission ? `<div style="font-size:10px;color:#245b8f">${esc(attMisTxt(a))}</div>` : ''), hm(a.check_out) || '—', c.late ? `<b style="color:#b03a2e">${c.late} د</b>` : '—'];
 }
 function gmDailyHtml(d) {
   const T = (head, rows, empty) => rows.length ? `<table><thead><tr>${head.map(h => `<th>${h}</th>`).join('')}</tr></thead><tbody>${rows.join('')}</tbody></table>` : `<p class="muted" style="margin:4px 0 10px">${empty}</p>`;
