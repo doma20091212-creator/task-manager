@@ -6742,7 +6742,7 @@ const TP_CBE = { 2018: 0.1925, 2019: 0.1725, 2020: 0.1275, 2021: 0.0875, 2022: 0
 const TP_DOCS = ['خصم وإضافة', 'جمارك', 'دفعات مقدمة', 'تصديق', 'عائد الدفعات المقدمة', 'تطبيق م45 مكرر', 'سداد مع الإقرار', 'رصيد مجنب', 'أخرى'];
 const TP_ENDED = ['المأمورية', 'اللجنة الداخلية', 'لجنة الطعن', 'لجنة إنهاء المنازعات', 'لجنة إعادة النظر', 'المحكمة'];
 let tpReady = null, tpClients = [], tpEntries = [], tpSet = { rates: {}, lock: false, taxes: [] };
-let tpF = { client: '', asof: '', tax: '' };
+let tpF = { client: '', asof: '', tax: '', central: '' };
 
 const tpN = v => { const n = Number(String(v ?? '').replace(/,/g, '')); return Number.isFinite(n) ? n : 0; };
 const tpR2 = n => Math.round((Number(n) || 0) * 100) / 100;
@@ -6926,15 +6926,21 @@ function tpLastReturn(c, tax) {
 
 /* ── التقرير ── */
 const tpMine = () => isGM() ? tpClients : tpClients.filter(c => tasks.some(t => t.client === c.name && (t.assignee === currentUser.name || t.reviewer === currentUser.name)));
+// الحساب المركزي للممول: من الموقف نفسه، ولو ملف SQL الجديد لسه متشغلش بناخده من بيانات الممولين المحمّلة
+const tpCen = c => String(c.central_account ?? ((billingClients.find(x => x.id === c.id) || taxClients.find(x => x.id === c.id) || {}).central_account) ?? '').trim();
+const tpCentrals = () => { const m = {}; tpMine().forEach(c => { const z = tpCen(c); if (z) m[z] = (m[z] || 0) + 1; }); return Object.entries(m).sort((a, b) => a[0].localeCompare(b[0], 'ar')); };
+const tpList = () => tpMine().filter(c => !tpF.central || tpCen(c) === tpF.central);   // الممولين بعد اختيار الحساب المركزي
 async function renderTaxPosition(el) {
   if (!el) return;
   if (tpReady === null) { el.innerHTML = '<div class="panel empty">جاري التحميل…</div>'; await tpLoad(); }
   if (tpReady === false) { el.innerHTML = '<div class="panel empty">الموقف الضريبي لم يُفعّل بعد — يرجى تشغيل ملف sql/tax-position.sql في Supabase</div>'; return; }
   if (!tpF.asof) tpF.asof = cairoToday();
-  const list = tpMine(), c = list.find(x => x.name === tpF.client);
+  const cens = tpCentrals(); if (tpF.central && !cens.some(([z]) => z === tpF.central)) tpF.central = '';
+  const list = tpList(), c = list.find(x => x.name === tpF.client);
   const opt = (v, l, cur) => `<option value="${esc(v)}" ${String(cur) === String(v) ? 'selected' : ''}>${esc(l)}</option>`;
   el.innerHTML = `<div class="panel"><div class="filters">
-      <div class="form-group"><label>الممول</label><select onchange="tpF.client=this.value;renderTaxPosition(document.getElementById('reportBody'))">${opt('', 'كل الممولين (ملخص)', tpF.client)}${list.map(x => opt(x.name, x.name, tpF.client)).join('')}</select></div>
+      <div class="form-group"><label>الحساب المركزي</label><select onchange="tpF.central=this.value;if(!tpList().some(x=>x.name===tpF.client))tpF.client='';renderTaxPosition(document.getElementById('reportBody'))">${opt('', 'كل الحسابات', tpF.central)}${cens.map(([z, n]) => opt(z, `${z} (${n} ممول)`, tpF.central)).join('')}</select></div>
+      <div class="form-group"><label>الممول</label><select onchange="tpF.client=this.value;renderTaxPosition(document.getElementById('reportBody'))">${opt('', tpF.central ? 'كل ممولين الحساب (ملخص)' : 'كل الممولين (ملخص)', tpF.client)}${list.map(x => opt(x.name, x.name, tpF.client)).join('')}</select></div>
       <div class="form-group"><label>الموقف حتى تاريخ</label><input type="date" value="${esc(tpF.asof)}" onchange="tpF.asof=this.value||cairoToday();renderTaxPosition(document.getElementById('reportBody'))"></div>
       <div class="form-group"><label>نوع الضريبة</label><select onchange="tpF.tax=this.value;renderTaxPosition(document.getElementById('reportBody'))">${opt('', 'كل الضرايب', tpF.tax)}${tpTaxes().map(x => opt(x.key, x.label, tpF.tax)).join('')}</select></div></div>
     <div class="actions"><button class="btn-gold" onclick="tpPreview()">👁 معاينة وطباعة / PDF</button><button class="btn-success" onclick="tpExcel()">⬇ Excel (الموقف والتسوية والمذكرة)</button>
@@ -6942,7 +6948,7 @@ async function renderTaxPosition(el) {
       ${c && isGM() ? `<button class="btn-ghost" onclick="tpClientForm('${esc(c.id)}')">✏️ تواريخ الممول والفترة</button>` : ''}
       ${isGM() ? '<button class="btn-ghost" onclick="tpSettingsForm()">⚙️ الإعدادات والنسب</button><button class="btn-ghost" onclick="document.getElementById(\'tpImpFile\').click()">⬆ استيراد شيت الداتا</button><input type="file" id="tpImpFile" accept=".xlsx,.xls" style="display:none" onchange="tpImport(this.files[0]);this.value=\'\'">' : ''}
       <button class="btn-ghost" onclick="tpReady=null;renderTaxPosition(document.getElementById('reportBody'))">↻ تحديث</button></div></div>
-    ${c ? tpClientHtml(c, true) : tpSummaryHtml(list)}`;
+    ${c ? tpClientHtml(c, true) : tpSummaryHtml(list) + (tpF.central ? list.map(x => tpClientHtml(x, true)).join('') : '')}`;   // الحساب المركزي: الملخص وتحته تقرير كل ممول
 }
 function tpClientHtml(c, live) {
   const asof = tpF.asof || cairoToday(), taxes = tpTaxes().filter(x => !tpF.tax || x.key === tpF.tax);
@@ -6978,7 +6984,8 @@ function tpSummaryHtml(list) {
     const n = k => ps.filter(p => p.kind === k).length, bal = ps.reduce((s, p) => s + (tpHasMoney(p) ? p.bal : 0), 0);
     return `<td style="font-size:12px">${n('open') ? `جاري: ${n('open')} ` : ''}${n('none') ? `<span class="muted">لم يُفحص: ${n('none')}</span> ` : ''}${bal > 0.005 ? `<b style="color:#b03a2e">باقي ${fmtMoney(bal)}</b>` : n('done') ? '<span style="color:var(--green)">مسدد ✓</span>' : ''}</td>`;
   }).join('')}</tr>`);
-  return `<div class="panel"><p class="muted">اختار ممول عشان تشوف موقفه بالتفصيل.</p>${vTable(['الممول', ...taxes.map(x => x.label)], rows, 'مفيش ممولين ليك مهام معاهم')}</div>`;
+  if (tpF.central && list.length) rows.push(`<tr style="background:#f3f0ea"><td style="text-align:right"><b>إجمالي الباقي على الحساب المركزي</b></td>${taxes.map(tax => { const b = list.reduce((s, c) => s + (tpPeriods(c, tax, asof) || []).reduce((n, p) => n + (tpHasMoney(p) ? p.bal : 0), 0), 0); return `<td><b${b > 0.005 ? ' style="color:#b03a2e"' : ''}>${b > 0.005 ? fmtMoney(b) : '—'}</b></td>`; }).join('')}</tr>`);
+  return `<div class="panel">${tpF.central ? `<h2>🏢 الحساب المركزي: ${esc(tpF.central)} <span class="muted" style="font-size:13px">(${list.length} ممول)</span></h2>` : ''}<p class="muted">اختار ممول عشان تشوف موقفه بالتفصيل.</p>${vTable(['الممول', ...taxes.map(x => x.label)], rows, 'مفيش ممولين ليك مهام معاهم')}</div>`;
 }
 
 /* ── التسوية الضريبية ومذكرة مقابل التأخير ──
@@ -7095,8 +7102,10 @@ function tpSettlePreview(cid, key) {
 }
 const tpPdfHead = (title, c) => `<div class="pdf-header"><div><h1>Hamada Ahmed Ali — ${esc(title)}</h1><div class="sub">ACCOUNTING, AUDITING AND TAXATION</div></div><div class="meta">${esc(c.name)}<br>حتى: ${esc(tpF.asof || cairoToday())}</div></div>`;
 function tpPreview() {
-  const c = tpMine().find(x => x.name === tpF.client);
-  if (!c) return openReportPreview('الموقف الضريبي — ملخص', tpPdfHead('الموقف الضريبي — ملخص', { name: 'كل الممولين' }) + tpSummaryHtml(tpMine()));
+  const list = tpList(), c = list.find(x => x.name === tpF.client);
+  if (!c && tpF.central) return openReportPreview(`الموقف الضريبي — ${tpF.central}`, tpPdfHead('الموقف الضريبي — الحساب المركزي', { name: 'الحساب المركزي: ' + tpF.central }) + tpSummaryHtml(list)
+    + list.map(x => tpClientHtml(x, false)).join(''));   // ملخص الحساب وتحته تقارير الممولين كلهم تحت بعض
+  if (!c) return openReportPreview('الموقف الضريبي — ملخص', tpPdfHead('الموقف الضريبي — ملخص', { name: 'كل الممولين' }) + tpSummaryHtml(list));
   openReportPreview(`الموقف الضريبي — ${c.name}`, tpPdfHead('الموقف الضريبي للممول', c) + tpClientHtml(c, false));
 }
 
@@ -7266,7 +7275,7 @@ async function tpSaveSettings() {
 /* ── Excel: الموقف + التسوية + المذكرة ── */
 function tpExcel(onlyKey) {
   if (typeof XLSX === 'undefined') return showToast('تعذر تحميل مكتبة Excel');
-  const list = tpMine(), cs = tpF.client ? list.filter(x => x.name === tpF.client) : list, asof = tpF.asof || cairoToday();
+  const list = tpList(), cs = tpF.client ? list.filter(x => x.name === tpF.client) : list, asof = tpF.asof || cairoToday();
   if (!cs.length) return showToast('مفيش ممولين');
   const wb = XLSX.utils.book_new(); wb.Workbook = { Views: [{ RTL: true }] };
   const add = (name, aoa) => { const ws = XLSX.utils.aoa_to_sheet(aoa); ws['!views'] = [{ rightToLeft: true }]; XLSX.utils.book_append_sheet(wb, ws, name.slice(0, 31)); };
@@ -7287,7 +7296,7 @@ function tpExcel(onlyKey) {
     }); });
     add(tax.label, pos); add('تسوية ' + tax.label, settle); add('تسديدات ' + tax.label, pays); if (tax.late) add('مذكرة ' + tax.label, memo);
   });
-  XLSX.writeFile(wb, `الموقف_الضريبي_${tpF.client || 'كل_الممولين'}_${asof}.xlsx`);
+  XLSX.writeFile(wb, `الموقف_الضريبي_${tpF.client || (tpF.central ? 'حساب_' + tpF.central : 'كل_الممولين')}_${asof}.xlsx`);
 }
 
 /* ── استيراد شيت الداتا (tax-position-data.xlsx) ── */
