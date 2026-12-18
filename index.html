@@ -6648,7 +6648,9 @@ const tpTaxByExam = label => tpTaxes().find(x => x.exam === label);
 const tpTax = key => tpTaxes().find(x => x.key === key);
 const tpRate = y => { const r = (tpSet.rates || {})[y] ?? TP_CBE[y]; return r === undefined || r === null || r === '' ? null : Number(r); };
 const tpItemLabel = (tax, k) => k === 'late' ? tax.lateLabel : ((tax.items.find(x => x[0] === k) || [])[1] || k);
-const tpAllItems = tax => [tax.items[0], ...(tax.late ? [['late', tax.lateLabel]] : []), ...tax.items.slice(1)];
+const tpAllItems = tax => [tax.items[0], ...(tax.late ? [['late', tax.lateLabel]] : []), ...tax.items.slice(1), ['other', 'فروق أخرى']];
+// الفترة فيها فلوس (فروق فحص أو فروق أخرى أو تسديدات) — بتظهر مبالغها في الموقف والتسوية
+const tpHasMoney = p => p.kind === 'done' || p.due > 0.005 || p.paid > 0.005;
 
 async function tpLoad() {
   const [c, s, e] = await Promise.all([db.rpc('tax_pos_clients'), db.rpc('tax_pos_settings'), db.from('tax_position_entries').select('*').order('created_at')]);
@@ -6745,8 +6747,8 @@ function tpMemo(c, tax, y, principal, asof) {
 }
 function tpPeriod(c, tax, y, asof) {
   const pres = tpEnt(c, tax, y, 'prescribed')[0], ex = tpExamFor(c, tax, y), res = ex && ex.exam.result && ex.exam.result.ended ? ex.exam.result : null;
-  const pays = tpEnt(c, tax, y, 'payment'), ov = tpEnt(c, tax, y, 'late_override').slice(-1)[0];
-  const out = { y, label: tpLabel(c, tax, y), ex, res, pres, pays, items: {}, memo: null, override: ov ? tpN(ov.amount) : null };
+  const pays = tpEnt(c, tax, y, 'payment'), ov = tpEnt(c, tax, y, 'late_override').slice(-1)[0], others = tpEnt(c, tax, y, 'other');
+  const out = { y, label: tpLabel(c, tax, y), ex, res, pres, pays, others, items: {}, memo: null, override: ov ? tpN(ov.amount) : null };
   if (res) {
     const own = (res.years || {})[y];
     tax.items.forEach(([k]) => { out.items[k] = tpN((own || {})[k]); });
@@ -6754,6 +6756,7 @@ function tpPeriod(c, tax, y, asof) {
     out.memo = tpMemo(c, tax, y, out.items.principal || 0, asof);
     if (tax.late) out.items.late = out.override !== null ? out.override : (out.memo ? out.memo.amount : 0);
   }
+  const oth = tpR2(others.reduce((n, e) => n + tpN(e.amount), 0)); if (oth) out.items.other = oth;
   out.due = tpR2(Object.values(out.items).reduce((n, v) => n + v, 0));
   out.paid = tpR2(pays.reduce((n, p) => n + tpN(p.amount), 0));
   out.bal = tpR2(out.due - out.paid);
@@ -6783,7 +6786,7 @@ function tpPeriods(c, tax, asof) {
 // الفترات المتتالية اللي مالهاش مبالغ ونفس الحالة بتتجمع في سطر واحد
 function tpGroup(ps) {
   const g = [];
-  ps.forEach(p => { const l = g[g.length - 1], key = p.kind === 'done' ? null : p.kind + '|' + (p.ex ? p.ex.id : '') + '|' + p.stage;
+  ps.forEach(p => { const l = g[g.length - 1], key = tpHasMoney(p) ? null : p.kind + '|' + (p.ex ? p.ex.id : '') + '|' + p.stage;
     if (l && key && l.key === key) { l.to = p; } else g.push({ key, from: p, to: p }); });
   return g;
 }
@@ -6821,21 +6824,21 @@ function tpClientHtml(c, live) {
     const ps = tpPeriods(c, tax, asof);
     h += `<div class="panel"><h2>${esc(tax.label)}</h2>`;
     if (!ps) { h += `<div class="empty">اكتب ${tax.start === 'vat' ? 'تاريخ التسجيل في القيمة المضافة' : 'تاريخ بداية النشاط'} للممول عشان الموقف يبدأ منه.</div></div>`; return; }
-    const lr = tpLastReturn(c, tax), cols = tpAllItems(tax).filter(([k], i) => i === 0 || k === 'late' || ps.some(p => p.kind === 'done' && p.items[k]));   // البنود اللي كلها صفر مش بتظهر
+    const lr = tpLastReturn(c, tax), cols = tpAllItems(tax).filter(([k], i) => i === 0 || k === 'late' || ps.some(p => p.items[k]));   // البنود اللي كلها صفر مش بتظهر
     h += `<p style="margin:0 0 8px"><b>الإقرارات:</b> ${lr ? `تم تقديم الإقرارات حتى ${esc(lr.label)}${lr.date ? ` <span class="muted">(${esc(lr.date)})</span>` : ''}` : '<span class="muted">مفيش إقرارات متسجلة</span>'}</p>`;
     const rows = tpGroup(ps).map(g => {
-      const p = g.from, lbl = g.from === g.to ? p.label : `${p.label} – ${g.to.label}`, amt = p.kind === 'done';
+      const p = g.from, lbl = g.from === g.to ? p.label : `${p.label} – ${g.to.label}`, amt = tpHasMoney(p);
       const money = v => amt ? fmtMoney(v) : '—';
-      const act = !live ? '' : p.kind === 'none' ? `<button class="btn-ghost btn-sm" onclick="tpPrescribe('${esc(c.id)}','${tax.key}',${g.from.y},${g.to.y})">تقادم</button>`
-        : p.kind === 'pres' ? `<button class="btn-ghost btn-sm" onclick="tpUnprescribe('${esc(c.id)}','${tax.key}',${g.from.y},${g.to.y})">إلغاء التقادم</button>`
-        : amt && !p.groupedOn ? `<button class="btn-ghost btn-sm" onclick="tpPayForm('${esc(c.id)}','${tax.key}',${p.y})">💵 سداد</button>` : '';
+      const act = !live ? '' : amt && !p.groupedOn ? `<button class="btn-ghost btn-sm" onclick="tpPayForm('${esc(c.id)}','${tax.key}',${p.y})">💵 سداد</button>`
+        : p.kind === 'none' ? `<button class="btn-ghost btn-sm" onclick="tpPrescribe('${esc(c.id)}','${tax.key}',${g.from.y},${g.to.y})">تقادم</button>`
+        : p.kind === 'pres' ? `<button class="btn-ghost btn-sm" onclick="tpUnprescribe('${esc(c.id)}','${tax.key}',${g.from.y},${g.to.y})">إلغاء التقادم</button>` : '';
       const col = { pres: '#7d6608', none: '#808080', open: '#b9770e', nores: '#b03a2e' }[p.kind] || (p.bal > 0.005 ? '#b03a2e' : 'var(--green)');
       return `<tr><td><b>${esc(lbl)}</b></td><td style="text-align:right;color:${col};font-weight:700">${esc(p.status)}</td><td>${esc(p.stage || '—')}</td>${cols.map(([k]) => `<td>${money(p.items[k] || 0)}${k === 'late' && amt && p.override !== null ? ' ✎' : ''}</td>`).join('')}<td><b>${money(p.due)}</b></td><td>${money(p.paid)}</td><td><b>${money(p.bal)}</b></td>${live ? `<td>${act}</td>` : ''}</tr>`;
     });
-    const done = ps.filter(p => p.kind === 'done'), sum = k => fmtMoney(done.reduce((n, p) => n + (k ? p[k] : 0), 0));
+    const done = ps.filter(tpHasMoney), sum = k => fmtMoney(done.reduce((n, p) => n + (k ? p[k] : 0), 0));
     rows.push(`<tr style="background:#f3f0ea"><td colspan="${3 + cols.length}"><b>الإجمالي</b></td><td><b>${sum('due')}</b></td><td><b>${sum('paid')}</b></td><td><b>${sum('bal')}</b></td>${live ? '<td></td>' : ''}</tr>`);
     h += vTable(['الفترة', 'الحالة', 'المرحلة', ...cols.map(x => x[1]), 'الإجمالي', 'المسدد', 'الباقي', ...(live ? [''] : [])], rows, '');
-    if (live && done.some(p => p.due > 0)) h += `<div class="actions"><button class="btn-ghost btn-sm" onclick="tpSettle('${esc(c.id)}','${tax.key}')">📒 التسوية الضريبية ومذكرة ${esc(tax.lateLabel)}</button></div>`;
+    if (live) h += `<div class="actions"><button class="btn-ghost btn-sm" onclick="tpSettle('${esc(c.id)}','${tax.key}')">📒 التسوية الضريبية ومذكرة ${esc(tax.lateLabel)}</button></div>`;
     h += '</div>';
   });
   return h;
@@ -6844,33 +6847,62 @@ function tpSummaryHtml(list) {
   const asof = tpF.asof || cairoToday(), taxes = tpTaxes().filter(x => !tpF.tax || x.key === tpF.tax);
   const rows = list.map(c => `<tr><td style="text-align:right"><a href="#" onclick="tpF.client=this.dataset.c;renderTaxPosition(document.getElementById('reportBody'));return false" data-c="${esc(c.name)}"><b>${esc(c.name)}</b></a></td>${taxes.map(tax => {
     const ps = tpPeriods(c, tax, asof); if (!ps) return '<td class="muted">من غير تاريخ بداية</td>';
-    const n = k => ps.filter(p => p.kind === k).length, bal = ps.reduce((s, p) => s + (p.kind === 'done' ? p.bal : 0), 0);
+    const n = k => ps.filter(p => p.kind === k).length, bal = ps.reduce((s, p) => s + (tpHasMoney(p) ? p.bal : 0), 0);
     return `<td style="font-size:12px">${n('open') ? `جاري: ${n('open')} ` : ''}${n('none') ? `<span class="muted">لم يُفحص: ${n('none')}</span> ` : ''}${bal > 0.005 ? `<b style="color:#b03a2e">باقي ${fmtMoney(bal)}</b>` : n('done') ? '<span style="color:var(--green)">مسدد ✓</span>' : ''}</td>`;
   }).join('')}</tr>`);
   return `<div class="panel"><p class="muted">اختار ممول عشان تشوف موقفه بالتفصيل.</p>${vTable(['الممول', ...taxes.map(x => x.label)], rows, 'مفيش ممولين ليك مهام معاهم')}</div>`;
 }
 
-/* ── التسوية الضريبية ومذكرة مقابل التأخير ── */
+/* ── التسوية الضريبية ومذكرة مقابل التأخير ──
+   السنة الضريبية: لما تختار فترة بتظهر لوحدها، وقبلها سطر «رصيد مرحّل» بباقي كل الفترات اللي قبلها لحد تاريخ الموقف.
+   البنود بعلامة صح: البند اللي متشال مبيدخلش في أي رقم في التسوية (ولا الرصيد المرحّل ولا التسديدات ولا المذكرة). */
+let tpSF = { id: '', year: '', off: {}, carry: true };
+function tpSettleSel(c, tax) { const id = c.id + '|' + tax.key; if (tpSF.id !== id) tpSF = { id, year: '', off: {}, carry: true }; return tpSF; }
+const tpPaidK = (p, k) => tpR2(p.pays.filter(x => (x.item || 'principal') === k).reduce((n, x) => n + tpN(x.amount), 0));
+function tpSettleData(c, tax) {
+  const asof = tpF.asof || cairoToday(), sel = tpSettleSel(c, tax), all = tpPeriods(c, tax, asof) || [];
+  const Y = sel.year !== '' && all.some(p => p.y === +sel.year) ? +sel.year : null;
+  const cols = tpAllItems(tax).filter(([k]) => !sel.off[k]), money = all.filter(p => p.due > 0.005 || p.paid > 0.005);
+  const ps = money.filter(p => Y === null || p.y === Y), prev = Y === null ? [] : money.filter(p => p.y < Y);
+  let cD = 0, cP = 0; prev.forEach(p => cols.forEach(([k]) => { cD += p.items[k] || 0; cP += tpPaidK(p, k); }));
+  const carry = Y !== null && sel.carry && (cD > 0.005 || cP > 0.005)
+    ? { d: tpR2(cD), p: tpR2(cP), label: `رصيد مرحّل حتى نهاية فترة ${tpLabel(c, tax, Y - 1)}`, range: prev[0].label + (prev.length > 1 ? ' – ' + prev[prev.length - 1].label : '') } : null;
+  return { asof, sel, all, Y, cols, ps, carry };
+}
 function tpSettleHtml(c, tax, live) {
-  const asof = tpF.asof || cairoToday(), ps = (tpPeriods(c, tax, asof) || []).filter(p => p.kind === 'done' && p.due > 0), cols = tpAllItems(tax);
-  const sumRows = [], detD = [], detP = [], memos = [];
+  const d = tpSettleData(c, tax), { asof, ps, cols, carry, sel } = d, sumRows = [], detD = [], detP = [], memos = [];
   let tD = 0, tP = 0;
+  if (carry) {
+    tD += carry.d; tP += carry.p;
+    sumRows.push(`<tr style="background:#faf8f3"><td style="text-align:right"><b>${esc(carry.label)}</b></td><td>${esc(carry.range)}</td><td>${fmtMoney(carry.d)}</td><td>${fmtMoney(carry.p)}</td><td><b>${fmtMoney(carry.d - carry.p)}</b></td></tr>`);
+  }
   ps.forEach(p => {
     cols.forEach(([k, l]) => {
-      const d = p.items[k] || 0, pd = tpR2(p.pays.filter(x => (x.item || 'principal') === k).reduce((n, x) => n + tpN(x.amount), 0));
-      if (!d && !pd) return; tD += d; tP += pd;
-      sumRows.push(`<tr><td style="text-align:right">${esc(l)}${k === 'late' && p.memo ? ` حتى ${esc(p.memo.until.slice(0, 7))}` : ''}</td><td>${esc(p.label)}</td><td>${fmtMoney(d)}</td><td>${fmtMoney(pd)}</td><td><b>${fmtMoney(d - pd)}</b></td></tr>`);
-      if (d) detD.push(`<tr><td style="text-align:right">${esc(l)}</td><td>${esc(p.label)}</td><td>${fmtMoney(d)}</td><td style="text-align:right">${k === 'late' ? (p.override !== null ? 'تعديل يدوي' : `مذكرة ${esc(tax.lateLabel)} حتى ${esc((p.memo || {}).until || '')}`) : esc([`قرار ${p.res.ended}`, p.res.date, p.res.ref].filter(Boolean).join(' — '))}</td></tr>`);
+      const dd = p.items[k] || 0, pd = tpPaidK(p, k);
+      if (!dd && !pd) return; tD += dd; tP += pd;
+      sumRows.push(`<tr><td style="text-align:right">${esc(l)}${k === 'late' && p.memo ? ` حتى ${esc(p.memo.until.slice(0, 7))}` : ''}</td><td>${esc(p.label)}</td><td>${fmtMoney(dd)}</td><td>${fmtMoney(pd)}</td><td><b>${fmtMoney(dd - pd)}</b></td></tr>`);
+      if (k === 'other') p.others.forEach(e => detD.push(`<tr><td style="text-align:right">${esc(l)}${e.note ? ': ' + esc(e.note) : ''}</td><td>${esc(p.label)}</td><td>${fmtMoney(e.amount)}</td><td style="text-align:right">${esc([e.doc_no, e.entry_date].filter(Boolean).join(' — ') || '—')}${live ? ` <button class="btn-ghost btn-sm" onclick="tpDelOther('${esc(e.id)}','${esc(c.id)}','${tax.key}')">🗑</button>` : ''}</td></tr>`));
+      else if (dd) detD.push(`<tr><td style="text-align:right">${esc(l)}</td><td>${esc(p.label)}</td><td>${fmtMoney(dd)}</td><td style="text-align:right">${k === 'late' ? (p.override !== null ? 'تعديل يدوي' : `مذكرة ${esc(tax.lateLabel)} حتى ${esc((p.memo || {}).until || '')}`) : p.res ? esc([`قرار ${p.res.ended}`, p.res.date, p.res.ref].filter(Boolean).join(' — ')) : '—'}</td></tr>`);
     });
-    p.pays.forEach(x => detP.push(`<tr><td>${fmtMoney(x.amount)}</td><td style="text-align:right">${esc(x.doc_type || '—')} عن ${esc(p.label)} (${esc(tpItemLabel(tax, x.item || 'principal'))})</td><td>${esc(x.doc_no || '')}</td><td>${esc(x.entry_date || '')}</td>${live ? `<td><button class="btn-ghost btn-sm" onclick="tpDelEntry('${esc(x.id)}','${esc(c.id)}','${tax.key}')">🗑</button></td>` : ''}</tr>`));
-    if (p.memo || p.override !== null) memos.push(tpMemoHtml(c, tax, p, live));
+    p.pays.filter(x => !sel.off[x.item || 'principal']).forEach(x => detP.push(`<tr><td>${fmtMoney(x.amount)}</td><td style="text-align:right">${esc(x.doc_type || '—')} عن ${esc(p.label)} (${esc(tpItemLabel(tax, x.item || 'principal'))})</td><td>${esc(x.doc_no || '')}</td><td>${esc(x.entry_date || '')}</td>${live ? `<td><button class="btn-ghost btn-sm" onclick="tpDelEntry('${esc(x.id)}','${esc(c.id)}','${tax.key}')">🗑</button></td>` : ''}</tr>`));
+    if (!sel.off.late && (p.memo || p.override !== null)) memos.push(tpMemoHtml(c, tax, p, live));
   });
   const ttl = `<tr style="background:#f3f0ea"><td colspan="2"><b>الإجمالي</b></td><td><b>${fmtMoney(tD)}</b></td><td><b>${fmtMoney(tP)}</b></td><td><b>${fmtMoney(tD - tP)}</b></td></tr>`;
-  return `<h3 style="margin:6px 0">١) ملخص المستحقات والتسديدات — ${esc(tax.label)} حتى ${esc(asof)}</h3>${vTable(['البيان', 'الفترة', 'جملة المستحقات', 'جملة التسديدات', 'الرصيد المستحق'], sumRows.length ? [...sumRows, ttl] : [], 'مفيش مستحقات')}
-    <h3 style="margin:14px 0 6px">٢) الكشف التفصيلي</h3><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:12px">
+  const yl = d.Y !== null ? ` — فترة ${tpLabel(c, tax, d.Y)}` : '', all = tpAllItems(tax), off = all.filter(([k]) => sel.off[k]);
+  const chk = (on, js, l) => `<label style="display:inline-flex;gap:6px;align-items:center;font-weight:400;cursor:pointer;margin:0;white-space:nowrap"><input type="checkbox" style="width:auto;margin:0" ${on ? 'checked' : ''} onchange="${js};tpSettleRedraw('${esc(c.id)}','${tax.key}')"> ${esc(l)}</label>`;
+  const ctl = !live ? '' : `<div style="border:1px solid #e5e0d5;border-radius:10px;padding:10px 12px;margin-bottom:12px;background:#faf8f3;line-height:1.9">
+      <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end">
+        <div class="form-group" style="margin:0;min-width:220px"><label>السنة الضريبية</label><select onchange="tpSF.year=this.value;tpSettleRedraw('${esc(c.id)}','${tax.key}')"><option value="">كل السنين</option>${d.all.map(p => `<option value="${p.y}" ${d.Y === p.y ? 'selected' : ''}>${esc(p.label)}</option>`).join('')}</select></div>
+        <button class="btn-ghost btn-sm" onclick="tpOtherForm('${esc(c.id)}','${tax.key}')">➕ فروق أخرى</button></div>
+      <div style="display:flex;flex-wrap:wrap;gap:4px 18px;margin-top:10px;align-items:center"><b>البنود اللي تدخل في التسوية:</b>
+        ${all.map(([k, l]) => chk(!sel.off[k], `tpSF.off['${k}']=!this.checked`, l)).join('')}
+        ${d.Y !== null ? chk(sel.carry, 'tpSF.carry=this.checked', 'الرصيد المرحّل من الفترات اللي قبلها') : ''}</div></div>`;
+  const note = !live && off.length ? `<p class="muted" style="margin:0 0 8px">البنود في التسوية: ${esc(all.filter(([k]) => !sel.off[k]).map(x => x[1]).join('، ') || '—')}</p>` : '';
+  return `${ctl}${note}<h3 style="margin:6px 0">١) ملخص المستحقات والتسديدات — ${esc(tax.label)}${esc(yl)} حتى ${esc(asof)}</h3>${vTable(['البيان', 'الفترة', 'جملة المستحقات', 'جملة التسديدات', 'الرصيد المستحق'], sumRows.length ? [...sumRows, ttl] : [], 'مفيش مستحقات')}
+    <h3 style="margin:14px 0 6px">٢) الكشف التفصيلي${esc(yl)}</h3><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:12px">
       <div><b>المستحقات</b>${vTable(['الضريبة', 'الفترة', 'إجمالي المستحق', 'السند'], detD, '—')}</div>
       <div><b>التسديدات والاستقطاعات</b>${vTable(['قيمة السداد', 'مستند السداد', 'رقمه', 'التاريخ', ...(live ? [''] : [])], detP, 'مفيش تسديدات متسجلة')}</div></div>
-    <h3 style="margin:14px 0 6px">٣) مذكرة ${esc(tax.lateLabel)}</h3>${memos.join('') || '<div class="empty">مفيش</div>'}`;
+    ${sel.off.late ? '' : `<h3 style="margin:14px 0 6px">٣) مذكرة ${esc(tax.lateLabel)}${esc(yl)}</h3>${memos.join('') || '<div class="empty">مفيش</div>'}`}`;
 }
 function tpMemoHtml(c, tax, p, live) {
   const m = p.memo, canOv = live && isGM() && !tpSet.lock;
@@ -6884,12 +6916,19 @@ function tpMemoHtml(c, tax, p, live) {
 }
 function tpSettle(cid, key) {
   const c = tpClients.find(x => x.id === cid), tax = tpTax(key); if (!c || !tax) return;
-  openVModal('tpSettleForm', `📒 التسوية الضريبية — ${esc(c.name)}`, `${tpSettleHtml(c, tax, true)}
+  openVModal('tpSettleForm', `📒 التسوية الضريبية — ${esc(c.name)}`, `<div id="tpSettleBody">${tpSettleHtml(c, tax, true)}</div>
     <div class="actions" style="margin-top:12px"><button class="btn-gold" onclick="tpSettlePreview('${esc(cid)}','${key}')">👁 معاينة / PDF</button><button class="btn-success" onclick="tpExcel('${key}')">⬇ Excel</button></div>`, 1100);
+}
+// اختيار السنة أو البنود بيرسم التسوية من جديد من غير ما الشاشة تقفل أو ترجع لفوق
+function tpSettleRedraw(cid, key) {
+  const c = tpClients.find(x => x.id === cid), tax = tpTax(key), b = document.getElementById('tpSettleBody'); if (!c || !tax) return;
+  if (!b) return tpSettle(cid, key);
+  b.innerHTML = tpSettleHtml(c, tax, true);
 }
 function tpSettlePreview(cid, key) {
   const c = tpClients.find(x => x.id === cid), tax = tpTax(key); if (!c || !tax) return;
-  openReportPreview(`التسوية الضريبية — ${c.name}`, tpPdfHead(`التسوية الضريبية — ${tax.label}`, c) + tpSettleHtml(c, tax, false));
+  const d = tpSettleData(c, tax), yl = d.Y !== null ? ` — فترة ${tpLabel(c, tax, d.Y)}` : '';
+  openReportPreview(`التسوية الضريبية — ${c.name}${yl}`, tpPdfHead(`التسوية الضريبية — ${tax.label}${yl}`, c) + tpSettleHtml(c, tax, false));
 }
 const tpPdfHead = (title, c) => `<div class="pdf-header"><div><h1>Hamada Ahmed Ali — ${esc(title)}</h1><div class="sub">ACCOUNTING, AUDITING AND TAXATION</div></div><div class="meta">${esc(c.name)}<br>حتى: ${esc(tpF.asof || cairoToday())}</div></div>`;
 function tpPreview() {
@@ -6907,11 +6946,11 @@ async function tpAdd(rows) {
 async function tpRefresh(cid, key) {
   const e = await db.from('tax_position_entries').select('*').order('created_at'); if (!e.error) tpEntries = e.data || [];
   renderTaxPosition(document.getElementById('reportBody'));
-  if (key && document.getElementById('tpSettleForm')) tpSettle(cid, key);
+  if (key && document.getElementById('tpSettleForm')) tpSettleRedraw(cid, key);
 }
 function tpPayForm(cid, key, y) {
   const c = tpClients.find(x => x.id === cid), tax = tpTax(key); if (!c || !tax) return;
-  const ps = (tpPeriods(c, tax, tpF.asof || cairoToday()) || []).filter(p => p.kind === 'done');
+  const ps = (tpPeriods(c, tax, tpF.asof || cairoToday()) || []).filter(tpHasMoney);
   openVModal('tpPayFormM', '💵 تسجيل سداد / استقطاع', `<div class="formgrid">
     <div class="form-group"><label>الفترة</label><select id="tpPP">${ps.map(p => `<option value="${p.y}" ${p.y === y ? 'selected' : ''}>${esc(p.label)}</option>`).join('')}</select></div>
     <div class="form-group"><label>البند</label><select id="tpPI">${tpAllItems(tax).map(([k, l]) => `<option value="${k}">${esc(l)}</option>`).join('')}</select></div>
@@ -6927,6 +6966,31 @@ async function tpSavePay(cid, key) {
   if (!(amount > 0)) return showToast('اكتب المبلغ'); if (!v('tpPD')) return showToast('اكتب تاريخ السداد');
   if (!(await tpAdd([{ client_id: c.id, client_name: c.name, tax: key, period: +v('tpPP'), kind: 'payment', item: v('tpPI'), amount, entry_date: v('tpPD'), doc_type: v('tpPT'), doc_no: v('tpPN'), note: v('tpPNote') }]))) return;
   document.getElementById('tpPayFormM')?.remove(); showToast('تم تسجيل السداد ✓'); tpRefresh(cid, key);
+}
+// فروق أخرى: أي مبلغ مستحق على الفترة غير فروق الفحص — بيتسجل في tax_position_entries بنوع other (sql/tax-other-diffs.sql)
+function tpOtherForm(cid, key) {
+  const c = tpClients.find(x => x.id === cid), tax = tpTax(key); if (!c || !tax) return;
+  const ps = tpPeriods(c, tax, tpF.asof || cairoToday()) || []; if (!ps.length) return showToast('اكتب تاريخ بداية الممول الأول');
+  const y = tpSF.year !== '' && ps.some(p => p.y === +tpSF.year) ? +tpSF.year : ps[ps.length - 1].y;
+  openVModal('tpOtherFormM', '➕ فروق أخرى', `<p class="muted" style="margin:0 0 10px;line-height:1.9">أي مبلغ مستحق على الفترة غير فروق الفحص (مثلاً فروق إقرار أو مطالبة من المأمورية). بيدخل في الموقف والتسوية، ومبيتحسبش عليه ${esc(tax.lateLabel)}.</p><div class="formgrid">
+    <div class="form-group"><label>الفترة</label><select id="tpOP">${ps.map(p => `<option value="${p.y}" ${p.y === y ? 'selected' : ''}>${esc(p.label)}</option>`).join('')}</select></div>
+    <div class="form-group"><label>المبلغ *</label><input type="number" step="0.01" min="0" class="money" id="tpOA"></div>
+    <div class="form-group full"><label>البيان *</label><input id="tpON" maxlength="200" placeholder="مثلاً: فروق إقرار ضريبي معدّل"></div>
+    <div class="form-group"><label>التاريخ</label><input type="date" id="tpOD" value="${cairoToday()}"></div>
+    <div class="form-group"><label>رقم المستند / المرجع</label><input id="tpONo" maxlength="60"></div></div>
+    <div class="actions"><button class="btn-success" onclick="tpSaveOther('${esc(cid)}','${key}')">✓ حفظ</button></div>`, 620);
+}
+async function tpSaveOther(cid, key) {
+  const c = tpClients.find(x => x.id === cid), v = id => document.getElementById(id).value.trim(), amount = tpN(v('tpOA'));
+  if (!c) return; if (!(amount > 0)) return showToast('اكتب المبلغ'); if (!v('tpON')) return showToast('اكتب البيان');
+  const { error } = await db.from('tax_position_entries').insert([{ id: genId('TPE'), created_by: currentUser.name, client_id: c.id, client_name: c.name, tax: key, period: +v('tpOP'), kind: 'other', item: 'other', amount, entry_date: v('tpOD') || null, doc_no: v('tpONo'), note: v('tpON') }]);
+  if (error) return showToast(/kind_check|check constraint/i.test(error.message) ? 'شغّل ملف sql/tax-other-diffs.sql في Supabase الأول' : 'خطأ: ' + error.message);
+  document.getElementById('tpOtherFormM')?.remove(); showToast('اتسجلت الفروق الأخرى ✓'); tpRefresh(cid, key);
+}
+function tpDelOther(id, cid, key) {
+  const e = tpEntries.find(x => x.id === id); if (!e) return;
+  const tax = tpTax(e.tax), c = tpClients.find(x => x.id === cid) || {};
+  tpConfirm(`هتمسح فروق أخرى <b>${fmtMoney(e.amount)}</b>${e.note ? ' (' + esc(e.note) + ')' : ''} عن فترة ${esc(tax ? tpLabel(c, tax, +e.period) : e.period)}. متأكد؟`, () => tpDelEntryGo(id, cid, key));
 }
 // تأكيد قبل أي مسح في الموقف الضريبي
 function tpConfirm(msg, fn) {
@@ -7038,14 +7102,16 @@ function tpExcel(onlyKey) {
     const settle = [['الممول', 'البيان', 'الفترة', 'جملة المستحقات', 'جملة التسديدات', 'الرصيد المستحق', 'السند']];
     const pays = [['الممول', 'الفترة', 'البند', 'قيمة السداد', 'مستند السداد', 'رقمه', 'التاريخ']];
     const memo = [['الممول', 'الفترة', 'أصل الدين', 'من', 'إلى', 'الرصيد', 'النسبة', 'الشهور', 'المبلغ', 'ملاحظة']];
-    cs.forEach(c => (tpPeriods(c, tax, asof) || []).forEach(p => {
-      const amt = p.kind === 'done';
+    cs.forEach(c => { const sd = onlyKey ? tpSettleData(c, tax) : null, scols = sd ? sd.cols : cols;   // من شاشة التسوية: نفس السنة والبنود المختارة
+      if (sd && sd.carry) settle.push([c.name, sd.carry.label, sd.carry.range, sd.carry.d, sd.carry.p, tpR2(sd.carry.d - sd.carry.p), '']);
+      (tpPeriods(c, tax, asof) || []).forEach(p => {
+      const amt = tpHasMoney(p);
       pos.push([c.name, p.label, p.status, p.stage || '', ...cols.map(([k]) => amt ? tpR2(p.items[k] || 0) : ''), amt ? p.due : '', amt ? p.paid : '', amt ? p.bal : '']);
-      if (!amt) return;
-      cols.forEach(([k, l]) => { const d = p.items[k] || 0, pd = tpR2(p.pays.filter(x => (x.item || 'principal') === k).reduce((n, x) => n + tpN(x.amount), 0)); if (d || pd) settle.push([c.name, l, p.label, tpR2(d), pd, tpR2(d - pd), k === 'late' ? (p.override !== null ? 'تعديل يدوي' : 'مذكرة') : [p.res.ended, p.res.date, p.res.ref].filter(Boolean).join(' — ')]); });
-      p.pays.forEach(x => pays.push([c.name, p.label, tpItemLabel(tax, x.item || 'principal'), tpN(x.amount), x.doc_type || '', x.doc_no || '', x.entry_date || '']));
-      if (p.memo) { p.memo.rows.forEach(r => memo.push([c.name, p.label, p.items.principal || 0, r.from, r.to.slice(0, 7), r.balance, r.rate, r.months, tpR2(r.amount), p.memo.monthly ? 'شهرياً' : 'سنوياً'])); memo.push([c.name, p.label, '', '', '', '', '', 'الإجمالي', p.memo.amount, (p.memo.capped ? 'اتقفل على أصل الدين' : '') + (p.override !== null ? ` — المعتمد يدوي: ${p.override}` : '')]); }
-    }));
+      if (!amt || (sd && sd.Y !== null && p.y !== sd.Y)) return;
+      scols.forEach(([k, l]) => { const d = p.items[k] || 0, pd = tpPaidK(p, k); if (d || pd) settle.push([c.name, l, p.label, tpR2(d), pd, tpR2(d - pd), k === 'late' ? (p.override !== null ? 'تعديل يدوي' : 'مذكرة') : k === 'other' ? p.others.map(e => e.note).filter(Boolean).join('، ') : p.res ? [p.res.ended, p.res.date, p.res.ref].filter(Boolean).join(' — ') : '']); });
+      p.pays.filter(x => !sd || !sd.sel.off[x.item || 'principal']).forEach(x => pays.push([c.name, p.label, tpItemLabel(tax, x.item || 'principal'), tpN(x.amount), x.doc_type || '', x.doc_no || '', x.entry_date || '']));
+      if (p.memo && !(sd && sd.sel.off.late)) { p.memo.rows.forEach(r => memo.push([c.name, p.label, p.items.principal || 0, r.from, r.to.slice(0, 7), r.balance, r.rate, r.months, tpR2(r.amount), p.memo.monthly ? 'شهرياً' : 'سنوياً'])); memo.push([c.name, p.label, '', '', '', '', '', 'الإجمالي', p.memo.amount, (p.memo.capped ? 'اتقفل على أصل الدين' : '') + (p.override !== null ? ` — المعتمد يدوي: ${p.override}` : '')]); }
+    }); });
     add(tax.label, pos); add('تسوية ' + tax.label, settle); add('تسديدات ' + tax.label, pays); if (tax.late) add('مذكرة ' + tax.label, memo);
   });
   XLSX.writeFile(wb, `الموقف_الضريبي_${tpF.client || 'كل_الممولين'}_${asof}.xlsx`);
