@@ -744,6 +744,7 @@ td b,td strong{color:var(--navy-ink)}
           <div class="form-group" id="taskBonusAmtBox"><label>قيمة المكافأة (ج.م) *</label><input type="number" min="0" step="0.01" id="taskBonus" placeholder="0" oninput="taskSharePreview()"></div>
           <div class="form-group" id="taskPctBox"><label>نسبة المحاسب %</label><input type="number" min="0" max="100" step="1" id="taskPct" oninput="taskSharePreview()"></div></div>
           <p class="muted" id="taskShare"></p></div>
+        <div class="form-group full" id="taxPosNote" style="display:none"><div class="dep-box" style="display:block;background:#fff6df;margin:0;line-height:1.9">📌 المهمة دي لإدخال فحص قديم في الموقف الضريبي بس: بتتحفظ «مكتملة» على طول، من غير ميعاد تسليم، والمحاسب والمراجع اختياريين. بعد الحفظ هيفتحلك «⚖️ نتيجة الفحص» تكتب فيه الفروق.</div></div>
         <div class="form-group full" id="examBox" style="display:none"></div>
         <div class="form-group full"><label>ملاحظات / المطلوب من العميل</label><textarea id="notes" placeholder="تفاصيل الإجراء أو المستندات الناقصة..."></textarea></div>
       </div>
@@ -1511,7 +1512,7 @@ function buildNotesWithStages(cleanNotes, stages) {
 
 function stagesBtn(t) {
   const count = getTaskStages(t).length;
-  return `<button class="btn-stages btn-sm" type="button" onclick="openStagesModal('${t.id}')">📋 المراحل${count > 0 ? `<span class="stages-count">${count}</span>` : ''}</button>${guideBtn(t)}${taxBtn(t)}${examRepBtn(t)}${examResBtn(t)}${claimBtn(t)}`;
+  return `${isTaxPosProc(t) ? '' : `<button class="btn-stages btn-sm" type="button" onclick="openStagesModal('${t.id}')">📋 المراحل${count > 0 ? `<span class="stages-count">${count}</span>` : ''}</button>`}${guideBtn(t)}${taxBtn(t)}${examRepBtn(t)}${examResBtn(t)}${claimBtn(t)}`;
 }
 
 function openStagesModal(id) {
@@ -3149,8 +3150,12 @@ async function ensureChart() {
 }
 
 /* ───────── الاختيار من قوائم فقط: نموذج المهمة (الممول + الإجراء) ───────── */
+// إجراء لإدخال فحص قديم في الموقف الضريبي بس: بيتحفظ «مكتمل» على طول، من غير ميعاد تسليم ولا مراحل، والمحاسب والمراجع اختياريين،
+// ونتيجة الفحص بتتكتب بعد الحفظ على طول. وزنه صفر في التقييم، ومش بيدخل في خطة الإيراد ولا المطالبات
+const TAX_POS_PROC = 'إدراج فحص لغرض استكمال الموقف الضريبي';
+const isTaxPosProc = t => String((t && t.title) || '').trim() === TAX_POS_PROC;
 const PROCEDURES = {
-  'الفحوصات': ['فحص ضريبة الدخل', 'فحص ضريبة القيمة المضافة', 'فحص ضريبة المرتبات', 'فحص ضريبة الدمغة'],
+  'الفحوصات': ['فحص ضريبة الدخل', 'فحص ضريبة القيمة المضافة', 'فحص ضريبة المرتبات', 'فحص ضريبة الدمغة', TAX_POS_PROC],
   'الالتزامات الضريبية': ['تقديم إقرار القيمة المضافة', 'تقديم إقرار ضريبة الدخل', 'تقديم إقرار المرتبات', 'تقديم إقرار التسوية المرتبات السنوية', 'تقديم إقرار الضريبة العقارية'],
   'تأسيس وتعديلات': ['تأسيس جديد', 'اعتماد جمعية غير عادية', 'اعتماد جمعية عادية ومحضر مجلس إدارة', 'تعديل في عقد تأسيس شركة أشخاص', 'التسجيل في سجل المستوردين', 'التسجيل في سجل المصدرين',
     'التسجيل في سجل الوكلاء العقاريين', 'التسجيل في القيمة المضافة', 'التصفية والتوقف النهائي ومحو السجل التجاري', 'عمل تعديل على منظومة الساب', 'التسجيل في منظومة الفاتورة الإلكترونية', 'خدمات تعديل أخرى'],
@@ -3725,15 +3730,12 @@ const EXAM_STATUSES = [
   ['court', 'تم صدور قرار لجنة طعن وتم رفع دعوي بالمحكمة', 'المحكمة']];
 const EXAM_STAGES = ['المأمورية', 'لجنة داخلية', 'لجنة الطعن', 'لجنة إنهاء المنازعات', 'لجنة إعادة النظر', 'المحكمة'];
 const EXAM_COMMITTEES = ['internal', 'appeal_committee', 'dispute', 'reconsider'];   // حالات ليها جلسة ورقم لجنة
-const EXAM_TAXES = ['القيمة المضافة', 'ضريبة الدخل', 'كسب العمل (المرتبات)', 'الدمغة', 'أخرى'];
-// التصنيف تحت نوع الضريبة (اختياري). «أخرى» بيفتح مربع كتابة، واللي بيتكتب بيتحفظ هو نفسه في exam.cls
-const EXAM_EVASION = 'مكافحة التهرب الضريبي';
-const EXAM_CLASSES = [EXAM_EVASION, 'ضريبة توزيعات', 'مادة ٥٦', 'الاتفاقيات الدولية'];
-// المهام القديمة كان فيها «مكافحة التهرب الضريبي» كنوع ضريبة — بتتقري كتصنيف
-const examLegacyEvasion = e => !!e && !e.cls && e.tax === EXAM_EVASION && !EXAM_TAXES.includes(EXAM_EVASION);
-const examTaxOf = e => examLegacyEvasion(e) ? '' : ((e && e.tax) || '');
-const examClsOf = e => (e && e.cls) || (examLegacyEvasion(e) ? EXAM_EVASION : '');
-const examTaxText = e => [examTaxOf(e), examClsOf(e)].filter(Boolean).join(' — ') || '—';
+// نوع الضريبة: الأربعة الأساسية ليها جداول ثابتة في الموقف الضريبي. من 5 لـ 9 بتظهر في الموقف بس عند الممول اللي عنده فحص بالنوع ده.
+// «أخرى» بيفتح مربع كتابة، واللي بيتكتب بيتحفظ هو نوع الضريبة. «أخرى» لازم يفضل آخر القايمة (الأنواع المضافة من الإعدادات بتدخل قبله)
+const EXAM_TAXES = ['القيمة المضافة', 'ضريبة الدخل', 'كسب العمل (المرتبات)', 'الدمغة', 'مكافحة التهرب الضريبي', 'ضريبة توزيعات', 'مادة ٥٦', 'الاتفاقيات الدولية', 'أخرى'];
+const EXAM_OTHER = 'أخرى', EXAM_EVASION = 'مكافحة التهرب الضريبي';
+// نوع الضريبة الفعلي للفحص (المهام اللي اتحفظت في خانة «التصنيف» المشالة بتتقري منها)
+const examTypeOf = e => String((e && (e.cls || e.tax)) || '').trim();
 const EXAM_METHODS = [['regular', 'حسابات منتظمة'], ['estimated', 'فحص تقديري'], ['taysir', 'تيسيرات']];
 const examMethodLabel = e => ((EXAM_METHODS.find(x => x[0] === (e || {}).method) || [])[1]) || '';
 const EXAM_COURTS = ['المحكمة الابتدائية', 'محكمة الاستئناف', 'محكمة القضاء الإداري', 'محكمة النقض'];
@@ -3751,7 +3753,7 @@ async function examReady() {
 function examGuess(title, cat) {       // تخمين نوع الضريبة وسنوات النزاع من اسم الإجراء (والمستخدم يعدّلهم من القوايم)
   const t = examNorm(title), g = {};
   if (/القيمة المضافة|مبيعات/.test(t)) g.tax = 'القيمة المضافة';
-  else if (/التهرب/.test(t)) g.cls = EXAM_EVASION;
+  else if (/التهرب/.test(t)) g.tax = EXAM_EVASION;
   else if (/المرتبات|كسب/.test(t)) g.tax = 'كسب العمل (المرتبات)';
   else if (/الدمغة/.test(t)) g.tax = 'الدمغة';
   else if (/الدخل/.test(t)) g.tax = 'ضريبة الدخل';
@@ -3759,11 +3761,23 @@ function examGuess(title, cat) {       // تخمين نوع الضريبة وس�
   const ys = (t.match(/20\d\d/g) || []).map(Number); if (ys.length) { g.years_from = String(Math.min(...ys)); g.years_to = String(Math.max(...ys)); }
   return g;
 }
+// إدراج فحص للموقف: الحالة «مكتمل» ثابتة، ومفيش ميعاد تسليم، والمحاسب والمراجع اختياريين
+function taxPosToggle() {
+  const on = isTaxPosProc({ title: document.getElementById('title')?.value }), st = document.getElementById('status'), due = document.getElementById('due'), as = document.getElementById('assignee');
+  if (!st || !due) return;
+  if (on) {
+    st.value = 'مكتمل'; st.disabled = true; due.value = ''; due.required = false; due.disabled = true; if (as) as.required = false;
+    const cd = document.getElementById('completedDate'); if (cd && !cd.value) cd.value = document.getElementById('created').value || todayStr();
+  } else if (st.dataset.pos === '1') { st.disabled = false; due.disabled = false; due.required = true; if (as) as.required = true; }
+  st.dataset.pos = on ? '1' : '';
+  const n = document.getElementById('taxPosNote'); if (n) n.style.display = on ? '' : 'none';
+}
 function examReset() {
   const b = document.getElementById('examBox'); if (b) { b.dataset.on = ''; b.innerHTML = ''; b.style.display = 'none'; }
   examVals = {};
 }
 function examToggle(t) {
+  taxPosToggle();
   const box = document.getElementById('examBox'); if (!box) return;
   const title = document.getElementById('title').value, cat = document.getElementById('category').value;
   if (!isExamTask(title)) return examReset();
@@ -3771,15 +3785,14 @@ function examToggle(t) {
   const id = document.getElementById('editId').value; t = t || (id ? tasks.find(x => x.id === id) : null);
   box.dataset.on = '1'; box.style.display = '';
   examVals = { ...examGuess(title, cat), ...((t && t.exam) || {}) };
-  if (examLegacyEvasion(examVals)) { examVals.cls = EXAM_EVASION; examVals.tax = ''; }          // قديم: التهرب كان نوع ضريبة
-  examVals.cls_sel = !examVals.cls ? '' : EXAM_CLASSES.includes(examVals.cls) ? examVals.cls : '__other';
-  examVals.cls_other = examVals.cls_sel === '__other' ? examVals.cls : '';
+  examVals.tax = examTypeOf(examVals); delete examVals.cls;
+  examVals.tax_sel = !examVals.tax ? '' : examVals.tax !== EXAM_OTHER && EXAM_TAXES.includes(examVals.tax) ? examVals.tax : '__other';
+  examVals.tax_other = examVals.tax_sel === '__other' && examVals.tax !== EXAM_OTHER ? examVals.tax : '';
   const y = new Date().getFullYear(), yrs = [...new Set([...Array.from({ length: 14 }, (_, i) => String(y + 1 - i)), examVals.years_from, examVals.years_to].filter(Boolean))].sort();
   const opts = (list, cur, ph) => `<option value="">${ph}</option>${list.map(x => `<option ${x === cur ? 'selected' : ''}>${esc(x)}</option>`).join('')}`;
   box.innerHTML = `<div style="border:1px solid var(--line);border-radius:10px;padding:12px;background:#faf8f3"><b>⚖️ خصائص الفحص</b>
     <div class="formgrid" style="margin-top:10px">
-      <div><div class="form-group"><label>نوع الضريبة</label><select id="exTax" onchange="examSync();examMethodShow()">${opts(EXAM_TAXES, examVals.tax, 'اختر النوع')}</select></div>
-        <div class="form-group"><label>التصنيف</label><select id="exCls" onchange="examSync();document.getElementById('exClsOther').style.display = this.value === '__other' ? '' : 'none'"><option value="">بدون تصنيف</option>${EXAM_CLASSES.map(c => `<option value="${esc(c)}" ${c === examVals.cls_sel ? 'selected' : ''}>${esc(c)}</option>`).join('')}<option value="__other" ${examVals.cls_sel === '__other' ? 'selected' : ''}>أخرى</option></select><input id="exClsOther" placeholder="اكتب التصنيف" value="${esc(examVals.cls_other || '')}" style="margin-top:6px;display:${examVals.cls_sel === '__other' ? '' : 'none'}" oninput="examSync()"></div></div>
+      <div class="form-group"><label>نوع الضريبة${isTaxPosProc({ title }) ? ' *' : ''}</label><select id="exTax" onchange="examSync();examMethodShow();document.getElementById('exTaxOther').style.display = this.value === '__other' ? '' : 'none'">${opts(EXAM_TAXES.filter(x => x !== EXAM_OTHER), examVals.tax_sel, 'اختر النوع')}<option value="__other" ${examVals.tax_sel === '__other' ? 'selected' : ''}>${EXAM_OTHER}</option></select><input id="exTaxOther" placeholder="اكتب نوع الضريبة" value="${esc(examVals.tax_other || '')}" style="margin-top:6px;display:${examVals.tax_sel === '__other' ? '' : 'none'}" oninput="examSync()"></div>
       <div class="form-group" id="exMethodBox"><label>نوع الفحص *</label><select id="exMethod" onchange="examSync()"><option value="">اختر نوع الفحص</option>${EXAM_METHODS.map(([k, l]) => `<option value="${k}" ${k === examVals.method ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
       <div class="form-group"><label>سنوات النزاع — من</label><select id="exYf" onchange="examSync()">${opts(yrs, examVals.years_from, 'من سنة')}</select></div>
       <div class="form-group"><label>إلى</label><select id="exYt" onchange="examSync()">${opts(yrs, examVals.years_to, 'إلى سنة')}</select></div>
@@ -3791,7 +3804,7 @@ function examToggle(t) {
 const examHasMethod = () => true;            // نوع الفحص لكل الفحوصات
 function examMethodShow() { const b = document.getElementById('exMethodBox'); if (b) b.style.display = examHasMethod(examVals.tax) ? '' : 'none'; }
 function examSync() {
-  const v = id => document.getElementById(id)?.value, map = { tax: 'exTax', cls_sel: 'exCls', cls_other: 'exClsOther', years_from: 'exYf', years_to: 'exYt', status: 'exStatus', method: 'exMethod', assess_date: 'exAssess', session_date: 'exSession', committee_no: 'exCommittee', court: 'exCourt', court_other: 'exCourtOther' };
+  const v = id => document.getElementById(id)?.value, map = { tax_sel: 'exTax', tax_other: 'exTaxOther', years_from: 'exYf', years_to: 'exYt', status: 'exStatus', method: 'exMethod', assess_date: 'exAssess', session_date: 'exSession', committee_no: 'exCommittee', court: 'exCourt', court_other: 'exCourtOther' };
   Object.entries(map).forEach(([k, id]) => { const x = v(id); if (x !== undefined) examVals[k] = x; });
 }
 function examStatusChange() { examSync(); examDyn(); }
@@ -3816,9 +3829,9 @@ function examDyn() {
   box.innerHTML = h; examDeadline();
 }
 function examRead() {
-  examSync(); const v = examVals, out = { tax: v.tax || '', years_from: v.years_from || '', years_to: v.years_to || '', status: v.status || '' };
-  const cls = v.cls_sel === '__other' ? String(v.cls_other || '').trim() : (v.cls_sel || '');
-  if (cls) out.cls = cls;
+  examSync(); const v = examVals;
+  v.tax = v.tax_sel === '__other' ? (String(v.tax_other || '').trim() || EXAM_OTHER) : (v.tax_sel || '');
+  const out = { tax: v.tax, years_from: v.years_from || '', years_to: v.years_to || '', status: v.status || '' };
   if (examHasMethod(v.tax) && v.method) out.method = v.method;
   if (v.status === 'assessed_open') { out.assess_date = v.assess_date || ''; out.appeal_deadline = examAddDays(v.assess_date, 30); }
   if ([...EXAM_COMMITTEES, 'court'].includes(v.status)) out.session_date = v.session_date || '';
@@ -3832,8 +3845,11 @@ async function attachExam(obj) {
   if (!isExamTask(obj.title)) { if (old && old.exam && await examReady()) obj.exam = null; return true; }
   const d = examRead();
   if (!d.method) { showToast('اختر نوع الفحص: حسابات منتظمة أو تقديري أو تيسيرات'); return false; }
-  if (examVals.cls_sel === '__other' && !d.cls) { showToast('اكتب التصنيف في مربع «أخرى»'); return false; }
-  if (!d.status) { if (old && old.exam) return true; if (editId) return true; showToast('اختر حالة الفحص'); return false; }
+  if (examVals.tax_sel === '__other' && !String(examVals.tax_other || '').trim() && !(old && old.exam && old.exam.tax === EXAM_OTHER)) { showToast('اكتب نوع الضريبة في مربع «أخرى»'); return false; }
+  if (isTaxPosProc(obj)) {          // إدراج فحص للموقف: نوع الضريبة والسنين إجباريين، وحالة الفحص مش مطلوبة
+    if (!d.tax) { showToast('اختر نوع الضريبة'); return false; }
+    if (!d.years_from && !d.years_to) { showToast('اختر سنوات الفحص (من / إلى)'); return false; }
+  } else if (!d.status) { if (old && old.exam) return true; if (editId) return true; showToast('اختر حالة الفحص'); return false; }
   if (d.status === 'assessed_open' && !d.assess_date) { showToast('اكتب تاريخ نموذج الربط'); return false; }
   if ([...EXAM_COMMITTEES, 'court'].includes(d.status) && !d.session_date) { showToast('اكتب تاريخ الجلسة'); return false; }
   if (d.status === 'court' && !d.court) { showToast('اختر المحكمة'); return false; }
@@ -3847,7 +3863,7 @@ async function attachExam(obj) {
 }
 
 /* ── تقرير ميعاد جلسات الفحص ── */
-let examFilter = { stage: '', tax: '', cls: '', client: '', scope: 'dated', open: 'open', from: '', to: '' };
+let examFilter = { stage: '', tax: '', client: '', scope: 'dated', open: 'open', from: '', to: '' };
 function examRowsData() {
   const f = examFilter, base = pcan('tasks-all') ? tasks : tasks.filter(t => t.assignee === currentUser.name), rows = [];
   base.filter(t => t.exam && t.exam.status).forEach(t => {
@@ -3858,16 +3874,16 @@ function examRowsData() {
     else if (e.status === 'appeal_committee') { kind = 'جلسة نظر الطعن'; date = e.session_date; ref = e.committee_no ? 'لجنة رقم ' + e.committee_no : ''; }
     else if (e.status === 'dispute' || e.status === 'reconsider') { kind = 'جلسة ' + st[2]; date = e.session_date; ref = e.committee_no ? 'لجنة رقم ' + e.committee_no : ''; }
     else if (e.status === 'court') { kind = 'جلسة نظر الدعوى'; date = e.session_date; ref = e.court || ''; }
-    rows.push({ t, client: t.client, tax: examTaxOf(e) || '—', cls: examClsOf(e), taxText: examTaxText(e), years: examYears(e), stage: st[2], statusText: st[1], kind, date: date || '', ref, assignee: t.assignee || '' });
+    rows.push({ t, client: t.client, tax: examTypeOf(e) || '—', years: examYears(e), stage: st[2], statusText: st[1], kind, date: date || '', ref, assignee: t.assignee || '' });
   });
-  return rows.filter(r => (!f.stage || r.stage === f.stage) && (!f.tax || r.tax === f.tax) && (!f.cls || r.cls === f.cls) && (!f.client || r.client === f.client)
+  return rows.filter(r => (!f.stage || r.stage === f.stage) && (!f.tax || r.tax === f.tax) && (!f.client || r.client === f.client)
       && (f.open !== 'open' || isOpen(r.t)) && (f.scope !== 'dated' || r.date) && inRange(r.date, f.from, f.to))
     .sort((a, b) => (a.date ? 0 : 1) - (b.date ? 0 : 1) || String(a.date).localeCompare(String(b.date)) || String(a.client).localeCompare(String(b.client), 'ar'));
 }
 const examHead = ['م', 'الممول', 'نوع الضريبة', 'سنوات النزاع', 'المرحلة', 'نوع الميعاد', 'التاريخ', 'المتبقي', 'اللجنة / المحكمة', 'المحاسب'];
 function examTableHtml(rows) {
   return vTable(examHead, rows.map((r, i) => { const n = examDays(r.date), col = n === null ? '' : n < 0 ? 'var(--red)' : n <= 7 ? '#b9770e' : 'var(--green)';
-    return `<tr><td>${i + 1}</td><td style="text-align:right">${esc(r.client)}</td><td>${esc(r.taxText)}</td><td>${esc(r.years)}</td><td><b>${esc(r.stage)}</b></td><td>${esc(r.kind || '—')}</td><td>${esc(r.date || '—')}</td><td style="color:${col};font-weight:700">${esc(examLeft(r.date))}</td><td>${esc(r.ref || '—')}</td><td>${esc(r.assignee)}</td></tr>`; }), 'لا توجد ملفات فحص مطابقة');
+    return `<tr><td>${i + 1}</td><td style="text-align:right">${esc(r.client)}</td><td>${esc(r.tax)}</td><td>${esc(r.years)}</td><td><b>${esc(r.stage)}</b></td><td>${esc(r.kind || '—')}</td><td>${esc(r.date || '—')}</td><td style="color:${col};font-weight:700">${esc(examLeft(r.date))}</td><td>${esc(r.ref || '—')}</td><td>${esc(r.assignee)}</td></tr>`; }), 'لا توجد ملفات فحص مطابقة');
 }
 function renderExamSessions(el) { sumEl = el || sumEl; drawExamSessions(el); }
 function drawExamSessions(el) {
@@ -3879,8 +3895,7 @@ function drawExamSessions(el) {
       <span style="margin-right:auto;display:flex;gap:6px;flex-wrap:wrap"><button class="btn-gold btn-sm" onclick="exportExamSessions()">📊 Excel</button><button class="btn-primary btn-sm" onclick="printExamSessions()">📄 PDF / طباعة</button></span></div>
     <div class="panel"><div class="formgrid">
       <div class="form-group"><label>المرحلة</label>${sel('exfStage', 'stage', EXAM_STAGES, 'كل المراحل')}</div>
-      <div class="form-group"><label>نوع الضريبة</label>${sel('exfTax', 'tax', EXAM_TAXES, 'كل الأنواع')}</div>
-      <div class="form-group"><label>التصنيف</label>${sel('exfCls', 'cls', [...new Set([...EXAM_CLASSES, ...base.map(t => examClsOf(t.exam)).filter(Boolean)])], 'كل التصنيفات')}</div>
+      <div class="form-group"><label>نوع الضريبة</label>${sel('exfTax', 'tax', [...new Set([...EXAM_TAXES, ...base.map(t => examTypeOf(t.exam)).filter(Boolean)])], 'كل الأنواع')}</div>
       <div class="form-group"><label>الممول</label>${sel('exfClient', 'client', clients, 'كل الممولين')}</div>
       <div class="form-group"><label>عرض</label>${two('exfScope', 'scope', ['dated', 'اللي ليها ميعاد فقط'], ['all', 'كل ملفات الفحص'])}</div>
       <div class="form-group"><label>المهام</label>${two('exfOpen', 'open', ['open', 'المفتوحة فقط'], ['all', 'كلها'])}</div>
@@ -3891,15 +3906,15 @@ function drawExamSessions(el) {
 }
 function examFilterChange() {
   const v = id => document.getElementById(id).value;
-  examFilter = { stage: v('exfStage'), tax: v('exfTax'), cls: v('exfCls'), client: v('exfClient'), scope: v('exfScope'), open: v('exfOpen'), from: v('exfFrom'), to: v('exfTo') };
+  examFilter = { stage: v('exfStage'), tax: v('exfTax'), client: v('exfClient'), scope: v('exfScope'), open: v('exfOpen'), from: v('exfFrom'), to: v('exfTo') };
   drawExamSessions(sumEl);
 }
 function printExamSessions() {
   const rows = examRowsData(), f = examFilter;
-  printFinancial('تقرير ميعاد جلسات الفحص', voucherMeta([['المرحلة', f.stage || 'كل المراحل'], ['نوع الضريبة', f.tax || 'كل الأنواع'], ...(f.cls ? [['التصنيف', f.cls]] : []), ['الممول', f.client || 'كل الممولين'], ['الفترة', f.from || f.to ? `${f.from || 'البداية'} ← ${f.to || 'اليوم'}` : 'كل الفترات'], ['عدد الملفات', rows.length]]) + examTableHtml(rows));
+  printFinancial('تقرير ميعاد جلسات الفحص', voucherMeta([['المرحلة', f.stage || 'كل المراحل'], ['نوع الضريبة', f.tax || 'كل الأنواع'], ['الممول', f.client || 'كل الممولين'], ['الفترة', f.from || f.to ? `${f.from || 'البداية'} ← ${f.to || 'اليوم'}` : 'كل الفترات'], ['عدد الملفات', rows.length]]) + examTableHtml(rows));
 }
 function exportExamSessions() {
-  exportRowsExcel('ميعاد_جلسات_الفحص', examHead.slice(1), examRowsData().map(r => [r.client, r.taxText, r.years, r.stage, r.kind, r.date, examLeft(r.date), r.ref, r.assignee]));
+  exportRowsExcel('ميعاد_جلسات_الفحص', examHead.slice(1), examRowsData().map(r => [r.client, r.tax, r.years, r.stage, r.kind, r.date, examLeft(r.date), r.ref, r.assignee]));
 }
 
 /* ───────── خطة الإيراد: شهري / ربع سنوي / سنوي — بتتحسب لحظياً من جدول الأتعاب ───────── */
@@ -5144,8 +5159,9 @@ async function saveTask(e) {
   const cleanNotes = document.getElementById('notes').value.trim();
   const reviewer = hasReview ? document.getElementById('reviewer').value : '', bonusNow = taskBonusOn() ? toAmount(document.getElementById('taskBonus').value) : 0;
   if (_taskBonusWas !== null && taskBonusOn() && !document.getElementById('taskBonusKind').disabled && !(bonusNow > 0)) return showToast('اكتب قيمة المكافأة، أو اختار «غير منطبق»');
-  if (!document.getElementById('assignee').value) return showToast('اختار المحاسب المسؤول');
-  if (hasReview && !reviewer) return showToast('اختار المراجع — مفيش مهمة من غير محاسب ومراجع');
+  const taxPos = isTaxPosProc({ title: document.getElementById('title').value });
+  if (!taxPos && !document.getElementById('assignee').value) return showToast('اختار المحاسب المسؤول');
+  if (!taxPos && hasReview && !reviewer) return showToast('اختار المراجع — مفيش مهمة من غير محاسب ومراجع');
   if (reviewer && reviewer === document.getElementById('assignee').value) return showToast('المراجع لازم يكون شخص تاني غير المحاسب المسؤول');
   const entityOpts = ENTITY_PROCS[document.getElementById('title').value], entity = entityOpts ? document.getElementById('legalEntity').value : '';
   if (entityOpts && !entity) return showToast('اختار الكيان القانوني');
@@ -5162,7 +5178,7 @@ async function saveTask(e) {
   const rReady = rOn || (existingTask && existingTask.recur) ? await recurReady() : false;
   if (rOn && !rReady) return showToast('شغّل ملف sql/recurring.sql في Supabase الأول عشان المهمة الدورية تتحفظ');
   // «مكتمل» لمهمة ليها مراجع أو مكافأة بتعدي على مسار الاعتماد بعد الحفظ
-  const finishing = status === 'مكتمل' && (!existingTask || isOpen(existingTask)) && !!hasReview && (!!reviewer || (isGM() && bonusNow > 0));
+  const finishing = !taxPos && status === 'مكتمل' && (!existingTask || isOpen(existingTask)) && !!hasReview && (!!reviewer || (isGM() && bonusNow > 0));
 
   const obj = {
     id,
@@ -5171,10 +5187,11 @@ async function saveTask(e) {
     title: document.getElementById('title').value.trim(),
     assignee: document.getElementById('assignee').value,
     created_date: document.getElementById('created').value || todayStr(),
-    due_date: document.getElementById('due').value || null,
+    due_date: taxPos ? null : (document.getElementById('due').value || null),
     priority: document.getElementById('priority').value,
-    status: finishing ? (existingTask ? existingTask.status : 'قيد التنفيذ') : status,
-    completed_date: status === 'مكتمل' && !finishing ? (document.getElementById('completedDate').value || todayStr()) : null,
+    status: taxPos ? 'مكتمل' : finishing ? (existingTask ? existingTask.status : 'قيد التنفيذ') : status,
+    completed_date: taxPos ? (document.getElementById('completedDate').value || document.getElementById('created').value || todayStr())
+      : status === 'مكتمل' && !finishing ? (document.getElementById('completedDate').value || todayStr()) : null,
     notes: hasStagesColumn === false ? buildNotesWithStages(cleanNotes, existingStages) : cleanNotes,
     updated_date: todayStr(),
     created_by: currentUser.name
@@ -5230,6 +5247,7 @@ async function saveTask(e) {
   closeForm();
   await fetchTasks(); buildSidebar(); navigateTo(currentView); refreshGmAlerts();
   if (finishing) await completeTask(id);
+  else if (taxPos) { const st = tasks.find(x => x.id === id); if (st && !(st.exam && st.exam.result && st.exam.result.ended)) openExamResult(id); }   // نتيجة الفحص إجبارية عشان تظهر في الموقف
   else if (!isEdit && hasGuides && canEditGuide() && !guideKind(obj.title)) openGuideEditor(obj.title, obj.category, id, 'الإجراء ده لسه ملهوش دليل. اكتبه مرة واحدة، وهيظهر لوحده في كل مهمة جديدة من نفس النوع. لو مش عايز دلوقتي اقفل النافذة.');
 }
 
@@ -5715,7 +5733,7 @@ function examReport(id) {
   const examRows = [['نوع الفحص', examMethodLabel(e)], ['المرحلة', st ? st[2] : '—'], ['الموقف', st ? st[1] : '—'], ['تاريخ نموذج الربط', e.assess_date], ['آخر موعد للطعن', e.appeal_deadline], ['ميعاد الجلسة', e.session_date], ['رقم اللجنة', e.committee_no], ['المحكمة', e.court]].filter(([, v]) => v);
   const log = reviewLog(t);
   const html = `<div class="pdf-header"><div><h1>Hamada Ahmed Ali — ${esc('تقرير ' + t.title)}</h1><div class="sub">ACCOUNTING, AUDITING AND TAXATION</div></div><div class="meta">تاريخ الإصدار: ${cairoToday()}</div></div>
-    ${voucherMeta([['الممول', t.client], ['رقم الإجراء', getProcedureNo(t)], ['الإجراء', tName(t)], ['نوع الضريبة', examTaxOf(e) || '—'], ...(examClsOf(e) ? [['التصنيف', examClsOf(e)]] : []), ['سنوات الفحص', years], ['القسم', t.category], ['المحاسب', t.assignee], ['المراجع', t.reviewer || '—'], ['تاريخ البداية', t.created_date], ['تاريخ الإنهاء', t.completed_date || '—']])}
+    ${voucherMeta([['الممول', t.client], ['رقم الإجراء', getProcedureNo(t)], ['الإجراء', tName(t)], ['نوع الضريبة', examTypeOf(e) || '—'], ['سنوات الفحص', years], ['القسم', t.category], ['المحاسب', t.assignee], ['المراجع', t.reviewer || '—'], ['تاريخ البداية', t.created_date], ['تاريخ الإنهاء', t.completed_date || '—']])}
     ${examRows.length ? `<h3 style="margin:10px 0 6px;color:#1b2a4e">⚖️ موقف الفحص</h3><table><tbody>${examRows.map(([a, b]) => `<tr><td style="width:200px;background:#f7f5f0"><b>${a}</b></td><td style="text-align:right">${esc(b)}</td></tr>`).join('')}</tbody></table>` : ''}
     ${part('docs')}${part('steps')}${part('closing')}
     ${g && g.closing.length ? `<p style="margin-top:8px"><b>بيانات مستند الإنهاء:</b> ${esc(g.note || '—')}</p>` : ''}
@@ -5936,7 +5954,7 @@ function rtSettings(s) {
 const rtWeight = (S, title, v) => rtNum(v && S.weights[title + ' - ' + v] !== undefined ? S.weights[title + ' - ' + v] : S.weights[title], S.defWeight);
 // المهمة اللي ليها وزن مكتوب يدوي (الإجراءات اليدوية) بتاخده، وإلا وزن الإجراء
 const rtTaskW = t => { const n = t && t.weight !== null && t.weight !== undefined && t.weight !== '' ? Number(t.weight) : NaN; return isFinite(n) && n > 0 ? n : null; };
-const rtW = (S, t) => rtTaskW(t) ?? rtWeight(S, t.title, t.variant);
+const rtW = (S, t) => isTaxPosProc(t) ? 0 : rtTaskW(t) ?? rtWeight(S, t.title, t.variant);   // إدراج فحص للموقف وزنه صفر
 const procVariants = title => ENTITY_PROCS[title] || (isExamTask(title) ? Object.values(EXAM_VARIANT) : null);
 const rtPct = v => v === null || v === undefined ? '—' : Math.round(v) + '%';
 const rtR1 = v => Math.round(v * 10) / 10;
@@ -6276,7 +6294,7 @@ function filterTasks() {
     const stagesText = getTaskStages(t).map(st => [st.date, st.action, st.documents, st.notes].join(' ')).join(' ');
     return (!q || [t.procedure_no, t.id, t.client, t.title, t.tax_label || '', getCleanNotes(t), stagesText].join(' ').toLowerCase().includes(q)) &&
       (!s || t.status === s) && (!e || t.assignee === e) && (!c || t.category === c) && (!m || (m === 'with') === !!taskBonus(t.id)) &&
-      (!cl || (cl === 'with' ? !!activeClaim(t.id) : !activeClaim(t.id) && !taskInPlan(t)));
+      (!cl || (cl === 'with' ? !!activeClaim(t.id) : !activeClaim(t.id) && !taskInPlan(t) && !isTaxPosProc(t)));
   });
   const count = document.getElementById('taskCount'); if (count) count.textContent = `عدد المهام المعروضة: ${arr.length} من ${tasks.length}`;
   taskNavIds = arr.map(t => t.id);
@@ -6598,7 +6616,8 @@ const isClaimInvoice = i => (i.items || []).some(x => String(x.code || '').start
 const activeClaim = taskId => claimsList.find(c => c.task_id === taskId && c.status !== 'cancelled');
 const claimClient = t => billingClients.find(c => c.name.trim() === String(t.client || '').trim());
 function taskInPlan(t) {
-  const code = (isExamTask(t.title) && examClsOf(t.exam) === EXAM_EVASION) ? 'exam_evasion' : PLAN_PROC_SERVICE[String(t.title || '').trim()], c = claimClient(t); if (!code || !c) return false;
+  if (isTaxPosProc(t)) return false;
+  const code = (isExamTask(t.title) && examTypeOf(t.exam) === EXAM_EVASION) ? 'exam_evasion' : PLAN_PROC_SERVICE[String(t.title || '').trim()], c = claimClient(t); if (!code || !c) return false;
   return billingServices.some(s => s.client_id === c.id && s.service_code === code && s.frequency !== 'none' && Number(s.amount) > 0);
 }
 async function fetchClaims() {
@@ -6619,7 +6638,7 @@ function claimBtn(t) {
   if (!claimsReady) return '';
   const c = activeClaim(t.id);
   if (c) return ` <button class="btn-ghost btn-sm" type="button" onclick="openClaimView('${esc(c.id)}')" title="${CLAIM_STATUS[c.status][0]}">📄 ${esc(c.claim_no)}</button>`;
-  return taskInPlan(t) ? '' : ` <button class="btn-gold btn-sm" type="button" onclick="openClaimForm('${esc(t.id)}')">💰 إنشاء مطالبة</button>`;
+  return taskInPlan(t) || isTaxPosProc(t) ? '' : ` <button class="btn-gold btn-sm" type="button" onclick="openClaimForm('${esc(t.id)}')">💰 إنشاء مطالبة</button>`;
 }
 // اقتراح البنود: سطر أتعاب المكتب بس (تتكتب قيمته). الرسوم والمصروفات بتتسجل على حساب الممول من المراحل،
 // فمش بتتضاف للمطالبة. أي بند تاني يتضاف يدوي.
@@ -6768,8 +6787,14 @@ function tpTaxes() {
   const extra = (tpSet.taxes || []).filter(x => x && x.label).map((x, i) => ({ key: x.key || 'x' + i, label: x.label, exam: x.label, start: x.start === 'vat' ? 'vat' : 'activity',
     late: x.late === 'none' ? '' : 'cbe', lateLabel: 'مقابل التأخير', title: 'فحص ' + x.label,
     items: (x.items && x.items.length ? x.items : ['أصل الفروق']).map((l, j) => [j ? 'i' + j : 'principal', l]) }));
-  return [...TP_BASE, ...extra];
+  const have = new Set([...TP_BASE, ...extra].map(x => x.exam));
+  // أنواع الفحص التانية (التهرب، التوزيعات، م٥٦، الاتفاقيات، أخرى): جدول بيظهر بس عند الممول اللي عنده فحص بالنوع ده
+  const dyn = [...new Set(tasks.filter(t => t.exam && isExamTask(t.title)).map(t => examTypeOf(t.exam)).filter(l => l && !have.has(l)))].sort((a, b) => a.localeCompare(b, 'ar'))
+    .map(l => ({ key: 'ex:' + l, label: l, exam: l, start: 'activity', late: 'cbe', lateLabel: 'مقابل التأخير', title: 'فحص ' + l, dyn: true, items: [['principal', 'أصل الفروق']] }));
+  return [...TP_BASE, ...extra, ...dyn];
 }
+const tpHasTax = (c, tax) => !tax.dyn || tasks.some(t => t.client === c.name && t.exam && isExamTask(t.title) && examTypeOf(t.exam) === tax.exam);
+const tpTaxesFor = c => tpTaxes().filter(x => tpHasTax(c, x));
 const tpTaxByExam = label => tpTaxes().find(x => x.exam === label);
 const tpTax = key => tpTaxes().find(x => x.key === key);
 const tpRate = y => { const r = (tpSet.rates || {})[y] ?? TP_CBE[y]; return r === undefined || r === null || r === '' ? null : Number(r); };
@@ -6783,7 +6808,7 @@ async function tpLoad() {
   if (c.error || e.error) { tpReady = false; console.warn('tax position:', (c.error || e.error).message); return; }
   tpReady = true; tpClients = c.data || []; tpEntries = e.data || [];
   tpSet = { rates: {}, lock: false, taxes: [], ...((s && s.data) || {}) };
-  tpTaxes().forEach(x => { if (!EXAM_TAXES.includes(x.exam)) EXAM_TAXES.splice(EXAM_TAXES.length - 1, 0, x.exam); });   // الأنواع المضافة تظهر في خصائص الفحص
+  tpTaxes().forEach(x => { if (!x.dyn && !EXAM_TAXES.includes(x.exam)) EXAM_TAXES.splice(EXAM_TAXES.length - 1, 0, x.exam); });   // الأنواع المضافة تظهر في خصائص الفحص
 }
 
 /* ── الفترات ── */
@@ -6806,20 +6831,19 @@ function tpLateStart(c, tax, y) {
 const tpMonthAdd = (d, n) => { const [y, m] = d.split('-').map(Number); return new Date(Date.UTC(y, m - 1 + n, 1)).toISOString().slice(0, 10); };
 
 /* ── مهام الفحص ونتيجتها ── */
-// الفحص اللي ليه تصنيف (تهرب / توزيعات / م٥٦ / اتفاقيات…) مش بيدخل الموقف الضريبي، زي فحص التهرب قبل كده، عشان ميغطّيش على الفحص العادي لنفس السنة
-const tpExams = (c, tax) => tasks.filter(t => t.client === c.name && t.exam && !t.exam.cls && t.exam.tax === tax.exam && isExamTask(t.title))
+const tpExams = (c, tax) => tasks.filter(t => t.client === c.name && t.exam && examTypeOf(t.exam) === tax.exam && isExamTask(t.title))
   .sort((a, b) => String(b.created_date || '').localeCompare(String(a.created_date || '')) || String(b.id).localeCompare(String(a.id)));
 const tpExamYears = t => { const a = +t.exam.years_from || +t.exam.years_to, b = +t.exam.years_to || a; return a ? [Math.min(a, b), Math.max(a, b)] : null; };
 const tpExamFor = (c, tax, y) => tpExams(c, tax).find(t => { const r = tpExamYears(t); return r && y >= r[0] && y <= r[1]; });
-const needsExamResult = t => !!t && isExamTask(t.title) && !!t.exam && !t.exam.cls && !!tpTaxByExam(t.exam.tax) && !!tpExamYears(t) && !(t.exam.result && t.exam.result.ended) && tpReady !== false;
+const needsExamResult = t => !!t && isExamTask(t.title) && !!t.exam && !!tpTaxByExam(examTypeOf(t.exam)) && !!tpExamYears(t) && !(t.exam.result && t.exam.result.ended) && tpReady !== false;
 function examResBtn(t) {
-  if (!t || !isExamTask(t.title) || !t.exam || t.exam.cls || !tpTaxByExam(t.exam.tax)) return '';
+  if (!t || !isExamTask(t.title) || !t.exam || !tpTaxByExam(examTypeOf(t.exam))) return '';
   const ok = t.exam.result && t.exam.result.ended;
   return ` <button class="btn-ghost btn-sm" type="button" onclick="openExamResult('${t.id}')">⚖️ نتيجة الفحص<span class="stages-count" style="background:${ok ? 'var(--green)' : ''}">${ok ? '✓' : '!'}</span></button>`;
 }
 function openExamResult(id, finishing = false) {
   const t = tasks.find(x => x.id === id); if (!t || !t.exam) return;
-  const tax = tpTaxByExam(t.exam.tax), yr = tpExamYears(t);
+  const tax = tpTaxByExam(examTypeOf(t.exam)), yr = tpExamYears(t);
   if (!tax) return showToast('نوع الضريبة في خصائص الفحص مش من أنواع الموقف الضريبي');
   if (!yr) return showToast('اكتب سنوات الفحص (من / إلى) في خصائص الفحص الأول');
   const r = t.exam.result || {}, ed = canEditTask(t) || isReviewer(t) || isGM(), dis = ed ? '' : 'disabled';
@@ -6970,7 +6994,7 @@ async function renderTaxPosition(el) {
     ${c ? tpClientHtml(c, true) : tpSummaryHtml(list) + (tpF.central ? list.map(x => tpClientHtml(x, true)).join('') : '')}`;   // الحساب المركزي: الملخص وتحته تقرير كل ممول
 }
 function tpClientHtml(c, live) {
-  const asof = tpF.asof || cairoToday(), taxes = tpTaxes().filter(x => !tpF.tax || x.key === tpF.tax);
+  const asof = tpF.asof || cairoToday(), taxes = tpTaxesFor(c).filter(x => !tpF.tax || x.key === tpF.tax);
   const per = c.tax_period === 'fiscal' && c.period_end ? `متداخلة (${c.period_start || '—'} – ${c.period_end})` : 'مطابقة للسنة (يناير – ديسمبر)';
   let h = `<div class="panel"><h2>⚖️ الموقف الضريبي — ${esc(c.name)}</h2>${voucherMeta([['الكيان', c.legal_entity], ['بداية النشاط', c.activity_start], ['التسجيل في القيمة المضافة', c.vat_reg_date], ['الفترة الضريبية', per], ['الموقف حتى', asof]])}</div>`;
   taxes.forEach(tax => {
@@ -6997,13 +7021,14 @@ function tpClientHtml(c, live) {
   return h;
 }
 function tpSummaryHtml(list) {
-  const asof = tpF.asof || cairoToday(), taxes = tpTaxes().filter(x => !tpF.tax || x.key === tpF.tax);
+  const asof = tpF.asof || cairoToday(), taxes = tpTaxes().filter(x => (!tpF.tax || x.key === tpF.tax) && list.some(c => tpHasTax(c, x)));
   const rows = list.map(c => `<tr><td style="text-align:right"><a href="#" onclick="tpF.client=this.dataset.c;renderTaxPosition(document.getElementById('reportBody'));return false" data-c="${esc(c.name)}"><b>${esc(c.name)}</b></a></td>${taxes.map(tax => {
+    if (!tpHasTax(c, tax)) return '<td class="muted">—</td>';
     const ps = tpPeriods(c, tax, asof); if (!ps) return '<td class="muted">من غير تاريخ بداية</td>';
     const n = k => ps.filter(p => p.kind === k).length, bal = ps.reduce((s, p) => s + (tpHasMoney(p) ? p.bal : 0), 0);
     return `<td style="font-size:12px">${n('open') ? `جاري: ${n('open')} ` : ''}${n('none') ? `<span class="muted">لم يُفحص: ${n('none')}</span> ` : ''}${bal > 0.005 ? `<b style="color:#b03a2e">باقي ${fmtMoney(bal)}</b>` : n('done') ? '<span style="color:var(--green)">مسدد ✓</span>' : ''}</td>`;
   }).join('')}</tr>`);
-  if (tpF.central && list.length) rows.push(`<tr style="background:#f3f0ea"><td style="text-align:right"><b>إجمالي الباقي على الحساب المركزي</b></td>${taxes.map(tax => { const b = list.reduce((s, c) => s + (tpPeriods(c, tax, asof) || []).reduce((n, p) => n + (tpHasMoney(p) ? p.bal : 0), 0), 0); return `<td><b${b > 0.005 ? ' style="color:#b03a2e"' : ''}>${b > 0.005 ? fmtMoney(b) : '—'}</b></td>`; }).join('')}</tr>`);
+  if (tpF.central && list.length) rows.push(`<tr style="background:#f3f0ea"><td style="text-align:right"><b>إجمالي الباقي على الحساب المركزي</b></td>${taxes.map(tax => { const b = list.reduce((s, c) => s + ((tpHasTax(c, tax) && tpPeriods(c, tax, asof)) || []).reduce((n, p) => n + (tpHasMoney(p) ? p.bal : 0), 0), 0); return `<td><b${b > 0.005 ? ' style="color:#b03a2e"' : ''}>${b > 0.005 ? fmtMoney(b) : '—'}</b></td>`; }).join('')}</tr>`);
   return `<div class="panel">${tpF.central ? `<h2>🏢 الحساب المركزي: ${esc(tpF.central)} <span class="muted" style="font-size:13px">(${list.length} ممول)</span></h2>` : ''}<p class="muted">اختار ممول عشان تشوف موقفه بالتفصيل.</p>${vTable(['الممول', ...taxes.map(x => x.label)], rows, 'مفيش ممولين ليك مهام معاهم')}</div>`;
 }
 
@@ -7165,7 +7190,7 @@ async function tpSavePay(cid, key, id) {
 // فروق ضريبية جديدة: أي مبلغ مستحق على الفترة غير نتيجة الفحص (فروق إقرار، مطالبة من المأمورية…)، على البند اللي تختاره.
 // بيتسجل في tax_position_entries بنوع other (sql/tax-other-diffs.sql). لو البند أصل الفروق بيتحسب عليه مقابل التأخير.
 function tpOtherForm(cid, key, item) {
-  const c = tpClients.find(x => x.id === cid), taxes = tpTaxes(), tax = tpTax(key) || taxes[0]; if (!c || !tax) return;
+  const c = tpClients.find(x => x.id === cid), taxes = c ? tpTaxesFor(c) : [], tax = taxes.find(x => x.key === key) || taxes[0]; if (!c || !tax) return;
   const ps = tpPeriods(c, tax, tpF.asof || cairoToday()) || [];
   const y = tpSF.id === c.id + '|' + tax.key && tpSF.year !== '' && ps.some(p => p.y === +tpSF.year) ? +tpSF.year : ps.length ? ps[ps.length - 1].y : null;
   const it = item || (document.getElementById('tpOI') || {}).value || 'other', items = tpAllItems(tax).filter(([k]) => k !== 'late');
@@ -7298,12 +7323,12 @@ function tpExcel(onlyKey) {
   if (!cs.length) return showToast('مفيش ممولين');
   const wb = XLSX.utils.book_new(); wb.Workbook = { Views: [{ RTL: true }] };
   const add = (name, aoa) => { const ws = XLSX.utils.aoa_to_sheet(aoa); ws['!views'] = [{ rightToLeft: true }]; XLSX.utils.book_append_sheet(wb, ws, name.slice(0, 31)); };
-  tpTaxes().filter(x => (!tpF.tax || x.key === tpF.tax) && (!onlyKey || x.key === onlyKey)).forEach(tax => {
+  tpTaxes().filter(x => (!tpF.tax || x.key === tpF.tax) && (!onlyKey || x.key === onlyKey) && cs.some(c => tpHasTax(c, x))).forEach(tax => {
     const cols = tpAllItems(tax), pos = [['الممول', 'الفترة', 'الحالة', 'المرحلة', ...cols.map(x => x[1]), 'الإجمالي', 'المسدد', 'الباقي']];
     const settle = [['الممول', 'البيان', 'الفترة', 'جملة المستحقات', 'جملة التسديدات', 'الرصيد المستحق', 'السند']];
     const pays = [['الممول', 'الفترة', 'البند', 'قيمة السداد', 'مستند السداد', 'رقمه', 'التاريخ']];
     const memo = [['الممول', 'الفترة', 'أصل الدين', 'من', 'إلى', 'الرصيد غير المسدد', 'الخاضع (بعد خصم 200)', 'النسبة', 'الشهور', 'المبلغ', 'ملاحظة']];
-    cs.forEach(c => { const sd = onlyKey ? tpSettleData(c, tax) : null, scols = sd ? sd.cols : cols;   // من شاشة التسوية: نفس السنة والبنود المختارة
+    cs.forEach(c => { if (!tpHasTax(c, tax)) return; const sd = onlyKey ? tpSettleData(c, tax) : null, scols = sd ? sd.cols : cols;   // من شاشة التسوية: نفس السنة والبنود المختارة
       if (sd && sd.carry) settle.push([c.name, sd.carry.label, sd.carry.range, sd.carry.d, sd.carry.p, tpR2(sd.carry.d - sd.carry.p), '']);
       (tpPeriods(c, tax, asof) || []).forEach(p => {
       const amt = tpHasMoney(p);
