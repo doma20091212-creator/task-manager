@@ -9,6 +9,7 @@ npx serve .
 ```
 قاعدة البيانات: شغّل ملفات `sql/` في Supabase → SQL Editor بالترتيب: `billing.sql` ثم `custody.sql` ثم `security.sql` ثم `sso.sql` (زرار التنقل بينه وبين بوابة المستندات).
 تقييم المحاسبين: `rating.sql` ثم `procedures.sql` ثم `entities.sql` ثم `task-weight.sql` (الوزن اليدوي للمهمة).
+حماية البيانات: `protect.sql` (بعد `security.sql`) بيقفل كل الجداول على اللي مسجّل دخول، ويخلي درجة الجودة للمدير العام بس، ويضيف دالة تغيير اسم الممول في كل السجلات.
 
 ## الملفات
 | الملف | المحتوى |
