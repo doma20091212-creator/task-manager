@@ -6885,12 +6885,27 @@ let tpImp = null;
 const tpYear = s => { const n = (String(s ?? '').match(/\d{4}/g) || []).map(Number); return n.length ? Math.max(...n) : null; };
 const tpDate = v => { if (!v) return ''; if (v instanceof Date) return new Date(v.getTime() - v.getTimezoneOffset() * 60000).toISOString().slice(0, 10); const s = String(v).trim().replace(/\//g, '-'); const m = /^(\d{4})-(\d{1,2})-(\d{1,2})/.exec(s) || /^(\d{1,2})-(\d{1,2})-(\d{4})/.exec(s); if (!m) return ''; return m[1].length === 4 ? `${m[1]}-${m[2].padStart(2, '0')}-${m[3].padStart(2, '0')}` : `${m[3]}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}`; };
 const tpDM = v => { if (v instanceof Date) return `${String(v.getDate()).padStart(2, '0')}/${String(v.getMonth() + 1).padStart(2, '0')}`; return String(v ?? '').trim(); };
+// اسم الممول في الشيت ممكن يتكتب مختلف شوية عن الموقع: بنقارن من غير مسافات و«شركة» والهمزات والتاء المربوطة
+const tpNorm = s => String(s ?? '').trim().replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').replace(/^(شركه|مؤسسه|مكتب)\s+/, '').replace(/[\s\-_.،,()\/"'«»]/g, '').toLowerCase();
+let tpImpWb = null, tpImpMap = {};
+function tpFindClient(n) {
+  const raw = String(n ?? '').trim(); if (!raw) return null;
+  if (tpImpMap[raw]) return tpClients.find(c => c.id === tpImpMap[raw]) || null;
+  const exact = tpClients.find(c => c.name.trim() === raw); if (exact) return exact;
+  const k = tpNorm(raw), eq = tpClients.filter(c => tpNorm(c.name) === k); if (eq.length === 1) return eq[0];
+  const part = tpClients.filter(c => { const x = tpNorm(c.name); return x && k && (x.includes(k) || k.includes(x)); });
+  return part.length === 1 ? part[0] : null;
+}
 async function tpImport(file) {
   if (!file || !isGM()) return;
   if (tpReady !== true) await tpLoad(); if (tpReady !== true) return showToast('شغّل sql/tax-position.sql الأول');
-  const wb = XLSX.read(await file.arrayBuffer(), { cellDates: true });
+  tpImpWb = XLSX.read(await file.arrayBuffer(), { cellDates: true }); tpImpMap = {};
+  tpImpParse();
+}
+function tpImpParse() {
+  const wb = tpImpWb; if (!wb) return;
   const sh = n => { const ws = wb.Sheets[n]; if (!ws) return []; return XLSX.utils.sheet_to_json(ws, { header: 1, range: 2, defval: '' }).filter(r => String(r[0] || '').trim() && !/\(مثال\)/.test(String(r[0]))); };
-  const byName = n => tpClients.find(c => c.name.trim() === String(n).trim()), taxOf = l => tpTaxes().find(x => x.label === String(l).trim() || x.exam === String(l).trim());
+  const missing = new Set(), byName = n => { const c = tpFindClient(n); if (!c && String(n ?? '').trim()) missing.add(String(n).trim()); return c; }, taxOf = l => tpTaxes().find(x => x.label === String(l).trim() || x.exam === String(l).trim());
   const out = { clients: [], tasks: [], entries: [], skipped: [], open: 0 };
   sh('العملاء').forEach(r => { const c = byName(r[0]); if (!c) return out.skipped.push(`عميل مش موجود: ${r[0]}`);
     const fis = String(r[4]).trim() === 'متداخلة';
@@ -6918,10 +6933,19 @@ async function tpImport(file) {
     if (!c || !tax || !y) return out.skipped.push(`إقرار ناقص: ${r[0]} ${r[1]}`);
     out.entries.push({ client_id: c.id, client_name: c.name, tax: tax.key, period: y, kind: 'return', note: String(r[2]).trim(), entry_date: tpDate(r[3]) || null }); });
   tpImp = out;
-  openVModal('tpImpForm', '⬆ استيراد شيت الداتا', `<ul style="margin:0 18px;line-height:1.9"><li>بيانات ممولين: <b>${out.clients.length}</b></li><li>فحوصات منتهية (هتتعمل مهام مقفولة): <b>${out.tasks.length}</b></li>
+  const miss = [...missing], copt = tpClients.map(c => `<option value="${esc(c.id)}">${esc(c.name)}</option>`).join('');
+  const pick = miss.length ? `<div style="border:1px solid var(--red);border-radius:10px;padding:10px;margin-bottom:10px"><b style="color:var(--red)">الأسماء دي مش لاقيها في الممولين — اختار الممول الصح لكل اسم:</b>
+    ${miss.map((n, i) => `<div class="form-group" style="margin-top:6px"><label>${esc(n)}</label><select data-mn="${i}"><option value="">— اختار الممول —</option>${copt}</select></div>`).join('')}
+    <div class="actions"><button class="btn-gold" onclick="tpImpRemap()">✓ استخدم الاختيار واقرا الشيت تاني</button></div></div>` : '';
+  window.__tpMiss = miss;
+  openVModal('tpImpForm', '⬆ استيراد شيت الداتا', `${pick}<ul style="margin:0 18px;line-height:1.9"><li>بيانات ممولين: <b>${out.clients.length}</b></li><li>فحوصات منتهية (هتتعمل مهام مقفولة): <b>${out.tasks.length}</b></li>
     <li>تسديدات وتقادم وإقرارات وتعديلات: <b>${out.entries.length}</b></li>${out.open ? `<li class="muted">فحوصات جارية اتسابت (${out.open}) — دي بتتفتح كمهام عادية</li>` : ''}</ul>
     ${out.skipped.length ? `<div style="color:var(--red);margin-top:8px"><b>سطور اتسابت (${out.skipped.length}):</b><div style="max-height:150px;overflow:auto;font-size:12px">${out.skipped.map(esc).join('<br>')}</div></div>` : ''}
-    <div class="actions"><button class="btn-success" onclick="tpImportGo()">✓ تأكيد الاستيراد</button></div>`, 640);
+    <div class="actions">${miss.length ? '' : '<button class="btn-success" onclick="tpImportGo()">✓ تأكيد الاستيراد</button>'}</div>`, 640);
+}
+function tpImpRemap() {
+  document.querySelectorAll('#tpImpForm select[data-mn]').forEach(s => { if (s.value) tpImpMap[window.__tpMiss[+s.dataset.mn]] = s.value; });
+  tpImpParse();
 }
 async function tpImportGo() {
   const o = tpImp; if (!o) return;
