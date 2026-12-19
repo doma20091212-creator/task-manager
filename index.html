@@ -853,18 +853,17 @@ body.rep-en .stm{direction:ltr!important;font-family:'Inter','Segoe UI',Arial,'C
 
 <script>
 /* ═══════════════════ التقارير بالإنجليزي ═══════════════════ */
-// البرنامج عربي. التقارير بس (صفحة التقارير + تقرير المهام) فيها زرار عربي / English.
+// البرنامج عربي. الموقف الضريبي (والتسوية والمذكرة) وكشف حساب الممول في صفحة التقارير بس فيهم زرار عربي / English.
 // لما يبقى English بنترجم النصوص الثابتة جوه التقرير وهي بتظهر (قاموس EN)، وكمان الطباعة والـ PDF والـ Excel.
 // البيانات اللي بيكتبها المستخدمين (أسماء الممولين، الملاحظات...) بتفضل زي ما هي.
 let repLang = localStorage.getItem('rep_lang') === 'en' ? 'en' : 'ar';
-let repCtx = false;                        // تقرير المهام مفتوح من صفحة المهام
-const repEn = () => repLang === 'en' && (repCtx || currentView === 'reports' || currentView === 'daily-report');
+const REP_EN_REPORTS = ['tax-position', 'client-statement'];   // الموقف الضريبي (ومعاه التسوية والمذكرة) وكشف حساب الممول بس
+const repEn = () => repLang === 'en' && currentView === 'reports' && REP_EN_REPORTS.includes(activeReport);
 const REP_ROOTS = '#reportBody,#mtRep,#rpPreview,#rpChoose,#pdfPrintArea';
 function syncRepLang() { document.body.classList.toggle('rep-en', repEn()); }
 function setRepLang(l) {
   repLang = l === 'en' ? 'en' : 'ar'; localStorage.setItem('rep_lang', repLang); syncRepLang();
-  if (document.getElementById('mtRep')) return openMyTasksReport();
-  if (currentView === 'reports' || currentView === 'daily-report') navigateTo(currentView);
+  if (currentView === 'reports') navigateTo('reports');
 }
 const repLangBtn = () => `<span class="rep-lang" data-notr><button type="button" class="${repLang === 'ar' ? 'on' : ''}" onclick="setRepLang('ar')">عربي</button><button type="button" class="${repLang === 'en' ? 'on' : ''}" onclick="setRepLang('en')">English</button></span>`;
 const EN = {
@@ -1153,7 +1152,6 @@ if (typeof XLSX !== 'undefined') {
     return wf(wb, name, ...r);
   };
 }
-document.addEventListener('click', e => { if (repCtx && !e.target.closest?.(REP_ROOTS + ',[onclick*="openMyTasksReport"]')) { repCtx = false; syncRepLang(); } }, true);
 // المبلغ بالحروف بالإنجليزي
 function amountWordsEn(v) {
   const o = ['', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen', 'sixteen', 'seventeen', 'eighteen', 'nineteen'];
@@ -1752,7 +1750,7 @@ function markNav() {
 function navigateTo(view) {
   view = ROUTE_ALIAS[view] || (view === 'bonuses' ? (pcan('hr-bonuses') ? 'hr-bonuses' : 'my-bonuses') : view);
   if (view.startsWith('hr-')) { hrTab = view; view = 'hr'; }
-  currentView = view; repCtx = false; syncRepLang();
+  currentView = view; syncRepLang();
   markNav();
   const main = document.getElementById('mainContent');
   let pending = null;
@@ -4233,13 +4231,12 @@ function myTasksRows() {
     .sort((a, b) => (f.group ? String(repGroupOrder(a, f.group)).localeCompare(String(repGroupOrder(b, f.group)), 'ar') : 0) || (adm ? String(a.assignee || '').localeCompare(String(b.assignee || ''), 'ar') : 0) || (a.status === 'مكتمل') - (b.status === 'مكتمل') || String(a.due_date || '9999').localeCompare(String(b.due_date || '9999')));
 }
 async function openMyTasksReport() {
-  repCtx = true; syncRepLang();
   tasksRepMode = pcan('tasks-all') ? 'admin' : 'me';
   if (repBonusMode()) await fetchBonuses();
   const f = myRepFilter, adm = tasksRepMode === 'admin';
   const sel = (id, list, cur, all) => `<select id="${id}" onchange="myRepChange()"><option value="">${all}</option>${list.map(n => `<option ${cur === n ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select>`;
   const emps = adm ? getApprovedWorkers().map(u => u.name) : [], opts = (o, cur) => Object.entries(o).map(([k, l]) => `<option value="${k}" ${cur === k ? 'selected' : ''}>${l}</option>`).join(''), cls = adm ? [...new Set(tasks.map(t => t.client).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'ar')) : [];
-  openVModal('mtRep', adm ? '🖨 تقرير المهام' : '🖨 تقرير مهامي', `<div style="display:flex;justify-content:flex-end;margin-bottom:10px">${repLangBtn()}</div>
+  openVModal('mtRep', adm ? '🖨 تقرير المهام' : '🖨 تقرير مهامي', `
     ${adm ? `<div class="grid2" style="gap:10px"><div class="form-group"><label>المحاسب المسؤول</label>${sel('mtEmp', emps, f.employee, 'كل المحاسبين')}</div>${hasReview ? `<div class="form-group"><label>المراجع</label><select id="mtRev" onchange="myRepChange()"><option value="">الكل</option><option value="-" ${f.reviewer === '-' ? 'selected' : ''}>بدون مراجع</option>${emps.map(n => `<option ${f.reviewer === n ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select></div>` : ''}<div class="form-group"><label>الممول</label>${sel('mtClient', cls, f.client, 'كل الممولين')}</div></div>` : ''}
     ${!adm && hasReview ? `<div class="form-group"><label>صفتي في المهمة</label><select id="mtRole" onchange="myRepChange()">${opts(REP_ROLE, f.role)}</select></div>` : ''}
     ${repBonusMode() ? `<div class="form-group"><label>المكافأة</label><select id="mtBonus" onchange="myRepChange()">${opts(REP_BONUS, f.bonus)}</select></div>` : ''}
@@ -5604,7 +5601,8 @@ let activeReport = 'accomplishments';
 function renderReportsHub(el) {
   if (!pcan('reports')) return;
   if ((activeReport === 'procedure-expenses' && !pcan('financial')) || (activeReport === 'office-expenses' && !pcan('office-expenses')) || (activeReport === 'client-statement' && !isGM()) || (activeReport === 'tax' && hasTax !== true)) activeReport = 'accomplishments';
-  el.innerHTML = `<div class="section-title"><span class="accent">📑</span> التقارير ${repLangBtn()}</div>
+  syncRepLang();
+  el.innerHTML = `<div class="section-title"><span class="accent">📑</span> التقارير ${REP_EN_REPORTS.includes(activeReport) ? repLangBtn() : ''}</div>
     <div class="panel"><p class="muted">اختر التقرير المطلوب. بتظهر لك التقارير المسموح لك بيها.</p>
       <div class="report-tabs">
         ${isGM() ? `<button class="${activeReport==='gm-daily'?'active':''}" onclick="selectReport('gm-daily')">📊 التقرير اليومي الشامل</button>` : ''}
