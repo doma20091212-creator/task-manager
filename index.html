@@ -568,6 +568,20 @@ td b,td strong{color:var(--navy-ink)}
   .um-panel{position:fixed;top:62px;left:10px;right:10px;width:auto}
 }
 @media print{.sidebar,.section-tabs,.topbar{position:static}}
+
+/* ═══ التقارير بالإنجليزي ═══ */
+.rep-lang{display:inline-flex;border:1px solid var(--line);border-radius:999px;overflow:hidden;background:#fff;font-size:12.5px;flex:none;vertical-align:middle}
+.rep-lang button{border:0;background:transparent;padding:5px 14px;cursor:pointer;font-weight:700;color:var(--muted);font-family:'Cairo','Inter',system-ui,sans-serif;line-height:1.5}
+.rep-lang button.on{background:var(--navy);color:#fff}
+.section-title .rep-lang{margin-right:auto}
+body.rep-en #reportBody,body.rep-en #mtRep .modalbox,body.rep-en #rpChoose .modalbox,body.rep-en #rpPreview .pv-paper,body.rep-en #pdfPrintArea,body.rep-en .mrep{direction:ltr!important;font-family:'Inter','Segoe UI',Arial,'Cairo',sans-serif}
+body.rep-en :is(#reportBody,#mtRep,#rpPreview,#pdfPrintArea,.mrep) th{text-align:left}
+body.rep-en :is(#reportBody,#mtRep,#rpPreview,#pdfPrintArea,.mrep) [style*="text-align:right"]{text-align:left!important}
+body.rep-en :is(#reportBody,#mtRep,#rpPreview,#pdfPrintArea,.mrep) [style*="margin-right:auto"]{margin-right:0!important;margin-left:auto!important}
+body.rep-en :is(#reportBody,#mtRep,#rpPreview,#pdfPrintArea,.mrep) [style*="border-right:4px solid"]{border-right:0!important;border-left:4px solid var(--gold)!important}
+body.rep-en :is(#reportBody,#pdfPrintArea,.mrep) .stat::before{right:auto;left:0}
+body.rep-en #pdfPrintArea .pdf-header .meta{text-align:right}
+body.rep-en .stm{direction:ltr!important;font-family:'Inter','Segoe UI',Arial,'Cairo',sans-serif!important}
 </style>
 </head>
 <body>
@@ -838,6 +852,319 @@ td b,td strong{color:var(--navy-ink)}
 <div id="pdfPrintArea"></div>
 
 <script>
+/* ═══════════════════ التقارير بالإنجليزي ═══════════════════ */
+// البرنامج عربي. التقارير بس (صفحة التقارير + تقرير المهام) فيها زرار عربي / English.
+// لما يبقى English بنترجم النصوص الثابتة جوه التقرير وهي بتظهر (قاموس EN)، وكمان الطباعة والـ PDF والـ Excel.
+// البيانات اللي بيكتبها المستخدمين (أسماء الممولين، الملاحظات...) بتفضل زي ما هي.
+let repLang = localStorage.getItem('rep_lang') === 'en' ? 'en' : 'ar';
+let repCtx = false;                        // تقرير المهام مفتوح من صفحة المهام
+const repEn = () => repLang === 'en' && (repCtx || currentView === 'reports' || currentView === 'daily-report');
+const REP_ROOTS = '#reportBody,#mtRep,#rpPreview,#rpChoose,#pdfPrintArea';
+function syncRepLang() { document.body.classList.toggle('rep-en', repEn()); }
+function setRepLang(l) {
+  repLang = l === 'en' ? 'en' : 'ar'; localStorage.setItem('rep_lang', repLang); syncRepLang();
+  if (document.getElementById('mtRep')) return openMyTasksReport();
+  if (currentView === 'reports' || currentView === 'daily-report') navigateTo(currentView);
+}
+const repLangBtn = () => `<span class="rep-lang" data-notr><button type="button" class="${repLang === 'ar' ? 'on' : ''}" onclick="setRepLang('ar')">عربي</button><button type="button" class="${repLang === 'en' ? 'on' : ''}" onclick="setRepLang('en')">English</button></span>`;
+const EN = {
+  // الدخول والتسجيل
+  'تسجيل الدخول': 'Sign in', 'البريد الإلكتروني أو اسم المستخدم': 'Email or username', 'كلمة المرور': 'Password',
+  'ليس لديك حساب؟': "Don't have an account?", 'إنشاء حساب جديد': 'Create a new account', 'متصل بقاعدة البيانات': 'Connected to the database',
+  'تسجيل حساب جديد': 'Create an account', 'الاسم الكامل': 'Full name', 'أدخل اسمك الكامل': 'Enter your full name', 'البريد الإلكتروني': 'Email',
+  'رقم الهاتف': 'Phone number', '6 أحرف على الأقل': 'At least 6 characters', 'تأكيد كلمة المرور': 'Confirm password', 'أعد إدخال كلمة المرور': 'Re-enter the password',
+  'إنشاء الحساب': 'Create account', 'لديك حساب بالفعل؟': 'Already have an account?',
+  'يرجى إدخال البريد وكلمة المرور': 'Please enter your email and password', 'جاري الدخول': 'Signing in', 'بيانات الدخول غير صحيحة': 'Incorrect sign-in details',
+  'حسابك بانتظار موافقة المدير': 'Your account is waiting for manager approval', 'تم رفض طلب تسجيلك': 'Your registration request was rejected',
+  'تعذر إنشاء جلسة الدخول': 'Could not start a session', 'خطأ في تسجيل الدخول': 'Sign-in error', 'يرجى ملء جميع الحقول المطلوبة': 'Please fill in all required fields',
+  'كلمة المرور يجب أن تكون 6 أحرف على الأقل': 'Password must be at least 6 characters', 'كلمتا المرور غير متطابقتين': "Passwords don't match", 'جاري التسجيل': 'Registering',
+  'هذا البريد مسجل بالفعل': 'This email is already registered', 'خطأ في التسجيل': 'Registration error', 'تم إنشاء حسابك بنجاح': 'Your account was created',
+  'بانتظار موافقة المدير للدخول': 'waiting for manager approval to sign in', 'جاري فتح حسابك': 'Opening your account', 'تعذر الدخول من البوابة': 'Could not sign in from the portal',
+  'حاول مرة أخرى أو سجّل الدخول هنا': 'Try again or sign in here', 'انتهت صلاحية رابط الدخول': 'The sign-in link has expired', 'ارجع للبوابة واضغط الزرار مرة أخرى': 'Go back to the portal and press the button again',
+  // الشريط العلوي وقائمة الحساب
+  'مكانك في البرنامج': 'Where you are', 'الرئيسية': 'Home', 'انتقل لأي صفحة…': 'Go to any page…', 'انتقل لأي صفحة': 'Go to any page', 'انتقل لصفحة': 'Go to page',
+  'فتح بوابة المستندات بنفس حسابك': 'Open the documents portal with your account', 'بوابة المستندات': 'Documents portal', 'مركز الإشعارات': 'Notifications',
+  'الإشعارات': 'Notifications', 'تحديد كمقروء': 'Mark as read', 'لا توجد إشعارات بعد': 'No notifications yet', 'لا توجد إشعارات مسجلة حتى الآن': 'No notifications yet',
+  'حسابي': 'My account', 'المدير': 'Manager', 'متصل': 'Online', 'العمل بصفة موظف': 'Act as employee', 'تسجيل الخروج': 'Sign out', 'جاري التحميل...': 'Loading...', 'جاري التحميل': 'Loading',
+  'الآن': 'just now', 'بصفة موظف': 'Acting as employee', 'الحساب الأصلي': 'Original account', 'مفيش صفحة بالاسم ده': 'No page with that name',
+  'رجعت لحسابك': 'Back to your account', 'إدارة المكتب': 'Office management', 'صفحاتي': 'My pages', 'غير مصرّح لك بفتح هذه الصفحة': "You don't have access to this page",
+  'مدير عام': 'General manager', 'مدير': 'Manager', 'موظف': 'Employee', 'غير مصرّح لك بهذا الإجراء': "You don't have permission for this action",
+  'تم تحديث صلاحياتك': 'Your permissions were updated', 'اللغة': 'Language',
+  // القائمة الجانبية والأقسام
+  'المهام': 'Tasks', 'كل المهام': 'All tasks', 'جميع المهام': 'All tasks', 'اليوم': 'Today', 'متابعة اليوم': "Today's follow-up", 'المراجعة والاعتماد': 'Review & approval',
+  'المنجزات': 'Completed', 'سجل المنجزات': 'Completed log', 'جلسات الفحص': 'Tax exam sessions', 'الالتزامات الضريبية': 'Tax obligations', 'الممولين': 'Taxpayers',
+  'الفواتير والتحصيل': 'Billing & collection', 'الفواتير': 'Invoices', 'التوريدات': 'Receipts', 'كشف الحساب': 'Account statement', 'إجمالي الحسابات': 'Accounts summary',
+  'خطة الإيراد': 'Revenue plan', 'المطالبات': 'Claims', 'الخزنة والمصروفات': 'Cash & expenses', 'أذون الصرف': 'Payment vouchers', 'إذن صرف نقدية': 'Cash payment voucher',
+  'العهدة': 'Custody', 'مصروفات المكتب': 'Office expenses', 'ملخص الإدارة المالية': 'Financial summary', 'الإدارة المالية': 'Financial management', 'دليل الحسابات': 'Chart of accounts',
+  'الموارد البشرية': 'Human resources', 'التقارير': 'Reports', 'تقييم المحاسبين': 'Accountant ratings', 'مهامي': 'My tasks', 'كل مهامي': 'All my tasks', 'للمراجعة': 'To review',
+  'أعمالي اليومية': 'My daily work', 'العهدة والصرف': 'Custody & payments', 'عهدتي': 'My custody', 'ملفي': 'My file', 'الحضور والانصراف': 'Attendance', 'حضوري وانصرافي': 'My attendance',
+  'المرتب': 'Salary', 'مرتبي': 'My salary', 'المكافآت': 'Bonuses', 'مكافآتي': 'My bonuses', 'الإعدادات': 'Settings', 'دليل الإجراءات': 'Procedures guide',
+  // لوحة التحكم
+  'تحديث تلقائي': 'auto refresh', 'المهام المفتوحة': 'Open tasks', 'مستحقة اليوم': 'Due today', 'مهام متأخرة': 'Overdue tasks', 'تم إنجازها': 'Completed',
+  'الموظفين النشطين': 'Active employees', 'طلبات تسجيل بانتظار الموافقة': 'Registration requests awaiting approval', 'الاسم': 'Name', 'البريد': 'Email', 'الهاتف': 'Phone',
+  'إجراء': 'Action', 'قبول': 'Accept', 'رفض': 'Reject', 'المهام حسب المحاسب': 'Tasks by accountant', 'المهام حسب القسم': 'Tasks by department',
+  'أقرب المواعيد النهائية': 'Nearest deadlines', 'لا يوجد موظفون حالياً': 'No employees yet', 'مفتوحة': 'open', 'منتهية': 'done', 'لا توجد بيانات بعد': 'No data yet',
+  'لا توجد بيانات': 'No data', 'لا توجد مواعيد مسجلة': 'No deadlines recorded', 'مهام بانتظار مراجعتك': 'Tasks waiting for your review',
+  'مهام بانتظار تقييمك واعتمادك النهائي': 'Tasks waiting for your rating and final approval', 'فواتير تلقائية بانتظار تأكيدك': 'Automatic invoices waiting for your confirmation',
+  'إجراءات مكتملة بانتظار تقييم الجودة': 'Completed procedures waiting for a quality rating', 'مراجعة': 'Review',
+  'بانتظار الموافقة': 'Awaiting approval', 'تاريخ التسجيل': 'Registered on', 'لا توجد طلبات معلقة حالياً': 'No pending requests', 'الطلبات المرفوضة': 'Rejected requests',
+  'تم قبول الموظف': 'Employee accepted', 'تم رفض الطلب': 'Request rejected', 'هل تريد حذف هذا المستخدم نهائياً؟': 'Delete this user permanently?', 'تم الحذف': 'Deleted',
+  // الجداول والحقول المشتركة
+  'رقم الإجراء': 'Procedure no.', 'الممول': 'Taxpayer', 'الإجراء': 'Procedure', 'المحاسب': 'Accountant', 'المراجع': 'Reviewer', 'الاستحقاق': 'Due', 'الأولوية': 'Priority',
+  'الحالة': 'Status', 'المراحل': 'Stages', 'متأخرة': 'Overdue', 'المهمة': 'Task', 'التاريخ': 'Date', 'ملاحظات': 'Notes', 'تعديل': 'Edit', 'حذف': 'Delete', 'إغلاق': 'Close',
+  'إلغاء': 'Cancel', 'خطأ': 'Error', 'الموظف': 'Employee', 'المبلغ': 'Amount', 'النوع': 'Type', 'القيمة': 'Value', 'طباعة': 'Print', 'الخدمة': 'Service', 'البيان': 'Description',
+  'الوصف': 'Description', 'الفئة': 'Category', 'إجمالي': 'Total', 'طريقة الدفع': 'Payment method', 'حساب الممول': 'Taxpayer account', 'من': 'of', 'إلى': 'to', 'لـ': 'to',
+  'في': 'in', 'شهر': 'Month', 'يوم': 'day', 'عام': 'General', 'اختياري': 'optional', 'لا يوجد': 'None', 'مهمة': 'task', 'محاسب': 'Accountant', 'مراجع': 'Reviewer',
+  // قوائم المهام
+  'جميع المهام والإجراءات': 'All tasks and procedures', 'سجل المهام': 'Task log', 'تقرير المهام': 'Tasks report', 'ابحث برقم الإجراء أو الممول أو الإجراء...': 'Search by procedure no., taxpayer or procedure...',
+  'ابحث برقم الإجراء أو الممول أو الإجراء': 'Search by procedure no., taxpayer or procedure', 'كل الحالات': 'All statuses', 'كل المحاسبين': 'All accountants', 'كل الأقسام': 'All departments',
+  'كل المكافآت': 'All bonuses', 'كل المطالبات': 'All claims', 'بدون مطالبة': 'No claim', 'ليها مطالبة': 'Has a claim', 'عدد المهام المعروضة': 'Tasks shown',
+  'لا توجد مهام مطابقة': 'No matching tasks', 'إعادة فتح': 'Reopen', 'متابعة اليوم والمهام المتأخرة': "Today's follow-up and overdue tasks", 'تاريخ اليوم': "Today's date",
+  'لا توجد مهام مستحقة اليوم أو متأخرة': 'No tasks due today or overdue', 'سجل الإجراءات المنتهية': 'Completed procedures log', 'لا توجد إجراءات منتهية حتى الآن': 'No completed procedures yet',
+  'مهامي الحالية': 'My current tasks', 'مهام مفتوحة': 'Open tasks', 'المهام المُسندة إليّ': 'Tasks assigned to me', 'تقرير مهامي': 'My tasks report', 'إضافة مهمة': 'Add task',
+  'لا توجد مهام مُسندة إليك حالياً': 'No tasks assigned to you right now', 'لا توجد مهام مستحقة اليوم': 'No tasks due today', 'المهام المنجزة': 'Completed tasks',
+  'لا توجد إجراءات منتهية بعد': 'No completed procedures yet', 'بدون مراجع': 'No reviewer', 'من غير مراجع': 'without a reviewer', 'مهمة دورية': 'Recurring task',
+  'نازلة لوحدها من مهمة دورية': 'Created automatically from a recurring task', 'رجعت من': 'Returned by', 'إنهاء': 'Finish', 'تقييم واعتماد': 'Rate & approve',
+  'رفع للمراجعة': 'Send for review', 'مسودة فاتورة': 'Draft invoice', 'فاتورة': 'Invoice', 'مطالبة': 'Claim', 'ليها خطة': 'Has a plan',
+  // حالات وأولويات وأقسام
+  'جديد': 'New', 'قيد التنفيذ': 'In progress', 'بانتظار مستندات': 'Waiting for documents', 'بانتظار المراجعة': 'Waiting for review', 'بانتظار الاعتماد': 'Waiting for approval',
+  'مكتمل': 'Completed', 'مكتملة': 'Completed', 'مؤجل': 'Postponed', 'عالية': 'High', 'متوسطة': 'Medium', 'منخفضة': 'Low', 'عادية': 'Regular', 'دورية': 'Recurring',
+  'أسبوعية': 'Weekly', 'شهرية': 'Monthly', 'ربع سنوية': 'Quarterly', 'نصف سنوية': 'Semi-annual', 'سنوية': 'Annual', 'هام وعاجل': 'Important & urgent', 'تلقائي': 'Automatic',
+  'حسب القواعد': 'by the rules', 'هام وغير عاجل': 'Important, not urgent', 'عاجل وغير هام': 'Urgent, not important', 'غير هام وغير عاجل': 'Not important, not urgent',
+  'غير منطبق': 'Not applicable', 'ليها مكافأة': 'Has a bonus', 'ضريبة الدخل': 'Income tax', 'القيمة المضافة': 'VAT', 'الخصم والتحصيل': 'Withholding tax',
+  'التأمينات الاجتماعية': 'Social insurance', 'تأسيس وتعديلات الشركات': 'Company formation & amendments', 'الحسابات والمراجعة': 'Accounting & audit', 'أعمال إدارية': 'Administrative work',
+  'تجديدات المستندات': 'Document renewals', 'ضريبية المرتبات': 'Payroll tax', 'أخرى': 'Other', 'الفحوصات': 'Tax examinations', 'تأسيس وتعديلات': 'Formation & amendments',
+  'تجديد المستندات': 'Document renewal', 'حسابات ومراجعة': 'Accounting & audit', 'استشارات مهنية': 'Professional consulting', 'مقابل خدمات مستمرة': 'Ongoing service fees', 'خدمات أخرى': 'Other services',
+  // نموذج المهمة
+  'إضافة مهمة جديدة': 'Add a new task', 'تعديل المهمة': 'Edit task', 'اسم الممول': 'Taxpayer name', 'الشركة': 'company', 'اختر الممول': 'Choose taxpayer', 'القسم': 'Department',
+  'نوع الخدمة': 'service type', 'اختر القسم': 'Choose department', 'اسم الإجراء': 'Procedure name', 'اختر الإجراء': 'Choose procedure', 'الكيان القانوني': 'Legal entity',
+  'وزن الإجراء في التقييم': 'Procedure weight in rating', 'من 1 لـ 10': '1 to 10', 'المحاسب المسؤول': 'Responsible accountant', 'تاريخ الإضافة': 'Date added', 'تاريخ الاستحقاق': 'Due date',
+  'نوع المهمة': 'Task type', 'دورية المهمة': 'Recurrence', 'تاريخ الإنجاز': 'Completion date', 'المكافأة': 'Bonus', 'قيمة المكافأة': 'Bonus amount', 'نسبة المحاسب': 'Accountant share',
+  'المطلوب من الممول': 'Required from the taxpayer', 'تفاصيل الإجراء أو المستندات الناقصة...': 'Procedure details or missing documents...', 'حفظ المهمة': 'Save task',
+  'المكافأة كلها للمحاسب': 'The whole bonus goes to the accountant', 'المستحق الفعلي بعد تقييم الجودة': 'actual amount after quality rating', 'اختار المحاسب المسؤول': 'Choose the responsible accountant',
+  'اختار المراجع': 'Choose the reviewer', 'مفيش مهمة من غير محاسب ومراجع': 'A task needs an accountant and a reviewer', 'المراجع لازم يكون شخص تاني غير المحاسب المسؤول': 'The reviewer must be someone other than the responsible accountant',
+  'اختار الكيان القانوني': 'Choose the legal entity', 'اكتب وزن الإجراء': 'Enter the procedure weight', 'رقم أكبر من صفر': 'a number above zero', 'خطأ في الحفظ': 'Save error',
+  'المهمة اتحفظت، لكن المكافأة لم تُحفظ': 'The task was saved, but the bonus was not', 'تم تحديث المهمة': 'Task updated', 'تم إضافة المهمة': 'Task added', 'تم إنهاء المهمة': 'Task finished',
+  'تم إعادة فتح المهمة': 'Task reopened', 'هل تريد حذف المهمة نهائياً؟': 'Delete this task permanently?', 'تم حذف المهمة': 'Task deleted', 'المهمة الأصلية': 'the original task',
+  'المهمة دي نازلة لوحدها من مهمة دورية': 'This task was created automatically from a recurring task', 'عشان تغيّر الدورية أو توقفها افتح': 'To change or stop the recurrence, open',
+  'المهمة الأصلية مش موجودة، فمفيش نسخ جديدة هتنزل': 'The original task no longer exists, so no new copies will be created', 'نسخة جديدة هتنزل لوحدها': 'A new copy will be created automatically',
+  'عشان توقفها اختار': 'To stop it, choose', 'كل يوم سبت': 'every Saturday', 'من كل شهر': 'of every month', 'يناير وأبريل ويوليو وأكتوبر': 'January, April, July and October',
+  'يناير ويوليو': 'January and July', 'يناير من كل سنة': 'January of every year', 'مهام دورية جديدة': 'new recurring tasks', 'مهمة دورية جديدة': 'new recurring task',
+  'دي مهمة دورية': 'This is a recurring task', 'لو اتحذفت، النسخ الجديدة هتبطّل تنزل، والنسخ اللي نزلت قبل كده هتفضل زي ما هي': 'If deleted, no new copies will be created, and existing copies stay as they are',
+  // المراجعة والاعتماد
+  'اترفعت للمراجعة': 'Sent for review', 'اعتماد المراجع': 'Reviewer approval', 'تم الاعتماد، والمهمة راحت للمدير العام': 'Approved, the task went to the general manager',
+  'إرجاع للتعديل': 'Return for changes', 'رجعت للمحاسب': 'Returned to the accountant', 'اعتماد نهائي': 'Final approval', 'تم الاعتماد النهائي': 'Final approval done',
+  'سجل المراجعة': 'Review log', 'بانتظار تقييمك واعتمادك النهائي': 'Waiting for your rating and final approval', 'مفيش مهام مستنية اعتمادك': 'No tasks waiting for your approval',
+  'بانتظار مراجعتك': 'Waiting for your review', 'مفيش مهام مستنية مراجعتك': 'No tasks waiting for your review', 'عند المراجعين': 'With reviewers', 'عند المدير العام': 'With the general manager',
+  'مهام شغالة انت مراجعها': 'Active tasks you review', 'إجبارية عند الإرجاع': 'required when returning', 'مراجعة مهمة': 'Review task', 'اعتماد ورفع للمدير العام': 'Approve and send to the general manager',
+  'إرجاع للمحاسب': 'Return to accountant', 'المهمة معتمدة بالفعل': 'The task is already approved', 'تقييم واعتماد نهائي': 'Rating and final approval', 'تقييم جودة الإنجاز': 'Work quality rating',
+  'المستحق': 'Due amount', 'اكتب سبب الإرجاع في الملاحظات': 'Write the reason for returning in the notes', 'اكتب تقييم الجودة الأول': 'Enter the quality rating first',
+  'اترفعت للمدير العام للاعتماد': 'Sent to the general manager for approval', 'لسه ما اعتمدش المهمة': "hasn't approved the task yet", 'لو اعتمدتها دلوقتي هتكتمل من غير مراجعته': 'if you approve now it will complete without their review',
+  // جدول المراحل
+  'جدول مراحل الإجراء': 'Procedure stages', 'المستندات المقدمة': 'Documents submitted', 'المرسلة': 'sent', 'المصاريف': 'Expenses', 'الرسوم': 'Fees', 'إضافة مرحلة جديدة': 'Add a new stage',
+  'وصف المرحلة أو الإجراء الذي تم...': 'Describe the stage or action taken...', 'المستندات التي تم تقديمها أو إرسالها...': 'Documents submitted or sent...', 'ملاحظات إضافية...': 'Additional notes...',
+  'نوع المصروف': 'Expense type', 'مثلاً: انتقالات': 'e.g. transport', 'قيمة المصروف': 'Expense amount', 'نوع الرسوم': 'Fee type', 'مثلاً: رسوم توثيق': 'e.g. notary fees', 'قيمة الرسوم': 'Fee amount',
+  'إضافة للجدول': 'Add to table', 'حفظ مراحل الإجراء': 'Save procedure stages',
+  // ── عام ──
+  'الحساب المركزي': 'Central account', 'رسوم': 'Fees', 'مصروفات': 'Expenses', 'مصروفات إجراءات': 'Procedure expenses', 'مرات': 'times', 'توريد': 'Receipt',
+  'إذن توريد نقدية': 'Cash receipt voucher', 'مقابل إجراء': 'For a procedure', 'تحت الحساب': 'On account', 'مصروفات محمّلة': 'Charged expenses', 'مصروفات الإجراءات': 'Procedure expenses',
+  'يضاف لحساب الممول': 'Added to taxpayer account', 'غير مرحّل': 'Not posted', 'مصروف': 'Expense', 'المصروف الفعلي': 'Actual expense', 'المبلغ اللي يتحمّل على الممول': 'Amount charged to the taxpayer',
+  'حفظ التعديل': 'Save changes', 'إضافة لحساب الممول': 'Add to taxpayer account', 'إلغاء الترحيل': 'Unpost', 'اكتب المبلغ': 'Enter the amount', 'ترحيل مصروف لحساب الممول': 'Post expense to taxpayer account',
+  'رصيد مدين': 'Debit balance', 'مستحق على الممول': 'Due from taxpayer', 'مستحق السداد': 'Payable', 'رصيد دائن لصالح الممول': 'Credit balance in favour of the taxpayer', 'مسدد بالكامل': 'Fully paid',
+  'الحساب مسدد بالكامل': 'Account fully paid', 'رسوم إجراء': 'Procedure fees', 'سداد': 'Payment', 'لا توجد حركة في هذه الفترة': 'No transactions in this period', 'رصيد أول المدة': 'Opening balance',
+  'المرجع': 'Reference', 'مدين': 'Debit', 'دائن': 'Credit', 'الرصيد': 'Balance', 'إجمالي حركة الفترة': 'Total movements for the period', 'البداية': 'Start', 'كل الفترات': 'All periods',
+  'نوع الكشف': 'Statement type', 'حساب مركزي': 'Central account', 'عدد الممولين': 'Number of taxpayers', 'بدون حركة': 'No transactions', 'العملة': 'Currency', 'تفاصيل الحركة': 'Transaction details',
+  'مرتبة حسب التاريخ': 'sorted by date', 'رصيد': 'Balance', 'ملخص أرصدة الممولين': 'Taxpayer balances summary', 'الإجمالي العام': 'Grand total', 'لا توجد حركة على هذا الحساب': 'No transactions on this account',
+  'رقم القيد بسجل المحاسبين والمراجعين': 'Registration no. in the Accountants & Auditors Register', 'رقم التسجيل الضريبي': 'Tax registration no.', 'مكتب حمادة أحمد علي': 'Hamada Ahmed Ali Office',
+  'محاسبون ومراجعون': 'Accountants & Auditors', 'كشف حساب': 'Statement of account', 'مركزي': 'Central', 'تاريخ الإصدار': 'Issue date', 'الفترة': 'Period', 'مقدَّم إلى السادة': 'Presented to',
+  'ملخص الحساب': 'Account summary', 'الرصيد في بداية الفترة': 'Balance at start of period', 'فواتير ورسوم ومصروفات': 'Invoices, fees and expenses', 'المسدد خلال الفترة': 'Paid during the period',
+  'إجمالي الرصيد': 'Total balance', 'الرصيد المستحق': 'Balance due', 'المبالغ بالجنيه المصري': 'Amounts in Egyptian pounds', 'إجمالي الرصيد المستحق للحساب المركزي': 'Total balance due for the central account',
+  'الرصيد المستحق على الممول': 'Balance due from the taxpayer', 'إيضاحات': 'Notes', 'الفواتير الملغاة غير محسوبة في هذا الكشف': 'Cancelled invoices are not included in this statement',
+  'الفواتير والرسوم والمصروفات المحمّلة': 'Invoices, fees and charged expenses', 'المسدد': 'Paid', 'برجاء مراجعة الكشف وإخطارنا كتابةً بأي ملاحظات خلال': 'Please review this statement and notify us in writing of any remarks within',
+  'يوماً من تاريخ الإصدار، وإلا اعتُبر الرصيد صحيحاً ونهائياً': 'days of the issue date; otherwise the balance will be deemed correct and final', 'إعداد': 'Prepared by', 'المحاسب المختص': 'Responsible accountant',
+  'اعتماد': 'Approved by', 'المدير المسئول': 'Manager in charge', 'ختم': 'Stamp', 'المكتب': 'Office', 'هذا الكشف سري ومُعد خصيصاً للسادة المذكورين أعلاه، ولا يجوز استخدامه لأي غرض آخر': 'This statement is confidential and prepared solely for the addressee named above; it may not be used for any other purpose',
+  'الرسوم والمصروفات المرحّلة داخلة في الكشف فوق': 'Posted fees and expenses are included in the statement above',
+  'الجدول التالي فيه كل مصروفات الإجراءات، ومنه تضيف أي مصروف لحساب الممول أو تعدّل المبلغ المرحّل': 'The table below lists all procedure expenses; from here you can post an expense to the taxpayer account or edit the posted amount',
+  'الأتعاب المهنية': 'Professional fees', 'كشف حساب الممولين': 'Taxpayer statements', 'معاينة': 'Preview', 'الحساب': 'Account', 'كشف حساب ممول': 'Taxpayer statement', 'كشف الحساب المركزي': 'Central account statement',
+  'كشف لكل ممول': 'Statement per taxpayer', 'ممول': 'taxpayer', 'من تاريخ': 'From date', 'إلى تاريخ': 'To date', 'رسمي': 'Official', 'ببيانات المكتب واللوجو والختم': 'with office details, logo and stamp',
+  'غير رسمي': 'Unofficial', 'من غير أي بيانات للمكتب': 'without office details', 'توريدات': 'Receipts', 'رصيد سابق': 'Previous balance', 'الرصيد قبل بداية الفترة': 'Balance before the start of the period',
+  'إجمالي المطلوب من الممول': 'Total due from the taxpayer', 'الإجمالي': 'Total', 'الإجمالي المطلوب للحساب المركزي': 'Total due for the central account', 'ملخص الأرصدة': 'Balances summary', 'كشف': 'Statement',
+  'حساب': 'Account', 'إذن صرف': 'Payment voucher', 'عهدة موظف': 'Employee custody', 'تقرير': 'Report', 'اختار طريقة إخراج التقرير': 'Choose how to output the report', 'تحميل': 'Download',
+  'تحميل PDF': 'Download PDF', 'التقرير كبير جداً': 'The report is very large', 'المباشر': 'directly', 'جاري تجهيز الملف…': 'Preparing the file…', 'جاري تجهيز الملف': 'Preparing the file',
+  'تم تحميل الملف': 'File downloaded', 'من غير علامة مائية': 'without a watermark', 'تعذر إنشاء الملف': 'Could not create the file', 'فقط': 'Only', 'جنيه مصري': 'Egyptian pounds', 'لا غير': 'only',
+  // ── مصفوفة هام وعاجل وتقرير المهام ──
+  'نفّذ فوراً': 'Do now', 'خطّط له': 'Plan it', 'خلّصه بسرعة أو فوّضه': 'Do quickly or delegate', 'يتأجل': 'Postpone', 'فحص مالوش نوع': 'Exam without a type', 'قواعد مصفوفة هام وعاجل': 'Urgent/important matrix rules',
+  'طريقة التحديد': 'How it is set', 'التلقائي': 'Automatic', 'هامة': 'important', 'عاجلة': 'urgent', 'أيام': 'days', 'جلسة فحص قريبة': 'Upcoming exam session', 'المهام المنتهية مش بتدخل المصفوفة': 'Completed tasks are not in the matrix',
+  'بدون تجميع': 'No grouping', 'خانة المصفوفة': 'Matrix quadrant', 'نوع الفحص': 'Exam type', 'كل المهام': 'All tasks', 'مهام الفحص بس': 'Exam tasks only', 'حسابات منتظمة': 'Regular books',
+  'فحص تقديري': 'Estimated exam', 'تيسيرات': 'Facilitation', 'فحص لسه مالوش نوع': 'Exam with no type yet', 'مش فحص': 'Not an exam', 'يدوي': 'Manual', 'مفيش': 'None',
+  'مهمة منتهية مش داخلة في المصفوفة': 'Completed task, not in the matrix', 'المهام المتأخرة': 'Overdue tasks', 'بانتظار اعتماد المدير العام': 'Waiting for general manager approval', 'المهام المنتهية': 'Completed tasks',
+  'أنا المحاسب المسؤول': 'I am the responsible accountant', 'أنا المراجع': 'I am the reviewer', 'الاتنين': 'Both', 'تقرير المهام': 'Tasks report', 'تقرير مهامي': 'My tasks report', 'الكل': 'All',
+  'كل الممولين': 'All taxpayers', 'صفتي في المهمة': 'My role in the task', 'كل الخانات': 'All quadrants', 'تجميع حسب': 'Group by', 'شكل التقرير': 'Report layout', 'قائمة': 'List', 'مصفوفة هام وعاجل': 'Urgent/important matrix',
+  'الفترة بتتحسب بتاريخ الاستحقاق للمهام المفتوحة وبتاريخ الإنجاز للمنتهية': 'The period uses the due date for open tasks and the completion date for completed ones', 'سيبها فاضية لكل الفترات': 'leave empty for all periods',
+  'عدد المهام في التقرير': 'Tasks in the report', 'لا توجد مهام مطابقة للتقرير': 'No tasks match the report', 'الجودة': 'Quality', 'نصيب المحاسب': 'Accountant share', 'نصيب المراجع': 'Reviewer share',
+  'حالة المكافأة': 'Bonus status', 'نصيبي من المكافأة': 'My bonus share', 'منها': 'of which', 'التقرير': 'Report', 'عدد المهام': 'Number of tasks', 'المصفوفة': 'Matrix', 'محتملة': 'Potential', 'مستحقة': 'Due',
+  'مصروفة': 'Paid', 'تقرير مهام': 'Tasks report for', 'الأنصبة المحتملة قبل تقييم الجودة، والمستحقة والمصروفة بعده': 'Potential shares are before the quality rating; due and paid shares are after it',
+  'المدير العام': 'General manager', 'المراجعة': 'Review', 'تاريخ التقرير': 'Report date', 'منتهية': 'Completed',
+  'المهام المفتوحة': 'Open tasks', 'تقرير المهام والمكافآت': 'Tasks & bonuses report',
+  // ── الفحص الضريبي ──
+  'فحص': 'Exam', 'مكافحة التهرب': 'Anti-evasion', 'فحص اختياري بدون نموذج ربط': 'Optional exam without an assessment form', 'المأمورية': 'Tax office',
+  'تم استلام نموذج تجهيز المستندات فقط': 'Document preparation form received only', 'تم صدور نموذج الربط ولم يتم الطعن عليه ولم يمر ٣٠ يوم': 'Assessment form issued, not appealed, 30 days not passed',
+  'تم صدور نموذج الربط ولم يتم الطعن عليه ومر ٣٠ يوم': 'Assessment form issued, not appealed, 30 days passed', 'تم الربط لعدم الطعن وفتح الناحية الشكلية': 'Assessed for no appeal; formal aspect reopened',
+  'تم صدور نموذج الربط وتم الطعن عليه خلال ٣٠ يوم': 'Assessment form issued and appealed within 30 days', 'تم الإحالة للجنة الداخلية': 'Referred to the internal committee', 'لجنة داخلية': 'Internal committee',
+  'تم الإحالة الي لجنة الطعن': 'Referred to the appeal committee', 'لجنة الطعن': 'Appeal committee', 'تم الإحالة الي لجنة إنهاء المنازعات': 'Referred to the dispute settlement committee', 'لجنة إنهاء المنازعات': 'Dispute settlement committee',
+  'تم الإحالة الي لجنة إعادة النظر': 'Referred to the reconsideration committee', 'لجنة إعادة النظر': 'Reconsideration committee', 'تم صدور قرار لجنة طعن وتم رفع دعوي بالمحكمة': 'Appeal committee decision issued; court case filed',
+  'المحكمة': 'Court', 'كسب العمل': 'Salaries & wages', 'المرتبات': 'Payroll', 'الدمغة': 'Stamp duty', 'مكافحة التهرب الضريبي': 'Tax anti-evasion', 'ضريبة توزيعات': 'Dividends tax', 'مادة ٥٦': 'Article 56',
+  'الاتفاقيات الدولية': 'International agreements', 'المحكمة الابتدائية': 'Court of first instance', 'محكمة الاستئناف': 'Court of appeal', 'محكمة القضاء الإداري': 'Administrative court', 'محكمة النقض': 'Court of cassation',
+  'باقي': 'left', 'النهاردة': 'today', 'فات': 'passed', 'نوع الضريبة': 'Tax type', 'سنوات النزاع': 'Years in dispute', 'حالة الفحص': 'Exam status', 'لجنة رقم': 'Committee no.', 'تاريخ نموذج الربط': 'Assessment form date',
+  'يجب الطعن قبل': 'Appeal before', 'تاريخ جلسة اللجنة الداخلية': 'Internal committee session date', 'تاريخ جلسة لجنة الطعن': 'Appeal committee session date', 'تاريخ جلسة لجنة إنهاء المنازعات': 'Dispute committee session date',
+  'تاريخ جلسة لجنة إعادة النظر': 'Reconsideration committee session date', 'تاريخ جلسة نظر الدعوى': 'Court hearing date', 'محكمة أخرى': 'Other court', 'اسم المحكمة': 'Court name', 'خصائص الفحص': 'Exam details',
+  // ── إنجازات الموظفين والتقرير اليومي ──
+  'مستندات': 'Documents', 'أعمال على المهام': 'Work on tasks', 'أعمال خارج المهام': 'Work outside tasks', 'إجراءات مكتملة': 'Completed procedures', 'ما تم': 'Done', 'المدة': 'Duration', 'نوع العمل': 'Work type',
+  'التفاصيل': 'Details', 'الأعمال المسجلة على المهام': 'Work logged on tasks', 'الأعمال خارج المهام': 'Work outside tasks', 'الإجراءات المكتملة': 'Completed procedures', 'تقرير إنجازات الموظفين': 'Employee achievements report',
+  'جدول الأعمال اليومية غير موجود': 'The daily work table does not exist', 'خارج المهام': 'Outside tasks', 'كل الموظفين': 'All employees', 'للمهام فقط': 'tasks only', 'كل الإجراءات': 'All procedures', 'بيانات': 'Fields',
+  'التي تظهر في التقرير والطباعة': 'shown in the report and printout', 'عمل على مهمة': 'Work on a task', 'إجراء مكتمل': 'Completed procedure', 'إنجازات': 'Achievements', 'الموظفين': 'Employees', 'لم يُسجَّل': 'Not recorded',
+  'التقرير اليومي الشامل': 'Comprehensive daily report', 'ملخص اليوم': 'Day summary', 'مهام جديدة': 'New tasks', 'مهام مكتملة': 'Completed tasks', 'اترفعت للمراجعة': 'Sent for review', 'اتعتمدت': 'Approved',
+  'اترجعت للتعديل': 'Returned for changes', 'متأخرة حالياً': 'Currently overdue', 'الحضور': 'Check-in', 'مراحل اتسجلت': 'Stages logged', 'بانتظار مراجعة': 'Waiting for review', 'جلسات النهارده وبكرة': "Today's and tomorrow's sessions",
+  'إقرارات خلال': 'Returns within', 'الانصراف': 'Check-out', 'التأخير': 'Lateness', 'مراحل': 'Stages', 'مراجعات': 'Reviews', 'لا يوجد موظفين': 'No employees', 'مرحلة على مهمة': 'Stage on a task', 'مهمة مكتملة': 'Completed task',
+  'العمل': 'Work', 'المهام المتأخرة حالياً': 'Currently overdue tasks', 'مفيش مهام متأخرة': 'No overdue tasks', 'مستنية عند': 'Waiting with', 'من كام يوم': 'Days waiting', 'مفيش مهام مستنية مراجعة أو اعتماد': 'No tasks waiting for review or approval',
+  'المرحلة': 'Stage', 'بكرة': 'tomorrow', 'لجنة': 'Committee', 'مفيش جلسات النهارده أو بكرة': 'No sessions today or tomorrow', 'مواعيد الطعن': 'Appeal deadlines', 'خلال': 'within', 'آخر موعد للطعن': 'Appeal deadline',
+  'المتبقي': 'Remaining', 'مفيش مواعيد طعن قريبة': 'No upcoming appeal deadlines', 'الإقرار': 'Return', 'آخر ميعاد': 'Deadline', 'متأخر': 'Late', 'مفيش إقرارات مستحقة خلال': 'No returns due within',
+  'إذن توريد': 'Receipt voucher', 'مصروف إجراء': 'Procedure expense', 'عهدة': 'Custody', 'مصروف مكتب': 'Office expense', 'الحركة المالية': 'Financial movements', 'رسوم الإجراءات': 'Procedure fees',
+  'مفيش حركة مالية في اليوم ده': 'No financial movements on this day', 'الأقسام': 'Departments', 'عن يوم': 'for', 'المتأخرات والمراجعة والفحوصات والالتزامات حسب موقف النهارده': 'Overdue, review, exams and obligations are as of today',
+  'جاري تجهيز التقرير': 'Preparing the report', 'اليوم اللي قبله': 'Previous day', 'الملخص': 'Summary', 'البند': 'Item', 'العدد': 'Count', 'تفاصيل العمل': 'Work details', 'المتأخرة': 'Overdue', 'أيام التأخير': 'Days late', 'جلسة': 'Session',
+  'اختر التقرير المطلوب': 'Choose a report', 'بتظهر لك التقارير المسموح لك بيها': 'You see the reports you have access to', 'إنجازات الموظفين': 'Employee achievements', 'تقارير الالتزامات الضريبية': 'Tax obligations reports',
+  'الموقف الضريبي للممول': 'Taxpayer tax position',
+  // ── الإدارة المالية ومصروفات المكتب ──
+  'صرف مستقل': 'Standalone payment', 'جداول الإدارة المالية غير مفعّلة بعد': 'Financial tables are not enabled yet', 'رسوم حكومية': 'Government fees', 'إدارية': 'Administrative', 'إجمالي أرصدة العهد': 'Total custody balances',
+  'صرف مستقل للموظفين': 'Standalone payments to employees', 'حركة الشهر': "This month's movements", 'تفاصيل مالية الإجراءات': 'Procedure financial details', 'بيتحمّل تلقائي': 'Charged automatically',
+  'لا توجد بنود مالية مسجلة بالمراحل': 'No financial items recorded in stages', 'إجمالي المصروفات': 'Total expenses', 'إجمالي الرسوم': 'Total fees', 'إضافة': 'Add', 'كل الفئات': 'All categories', 'إجمالي الفترة': 'Period total',
+  'الدفع': 'Payment', 'من إذن صرف': 'From a payment voucher', 'لا توجد مصروفات': 'No expenses',
+  // ── الالتزامات الضريبية ──
+  'إقرار الدخل': 'Income tax return', 'الربع الأول': 'Q1', 'الربع الثاني': 'Q2', 'الربع الثالث': 'Q3', 'الربع الرابع': 'Q4', 'الضريبة من واقع الإقرار': 'Tax per return', 'ضريبة التوزيعات': 'Dividends tax',
+  'المساهمة التكافلية': 'Solidarity contribution', 'ضريبة الإقرار': 'Return tax', 'ضريبة المرتبات': 'Payroll tax', 'مسدد': 'Paid', 'جزئي': 'Partial', 'لم يُسدد': 'Unpaid', 'لم يُقدَّم': 'Not filed', 'مقدَّم': 'Filed',
+  'شهري': 'Monthly', 'ربع سنوي': 'Quarterly', 'سنوي': 'Annual', 'فترة الإقرار': 'Return period', 'تاريخ الإرسال': 'Submission date', 'تاريخ السداد': 'Payment date', 'الضريبة المسددة': 'Tax paid', 'سنة': 'Year',
+  'من غير محاسب': 'No accountant', 'اتبعت': 'Submitted', 'لسه ما اتبعتش': 'Not submitted yet', 'كل الإقرارات': 'All returns', 'إقرار': 'Return', 'اتبعت منهم': 'submitted', 'لم يُرسل': 'Not submitted', 'لسه': 'Pending',
+  'الالتزامات الضريبية لم تُفعّل بعد': 'Tax obligations are not enabled yet', 'يرجى تشغيل ملف': 'Please run the file', 'نوع الإقرار': 'Return type', 'السنة': 'Year', 'كل السنين': 'All years', 'كل المراجعين': 'All reviewers',
+  'الإرسال': 'Submission', 'معاينة وطباعة': 'Preview & print', 'مسح الفلاتر': 'Clear filters', 'لا توجد إقرارات بالفلاتر دي': 'No returns match these filters', 'لسه مفيش مهام إقرارات': 'No return tasks yet',
+  'بتتعمل أول كل شهر من الأتعاب المسجلة لكل ممول': 'Created at the start of each month from each taxpayer\'s fee schedule', 'لا توجد إقرارات للطباعة': 'No returns to print', 'لا توجد إقرارات': 'No returns',
+  'تقارير': 'Reports', 'الالتزامات': 'Obligations', 'الضريبية': 'Tax',
+  // ── الموقف الضريبي ──
+  'التسوية الضريبية': 'Tax settlement', 'مذكرة مقابل التأخير': 'Late payment interest memo', 'الموقف بيتبني لوحده من مهام الفحص': 'The position is built automatically from exam tasks', 'ومن جدول': 'and from the table',
+  'التسديدات والتقادم والتعديل اليدوي': 'payments, statute of limitations and manual adjustments', 'مقابل التأخير': 'Late payment interest', 'فحص ضريبة الدخل': 'Income tax exam', 'أصل ضريبة الفروق': 'Principal of tax differences',
+  'مادة': 'Article', 'مكرر': 'bis', 'غرامة تأخير ض التوزيعات': 'Dividends tax late penalty', 'الضريبة الإضافية': 'Additional tax', 'فحص ضريبة القيمة المضافة': 'VAT exam', 'أصل الضريبة': 'Tax principal',
+  'فحص ضريبة المرتبات': 'Payroll tax exam', 'أصل الفروق': 'Principal of differences', 'فحص ضريبة الدمغة': 'Stamp duty exam', 'خصم وإضافة': 'Withholding', 'جمارك': 'Customs', 'دفعات مقدمة': 'Advance payments',
+  'تصديق': 'Certification', 'عائد الدفعات المقدمة': 'Return on advance payments', 'سداد مع الإقرار': 'Paid with return', 'رصيد مجنب': 'Reserved balance', 'اللجنة الداخلية': 'Internal committee', 'فروق أخرى': 'Other differences',
+  'الفردي': 'Sole proprietorship', 'نتيجة الفحص': 'Exam result', 'الفترات': 'Periods', 'انتهى الفحص في': 'Exam ended at', 'تاريخ القرار': 'Decision date', 'الربط': 'Assessment', 'السند': 'Reference document',
+  'بنود الفروق لكل فترة': 'Difference items per period', 'سقطت بالتقادم': 'Time-barred', 'فروق ضريبية مضافة وتم سدادها': 'Tax differences added and paid', 'فروق ضريبية مضافة': 'Tax differences added', 'سُدد': 'paid',
+  'والباقي': 'remaining', 'فروق ضريبية مضافة مبلغ': 'Tax differences added, amount', 'لم يتم الفحص': 'Not examined', 'مر عليها أكتر من': 'more than', 'سنين': 'years', 'جاري الفحص': 'Exam in progress', 'تم الفحص': 'Examined',
+  'النتيجة لسه ما اتسجلتش': 'Result not recorded yet', 'الفروق مسجلة على فترة': 'Differences recorded on period', 'تم الفحص ولا توجد فروق': 'Examined, no differences', 'تم الفحص وتم سداد الفروق الضريبية': 'Examined, tax differences paid',
+  'تم الفحص وقيمة الفروق الضريبية مبلغ': 'Examined, tax differences amount', 'الموقف الضريبي لم يُفعّل بعد': 'The tax position is not enabled yet', 'كل الحسابات': 'All accounts', 'كل ممولين الحساب': 'All taxpayers in the account',
+  'ملخص': 'Summary', 'الموقف حتى تاريخ': 'Position as of', 'كل الضرايب': 'All taxes', 'الموقف والتسوية والمذكرة': 'Position, settlement and memo', 'فروق ضريبية جديدة': 'New tax differences', 'تواريخ الممول والفترة': 'Taxpayer dates and period',
+  'الإعدادات والنسب': 'Settings and rates', 'استيراد شيت الداتا': 'Import data sheet', 'تحديث': 'Refresh', 'متداخلة': 'Overlapping', 'مطابقة للسنة': 'Calendar year', 'يناير': 'January', 'ديسمبر': 'December',
+  'الموقف الضريبي': 'Tax position', 'الكيان': 'Entity', 'بداية النشاط': 'Activity start', 'التسجيل في القيمة المضافة': 'VAT registration', 'الفترة الضريبية': 'Tax period', 'الموقف حتى': 'Position as of',
+  'تاريخ التسجيل في القيمة المضافة': 'VAT registration date', 'تاريخ بداية النشاط': 'Activity start date', 'الإقرارات': 'Returns', 'تم تقديم الإقرارات حتى': 'Returns filed up to', 'مفيش إقرارات متسجلة': 'No returns recorded',
+  'تقادم': 'Time-bar', 'إلغاء التقادم': 'Undo time-bar', 'الباقي': 'Remaining', 'التسوية الضريبية ومذكرة': 'Tax settlement and memo', 'من غير تاريخ بداية': 'No start date', 'جاري': 'In progress', 'لم يُفحص': 'Not examined',
+  'إجمالي الباقي على الحساب المركزي': 'Total remaining on the central account', 'اختار ممول عشان تشوف موقفه بالتفصيل': 'Choose a taxpayer to see their detailed position', 'مفيش ممولين ليك مهام معاهم': 'No taxpayers with tasks assigned to you',
+  'التسوية الضريبية ومذكرة مقابل التأخير': 'Tax settlement and late payment interest memo', 'السنة الضريبية': 'Tax year', 'رصيد مرحّل': 'Balance brought forward', 'رصيد مرحّل حتى نهاية فترة': 'Balance brought forward to end of period',
+  'إجمالي تسديدات الفترات اللي قبلها': 'Total payments of previous periods', 'حتى': 'to', 'تعديل يدوي': 'Manual adjustment', 'مذكرة': 'Memo', 'قرار': 'Decision', 'تعديل السداد': 'Edit payment', 'فترة': 'Period',
+  'توزيع التسديدات': 'Payment allocation', 'الأصل الأول ثم': 'principal first, then', 'البنود اللي تدخل في التسوية': 'Items included in the settlement', 'الرصيد المرحّل من الفترات اللي قبلها': 'Balance brought forward from previous periods',
+  'البنود في التسوية': 'Items in the settlement', 'ملخص المستحقات والتسديدات': 'Summary of dues and payments', 'جملة المستحقات': 'Total dues', 'جملة التسديدات': 'Total payments', 'مفيش مستحقات': 'No dues',
+  'الكشف التفصيلي': 'Detailed statement', 'الكشف التفصيلي زي دفتر الأستاذ': 'Detailed statement, ledger style', 'مفيش مستحقات ولا تسديدات': 'No dues or payments', 'المستحقات': 'Dues', 'التسديدات والاستقطاعات': 'Payments and deductions',
+  'قيمة السداد': 'Payment amount', 'مستند السداد': 'Payment document', 'رقمه': 'Number', 'شهرياً': 'monthly', 'اتقفل على أصل الدين': 'capped at the principal', 'أصل الدين': 'Principal',
+  'ناقص نسبة البنك المركزي لسنة': 'Central Bank rate missing for year', 'اتحسبت صفر': 'calculated as zero', 'اكتبها من الإعدادات': 'enter it in settings', 'جنيه': 'EGP', 'التسديدات حتى مهلة الإقرار': 'Payments up to the return deadline',
+  'صافي الضريبة واجبة السداد': 'Net tax payable', 'الوعاء المحسوب عليه': 'Base calculated on', 'تسديدات بعد المهلة': 'Payments after the deadline', 'بتنزّل الوعاء من الشهر اللي بعد تاريخها': 'reduce the base from the month after their date',
+  'بيتحسب على ما يجاوز': 'Calculated on amounts above', 'جنيه من الضريبة غير المسددة في كل شهر': 'EGP of unpaid tax each month', 'فيه تسديدات على أصل الضريبة من غير تاريخ': 'Some principal payments have no date',
+  'مش داخلة في الحساب': 'not included in the calculation', 'الرصيد غير المسدد': 'Unpaid balance', 'الخاضع': 'Taxable', 'ما يجاوز': 'Above', 'النسبة': 'Rate', 'الشهور': 'Months', 'مفيش رصيد عليه': 'No balance due',
+  'جنيه أو أقل': 'EGP or less', 'معتمد بتعديل يدوي': 'Approved by manual adjustment', 'رجوع للمحسوب': 'Back to calculated', 'استقطاع': 'Deduction', 'تسجيل سداد': 'Record payment', 'ثم': 'then', 'باقي البنود': 'remaining items',
+  'نوع المستند': 'Document type', 'رقم المستند': 'Document no.', 'فروق إقرار ضريبي معدّل': 'Amended return differences', 'فروق': 'Differences', 'عن فترة': 'for period', 'رقم': 'No.', 'المبلغ المعتمد': 'Approved amount', 'السبب': 'Reason',
+  'بيانات الموقف الضريبي': 'Tax position data', 'الفترة من': 'Period from', 'بيانات الموقف': 'Position data', 'الشركات': 'Companies', 'قيمة مضافة': 'VAT', 'إعدادات الموقف الضريبي': 'Tax position settings',
+  'الضريبة العقارية': 'Property tax', 'بعد خصم': 'after deducting', 'ملاحظة': 'Note', 'الأصل أولاً ثم مقابل التأخير ثم م': 'principal first, then late interest, then Art.', 'صافي': 'Net', 'الوعاء': 'Base', 'سنوياً': 'annually',
+  'المعتمد يدوي': 'Manually approved',
+  'لما تختار فترة بتظهر لوحدها، وقبلها سطر': 'When you choose a period it appears alone, preceded by a line', 'بباقي كل الفترات اللي قبلها لحد تاريخ الموقف': 'with the remaining balance of all earlier periods up to the position date',
+  'البنود بعلامة صح': 'Ticked items', 'البند اللي متشال مبيدخلش في أي رقم في التسوية': 'An unticked item is not included in any settlement figure', 'ولا الرصيد المرحّل ولا التسديدات ولا المذكرة': 'nor in the balance brought forward, payments or memo',
+  'كل فترة مستحقاتها يمين وتسديدات نفس الفترة قدامها شمال، وبعدها الفترة اللي بعدها': 'Each period shows its dues on one side and its payments opposite, followed by the next period',
+  'البيان، المبلغ، السند، زرار': 'description, amount, reference, button', 'المبلغ، المستند، رقمه، التاريخ، زرار': 'amount, document, number, date, button', 'ثم م': 'then Art.', 'تطبيق م': 'Applying Art.',
+  'اكتب تاريخها من': 'enter its date from', 'جنب السداد': 'next to the payment', 'أكبر من أصل الدين، فاتقفل على': 'exceeds the principal, so it was capped at', 'بيتخصم من': 'Deducted from', 'الأول، والزيادة': 'first, and the excess',
+  'سنة نهايتها': 'year ending', 'للفترة المتداخلة يعني': 'for the overlapping period, i.e.', 'اكتب': 'Enter', 'للممول عشان الموقف يبدأ منه': 'for the taxpayer so the position starts from it', 'مفيش ممولين': 'No taxpayers',
+  'الضريبي': 'tax', 'انتهى في': 'ended at', 'نتيجة فحص': 'Exam result', 'مضافة': 'added', 'تم': 'Done', 'مثلاً': 'e.g.', 'قرار لجنة طعن رقم': 'Appeal committee decision no.', 'تعديل سداد': 'Edit payment',
+  'هل تريد حذف مصروف المكتب؟': 'Delete this office expense?', 'المحدّث في': 'updated in', 'ثم أعد تحميل الصفحة': 'then reload the page', 'شغّل ملف': 'Run file', 'الأول': 'first', 'شغّل': 'Run', 'ليظهر قسم': 'to show the section',
+  'حفظ': 'Save', 'لو': 'if', 'بس': 'only', 'أولويتها': 'Its priority', 'قرش': 'piasters', 'لا، رجوع': 'No, go back', 'نعم، امسح': 'Yes, delete', 'تأكيد المسح': 'Confirm delete', 'متأكد؟': 'Are you sure?',
+  'المبلغ أكبر من أصل الدين': 'The amount exceeds the principal', 'سيبها فاضية أو صفر لو مفيش فروق': 'leave empty or zero if there are no differences', 'بيتحسب لوحده في التسوية': 'calculated automatically in the settlement',
+  'النهارده': 'Today', 'م': '#', 'مفتوحة': 'Open', 'منتهية': 'Completed', 'د': 'min', 'س': 'h', 'الرصيد المستحق على الممول في': 'Balance due from the taxpayer as of', 'الخانة اللي اتحددت في المهمة، والباقي تلقائي': 'Quadrant set in the task, the rest automatic',
+  'المصفوفة تلقائي لكل المهام': 'Matrix is automatic for all tasks', 'قواعد المصفوفة': 'Matrix rules', 'اعتماد المدير': 'Manager approval', 'المستلم': 'Received by', 'تسوية': 'Settlement', 'تسديدات': 'Payments', 'الموقف': 'Position', 'كل': 'All',
+};
+// جمل فيها أرقام أو أسماء: الترتيب بيختلف في الإنجليزي
+const EN_RX = [
+  [/^عدد المهام المعروضة: (\d+) من (\d+)$/, 'Tasks shown: $1 of $2'], [/^مفتوحة: (\d+) \| منتهية: (\d+)$/, 'Open: $1 | Done: $2'],
+  [/^(.+) — (\d+) مهمة$/, '$1 — $2 tasks'], [/^منها (\d+) متأخرة$/, '$1 overdue'],
+];
+const AR_RE = /[\u0600-\u06FF]/, AR_SEG = /[\u0600-\u06FF][\u0600-\u06FF\u064B-\u0652 ]*[\u0600-\u06FF]|[\u0600-\u06FF]/g;
+function trEn(s) {
+  if (!s || !AR_RE.test(s)) return s;
+  const k = s.trim();
+  if (EN[k] != null) return s.replace(k, EN[k]);
+  for (const [rx, to] of EN_RX) if (rx.test(k)) return s.replace(k, k.replace(rx, to));
+  return s.replace(/ج\.م/g, 'EGP').replace(/ و(?=\d)/g, ', ').replace(/ج\. م/g, 'EGP').replace(AR_SEG, seg => EN[seg] ?? seg).replace(/؟/g, '?').replace(/،/g, ',').replace(/؛/g, ';');
+}
+const TR_ATTRS = ['placeholder', 'title', 'aria-label'], TR_SKIP = { SCRIPT: 1, STYLE: 1, TEXTAREA: 1 };
+function trText(n) {
+  const p = n.parentNode; if (!p || TR_SKIP[p.nodeName]) return;
+  const v = n.nodeValue, t = trEn(v); if (t === v) return;
+  if (p.nodeName === 'OPTION' && !p.hasAttribute('value')) p.setAttribute('value', p.textContent);   // القيمة اللي بيقراها الكود تفضل عربي
+  n.nodeValue = t;
+}
+function trEl(el) {
+  for (const a of TR_ATTRS) { const v = el.getAttribute(a); if (v && AR_RE.test(v)) el.setAttribute(a, trEn(v)); }
+}
+function trTree(root) {
+  if (root.nodeType === 3) return trText(root);
+  if (root.nodeType !== 1 || TR_SKIP[root.nodeName] || root.closest('[data-notr]')) return;
+  trEl(root);
+  const w = document.createTreeWalker(root, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT, { acceptNode: n => n.nodeType === 1 && (TR_SKIP[n.nodeName] || n.hasAttribute('data-notr')) ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT });
+  for (let n = w.nextNode(); n; n = w.nextNode()) n.nodeType === 3 ? trText(n) : trEl(n);
+}
+// نص HTML كامل (الـ PDF المباشر) بيتترجم قبل ما يترسم
+function trHtml(html) { const t = document.createElement('template'); t.innerHTML = html; t.content.childNodes.forEach(trTree); return t.innerHTML; }
+const inRep = n => { const e = n.nodeType === 1 ? n : n.parentElement; return !!e && !!e.closest(REP_ROOTS); };
+new MutationObserver(list => {
+  if (!repEn()) return;
+  for (const m of list) {
+    if (m.type === 'childList') m.addedNodes.forEach(n => {
+      if (inRep(n)) trTree(n);
+      else if (n.nodeType === 1) n.querySelectorAll(REP_ROOTS).forEach(trTree);
+    });
+    else if (m.type === 'characterData') { if (inRep(m.target)) trText(m.target); }
+    else if (inRep(m.target)) trEl(m.target);
+  }
+}).observe(document.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: TR_ATTRS });
+// Excel: الخلايا وأسماء الشيتات والملف بالإنجليزي، والشيت من الشمال لليمين
+if (typeof XLSX !== 'undefined') {
+  const U = XLSX.utils, aoa = U.aoa_to_sheet, json = U.json_to_sheet, app = U.book_append_sheet, wf = XLSX.writeFile;
+  const cell = c => typeof c === 'string' ? trEn(c) : c;
+  U.aoa_to_sheet = (rows, o) => aoa(repEn() ? rows.map(r => (r || []).map(cell)) : rows, o);
+  U.json_to_sheet = (rows, o) => json(repEn() ? rows.map(r => Object.fromEntries(Object.entries(r).map(([k, v]) => [trEn(k), cell(v)]))) : rows, o);
+  U.book_append_sheet = (wb, ws, name, ...r) => app(wb, ws, repEn() && name ? trEn(name).replace(/[\\\/?*:\[\]]/g, ' ').slice(0, 31) : name, ...r);
+  XLSX.writeFile = (wb, name, ...r) => {
+    if (repEn()) {
+      wb.Workbook = { ...(wb.Workbook || {}), Views: [{ RTL: false }] };
+      Object.values(wb.Sheets || {}).forEach(ws => { ws['!views'] = [{ rightToLeft: false }]; });
+      name = trEn(name).replace(/[\\\/?*:"<>|]/g, ' ');
+    }
+    return wf(wb, name, ...r);
+  };
+}
+document.addEventListener('click', e => { if (repCtx && !e.target.closest?.(REP_ROOTS + ',[onclick*="openMyTasksReport"]')) { repCtx = false; syncRepLang(); } }, true);
+// المبلغ بالحروف بالإنجليزي
+function amountWordsEn(v) {
+  const o = ['', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen', 'sixteen', 'seventeen', 'eighteen', 'nineteen'];
+  const t = ['', '', 'twenty', 'thirty', 'forty', 'fifty', 'sixty', 'seventy', 'eighty', 'ninety'];
+  const u1000 = n => [Math.floor(n / 100) ? o[Math.floor(n / 100)] + ' hundred' : '', n % 100 < 20 ? o[n % 100] : t[Math.floor(n % 100 / 10)] + (n % 10 ? '-' + o[n % 10] : '')].filter(Boolean).join(' ');
+  const words = n => { if (!n) return 'zero'; const p = []; [[1e9, 'billion'], [1e6, 'million'], [1e3, 'thousand'], [1, '']].forEach(([d, s]) => { const x = Math.floor(n / d) % 1000; if (x) p.push(u1000(x) + (s ? ' ' + s : '')); }); return p.join(' '); };
+  const a = Math.round(Math.abs(Number(v) || 0) * 100), g = Math.floor(a / 100), pt = a % 100;
+  const s = `Only ${words(g)} Egyptian pounds${pt ? ' and ' + words(pt) + ' piasters' : ''}`;
+  return s.charAt(0).toUpperCase() + s.slice(1);
+}
+
 /* ═══════════════════ SUPABASE CONFIG ═══════════════════ */
 const SUPABASE_URL = 'https://hdyrhzcstbmqorlqyhaw.supabase.co';
 const SUPABASE_KEY = 'sb_publishable__oFIqrq5q9AsqpAeac0qOQ_9TU6DKxB';
@@ -1425,7 +1752,7 @@ function markNav() {
 function navigateTo(view) {
   view = ROUTE_ALIAS[view] || (view === 'bonuses' ? (pcan('hr-bonuses') ? 'hr-bonuses' : 'my-bonuses') : view);
   if (view.startsWith('hr-')) { hrTab = view; view = 'hr'; }
-  currentView = view;
+  currentView = view; repCtx = false; syncRepLang();
   markNav();
   const main = document.getElementById('mainContent');
   let pending = null;
@@ -3146,6 +3473,7 @@ const stmAmt = n => n < -0.004 ? `(${stmM(-n)})` : stmM(n);
 const stmDate = d => /^\d{4}-\d{2}-\d{2}/.test(d || '') ? `${d.slice(8, 10)}/${d.slice(5, 7)}/${d.slice(0, 4)}` : (d || '—');
 // المبلغ بالحروف (تفقيط): «فقط ... جنيه مصري لا غير»
 function amountWords(v) {
+  if (repEn()) return amountWordsEn(v);
   const ones = ['', 'واحد', 'اثنان', 'ثلاثة', 'أربعة', 'خمسة', 'ستة', 'سبعة', 'ثمانية', 'تسعة', 'عشرة', 'أحد عشر', 'اثنا عشر', 'ثلاثة عشر', 'أربعة عشر', 'خمسة عشر', 'ستة عشر', 'سبعة عشر', 'ثمانية عشر', 'تسعة عشر'];
   const tens = ['', '', 'عشرون', 'ثلاثون', 'أربعون', 'خمسون', 'ستون', 'سبعون', 'ثمانون', 'تسعون'];
   const hund = ['', 'مائة', 'مائتان', 'ثلاثمائة', 'أربعمائة', 'خمسمائة', 'ستمائة', 'سبعمائة', 'ثمانمائة', 'تسعمائة'];
@@ -3790,6 +4118,7 @@ function pdfPaginate(root, pageH) {
 }
 // html = محتوى التقرير بالهيدر. بيرجّع: ok | fallback (يتحوّل للطباعة) | error
 async function downloadPdf(html, base, btnId, opts = {}) {
+  if (repEn()) { html = trHtml(html); base = trEn(base); }
   const btn = btnId && document.getElementById(btnId), label = btn ? btn.textContent : '';
   const reset = () => { if (btn) { btn.disabled = false; btn.textContent = label; } };
   const rows = (html.match(/<tr/g) || []).length;
@@ -3904,12 +4233,13 @@ function myTasksRows() {
     .sort((a, b) => (f.group ? String(repGroupOrder(a, f.group)).localeCompare(String(repGroupOrder(b, f.group)), 'ar') : 0) || (adm ? String(a.assignee || '').localeCompare(String(b.assignee || ''), 'ar') : 0) || (a.status === 'مكتمل') - (b.status === 'مكتمل') || String(a.due_date || '9999').localeCompare(String(b.due_date || '9999')));
 }
 async function openMyTasksReport() {
+  repCtx = true; syncRepLang();
   tasksRepMode = pcan('tasks-all') ? 'admin' : 'me';
   if (repBonusMode()) await fetchBonuses();
   const f = myRepFilter, adm = tasksRepMode === 'admin';
   const sel = (id, list, cur, all) => `<select id="${id}" onchange="myRepChange()"><option value="">${all}</option>${list.map(n => `<option ${cur === n ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select>`;
   const emps = adm ? getApprovedWorkers().map(u => u.name) : [], opts = (o, cur) => Object.entries(o).map(([k, l]) => `<option value="${k}" ${cur === k ? 'selected' : ''}>${l}</option>`).join(''), cls = adm ? [...new Set(tasks.map(t => t.client).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'ar')) : [];
-  openVModal('mtRep', adm ? '🖨 تقرير المهام' : '🖨 تقرير مهامي', `
+  openVModal('mtRep', adm ? '🖨 تقرير المهام' : '🖨 تقرير مهامي', `<div style="display:flex;justify-content:flex-end;margin-bottom:10px">${repLangBtn()}</div>
     ${adm ? `<div class="grid2" style="gap:10px"><div class="form-group"><label>المحاسب المسؤول</label>${sel('mtEmp', emps, f.employee, 'كل المحاسبين')}</div>${hasReview ? `<div class="form-group"><label>المراجع</label><select id="mtRev" onchange="myRepChange()"><option value="">الكل</option><option value="-" ${f.reviewer === '-' ? 'selected' : ''}>بدون مراجع</option>${emps.map(n => `<option ${f.reviewer === n ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select></div>` : ''}<div class="form-group"><label>الممول</label>${sel('mtClient', cls, f.client, 'كل الممولين')}</div></div>` : ''}
     ${!adm && hasReview ? `<div class="form-group"><label>صفتي في المهمة</label><select id="mtRole" onchange="myRepChange()">${opts(REP_ROLE, f.role)}</select></div>` : ''}
     ${repBonusMode() ? `<div class="form-group"><label>المكافأة</label><select id="mtBonus" onchange="myRepChange()">${opts(REP_BONUS, f.bonus)}</select></div>` : ''}
@@ -5125,7 +5455,7 @@ function exportDailyActivity() {
 let gmDay = '', gmAtt = null;
 const gmIso = v => { try { return new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Cairo' }).format(new Date(v)); } catch (e) { return String(v || '').slice(0, 10); } };
 const gmDaysSince = d => d ? Math.max(0, Math.round((Date.parse(cairoToday()) - Date.parse(d)) / 86400000)) : '';
-const gmDayName = d => new Date(d + 'T12:00:00Z').toLocaleDateString('ar-EG', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric', timeZone: 'UTC' });
+const gmDayName = d => new Date(d + 'T12:00:00Z').toLocaleDateString(repEn() ? 'en-GB' : 'ar-EG', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric', timeZone: 'UTC' });
 async function gmDailyLoad(day) {
   await Promise.all([fetchDailyLogs(), fetchVoucherData(), fetchFinancialData(), fetchWorkHours().catch(() => {})]);
   const r = await db.from('hr_attendance_log').select('*').eq('work_date', day);
@@ -5274,7 +5604,7 @@ let activeReport = 'accomplishments';
 function renderReportsHub(el) {
   if (!pcan('reports')) return;
   if ((activeReport === 'procedure-expenses' && !pcan('financial')) || (activeReport === 'office-expenses' && !pcan('office-expenses')) || (activeReport === 'client-statement' && !isGM()) || (activeReport === 'tax' && hasTax !== true)) activeReport = 'accomplishments';
-  el.innerHTML = `<div class="section-title"><span class="accent">📑</span> التقارير</div>
+  el.innerHTML = `<div class="section-title"><span class="accent">📑</span> التقارير ${repLangBtn()}</div>
     <div class="panel"><p class="muted">اختر التقرير المطلوب. بتظهر لك التقارير المسموح لك بيها.</p>
       <div class="report-tabs">
         ${isGM() ? `<button class="${activeReport==='gm-daily'?'active':''}" onclick="selectReport('gm-daily')">📊 التقرير اليومي الشامل</button>` : ''}
