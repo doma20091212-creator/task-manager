@@ -894,7 +894,7 @@ async function fetchTasks() {
 }
 
 async function fetchAll() {
-  await Promise.all([fetchUsers(), fetchTasks(), fetchNotifications(), fetchGuides(), fetchTaxMeta(), fetchCustomProcs(), fetchEisSet()]);
+  await Promise.all([fetchUsers(), fetchTasks(), fetchNotifications(), fetchGuides(), fetchTaxMeta(), fetchCustomProcs(), fetchEisSet(), fetchTaxpayerFiles()]);
 }
 
 /* ═══════════════════ NOTIFICATION CENTER ═══════════════════ */
@@ -2671,15 +2671,17 @@ function printReceiptVoucher(id) {
 
 /* ───────── دليل الحسابات (قايمة يمين + تفاصيل) ───────── */
 async function renderChartAccounts(el) {
-  if (!pcan('chart-accounts')) return;
-  await fetchVoucherData();
+  const full = pcan('chart-accounts');      // من غير صلاحية الدليل: المحاسب بيشوف ملفات ممولينه بس
+  await Promise.all([full ? fetchVoucherData() : null, fetchTaxpayerFiles()]);
+  if (!full && !tpfMine().length) { el.innerHTML = '<div class="empty">🔒 غير مصرّح لك بفتح هذه الصفحة</div>'; return; }
+  if (!full && !chartSel && tpfMine().length === 1) chartSel = 't:' + tpfMine()[0].id;
   el.innerHTML = `<div class="section-title"><span class="accent">📚</span> دليل الحسابات
-      <span style="margin-right:auto">${isGM() ? `<button class="btn-ghost btn-sm" onclick="document.getElementById('chartImportFile').click()">📥 استيراد Excel</button>` : ''}
+      <span style="margin-right:auto;display:flex;gap:6px;flex-wrap:wrap">${tpfReady === true && tpfMine().length ? `<button class="btn-ghost btn-sm" onclick="exportTpf()">📤 تصدير ملف الممولين</button>` : ''}${isGM() && tpfReady === true ? `<button class="btn-ghost btn-sm" onclick="openTpfLists()">⚙️ قوائم ملف الممولين</button>` : ''}${isGM() ? `<button class="btn-ghost btn-sm" onclick="document.getElementById('chartImportFile').click()">📥 استيراد Excel</button>` : ''}
       <input type="file" id="chartImportFile" accept=".xlsx,.xls" style="display:none" onchange="handleChartImport(this)"></span></div>
-    ${voucherNotice()}
+    ${full ? voucherNotice() : ''}${tpfNotice()}
     <div class="chart-layout">
-      <div class="panel" style="margin:0">${can('chart') ? '<button class="btn-success btn-sm" style="width:100%;margin-bottom:10px" onclick="openNewAccount()">＋ حساب جديد</button>' : ''}
-        <input type="text" placeholder="بحث في الدليل" value="${esc(chartQ)}" oninput="chartQ=this.value;renderChartList()">
+      <div class="panel" style="margin:0">${full && can('chart') ? '<button class="btn-success btn-sm" style="width:100%;margin-bottom:10px" onclick="openNewAccount()">＋ حساب جديد</button>' : ''}
+        <input type="text" placeholder="بحث بالاسم أو الكود" value="${esc(chartQ)}" oninput="chartQ=this.value;renderChartList()">${tpfFilterHtml()}
         <div id="chartList" style="margin-top:8px;max-height:68vh;overflow:auto"></div></div>
       <div id="chartDetail"></div></div>`;
   renderChartList(); renderChartDetail();
@@ -2709,7 +2711,8 @@ function chartGroups() {
   const rev = {}, spent = {};
   revenueItems().forEach(x => { rev[x.name] = (rev[x.name] || 0) + x.amount; });
   employeeDisbursements.forEach(x => { if (x.expense_account_id) spent[x.expense_account_id] = (spent[x.expense_account_id] || 0) + Number(x.amount); });
-  const g = [{ type: 'الممولين', rows: billingClients.filter(c => hit(c.name)).map(c => ({ key: 'c:' + c.id, name: c.name, sub: c.legal_entity, off: !c.active })) }], by = {};
+  const full = pcan('chart-accounts'), g = [{ type: 'الممولين', rows: tpfClientRows(hit, full) }], by = {};
+  if (!full || tpfFiltering()) return g;      // المحاسب (أو فلتر ملف الممولين) = الممولين بس
   chartAccounts.filter(a => hit(a.name) && (isGM() || !REVENUE_TYPE_RE.test(a.account_type))).forEach(a => {
     const tot = REVENUE_TYPE_RE.test(a.account_type) ? rev[a.name.trim()] : EXPENSE_TYPE_RE.test(a.account_type) ? spent[a.id] : 0;
     (by[a.account_type] = by[a.account_type] || []).push({ key: 'a:' + a.id, name: a.name.trim(), sub: tot ? fmtMoney(tot) : (a.central_account || ''), off: !a.active });
@@ -2728,6 +2731,8 @@ function renderChartDetail() {
   const box = document.getElementById('chartDetail'); if (!box) return;
   if (!chartSel) { box.innerHTML = '<div class="panel empty">اختر حساباً من الدليل على اليمين</div>'; return; }
   const [kind, ...rest] = chartSel.split(':'), id = rest.join(':'), sum = (a, f = 'amount') => a.reduce((s, x) => s + Number(x[f] || 0), 0);
+  if (kind === 't') return tpfDetail(box, id);
+  if (!pcan('chart-accounts')) { box.innerHTML = '<div class="panel empty">اختر ممولاً من القائمة على اليمين</div>'; return; }
   if (kind === 'c') {
     const c = billingClients.find(x => x.id === id); if (!c) { box.innerHTML = '<div class="panel empty">الحساب غير موجود</div>'; return; }
     const svc = billingServices.filter(s => s.client_id === id), billed = sum(invoicesList.filter(i => i.client_id === id && i.status !== 'cancelled'), 'total');
@@ -2739,7 +2744,7 @@ function renderChartDetail() {
         ${rv ? `<button class="btn-gold btn-sm" onclick="openInvoiceFor('${c.id}')">🧾 ${INVOICE_TITLE}</button>
         <button class="btn-success btn-sm" onclick="openReceiptVoucher('${c.id}')">＋ إذن توريد نقدية</button>
         <button class="btn-primary btn-sm" data-s="c:${esc(c.name)}" onclick="openStatementFor(this.dataset.s)">📄 كشف حساب الممول</button>
-        ${(c.central_account || '').trim() ? `<button class="btn-primary btn-sm" data-s="z:${esc(c.central_account.trim())}" onclick="openStatementFor(this.dataset.s)">📄 كشف الحساب المركزي (${esc(c.central_account.trim())})</button>` : ''}` : ''}</div></div>
+        ${(c.central_account || '').trim() ? `<button class="btn-primary btn-sm" data-s="z:${esc(c.central_account.trim())}" onclick="openStatementFor(this.dataset.s)">📄 كشف الحساب المركزي (${esc(c.central_account.trim())})</button>` : ''}` : ''}</div></div>${tpfCard(tpfByClient(c.id), c)}
       ${rv ? `<div class="stats"><div class="stat"><small>إجمالي الفواتير</small><div class="num">${fmtMoney(billed)}</div></div>
         <div class="stat"><small>إجمالي التوريدات</small><div class="num" style="color:var(--green)">${fmtMoney(received)}</div></div>
         <div class="stat"><small>تحت الحساب</small><div class="num">${fmtMoney(onAcc)}</div></div>
@@ -2767,6 +2772,222 @@ function renderChartDetail() {
     return;
   }
   box.innerHTML = head;
+}
+
+/* ═══════════════════ ملف الممول جوه دليل الحسابات (sql/taxpayer-files.sql) ═══════════════════
+   المدير العام بيشوف كل الممولين وبيعدّل الملف. المحاسب بيشوف الممولين اللي هو «المحاسب المسؤول» عنهم بس،
+   وبيشوف بيانات الدخول بتاعتهم، ويعدّل منها باسورد منظومة الساب وباسورد التوكن بس. القفل الحقيقي في قاعدة البيانات، والواجهة بتخفي اللي مش مسموح. */
+let tpfFiles = [], tpfSecrets = {}, tpfLists = [], tpfReady = null, tpfReveal = false, tpfF = { status: '', acc: '' };
+const TPF_SECRETS = [['sap_user', 'يوزر منظومة الساب'], ['sap_pass', 'باسورد منظومة الساب'], ['einv_user', 'يوزر الفاتورة الإلكترونية'], ['einv_pass', 'باسورد الفاتورة الإلكترونية'], ['token_pass', 'باسورد التوكن']];
+const TPF_FIELDS = [['approved_name', 'الاسم المعتمد'], ['task_name', 'الاسم في التاسك'], ['portal_name', 'الاسم في البورتال'], ['accountant', 'المحاسب المسؤول'],
+  ['file_status', 'حالة الملف'], ['legal_entity', 'الكيان القانوني'], ['match_status', 'حالة المطابقة'], ['notes', 'ملاحظات']];
+const TPF_KINDS = [['status', 'حالات الملف', true], ['entity', 'الكيان القانوني', true], ['match', 'حالات المطابقة', false], ['column', 'أعمدة إضافية في الملف', false]];
+const tpfTrim = v => String(v ?? '').trim();
+const tpfSame = (a, b) => !!tpfTrim(a) && tpfTrim(a) === tpfTrim(b);
+const tpfList = kind => tpfLists.filter(x => x.kind === kind).sort((a, b) => (a.sort - b.sort) || a.value.localeCompare(b.value, 'ar'));
+// اللي المستخدم الحالي يشوفه (وهو بيشتغل بصفة موظف بيشوف ممولين الموظف ده بس)
+const tpfMine = () => isGM() ? tpfFiles : tpfFiles.filter(f => tpfSame(f.accountant, currentUser && currentUser.name));
+const TPF_ACC_EDIT = ['sap_pass', 'token_pass'];      // اللي المحاسب يقدر يعدّله (sql: tps_guard)
+const tpfCanSecrets = f => !!f && (isGM() || tpfSame(f.accountant, currentUser && currentUser.name));
+const tpfByClient = id => tpfFiles.find(f => f.client_id === id);
+const tpfLetter = (kind, v) => (tpfList(kind).find(x => tpfSame(x.value, v)) || {}).code || '?';
+const tpfCode = f => `${tpfLetter('entity', f.legal_entity)}-${tpfLetter('status', f.file_status)}-${String(f.serial || 0).padStart(3, '0')}`;
+const tpfNames = f => new Set([f.approved_name, f.task_name, f.portal_name].map(tpfTrim).filter(Boolean));
+const tpfTasks = f => { const n = tpfNames(f); return tasks.filter(t => n.has(tpfTrim(t.client))); };
+const tpfNotice = () => tpfReady === false && isGM() ? '<div class="panel" style="border-right:4px solid var(--red)"><b>ملف الممولين لسه مش متفعّل.</b><p class="muted" style="margin-top:6px">شغّل ملف <code>sql/taxpayer-files.sql</code> في Supabase → SQL Editor ثم أعد تحميل الصفحة.</p></div>' : '';
+
+async function fetchTaxpayerFiles() {
+  if (!currentUser) return;
+  const [l, f, s] = await Promise.all([db.from('taxpayer_lists').select('*'),
+    pageAll(() => db.from('taxpayer_files').select('*').order('serial').order('id')),
+    pageAll(() => db.from('taxpayer_secrets').select('*').order('file_id'))]);
+  if (f.error) { tpfReady = sqlMissing(f.error) ? false : null; tpfFiles = []; tpfSecrets = {}; return; }
+  tpfReady = true; tpfLists = l.data || []; tpfFiles = f.data || [];
+  tpfSecrets = Object.fromEntries((s.data || []).map(x => [x.file_id, x]));
+}
+
+// فلتر الحالة والمحاسب فوق قايمة الدليل
+function tpfFilterHtml() {
+  if (tpfReady !== true || !tpfMine().length) return '';
+  const accs = [...new Set(tpfFiles.map(f => tpfTrim(f.accountant)).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'ar'));
+  const opt = (v, cur, l) => `<option value="${esc(v)}" ${cur === v ? 'selected' : ''}>${esc(l)}</option>`;
+  return `<div style="display:flex;gap:6px;margin-top:8px"><select style="flex:1;min-width:0" onchange="tpfF.status=this.value;renderChartList()">${opt('', tpfF.status, 'كل حالات الملف')}${tpfList('status').map(s => opt(s.value, tpfF.status, s.value)).join('')}</select>
+    ${isGM() ? `<select style="flex:1;min-width:0" onchange="tpfF.acc=this.value;renderChartList()">${opt('', tpfF.acc, 'كل المحاسبين')}${opt('-', tpfF.acc, 'بدون محاسب')}${accs.map(a => opt(a, tpfF.acc, a)).join('')}</select>` : ''}</div>`;
+}
+const tpfFiltering = () => !!(tpfF.status || tpfF.acc);
+const tpfPass = f => !!f && (!tpfF.status || tpfSame(f.file_status, tpfF.status)) && (!tpfF.acc || (tpfF.acc === '-' ? !tpfTrim(f.accountant) : tpfSame(f.accountant, tpfF.acc)));
+
+// صفوف «الممولين» في الدليل: ممولين دليل الحسابات + أي ملف مش مربوط بممول فيه
+function tpfClientRows(hit, full) {
+  const mine = tpfMine(), rows = [];
+  if (full) billingClients.forEach(c => {
+    const f = tpfByClient(c.id);
+    if ((tpfFiltering() && !tpfPass(f)) || !(hit(c.name) || (f && (hit(f.code) || [...tpfNames(f)].some(hit))))) return;
+    rows.push({ key: 'c:' + c.id, name: c.name, sub: f ? f.code : c.legal_entity, off: !c.active });
+  });
+  const linked = new Set(full ? billingClients.map(c => c.id) : []);
+  mine.filter(f => !linked.has(f.client_id) && (!tpfFiltering() || tpfPass(f)) && (hit(f.code) || [...tpfNames(f)].some(hit)))
+    .forEach(f => rows.push({ key: 't:' + f.id, name: f.approved_name, sub: f.code }));
+  return rows;
+}
+
+// كارت «ملف الممول» فوق تفاصيل الممول
+function tpfCard(f, c) {
+  if (tpfReady !== true) return tpfNotice();
+  if (!f) return isGM() && c ? `<div class="panel" style="border-right:4px solid var(--gold)"><b>📇 مفيش ملف ممول متسجّل للاسم ده.</b>
+    <div class="actions" style="justify-content:flex-start;margin-top:8px"><button class="btn-gold btn-sm" onclick="openTpfForm('','${esc(c.id)}')">＋ إنشاء ملف الممول</button></div></div>` : '';
+  const val = v => tpfTrim(v) ? esc(v) : '<span class="muted">—</span>';
+  const cells = TPF_FIELDS.map(([k, l]) => [l, val(f[k])]).concat(tpfList('column').map(col => [esc(col.value), val((f.extra || {})[col.id])]));
+  const tk = tpfTasks(f), open = tk.filter(isOpen), who = {};
+  tk.forEach(t => { if (t.assignee) who[t.assignee] = (who[t.assignee] || 0) + 1; });
+  cells.push(['المهام', `${tk.length} مهمة (${open.length} مفتوحة)${Object.keys(who).length ? ' — ' + Object.entries(who).map(([n, k]) => `${esc(n)} (${k})`).join('، ') : ''}`]);
+  const sec = tpfSecrets[f.id] || {}, mayS = tpfCanSecrets(f);
+  const secRows = TPF_SECRETS.map(([k, l]) => `<tr><td style="text-align:right">${l}</td><td style="direction:ltr;font-family:monospace">${tpfTrim(sec[k]) ? (tpfReveal ? esc(sec[k]) : '••••••••') : '<span class="muted">—</span>'}</td>
+    <td>${tpfTrim(sec[k]) ? `<button class="btn-ghost btn-sm" title="نسخ" onclick="copyTpfSecret('${esc(f.id)}','${k}')">📋 نسخ</button>` : ''}</td></tr>`).join('');
+  return `<div class="panel" style="border-right:4px solid var(--gold)"><h2><span class="icon">📇</span> ملف الممول <span class="pill" style="direction:ltr;margin-right:8px">${esc(f.code || tpfCode(f))}</span></h2>
+    <div class="grid2" style="gap:6px 18px;font-size:13px">${cells.map(([l, v]) => `<div><span class="muted">${l}:</span> <b>${v}</b></div>`).join('')}</div>
+    ${isGM() ? `<div class="actions" style="justify-content:flex-start;margin-top:10px"><button class="btn-ghost btn-sm" onclick="openTpfForm('${esc(f.id)}')">✏️ تعديل الملف</button><button class="btn-danger btn-sm" onclick="deleteTpf('${esc(f.id)}')">حذف الملف</button></div>` : ''}</div>
+    ${mayS ? `<div class="panel"><h2><span class="icon">🔐</span> بيانات الدخول</h2>${vTable(['البيان', 'القيمة', ''], [secRows], '')}
+      <div class="actions" style="justify-content:flex-start;margin-top:10px"><button class="btn-ghost btn-sm" onclick="tpfReveal=!tpfReveal;renderChartDetail()">${tpfReveal ? '🙈 إخفاء' : '👁 إظهار'}</button>
+      <button class="btn-gold btn-sm" onclick="openTpfSecrets('${esc(f.id)}')">✏️ تعديل بيانات الدخول</button></div></div>` : ''}`;
+}
+
+async function copyTpfSecret(id, k) {
+  const v = (tpfSecrets[id] || {})[k] || '';
+  try { await navigator.clipboard.writeText(v); showToast('اتنسخ ✓'); } catch { showToast('تعذر النسخ'); }
+}
+
+// تفاصيل ملف مش مربوط بممول في الدليل (أو لمحاسب معندوش صلاحية الدليل كله)
+function tpfDetail(box, id) {
+  const f = tpfFiles.find(x => x.id === id);
+  if (!f) { box.innerHTML = '<div class="panel empty">الملف غير موجود</div>'; return; }
+  const open = tpfTasks(f).filter(isOpen);
+  box.innerHTML = `<div class="panel"><h2><span class="icon">👤</span> ${esc(f.approved_name)}</h2><p class="muted">${esc(f.legal_entity || '—')}</p></div>${tpfCard(f)}
+    <div class="panel"><h2>المهام المفتوحة</h2>${vTable(['رقم الإجراء', 'الإجراء', 'المحاسب', 'الحالة'], open.map(t => `<tr><td>${esc(getProcedureNo(t))}</td><td style="text-align:right">${esc(tName(t))}</td><td>${esc(t.assignee || '—')}</td><td><span class="pill ${statusClass(t)}">${esc(t.status)}</span></td></tr>`), 'لا توجد مهام مفتوحة')}</div>`;
+}
+
+/* ── تعديل الملف (المدير العام) ── */
+function tpfSelect(id, kind, cur, blank = true) {
+  const vals = tpfList(kind).map(x => x.value);
+  if (tpfTrim(cur) && !vals.includes(cur)) vals.push(cur);
+  return `<select id="${id}">${blank ? '<option value="">—</option>' : ''}${vals.map(v => `<option value="${esc(v)}" ${v === cur ? 'selected' : ''}>${esc(v)}</option>`).join('')}</select>`;
+}
+function openTpfForm(id = '', clientId = '') {
+  if (!isGM()) return denied();
+  const c = clientId ? billingClients.find(x => x.id === clientId) : null;
+  const f = tpfFiles.find(x => x.id === id) || { serial: Math.max(0, ...tpfFiles.map(x => x.serial || 0)) + 1, approved_name: c ? c.name : '', task_name: c ? c.name : '', file_status: (tpfList('status')[0] || {}).value || '', client_id: clientId || null, extra: {} };
+  const accs = [...new Set([...users.filter(u => u.status === 'approved').map(u => u.name), tpfTrim(f.accountant)].filter(Boolean))];
+  const inp = (k, l, v) => `<div class="form-group"><label>${l}</label><input id="tpf_${k}" value="${esc(v || '')}"></div>`;
+  openVModal('tpfForm', `${id ? 'تعديل' : 'إنشاء'} ملف الممول`, `<div class="grid2" style="gap:10px">
+    ${inp('approved_name', 'الاسم المعتمد *', f.approved_name)}<div class="form-group"><label>المسلسل في الكود</label><input type="number" min="1" id="tpf_serial" value="${esc(f.serial)}"></div>
+    ${inp('task_name', 'الاسم في التاسك', f.task_name)}${inp('portal_name', 'الاسم في البورتال', f.portal_name)}
+    <div class="form-group"><label>المحاسب المسؤول</label><select id="tpf_accountant"><option value="">— بدون محاسب —</option>${accs.map(a => `<option value="${esc(a)}" ${a === tpfTrim(f.accountant) ? 'selected' : ''}>${esc(a)}</option>`).join('')}</select></div>
+    <div class="form-group"><label>حالة الملف</label>${tpfSelect('tpf_file_status', 'status', f.file_status)}</div>
+    <div class="form-group"><label>الكيان القانوني</label>${tpfSelect('tpf_legal_entity', 'entity', f.legal_entity)}</div>
+    <div class="form-group"><label>حالة المطابقة</label>${tpfSelect('tpf_match_status', 'match', f.match_status)}</div>
+    <div class="form-group"><label>الممول في دليل الحسابات</label><select id="tpf_client_id"><option value="">— مش مربوط —</option>${billingClients.map(x => `<option value="${esc(x.id)}" ${x.id === f.client_id ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select></div>
+    ${tpfList('column').map(col => `<div class="form-group"><label>${esc(col.value)}</label><input data-col="${esc(col.id)}" class="tpf-extra" value="${esc((f.extra || {})[col.id] || '')}"></div>`).join('')}</div>
+    <div class="form-group"><label>ملاحظات</label><textarea id="tpf_notes" rows="2">${esc(f.notes || '')}</textarea></div>
+    <p class="muted">الكود بيتحسب لوحده من الكيان والحالة والمسلسل.</p>
+    <div class="actions" style="justify-content:flex-start;margin-top:10px"><button class="btn-primary" onclick="saveTpf('${esc(id)}')">حفظ</button></div>`, 720);
+}
+async function saveTpf(id) {
+  if (!isGM()) return denied();
+  const g = k => tpfTrim(document.getElementById('tpf_' + k).value), name = g('approved_name');
+  if (!name) return showToast('الاسم المعتمد مطلوب');
+  if (tpfFiles.some(x => x.id !== id && tpfSame(x.approved_name, name))) return showToast('فيه ملف تاني بنفس الاسم المعتمد');
+  const serial = parseInt(g('serial')) || 1, cid = g('client_id') || null;
+  if (cid && tpfFiles.some(x => x.id !== id && x.client_id === cid)) return showToast('الممول ده مربوط بملف تاني بالفعل');
+  const extra = { ...((tpfFiles.find(x => x.id === id) || {}).extra || {}) };
+  document.querySelectorAll('#tpfForm .tpf-extra').forEach(i => { extra[i.dataset.col] = i.value.trim(); });
+  const row = { approved_name: name, serial, client_id: cid, task_name: g('task_name') || null, portal_name: g('portal_name') || null, accountant: g('accountant') || null,
+    file_status: g('file_status') || null, legal_entity: g('legal_entity') || null, match_status: g('match_status') || null, notes: g('notes') || null, extra,
+    updated_by: currentUser.name, updated_at: new Date().toISOString() };
+  row.code = tpfCode(row);
+  const fid = id || genId('TPF');
+  const { error } = id ? await db.from('taxpayer_files').update(row).eq('id', id) : await db.from('taxpayer_files').insert({ id: fid, ...row });
+  if (error) return showToast('خطأ: ' + error.message);
+  await logActivity('user', id ? 'تعديل ملف ممول' : 'إنشاء ملف ممول', `${row.code} — ${name}`);
+  document.getElementById('tpfForm').remove(); showToast('تم حفظ ملف الممول ✓');
+  await fetchTaxpayerFiles(); if (!id && !cid) chartSel = 't:' + fid;
+  renderChartList(); renderChartDetail();
+}
+async function deleteTpf(id) {
+  if (!isGM()) return denied();
+  const f = tpfFiles.find(x => x.id === id); if (!f) return;
+  if (!confirm(`هيتمسح ملف «${f.approved_name}» وبيانات الدخول بتاعته (الممول نفسه في الدليل مش هيتمسح). تكمّل؟`)) return;
+  const { error } = await db.from('taxpayer_files').delete().eq('id', id);
+  if (error) return showToast('خطأ: ' + error.message);
+  await logActivity('user', 'حذف ملف ممول', `${f.code} — ${f.approved_name}`);
+  showToast('اتمسح الملف'); await fetchTaxpayerFiles(); renderChartList(); renderChartDetail();
+}
+
+/* ── بيانات الدخول (المدير العام + المحاسب المسؤول) ── */
+function openTpfSecrets(id) {
+  const f = tpfFiles.find(x => x.id === id); if (!tpfCanSecrets(f)) return denied();
+  const s = tpfSecrets[id] || {};
+  openVModal('tpfSecForm', `🔐 بيانات الدخول — ${esc(f.approved_name)}`, `<div class="grid2" style="gap:10px">${TPF_SECRETS.map(([k, l]) =>
+    `<div class="form-group"><label>${l}</label><input id="tps_${k}" dir="ltr" autocomplete="off" value="${esc(s[k] || '')}"${isGM() || TPF_ACC_EDIT.includes(k) ? '' : ' disabled title="التعديل للمدير العام" style="background:#f1f1f1;color:#888;cursor:not-allowed"'}></div>`).join('')}</div>
+    ${isGM() ? '' : '<p class="muted">تقدر تعدّل باسورد منظومة الساب وباسورد التوكن بس، والباقي التعديل فيه للمدير العام.</p>'}
+    <div class="actions" style="justify-content:flex-start;margin-top:10px"><button class="btn-primary" onclick="saveTpfSecrets('${esc(id)}')">حفظ</button></div>`, 640);
+}
+async function saveTpfSecrets(id) {
+  const f = tpfFiles.find(x => x.id === id); if (!tpfCanSecrets(f)) return denied();
+  const row = { file_id: id, updated_by: currentUser.name, updated_at: new Date().toISOString() };
+  const old = tpfSecrets[id] || {};
+  TPF_SECRETS.forEach(([k]) => { row[k] = isGM() || TPF_ACC_EDIT.includes(k) ? document.getElementById('tps_' + k).value.trim() || null : old[k] ?? null; });
+  const { error } = await db.from('taxpayer_secrets').upsert(row, { onConflict: 'file_id' });
+  if (error) return showToast('خطأ: ' + error.message);
+  await logActivity('user', 'تعديل بيانات دخول ممول', f.approved_name);   // من غير القيم نفسها
+  document.getElementById('tpfSecForm').remove(); showToast('تم حفظ بيانات الدخول ✓');
+  await fetchTaxpayerFiles(); renderChartDetail();
+}
+
+/* ── القوائم: حالات الملف والكيانات (بحرف الكود) وحالات المطابقة والأعمدة الإضافية — المدير العام ── */
+function openTpfLists() {
+  if (!isGM()) return denied();
+  const row = (kind, x, coded) => `<div class="tpl-row" data-kind="${kind}" data-id="${esc(x.id || '')}" data-old="${esc(x.value || '')}" style="display:flex;gap:6px;margin-bottom:6px">
+    <input class="tpl-v" value="${esc(x.value || '')}" placeholder="الاسم" style="flex:1">${coded ? `<input class="tpl-c" value="${esc(x.code || '')}" placeholder="حرف" maxlength="3" dir="ltr" style="width:64px">` : ''}
+    <button class="btn-ghost btn-sm" title="حذف" onclick="this.parentElement.remove()">✕</button></div>`;
+  openVModal('tpfLists', '⚙️ قوائم ملف الممولين', TPF_KINDS.map(([kind, label, coded]) => `<div class="panel" style="margin:0 0 10px"><h2 style="font-size:15px">${label}</h2>
+    <div id="tpl_${kind}">${tpfList(kind).map(x => row(kind, x, coded)).join('')}</div>
+    <button class="btn-ghost btn-sm" data-row="${esc(row(kind, {}, coded))}" onclick="document.getElementById('tpl_${kind}').insertAdjacentHTML('beforeend',this.dataset.row)">＋ إضافة</button></div>`).join('')
+    + `<p class="muted">تغيير اسم حالة أو كيان بيتنقل لكل الملفات، وتغيير الحرف بيحدّث الأكواد. حذف عمود إضافي بيخفي قيمه.</p>
+    <div class="actions" style="justify-content:flex-start;margin-top:10px"><button class="btn-primary" onclick="saveTpfLists()">حفظ القوائم</button></div>`, 640);
+}
+async function saveTpfLists() {
+  if (!isGM()) return denied();
+  const rows = [], renames = [], seen = new Set();
+  for (const el of document.querySelectorAll('#tpfLists .tpl-row')) {
+    const kind = el.dataset.kind, value = tpfTrim(el.querySelector('.tpl-v').value), code = tpfTrim((el.querySelector('.tpl-c') || {}).value).toUpperCase();
+    if (!value) continue;
+    if (seen.has(kind + '|' + value)) return showToast(`«${value}» متكرر في نفس القائمة`);
+    seen.add(kind + '|' + value);
+    rows.push({ id: el.dataset.id || genId('TPL'), kind, value, code, sort: rows.filter(r => r.kind === kind).length + 1 });
+    if (el.dataset.id && el.dataset.old && el.dataset.old !== value) renames.push([kind, el.dataset.old, value]);
+  }
+  const keep = new Set(rows.map(r => r.id)), gone = tpfLists.filter(x => !keep.has(x.id)).map(x => x.id);
+  if (gone.length) { const d = await db.from('taxpayer_lists').delete().in('id', gone); if (d.error) return showToast('خطأ: ' + d.error.message); }
+  const u = await db.from('taxpayer_lists').upsert(rows, { onConflict: 'id' });
+  if (u.error) return showToast('خطأ: ' + u.error.message);
+  const col = { status: 'file_status', entity: 'legal_entity', match: 'match_status' };
+  for (const [kind, from, to] of renames) if (col[kind]) {
+    const r = await db.from('taxpayer_files').update({ [col[kind]]: to }).eq(col[kind], from); if (r.error) return showToast('خطأ: ' + r.error.message);
+  }
+  await fetchTaxpayerFiles();
+  for (const f of tpfFiles) { const code = tpfCode(f); if (code !== f.code) { const r = await db.from('taxpayer_files').update({ code }).eq('id', f.id); if (r.error) return showToast('خطأ: ' + r.error.message); } }
+  await logActivity('user', 'تعديل قوائم ملف الممولين', `${rows.length} بند`);
+  document.getElementById('tpfLists').remove(); showToast('تم حفظ القوائم ✓');
+  await fetchTaxpayerFiles(); renderChartList(); renderChartDetail();
+}
+
+/* ── تصدير ملف الممولين Excel (بيانات الدخول بتطلع للي مسموح له يشوفها بس) ── */
+function exportTpf() {
+  const files = tpfMine().filter(f => !tpfFiltering() || tpfPass(f)), cols = tpfList('column'), withSec = files.some(tpfCanSecrets);
+  const heads = ['م', 'كود الممول', ...TPF_FIELDS.map(x => x[1]), ...cols.map(c => c.value), ...(withSec ? TPF_SECRETS.map(x => x[1]) : [])];
+  const rows = files.map(f => [f.serial, f.code || tpfCode(f), ...TPF_FIELDS.map(([k]) => f[k] || ''), ...cols.map(c => (f.extra || {})[c.id] || ''),
+    ...(withSec ? TPF_SECRETS.map(([k]) => tpfCanSecrets(f) ? (tpfSecrets[f.id] || {})[k] || '' : '') : [])]);
+  exportRowsExcel('ملف_الممولين', heads, rows);
 }
 
 /* ── استيراد شيت الإكسل: الممولين → billing_clients (نفس المنطق القديم)، باقي الصفوف → chart_accounts ── */
@@ -4119,7 +4340,7 @@ const can = p => p === 'revenue' ? isGM() : p === 'vouchers' ? pcan('vouchers-ma
 const roleLabel = u => u.is_gm ? 'مدير عام' : u.role === 'admin' ? 'مدير' : 'موظف';
 const ROUTE_ALIAS = { employees: 'hr-employees', approvals: 'hr-approvals' };
 const hrTabs = () => HR_TABS.filter(t => pcan(t[0]));
-const routeAllowed = v => v === 'ratings' ? !!currentUser : v === 'hr' ? hrTabs().length > 0 : v === 'daily-report' ? pcan('reports') : v === 'guides' ? hasGuides !== false && !!currentUser : v === 'tax-obligations' ? hasTax === true && canAssignTax() : v === 'task-review' ? !!hasReview && (pcan('tasks-all') || tasks.some(isReviewer)) : pcan(v);
+const routeAllowed = v => v === 'ratings' ? !!currentUser : v === 'hr' ? hrTabs().length > 0 : v === 'daily-report' ? pcan('reports') : v === 'guides' ? hasGuides !== false && !!currentUser : v === 'tax-obligations' ? hasTax === true && canAssignTax() : v === 'task-review' ? !!hasReview && (pcan('tasks-all') || tasks.some(isReviewer)) : v === 'chart-accounts' ? pcan(v) || tpfMine().length > 0 : pcan(v);
 function homeView() { return pcan('dashboard') ? 'dashboard' : pcan('my-tasks') ? 'my-tasks' : (navList()[0] || { pages: [['settings']] }).pages[0][0]; }
 const ownTask = t => !!t && t.assignee === currentUser.name;
 const canEditTask = t => pcan('tasks-all', 'e') || (ownTask(t) && pcan('my-tasks', 'e'));
@@ -6517,7 +6738,7 @@ async function changePassword() {
 // tasks و users فاضلين في أول الملف زي الأول، والباقي جوه tables. الجدول اللي مش موجود أو مقفول بيتكتب في errors ومش بيوقف الباقي.
 const BACKUP_TABLES = ['billing_clients', 'billing_services', 'billing_service_types', 'invoices', 'cash_receipts', 'claims', 'professional_fees',
   'custody_deposits', 'employee_disbursements', 'office_expenses', 'chart_accounts', 'tax_position_entries', 'tax_assignments',
-  'hr_attendance_log', 'hr_payslips', 'hr_pay_rates', 'hr_settings', 'achievement_bonuses', 'daily_work_logs', 'procedure_guides', 'notifications'];
+  'hr_attendance_log', 'hr_payslips', 'hr_pay_rates', 'hr_settings', 'achievement_bonuses', 'daily_work_logs', 'procedure_guides', 'notifications', 'taxpayer_lists', 'taxpayer_files', 'taxpayer_secrets'];
 async function backupTable(t) {
   let r = await pageAll(() => db.from(t).select('*').order('id'));
   if (r.error && /id/i.test(r.error.message || '')) r = await pageAll(() => db.from(t).select('*'));   // جدول من غير عمود id
