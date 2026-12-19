@@ -1098,8 +1098,19 @@ const EN_RX = [
   [/^(.+) — (\d+) مهمة$/, '$1 — $2 tasks'], [/^انتهى في (.+)$/, (m, x) => 'Ended at ' + (EN[x] ?? x)], [/^انتهى الفحص في (.+)$/, (m, x) => 'Exam ended at ' + (EN[x] ?? x)], [/^منها (\d+) متأخرة$/, '$1 overdue'],
 ];
 const AR_RE = /[\u0600-\u06FF]/, AR_SEG = /[\u0600-\u06FF][\u0600-\u06FF\u064B-\u0652 ]*[\u0600-\u06FF]|[\u0600-\u06FF]/g;
+// اسم الممول بالإنجليزي (sql/client-name-en.sql): بيتحط بدل الاسم العربي جوه التقرير الإنجليزي
+const hasNameEn = () => [...tpClients, ...billingClients].some(c => c && Object.prototype.hasOwnProperty.call(c, 'name_en'));
+let _cenSrc = [], _cen = [];
+function clientEnPairs() {        // بيتحسب من جديد بس لما قوائم الممولين تتحمّل تاني
+  if (_cenSrc[0] === tpClients && _cenSrc[1] === billingClients) return _cen;
+  const m = new Map(); [...billingClients, ...tpClients].forEach(c => { const ar = String(c?.name || '').trim(), en = String(c?.name_en || '').trim(); if (ar && en) m.set(ar, en); });
+  _cen = [...m].sort((x, y) => y[0].length - x[0].length); _cenSrc = [tpClients, billingClients];
+  return _cen;
+}
 function trEn(s) {
   if (!s || !AR_RE.test(s)) return s;
+  for (const [ar, en] of clientEnPairs()) if (s.includes(ar)) s = s.split(ar).join(en);
+  if (!AR_RE.test(s)) return s;
   const k = s.trim();
   if (EN[k] != null) return s.replace(k, EN[k]);
   for (const [rx, to] of EN_RX) if (rx.test(k)) return s.replace(k, k.replace(rx, to));
@@ -8270,13 +8281,14 @@ function tpClientFields(c) {
     <div class="form-group"><label>تاريخ بداية النشاط</label><input type="date" id="tpcAct" value="${esc(c.activity_start || '')}"></div>
     <div class="form-group"><label>تاريخ التسجيل في القيمة المضافة</label><input type="date" id="tpcVat" value="${esc(c.vat_reg_date || '')}"></div>
     <div class="form-group"><label>الفترة الضريبية</label><select id="tpcPer" onchange="document.getElementById('tpcFis').style.display=this.value==='fiscal'?'':'none'"><option value="calendar">مطابقة للسنة (يناير – ديسمبر)</option><option value="fiscal" ${fis ? 'selected' : ''}>متداخلة</option></select></div>
-    <div class="form-group" id="tpcFis" style="${fis ? '' : 'display:none'}"><label>الفترة من (يوم/شهر) — إلى (يوم/شهر)</label><div style="display:flex;gap:6px"><input id="tpcFrom" placeholder="01/07" value="${esc(c.period_start || '')}"><input id="tpcTo" placeholder="30/06" value="${esc(c.period_end || '')}"></div></div></div></div>`;
+    <div class="form-group" id="tpcFis" style="${fis ? '' : 'display:none'}"><label>الفترة من (يوم/شهر) — إلى (يوم/شهر)</label><div style="display:flex;gap:6px"><input id="tpcFrom" placeholder="01/07" value="${esc(c.period_start || '')}"><input id="tpcTo" placeholder="30/06" value="${esc(c.period_end || '')}"></div></div>
+    ${hasNameEn() ? `<div class="form-group full" style="grid-column:1/-1"><label>اسم الممول بالإنجليزي (بيظهر في التقارير لما تختار English)</label><input id="tpcNameEn" dir="ltr" placeholder="Company name in English" value="${esc(c.name_en || '')}"></div>` : ''}</div></div>`;
 }
 function tpClientRead() {
   if (!document.getElementById('tpcAct')) return null;
   const v = id => document.getElementById(id).value.trim(), fis = v('tpcPer') === 'fiscal', dm = /^(0?[1-9]|[12]\d|3[01])\/(0?[1-9]|1[0-2])$/;
   if (fis && !(dm.test(v('tpcFrom')) && dm.test(v('tpcTo')))) { showToast('اكتب الفترة المتداخلة بالشكل يوم/شهر، مثلاً 01/07 و 30/06'); return false; }
-  return { activity_start: v('tpcAct') || null, vat_reg_date: v('tpcVat') || null, tax_period: fis ? 'fiscal' : 'calendar', period_start: fis ? v('tpcFrom') : '', period_end: fis ? v('tpcTo') : '' };
+  return { activity_start: v('tpcAct') || null, vat_reg_date: v('tpcVat') || null, tax_period: fis ? 'fiscal' : 'calendar', period_start: fis ? v('tpcFrom') : '', period_end: fis ? v('tpcTo') : '', ...(document.getElementById('tpcNameEn') ? { name_en: v('tpcNameEn') } : {}) };
 }
 function tpClientForm(cid) {
   if (!isGM()) return denied();
