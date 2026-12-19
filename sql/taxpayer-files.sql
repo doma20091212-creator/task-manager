@@ -41,7 +41,7 @@ alter table public.taxpayer_files add column if not exists client_id text;
 -- ───── اليوزرات والباسوردات: جدول منفصل عشان يتقفل لوحده ─────
 create table if not exists public.taxpayer_secrets (
   file_id text primary key references public.taxpayer_files(id) on delete cascade,
-  portal_user text, portal_pass text,       -- اليوزر والباسورد
+  sap_user text, sap_pass text,             -- يوزر وباسورد منظومة الساب
   einv_user text, einv_pass text,           -- الفاتورة الإلكترونية
   token_pass text,                          -- باسورد التوكن
   updated_by text,
@@ -50,7 +50,8 @@ create table if not exists public.taxpayer_secrets (
 
 -- ───── مين يشوف إيه ─────
 -- المدير العام: كل الممولين وكل البيانات. أي حد تاني: الممولين اللي هو «المحاسب المسؤول» عنهم بس (بالاسم زي ما هو في حسابه).
--- بيانات الملف نفسها (الاسم والمحاسب والحالة...) المدير العام بس اللي يعدّلها. بيانات الدخول: المدير العام والمحاسب المسؤول يشوفوها ويعدّلوها.
+-- بيانات الملف نفسها (الاسم والمحاسب والحالة...) المدير العام بس اللي يعدّلها. بيانات الدخول: المدير العام والمحاسب المسؤول يشوفوها،
+-- والمحاسب يعدّل بس باسورد منظومة الساب وباسورد التوكن (التريجر تحت)، والباقي للمدير العام.
 create or replace function public.tpf_mine(p_accountant text) returns boolean
 language sql stable security definer set search_path = public as $$
   select public.app_is_gm() or (p_accountant is not null and btrim(p_accountant) <> ''
@@ -81,6 +82,23 @@ create policy tps_read on public.taxpayer_secrets for select using (public.tpf_f
 create policy tps_ins on public.taxpayer_secrets for insert with check (public.tpf_file_mine(file_id));
 create policy tps_upd on public.taxpayer_secrets for update using (public.tpf_file_mine(file_id)) with check (public.tpf_file_mine(file_id));
 create policy tps_del on public.taxpayer_secrets for delete using (public.app_is_gm());
+
+-- المحاسب ميقدرش يغيّر غير باسورد منظومة الساب وباسورد التوكن
+create or replace function public.tps_guard() returns trigger language plpgsql security definer set search_path = public as $$
+begin
+  if public.app_is_gm() then return new; end if;
+  if tg_op = 'INSERT' then
+    if coalesce(new.sap_user, '') <> '' or coalesce(new.einv_user, '') <> '' or coalesce(new.einv_pass, '') <> '' then
+      raise exception 'المحاسب يعدّل باسورد منظومة الساب وباسورد التوكن بس';
+    end if;
+  elsif new.sap_user is distinct from old.sap_user or new.einv_user is distinct from old.einv_user
+     or new.einv_pass is distinct from old.einv_pass or new.file_id is distinct from old.file_id then
+    raise exception 'المحاسب يعدّل باسورد منظومة الساب وباسورد التوكن بس';
+  end if;
+  return new;
+end $$;
+drop trigger if exists tps_guard on public.taxpayer_secrets;
+create trigger tps_guard before insert or update on public.taxpayer_secrets for each row execute function public.tps_guard();
 
 -- ───── القوائم المبدئية ─────
 insert into public.taxpayer_lists(id, kind, value, code, sort) values

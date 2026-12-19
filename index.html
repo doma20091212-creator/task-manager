@@ -2744,13 +2744,13 @@ function renderChartDetail() {
         ${rv ? `<button class="btn-gold btn-sm" onclick="openInvoiceFor('${c.id}')">🧾 ${INVOICE_TITLE}</button>
         <button class="btn-success btn-sm" onclick="openReceiptVoucher('${c.id}')">＋ إذن توريد نقدية</button>
         <button class="btn-primary btn-sm" data-s="c:${esc(c.name)}" onclick="openStatementFor(this.dataset.s)">📄 كشف حساب الممول</button>
-        ${(c.central_account || '').trim() ? `<button class="btn-primary btn-sm" data-s="z:${esc(c.central_account.trim())}" onclick="openStatementFor(this.dataset.s)">📄 كشف الحساب المركزي (${esc(c.central_account.trim())})</button>` : ''}` : ''}</div></div>
+        ${(c.central_account || '').trim() ? `<button class="btn-primary btn-sm" data-s="z:${esc(c.central_account.trim())}" onclick="openStatementFor(this.dataset.s)">📄 كشف الحساب المركزي (${esc(c.central_account.trim())})</button>` : ''}` : ''}</div></div>${tpfCard(tpfByClient(c.id), c)}
       ${rv ? `<div class="stats"><div class="stat"><small>إجمالي الفواتير</small><div class="num">${fmtMoney(billed)}</div></div>
         <div class="stat"><small>إجمالي التوريدات</small><div class="num" style="color:var(--green)">${fmtMoney(received)}</div></div>
         <div class="stat"><small>تحت الحساب</small><div class="num">${fmtMoney(onAcc)}</div></div>
         <div class="stat"><small>الرسوم والمصروفات المحمّلة</small><div class="num">${fmtMoney(feesT)}</div></div>
         <div class="stat"><small>الفواتير + الرسوم والمصروفات − التوريدات</small><div class="num" style="color:${billed + feesT - received > 0 ? 'var(--red)' : 'var(--green)'}">${fmtMoney(billed + feesT - received)}</div></div></div>` : ''}
-      ${tpfCard(tpfByClient(c.id), c)}${taxClientPanel(c)}<div class="panel"><h2>الإجراءات المفتوحة</h2>${vTable(['رقم الإجراء', 'الإجراء', 'الحالة', 'مصروفات + رسوم', ...(rv ? ['مورَّد عليه'] : [])],
+      ${taxClientPanel(c)}<div class="panel"><h2>الإجراءات المفتوحة</h2>${vTable(['رقم الإجراء', 'الإجراء', 'الحالة', 'مصروفات + رسوم', ...(rv ? ['مورَّد عليه'] : [])],
         open.map(t => `<tr><td>${esc(getProcedureNo(t))}</td><td style="text-align:right">${esc(tName(t))}</td><td><span class="pill ${statusClass(t)}">${esc(t.status)}</span></td><td>${fmtMoney(taskStagesTotal(t))}</td>${rv ? `<td>${fmtMoney(sum(recs.filter(r => r.task_id === t.id)))}</td>` : ''}</tr>`), 'لا توجد إجراءات مفتوحة')}</div>
       ${rv ? `<div class="panel"><h2>الأتعاب المسجلة</h2>${vTable(['الخدمة', 'الدورية', 'القيمة'], svc.map(s => `<tr><td style="text-align:right">${esc(lbl(s.service_code))}</td><td>${FREQ_LABEL[s.frequency] || '—'}</td><td>${fmtMoney(s.amount)}</td></tr>`), 'لا توجد خدمات مسجلة')}</div>
       <div class="panel"><h2>آخر التوريدات</h2>${vTable(['الإذن', 'التاريخ', 'النوع', 'المبلغ'], recs.slice(0, 10).map(r => `<tr><td>${esc(r.receipt_no)}</td><td>${esc(r.receipt_date)}</td><td>${r.mode === 'procedure' ? 'مقابل إجراء ' + esc(r.procedure_no) : 'تحت الحساب'}</td><td>${fmtMoney(r.amount)}</td></tr>`), 'لا توجد توريدات')}</div>` : ''}`;
@@ -2776,9 +2776,9 @@ function renderChartDetail() {
 
 /* ═══════════════════ ملف الممول جوه دليل الحسابات (sql/taxpayer-files.sql) ═══════════════════
    المدير العام بيشوف كل الممولين وبيعدّل الملف. المحاسب بيشوف الممولين اللي هو «المحاسب المسؤول» عنهم بس،
-   وبيشوف ويعدّل بيانات الدخول بتاعتهم. القفل الحقيقي في قاعدة البيانات، والواجهة بتخفي اللي مش مسموح. */
+   وبيشوف بيانات الدخول بتاعتهم، ويعدّل منها باسورد منظومة الساب وباسورد التوكن بس. القفل الحقيقي في قاعدة البيانات، والواجهة بتخفي اللي مش مسموح. */
 let tpfFiles = [], tpfSecrets = {}, tpfLists = [], tpfReady = null, tpfReveal = false, tpfF = { status: '', acc: '' };
-const TPF_SECRETS = [['portal_user', 'اليوزر'], ['portal_pass', 'الباسورد'], ['einv_user', 'يوزر الفاتورة الإلكترونية'], ['einv_pass', 'باسورد الفاتورة الإلكترونية'], ['token_pass', 'باسورد التوكن']];
+const TPF_SECRETS = [['sap_user', 'يوزر منظومة الساب'], ['sap_pass', 'باسورد منظومة الساب'], ['einv_user', 'يوزر الفاتورة الإلكترونية'], ['einv_pass', 'باسورد الفاتورة الإلكترونية'], ['token_pass', 'باسورد التوكن']];
 const TPF_FIELDS = [['approved_name', 'الاسم المعتمد'], ['task_name', 'الاسم في التاسك'], ['portal_name', 'الاسم في البورتال'], ['accountant', 'المحاسب المسؤول'],
   ['file_status', 'حالة الملف'], ['legal_entity', 'الكيان القانوني'], ['match_status', 'حالة المطابقة'], ['notes', 'ملاحظات']];
 const TPF_KINDS = [['status', 'حالات الملف', true], ['entity', 'الكيان القانوني', true], ['match', 'حالات المطابقة', false], ['column', 'أعمدة إضافية في الملف', false]];
@@ -2787,6 +2787,7 @@ const tpfSame = (a, b) => !!tpfTrim(a) && tpfTrim(a) === tpfTrim(b);
 const tpfList = kind => tpfLists.filter(x => x.kind === kind).sort((a, b) => (a.sort - b.sort) || a.value.localeCompare(b.value, 'ar'));
 // اللي المستخدم الحالي يشوفه (وهو بيشتغل بصفة موظف بيشوف ممولين الموظف ده بس)
 const tpfMine = () => isGM() ? tpfFiles : tpfFiles.filter(f => tpfSame(f.accountant, currentUser && currentUser.name));
+const TPF_ACC_EDIT = ['sap_pass', 'token_pass'];      // اللي المحاسب يقدر يعدّله (sql: tps_guard)
 const tpfCanSecrets = f => !!f && (isGM() || tpfSame(f.accountant, currentUser && currentUser.name));
 const tpfByClient = id => tpfFiles.find(f => f.client_id === id);
 const tpfLetter = (kind, v) => (tpfList(kind).find(x => tpfSame(x.value, v)) || {}).code || '?';
@@ -2926,13 +2927,15 @@ function openTpfSecrets(id) {
   const f = tpfFiles.find(x => x.id === id); if (!tpfCanSecrets(f)) return denied();
   const s = tpfSecrets[id] || {};
   openVModal('tpfSecForm', `🔐 بيانات الدخول — ${esc(f.approved_name)}`, `<div class="grid2" style="gap:10px">${TPF_SECRETS.map(([k, l]) =>
-    `<div class="form-group"><label>${l}</label><input id="tps_${k}" dir="ltr" autocomplete="off" value="${esc(s[k] || '')}"></div>`).join('')}</div>
+    `<div class="form-group"><label>${l}</label><input id="tps_${k}" dir="ltr" autocomplete="off" value="${esc(s[k] || '')}"${isGM() || TPF_ACC_EDIT.includes(k) ? '' : ' disabled title="التعديل للمدير العام" style="background:#f1f1f1;color:#888;cursor:not-allowed"'}></div>`).join('')}</div>
+    ${isGM() ? '' : '<p class="muted">تقدر تعدّل باسورد منظومة الساب وباسورد التوكن بس، والباقي التعديل فيه للمدير العام.</p>'}
     <div class="actions" style="justify-content:flex-start;margin-top:10px"><button class="btn-primary" onclick="saveTpfSecrets('${esc(id)}')">حفظ</button></div>`, 640);
 }
 async function saveTpfSecrets(id) {
   const f = tpfFiles.find(x => x.id === id); if (!tpfCanSecrets(f)) return denied();
   const row = { file_id: id, updated_by: currentUser.name, updated_at: new Date().toISOString() };
-  TPF_SECRETS.forEach(([k]) => { row[k] = document.getElementById('tps_' + k).value.trim() || null; });
+  const old = tpfSecrets[id] || {};
+  TPF_SECRETS.forEach(([k]) => { row[k] = isGM() || TPF_ACC_EDIT.includes(k) ? document.getElementById('tps_' + k).value.trim() || null : old[k] ?? null; });
   const { error } = await db.from('taxpayer_secrets').upsert(row, { onConflict: 'file_id' });
   if (error) return showToast('خطأ: ' + error.message);
   await logActivity('user', 'تعديل بيانات دخول ممول', f.approved_name);   // من غير القيم نفسها
