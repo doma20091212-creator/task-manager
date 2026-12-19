@@ -4,6 +4,7 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Hamada Ahmed Ali — نظام إدارة المهام</title>
 <link rel="icon" href="https://hamada-portal.onrender.com/assets/favicon.png">
+<script>if (localStorage.getItem('app_lang') === 'en') { document.documentElement.lang = 'en'; document.documentElement.dir = 'ltr'; }</script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -568,6 +569,42 @@ td b,td strong{color:var(--navy-ink)}
   .um-panel{position:fixed;top:62px;left:10px;right:10px;width:auto}
 }
 @media print{.sidebar,.section-tabs,.topbar{position:static}}
+
+/* ═══ English (LTR): بيقلب الحاجات اللي متثبتة يمين/شمال في التصميم العربي ═══ */
+html[dir=ltr] body{font-family:'Inter','Segoe UI',system-ui,Arial,'Cairo',sans-serif}
+html[dir=ltr] .topbar{background:linear-gradient(to right,var(--navy-ink) var(--side-w),rgba(255,255,255,.92) var(--side-w));padding:0 20px 0 0}
+html[dir=ltr] .topbar .logo-sm{margin-right:0;margin-left:22px}
+html[dir=ltr] .topbar .tb-crumb,html[dir=ltr] .topbar .tb-search input,html[dir=ltr] .tb-search-list,html[dir=ltr] .topbar .tb-btn,html[dir=ltr] .topbar .user-pill,html[dir=ltr] .um-panel{font-family:'Inter','Cairo',system-ui,sans-serif}
+html[dir=ltr] .tb-crumb{padding-right:0;padding-left:24px}
+html[dir=ltr] .tb-crumb-page:not(:empty)::before{transform:rotate(-135deg)}
+html[dir=ltr] .tb-search > svg{right:auto;left:12px}
+html[dir=ltr] .tb-search kbd{left:auto;right:9px}
+html[dir=ltr] .tb-hit,html[dir=ltr] .um-item,html[dir=ltr] .um-text,html[dir=ltr] th{text-align:left}
+html[dir=ltr] .topbar .notif-badge{left:auto;right:-6px}
+html[dir=ltr] .notif-panel,html[dir=ltr] .um-panel{left:auto;right:0}
+html[dir=ltr] .topbar .user-pill .avatar::after{left:auto;right:-1px}
+html[dir=ltr] .notif-item.unread{border-right:0;border-left:3px solid var(--gold)}
+html[dir=ltr] .sidebar{border-left:0}
+html[dir=ltr] .sidebar .nav-item .badge{margin-right:0;margin-left:auto}
+html[dir=ltr] .stat::before{right:auto;left:0;border-radius:var(--radius) 0 0 var(--radius)}
+html[dir=ltr] .spinner,html[dir=ltr] .sync-dot{margin-left:0;margin-right:6px}
+html[dir=ltr] .auth-banner::after{right:auto;left:-30px}
+html[dir=ltr] .chart-item.sel{border-right:0;border-left:3px solid var(--gold)}
+html[dir=ltr] .main .tablewrap.cards td::before{text-align:left}
+html[dir=ltr] .main .tablewrap.cards td{text-align:right}
+html[dir=ltr] .mobile-nav .mob-item:first-child{margin-right:0;margin-left:auto}
+html[dir=ltr] .mobile-nav .mob-item:last-child{margin-left:0;margin-right:auto}
+/* الستايلات المكتوبة جوه العناصر نفسها */
+html[dir=ltr] [style*="margin-right:auto"]{margin-right:0!important;margin-left:auto!important}
+html[dir=ltr] [style*="text-align:right"]{text-align:left!important}
+html[dir=ltr] [style*="border-right:4px solid"]{border-right:0!important;border-left:4px solid var(--gold)!important}
+html[dir=ltr] [style*="margin-right:8px"]{margin-right:0!important;margin-left:8px!important}
+.lang-btn{font-family:'Inter','Cairo',system-ui,sans-serif!important;font-weight:700}
+.auth-lang{display:block;margin:14px auto 0;background:none;border:1px solid var(--line);border-radius:999px;padding:5px 16px;color:var(--navy);cursor:pointer;font-size:12.5px}
+.auth-lang:hover{background:var(--cream)}
+@media(max-width:1200px){html[dir=ltr] .tb-search{margin-right:0;margin-left:20px}}
+@media(max-width:900px){html[dir=ltr] .topbar{padding:0 12px 0 0}html[dir=ltr] .tb-actions{margin-right:0;margin-left:auto}}
+html[dir=ltr] .topbar .tb-search input{padding:0 64px 0 38px}
 </style>
 </head>
 <body>
@@ -593,6 +630,7 @@ td b,td strong{color:var(--navy-ink)}
       <input type="password" id="loginPass" placeholder="••••••••" autocomplete="current-password">
       <button class="auth-btn" id="loginBtn" onclick="doLogin()">تسجيل الدخول</button>
       <div class="auth-link">ليس لديك حساب؟ <a onclick="showPage('signupPage')">إنشاء حساب جديد</a></div>
+      <button class="auth-lang lang-btn" type="button" data-notr onclick="setLang(LANG === 'en' ? 'ar' : 'en')">🌐 English | عربي</button>
     </div>
   </div>
   <div class="auth-footer">Hamada Ahmed Ali — Accounting, Auditing and Taxation &copy; 2024 <span class="sync-dot online" title="متصل بقاعدة البيانات"></span></div>
@@ -678,6 +716,9 @@ td b,td strong{color:var(--navy-ink)}
           </div>
           <button class="um-item um-portal" type="button" onclick="closeUserMenu();openPortal()">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg> بوابة المستندات
+          </button>
+          <button class="um-item lang-btn" type="button" data-notr onclick="setLang(LANG === 'en' ? 'ar' : 'en')">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg> <span class="lang-cur">English</span>
           </button>
           <button class="um-item um-logout" type="button" onclick="doLogout()">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3"/><path d="M10 16l-4-4 4-4M6 12h10"/></svg> تسجيل الخروج
@@ -838,6 +879,157 @@ td b,td strong{color:var(--navy-ink)}
 <div id="pdfPrintArea"></div>
 
 <script>
+/* ═══════════════════ اللغة: عربي / English ═══════════════════ */
+// العربي هو الأساس. لما المستخدم يختار English بنترجم النصوص الثابتة وهي بتظهر على الشاشة (قاموس EN)،
+// والبيانات اللي بيكتبها المستخدمين (أسماء الممولين، الملاحظات...) بتفضل زي ما هي. المطبوعات الرسمية بتفضل عربي.
+const LANG = localStorage.getItem('app_lang') === 'en' ? 'en' : 'ar';
+const LOCALE = LANG === 'en' ? 'en-GB' : 'ar-EG';
+function setLang(l) { localStorage.setItem('app_lang', l === 'en' ? 'en' : 'ar'); location.reload(); }
+const EN = {
+  // الدخول والتسجيل
+  'تسجيل الدخول': 'Sign in', 'البريد الإلكتروني أو اسم المستخدم': 'Email or username', 'كلمة المرور': 'Password',
+  'ليس لديك حساب؟': "Don't have an account?", 'إنشاء حساب جديد': 'Create a new account', 'متصل بقاعدة البيانات': 'Connected to the database',
+  'تسجيل حساب جديد': 'Create an account', 'الاسم الكامل': 'Full name', 'أدخل اسمك الكامل': 'Enter your full name', 'البريد الإلكتروني': 'Email',
+  'رقم الهاتف': 'Phone number', '6 أحرف على الأقل': 'At least 6 characters', 'تأكيد كلمة المرور': 'Confirm password', 'أعد إدخال كلمة المرور': 'Re-enter the password',
+  'إنشاء الحساب': 'Create account', 'لديك حساب بالفعل؟': 'Already have an account?',
+  'يرجى إدخال البريد وكلمة المرور': 'Please enter your email and password', 'جاري الدخول': 'Signing in', 'بيانات الدخول غير صحيحة': 'Incorrect sign-in details',
+  'حسابك بانتظار موافقة المدير': 'Your account is waiting for manager approval', 'تم رفض طلب تسجيلك': 'Your registration request was rejected',
+  'تعذر إنشاء جلسة الدخول': 'Could not start a session', 'خطأ في تسجيل الدخول': 'Sign-in error', 'يرجى ملء جميع الحقول المطلوبة': 'Please fill in all required fields',
+  'كلمة المرور يجب أن تكون 6 أحرف على الأقل': 'Password must be at least 6 characters', 'كلمتا المرور غير متطابقتين': "Passwords don't match", 'جاري التسجيل': 'Registering',
+  'هذا البريد مسجل بالفعل': 'This email is already registered', 'خطأ في التسجيل': 'Registration error', 'تم إنشاء حسابك بنجاح': 'Your account was created',
+  'بانتظار موافقة المدير للدخول': 'waiting for manager approval to sign in', 'جاري فتح حسابك': 'Opening your account', 'تعذر الدخول من البوابة': 'Could not sign in from the portal',
+  'حاول مرة أخرى أو سجّل الدخول هنا': 'Try again or sign in here', 'انتهت صلاحية رابط الدخول': 'The sign-in link has expired', 'ارجع للبوابة واضغط الزرار مرة أخرى': 'Go back to the portal and press the button again',
+  // الشريط العلوي وقائمة الحساب
+  'مكانك في البرنامج': 'Where you are', 'الرئيسية': 'Home', 'انتقل لأي صفحة…': 'Go to any page…', 'انتقل لأي صفحة': 'Go to any page', 'انتقل لصفحة': 'Go to page',
+  'فتح بوابة المستندات بنفس حسابك': 'Open the documents portal with your account', 'بوابة المستندات': 'Documents portal', 'مركز الإشعارات': 'Notifications',
+  'الإشعارات': 'Notifications', 'تحديد كمقروء': 'Mark as read', 'لا توجد إشعارات بعد': 'No notifications yet', 'لا توجد إشعارات مسجلة حتى الآن': 'No notifications yet',
+  'حسابي': 'My account', 'المدير': 'Manager', 'متصل': 'Online', 'العمل بصفة موظف': 'Act as employee', 'تسجيل الخروج': 'Sign out', 'جاري التحميل...': 'Loading...', 'جاري التحميل': 'Loading',
+  'الآن': 'just now', 'بصفة موظف': 'Acting as employee', 'الحساب الأصلي': 'Original account', 'مفيش صفحة بالاسم ده': 'No page with that name',
+  'رجعت لحسابك': 'Back to your account', 'إدارة المكتب': 'Office management', 'صفحاتي': 'My pages', 'غير مصرّح لك بفتح هذه الصفحة': "You don't have access to this page",
+  'مدير عام': 'General manager', 'مدير': 'Manager', 'موظف': 'Employee', 'غير مصرّح لك بهذا الإجراء': "You don't have permission for this action",
+  'تم تحديث صلاحياتك': 'Your permissions were updated', 'اللغة': 'Language',
+  // القائمة الجانبية والأقسام
+  'المهام': 'Tasks', 'كل المهام': 'All tasks', 'جميع المهام': 'All tasks', 'اليوم': 'Today', 'متابعة اليوم': "Today's follow-up", 'المراجعة والاعتماد': 'Review & approval',
+  'المنجزات': 'Completed', 'سجل المنجزات': 'Completed log', 'جلسات الفحص': 'Tax exam sessions', 'الالتزامات الضريبية': 'Tax obligations', 'الممولين': 'Taxpayers',
+  'الفواتير والتحصيل': 'Billing & collection', 'الفواتير': 'Invoices', 'التوريدات': 'Receipts', 'كشف الحساب': 'Account statement', 'إجمالي الحسابات': 'Accounts summary',
+  'خطة الإيراد': 'Revenue plan', 'المطالبات': 'Claims', 'الخزنة والمصروفات': 'Cash & expenses', 'أذون الصرف': 'Payment vouchers', 'إذن صرف نقدية': 'Cash payment voucher',
+  'العهدة': 'Custody', 'مصروفات المكتب': 'Office expenses', 'ملخص الإدارة المالية': 'Financial summary', 'الإدارة المالية': 'Financial management', 'دليل الحسابات': 'Chart of accounts',
+  'الموارد البشرية': 'Human resources', 'التقارير': 'Reports', 'تقييم المحاسبين': 'Accountant ratings', 'مهامي': 'My tasks', 'كل مهامي': 'All my tasks', 'للمراجعة': 'To review',
+  'أعمالي اليومية': 'My daily work', 'العهدة والصرف': 'Custody & payments', 'عهدتي': 'My custody', 'ملفي': 'My file', 'الحضور والانصراف': 'Attendance', 'حضوري وانصرافي': 'My attendance',
+  'المرتب': 'Salary', 'مرتبي': 'My salary', 'المكافآت': 'Bonuses', 'مكافآتي': 'My bonuses', 'الإعدادات': 'Settings', 'دليل الإجراءات': 'Procedures guide',
+  // لوحة التحكم
+  'تحديث تلقائي': 'auto refresh', 'المهام المفتوحة': 'Open tasks', 'مستحقة اليوم': 'Due today', 'مهام متأخرة': 'Overdue tasks', 'تم إنجازها': 'Completed',
+  'الموظفين النشطين': 'Active employees', 'طلبات تسجيل بانتظار الموافقة': 'Registration requests awaiting approval', 'الاسم': 'Name', 'البريد': 'Email', 'الهاتف': 'Phone',
+  'إجراء': 'Action', 'قبول': 'Accept', 'رفض': 'Reject', 'المهام حسب المحاسب': 'Tasks by accountant', 'المهام حسب القسم': 'Tasks by department',
+  'أقرب المواعيد النهائية': 'Nearest deadlines', 'لا يوجد موظفون حالياً': 'No employees yet', 'مفتوحة': 'open', 'منتهية': 'done', 'لا توجد بيانات بعد': 'No data yet',
+  'لا توجد بيانات': 'No data', 'لا توجد مواعيد مسجلة': 'No deadlines recorded', 'مهام بانتظار مراجعتك': 'Tasks waiting for your review',
+  'مهام بانتظار تقييمك واعتمادك النهائي': 'Tasks waiting for your rating and final approval', 'فواتير تلقائية بانتظار تأكيدك': 'Automatic invoices waiting for your confirmation',
+  'إجراءات مكتملة بانتظار تقييم الجودة': 'Completed procedures waiting for a quality rating', 'مراجعة': 'Review',
+  'بانتظار الموافقة': 'Awaiting approval', 'تاريخ التسجيل': 'Registered on', 'لا توجد طلبات معلقة حالياً': 'No pending requests', 'الطلبات المرفوضة': 'Rejected requests',
+  'تم قبول الموظف': 'Employee accepted', 'تم رفض الطلب': 'Request rejected', 'هل تريد حذف هذا المستخدم نهائياً؟': 'Delete this user permanently?', 'تم الحذف': 'Deleted',
+  // الجداول والحقول المشتركة
+  'رقم الإجراء': 'Procedure no.', 'الممول': 'Taxpayer', 'الإجراء': 'Procedure', 'المحاسب': 'Accountant', 'المراجع': 'Reviewer', 'الاستحقاق': 'Due', 'الأولوية': 'Priority',
+  'الحالة': 'Status', 'المراحل': 'Stages', 'متأخرة': 'Overdue', 'المهمة': 'Task', 'التاريخ': 'Date', 'ملاحظات': 'Notes', 'تعديل': 'Edit', 'حذف': 'Delete', 'إغلاق': 'Close',
+  'إلغاء': 'Cancel', 'خطأ': 'Error', 'الموظف': 'Employee', 'المبلغ': 'Amount', 'النوع': 'Type', 'القيمة': 'Value', 'طباعة': 'Print', 'الخدمة': 'Service', 'البيان': 'Description',
+  'الوصف': 'Description', 'الفئة': 'Category', 'إجمالي': 'Total', 'طريقة الدفع': 'Payment method', 'حساب الممول': 'Taxpayer account', 'من': 'of', 'إلى': 'to', 'لـ': 'to',
+  'في': 'in', 'شهر': 'Month', 'يوم': 'day', 'عام': 'General', 'اختياري': 'optional', 'لا يوجد': 'None', 'مهمة': 'task', 'محاسب': 'Accountant', 'مراجع': 'Reviewer',
+  // قوائم المهام
+  'جميع المهام والإجراءات': 'All tasks and procedures', 'سجل المهام': 'Task log', 'تقرير المهام': 'Tasks report', 'ابحث برقم الإجراء أو الممول أو الإجراء...': 'Search by procedure no., taxpayer or procedure...',
+  'ابحث برقم الإجراء أو الممول أو الإجراء': 'Search by procedure no., taxpayer or procedure', 'كل الحالات': 'All statuses', 'كل المحاسبين': 'All accountants', 'كل الأقسام': 'All departments',
+  'كل المكافآت': 'All bonuses', 'كل المطالبات': 'All claims', 'بدون مطالبة': 'No claim', 'ليها مطالبة': 'Has a claim', 'عدد المهام المعروضة': 'Tasks shown',
+  'لا توجد مهام مطابقة': 'No matching tasks', 'إعادة فتح': 'Reopen', 'متابعة اليوم والمهام المتأخرة': "Today's follow-up and overdue tasks", 'تاريخ اليوم': "Today's date",
+  'لا توجد مهام مستحقة اليوم أو متأخرة': 'No tasks due today or overdue', 'سجل الإجراءات المنتهية': 'Completed procedures log', 'لا توجد إجراءات منتهية حتى الآن': 'No completed procedures yet',
+  'مهامي الحالية': 'My current tasks', 'مهام مفتوحة': 'Open tasks', 'المهام المُسندة إليّ': 'Tasks assigned to me', 'تقرير مهامي': 'My tasks report', 'إضافة مهمة': 'Add task',
+  'لا توجد مهام مُسندة إليك حالياً': 'No tasks assigned to you right now', 'لا توجد مهام مستحقة اليوم': 'No tasks due today', 'المهام المنجزة': 'Completed tasks',
+  'لا توجد إجراءات منتهية بعد': 'No completed procedures yet', 'بدون مراجع': 'No reviewer', 'من غير مراجع': 'without a reviewer', 'مهمة دورية': 'Recurring task',
+  'نازلة لوحدها من مهمة دورية': 'Created automatically from a recurring task', 'رجعت من': 'Returned by', 'إنهاء': 'Finish', 'تقييم واعتماد': 'Rate & approve',
+  'رفع للمراجعة': 'Send for review', 'مسودة فاتورة': 'Draft invoice', 'فاتورة': 'Invoice', 'مطالبة': 'Claim', 'ليها خطة': 'Has a plan',
+  // حالات وأولويات وأقسام
+  'جديد': 'New', 'قيد التنفيذ': 'In progress', 'بانتظار مستندات': 'Waiting for documents', 'بانتظار المراجعة': 'Waiting for review', 'بانتظار الاعتماد': 'Waiting for approval',
+  'مكتمل': 'Completed', 'مكتملة': 'Completed', 'مؤجل': 'Postponed', 'عالية': 'High', 'متوسطة': 'Medium', 'منخفضة': 'Low', 'عادية': 'Regular', 'دورية': 'Recurring',
+  'أسبوعية': 'Weekly', 'شهرية': 'Monthly', 'ربع سنوية': 'Quarterly', 'نصف سنوية': 'Semi-annual', 'سنوية': 'Annual', 'هام وعاجل': 'Important & urgent', 'تلقائي': 'Automatic',
+  'حسب القواعد': 'by the rules', 'هام وغير عاجل': 'Important, not urgent', 'عاجل وغير هام': 'Urgent, not important', 'غير هام وغير عاجل': 'Not important, not urgent',
+  'غير منطبق': 'Not applicable', 'ليها مكافأة': 'Has a bonus', 'ضريبة الدخل': 'Income tax', 'القيمة المضافة': 'VAT', 'الخصم والتحصيل': 'Withholding tax',
+  'التأمينات الاجتماعية': 'Social insurance', 'تأسيس وتعديلات الشركات': 'Company formation & amendments', 'الحسابات والمراجعة': 'Accounting & audit', 'أعمال إدارية': 'Administrative work',
+  'تجديدات المستندات': 'Document renewals', 'ضريبية المرتبات': 'Payroll tax', 'أخرى': 'Other', 'الفحوصات': 'Tax examinations', 'تأسيس وتعديلات': 'Formation & amendments',
+  'تجديد المستندات': 'Document renewal', 'حسابات ومراجعة': 'Accounting & audit', 'استشارات مهنية': 'Professional consulting', 'مقابل خدمات مستمرة': 'Ongoing service fees', 'خدمات أخرى': 'Other services',
+  // نموذج المهمة
+  'إضافة مهمة جديدة': 'Add a new task', 'تعديل المهمة': 'Edit task', 'اسم الممول': 'Taxpayer name', 'الشركة': 'company', 'اختر الممول': 'Choose taxpayer', 'القسم': 'Department',
+  'نوع الخدمة': 'service type', 'اختر القسم': 'Choose department', 'اسم الإجراء': 'Procedure name', 'اختر الإجراء': 'Choose procedure', 'الكيان القانوني': 'Legal entity',
+  'وزن الإجراء في التقييم': 'Procedure weight in rating', 'من 1 لـ 10': '1 to 10', 'المحاسب المسؤول': 'Responsible accountant', 'تاريخ الإضافة': 'Date added', 'تاريخ الاستحقاق': 'Due date',
+  'نوع المهمة': 'Task type', 'دورية المهمة': 'Recurrence', 'تاريخ الإنجاز': 'Completion date', 'المكافأة': 'Bonus', 'قيمة المكافأة': 'Bonus amount', 'نسبة المحاسب': 'Accountant share',
+  'المطلوب من الممول': 'Required from the taxpayer', 'تفاصيل الإجراء أو المستندات الناقصة...': 'Procedure details or missing documents...', 'حفظ المهمة': 'Save task',
+  'المكافأة كلها للمحاسب': 'The whole bonus goes to the accountant', 'المستحق الفعلي بعد تقييم الجودة': 'actual amount after quality rating', 'اختار المحاسب المسؤول': 'Choose the responsible accountant',
+  'اختار المراجع': 'Choose the reviewer', 'مفيش مهمة من غير محاسب ومراجع': 'A task needs an accountant and a reviewer', 'المراجع لازم يكون شخص تاني غير المحاسب المسؤول': 'The reviewer must be someone other than the responsible accountant',
+  'اختار الكيان القانوني': 'Choose the legal entity', 'اكتب وزن الإجراء': 'Enter the procedure weight', 'رقم أكبر من صفر': 'a number above zero', 'خطأ في الحفظ': 'Save error',
+  'المهمة اتحفظت، لكن المكافأة لم تُحفظ': 'The task was saved, but the bonus was not', 'تم تحديث المهمة': 'Task updated', 'تم إضافة المهمة': 'Task added', 'تم إنهاء المهمة': 'Task finished',
+  'تم إعادة فتح المهمة': 'Task reopened', 'هل تريد حذف المهمة نهائياً؟': 'Delete this task permanently?', 'تم حذف المهمة': 'Task deleted', 'المهمة الأصلية': 'the original task',
+  'المهمة دي نازلة لوحدها من مهمة دورية': 'This task was created automatically from a recurring task', 'عشان تغيّر الدورية أو توقفها افتح': 'To change or stop the recurrence, open',
+  'المهمة الأصلية مش موجودة، فمفيش نسخ جديدة هتنزل': 'The original task no longer exists, so no new copies will be created', 'نسخة جديدة هتنزل لوحدها': 'A new copy will be created automatically',
+  'عشان توقفها اختار': 'To stop it, choose', 'كل يوم سبت': 'every Saturday', 'من كل شهر': 'of every month', 'يناير وأبريل ويوليو وأكتوبر': 'January, April, July and October',
+  'يناير ويوليو': 'January and July', 'يناير من كل سنة': 'January of every year', 'مهام دورية جديدة': 'new recurring tasks', 'مهمة دورية جديدة': 'new recurring task',
+  'دي مهمة دورية': 'This is a recurring task', 'لو اتحذفت، النسخ الجديدة هتبطّل تنزل، والنسخ اللي نزلت قبل كده هتفضل زي ما هي': 'If deleted, no new copies will be created, and existing copies stay as they are',
+  // المراجعة والاعتماد
+  'اترفعت للمراجعة': 'Sent for review', 'اعتماد المراجع': 'Reviewer approval', 'تم الاعتماد، والمهمة راحت للمدير العام': 'Approved, the task went to the general manager',
+  'إرجاع للتعديل': 'Return for changes', 'رجعت للمحاسب': 'Returned to the accountant', 'اعتماد نهائي': 'Final approval', 'تم الاعتماد النهائي': 'Final approval done',
+  'سجل المراجعة': 'Review log', 'بانتظار تقييمك واعتمادك النهائي': 'Waiting for your rating and final approval', 'مفيش مهام مستنية اعتمادك': 'No tasks waiting for your approval',
+  'بانتظار مراجعتك': 'Waiting for your review', 'مفيش مهام مستنية مراجعتك': 'No tasks waiting for your review', 'عند المراجعين': 'With reviewers', 'عند المدير العام': 'With the general manager',
+  'مهام شغالة انت مراجعها': 'Active tasks you review', 'إجبارية عند الإرجاع': 'required when returning', 'مراجعة مهمة': 'Review task', 'اعتماد ورفع للمدير العام': 'Approve and send to the general manager',
+  'إرجاع للمحاسب': 'Return to accountant', 'المهمة معتمدة بالفعل': 'The task is already approved', 'تقييم واعتماد نهائي': 'Rating and final approval', 'تقييم جودة الإنجاز': 'Work quality rating',
+  'المستحق': 'Due amount', 'اكتب سبب الإرجاع في الملاحظات': 'Write the reason for returning in the notes', 'اكتب تقييم الجودة الأول': 'Enter the quality rating first',
+  'اترفعت للمدير العام للاعتماد': 'Sent to the general manager for approval', 'لسه ما اعتمدش المهمة': "hasn't approved the task yet", 'لو اعتمدتها دلوقتي هتكتمل من غير مراجعته': 'if you approve now it will complete without their review',
+  // جدول المراحل
+  'جدول مراحل الإجراء': 'Procedure stages', 'المستندات المقدمة': 'Documents submitted', 'المرسلة': 'sent', 'المصاريف': 'Expenses', 'الرسوم': 'Fees', 'إضافة مرحلة جديدة': 'Add a new stage',
+  'وصف المرحلة أو الإجراء الذي تم...': 'Describe the stage or action taken...', 'المستندات التي تم تقديمها أو إرسالها...': 'Documents submitted or sent...', 'ملاحظات إضافية...': 'Additional notes...',
+  'نوع المصروف': 'Expense type', 'مثلاً: انتقالات': 'e.g. transport', 'قيمة المصروف': 'Expense amount', 'نوع الرسوم': 'Fee type', 'مثلاً: رسوم توثيق': 'e.g. notary fees', 'قيمة الرسوم': 'Fee amount',
+  'إضافة للجدول': 'Add to table', 'حفظ مراحل الإجراء': 'Save procedure stages',
+};
+// جمل فيها أرقام أو أسماء: الترتيب بيختلف في الإنجليزي
+const EN_RX = [
+  [/^منذ (\d+) دقيقة$/, '$1 min ago'], [/^منذ (\d+) ساعة$/, '$1 h ago'],
+  [/^بصفة: (.+)$/, 'Acting as: $1'], [/^تعمل الآن بصفة (.+)$/, 'You are now acting as $1'], [/^🔁 العمل بصفة: (.+)$/, '🔁 Act as: $1'], [/^👤 حسابي \((.+)\)$/, '👤 My account ($1)'],
+  [/^عدد المهام المعروضة: (\d+) من (\d+)$/, 'Tasks shown: $1 of $2'], [/^مفتوحة: (\d+) \| منتهية: (\d+)$/, 'Open: $1 | Done: $2'], [/^(\d+) مفتوحة \/ (\d+) منتهية$/, '$1 open / $2 done'],
+];
+const AR_RE = /[\u0600-\u06FF]/, AR_SEG = /[\u0600-\u06FF][\u0600-\u06FF\u064B-\u0652 ]*[\u0600-\u06FF]|[\u0600-\u06FF]/g;
+function tr(s) {
+  if (LANG !== 'en' || !s || !AR_RE.test(s)) return s;
+  const k = s.trim();
+  if (EN[k] != null) return s.replace(k, EN[k]);
+  for (const [rx, to] of EN_RX) if (rx.test(k)) return s.replace(k, k.replace(rx, to));
+  return s.replace(/ج\.م/g, 'EGP').replace(AR_SEG, seg => EN[seg] ?? seg).replace(/؟/g, '?').replace(/،/g, ',');
+}
+const TR_ATTRS = ['placeholder', 'title', 'aria-label'], TR_SKIP = { SCRIPT: 1, STYLE: 1, TEXTAREA: 1 };
+function trText(n) {
+  const p = n.parentNode; if (!p || TR_SKIP[p.nodeName] || p.isContentEditable) return;
+  const v = n.nodeValue, t = tr(v); if (t === v) return;
+  if (p.nodeName === 'OPTION' && !p.hasAttribute('value')) p.setAttribute('value', p.textContent);   // القيمة المتخزنة تفضل عربي
+  n.nodeValue = t;
+}
+function trEl(el) {
+  for (const a of TR_ATTRS) { const v = el.getAttribute(a); if (v && AR_RE.test(v)) el.setAttribute(a, tr(v)); }
+  if (el.nodeName === 'INPUT' && (el.type === 'button' || el.type === 'submit') && AR_RE.test(el.value)) el.value = tr(el.value);
+}
+function trTree(root) {
+  if (root.nodeType === 3) return trText(root);
+  if (root.nodeType !== 1 || TR_SKIP[root.nodeName] || root.closest('[data-notr]')) return;
+  trEl(root);
+  const w = document.createTreeWalker(root, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT, { acceptNode: n => n.nodeType === 1 && (TR_SKIP[n.nodeName] || n.hasAttribute('data-notr')) ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT });
+  for (let n = w.nextNode(); n; n = w.nextNode()) n.nodeType === 3 ? trText(n) : trEl(n);
+}
+if (LANG === 'en') {
+  document.documentElement.lang = 'en'; document.documentElement.dir = 'ltr';
+  trTree(document.body);
+  document.querySelectorAll('.lang-cur').forEach(e => { e.textContent = 'العربية'; });
+  new MutationObserver(list => {
+    for (const m of list) {
+      if (m.type === 'childList') m.addedNodes.forEach(trTree);
+      else if (m.type === 'characterData') { if (!m.target.parentNode?.closest('[data-notr]')) trText(m.target); }
+      else if (!m.target.closest('[data-notr]')) trEl(m.target);
+    }
+  }).observe(document.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: TR_ATTRS });
+  for (const fn of ['alert', 'confirm', 'prompt']) { const orig = window[fn].bind(window); window[fn] = (msg, ...r) => orig(tr(String(msg ?? '')), ...r); }
+}
+
 /* ═══════════════════ SUPABASE CONFIG ═══════════════════ */
 const SUPABASE_URL = 'https://hdyrhzcstbmqorlqyhaw.supabase.co';
 const SUPABASE_KEY = 'sb_publishable__oFIqrq5q9AsqpAeac0qOQ_9TU6DKxB';
@@ -984,7 +1176,7 @@ function formatNotifTime(iso) {
   if (diffMin < 60) return `منذ ${diffMin} دقيقة`;
   const diffHr = Math.floor(diffMin / 60);
   if (diffHr < 24) return `منذ ${diffHr} ساعة`;
-  return d.toLocaleDateString('ar-EG') + ' ' + d.toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' });
+  return d.toLocaleDateString(LOCALE) + ' ' + d.toLocaleTimeString(LOCALE, { hour: '2-digit', minute: '2-digit' });
 }
 
 function renderNotifCenter() {
@@ -1339,8 +1531,8 @@ let tbHits = [], tbSel = 0;
 function renderTbSearch() {
   const box = document.getElementById('tbSearch'), q = tbNorm(document.getElementById('tbSearchInput').value);
   const all = navList().flatMap(sec => sec.pages.map(([id, label, full, icon]) => ({ id, sec: sec.label, label: sec.pages.length === 1 ? sec.label : label, icon: (sec.pages.length === 1 ? sec.icon : icon) || sec.icon })));
-  const rank = x => tbNorm(x.label).includes(q) ? 0 : 1;
-  tbHits = all.filter(x => !q || tbNorm(x.label + ' ' + x.sec).includes(q)).sort((x, y) => rank(x) - rank(y)).slice(0, 9);
+  const rank = x => tbNorm(x.label + ' ' + tr(x.label)).includes(q) ? 0 : 1;
+  tbHits = all.filter(x => !q || tbNorm(x.label + ' ' + x.sec + ' ' + tr(x.label) + ' ' + tr(x.sec)).includes(q)).sort((x, y) => rank(x) - rank(y)).slice(0, 9);
   tbSel = Math.min(tbSel, Math.max(tbHits.length - 1, 0));
   document.getElementById('tbSearchList').innerHTML = tbHits.length ? tbHits.map((x, i) => `<button type="button" role="option" class="tb-hit${i === tbSel ? ' sel' : ''}" onmousedown="event.preventDefault();tbGo(${i})" onmousemove="tbSel=${i};tbMark()">
       <span class="tb-hit-ic">${x.icon}</span><span class="tb-hit-t">${esc(x.label)}</span>${x.label !== x.sec ? `<small>${esc(x.sec)}</small>` : ''}</button>`).join('')
@@ -6500,7 +6692,7 @@ const peopleCell = t => `${esc(t.assignee || '—')}${t.reviewer ? `<div class="
 const taskHasSelf = t => users.some(u => (u.name === t.assignee || (t.reviewer && u.name === t.reviewer)) && hrSelf(u.id));
 const REVIEW_ACTS = { submit: ['رفع للمراجعة', 'رفع مهمة للمراجعة', 'اترفعت للمراجعة ✓'], approve: ['اعتماد المراجع', 'اعتماد المراجع', 'تم الاعتماد، والمهمة راحت للمدير العام ✓'], return: ['إرجاع للتعديل', 'إرجاع مهمة للتعديل', 'رجعت للمحاسب ✓'], final: ['اعتماد نهائي', 'اعتماد نهائي لإجراء', 'تم الاعتماد النهائي ✓'] };
 const reviewLog = t => Array.isArray(t.review_log) ? t.review_log : [];
-const reviewTime = d => new Date(d).toLocaleString('ar-EG', { dateStyle: 'medium', timeStyle: 'short' });
+const reviewTime = d => new Date(d).toLocaleString(LOCALE, { dateStyle: 'medium', timeStyle: 'short' });
 function reviewLogHtml(t) {
   return reviewLog(t).length ? `<div style="grid-column:1/-1"><b>سجل المراجعة:</b>${reviewLog(t).map(x => `<div class="muted">${esc(reviewTime(x.at))} — ${esc(x.by)}: ${esc((REVIEW_ACTS[x.action] || [x.action])[0])}${x.note ? ` — «${esc(x.note)}»` : ''}</div>`).join('')}</div>` : '';
 }
