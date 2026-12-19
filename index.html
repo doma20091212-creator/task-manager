@@ -5654,7 +5654,9 @@ async function saveTask(e) {
 // نموذج الربط بيفتح لوحده مهمة فحص للممول (أو بيتسجل على مهمة الفحص المفتوحة لنفس الضريبة والسنين)، والطعن جزء جواها.
 // محتاج sql/sap-check.sql.
 const SAP_TAXES = [['القيمة المضافة', 'فحص ضريبة القيمة المضافة'], ['ضريبة الدخل', 'فحص ضريبة الدخل'], ['كسب العمل (المرتبات)', 'فحص ضريبة المرتبات'], ['الدمغة', 'فحص ضريبة الدمغة']];
-const SAP_DAYS = { 6: 'السبت', 2: 'الثلاثاء' };
+const SAP_DAYS = { 6: 'السبت', 2: 'الثلاثاء' }, SAP_DEADLINE = '19:00', SAP_PROC = 'متابعة منظومة الساب';
+// المتابعة متأخرة بعد الساعة ٧ مساءً يوم المتابعة (بتوقيت القاهرة)
+const sapLate = day => day < cairoToday() || (day === cairoToday() && new Intl.DateTimeFormat('en-GB', { timeZone: 'Africa/Cairo', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(new Date()) > SAP_DEADLINE);
 let sapReady = null, sapFiles = [], sapChecks = [], sapItems = [], sapAllMe = false, sapTab = 'task', sapDay = '', sapOpen = '', sapDraft = {}, sapBusy = false, sapEl = null;
 let sapF = { acc: '', left: false }, sapRepF = { from: '', to: '', acc: '', client: '' };
 const sapDow = d => rD(d).getUTCDay();
@@ -5687,9 +5689,9 @@ function sapBanner() {
   if (sapReady !== true || !sapFiles.length || !sapChecks.length) return '';
   const day = sapChecks[0], mine = sapFiles;           // sap_files بترجع اللي المستخدم يتابعهم بس
   const left = sapLeft(day, mine), done = mine.length - left; if (!left) return '';
-  const late = day < cairoToday();
+  const late = sapLate(day);
   return `<div class="panel" style="border-right:4px solid ${late ? 'var(--red)' : 'var(--gold)'};display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:12px 16px">
-    <b>🔁 متابعة منظومة الساب – ${sapDayName(day)}</b><span class="muted">اتعمل ${done} من ${mine.length}${late ? ' · <b style="color:var(--red)">متأخرة</b>' : ''}</span>
+    <b>🔁 متابعة منظومة الساب – ${sapDayName(day)}</b><span class="muted">اتعمل ${done} من ${mine.length} · التسليم الساعة ٧ مساءً${late ? ' · <b style="color:var(--red)">متأخرة</b>' : ''}</span>
     <button class="btn-primary btn-sm" style="margin-right:auto" onclick="sapTab='task';sapDay='${day}';navigateTo('sap-check')">افتح المهمة</button></div>`;
 }
 function renderSapCheck(el) {
@@ -5710,7 +5712,7 @@ function sapTaskHtml() {
   const day = sapDay, list = sapFiles.filter(f => (!sapF.acc || (f.accountant || 'بدون محاسب') === sapF.acc) && (!sapF.left || !sapItem(day, f.id) || sapOpen === f.id));
   const all = sapFiles.filter(f => !sapF.acc || (f.accountant || 'بدون محاسب') === sapF.acc);
   const done = all.length - sapLeft(day, all), docs = all.filter(f => (sapItem(day, f.id) || {}).result === 'docs').length, pct = all.length ? Math.round(done * 100 / all.length) : 0;
-  const late = day < cairoToday() && done < all.length;
+  const late = sapLate(day) && done < all.length;
   const sec = (f, k, l) => f[k] ? `${l}<code style="background:#f3f1ec;border-radius:6px;padding:1px 6px;margin:0 4px;color:var(--navy)">${k === 'sap_pass' ? '••••••' : esc(f[k])}</code><button class="btn-ghost btn-sm" style="padding:1px 7px;font-size:11px" onclick="sapCopy('${esc(f.id)}','${k}')">نسخ</button>` : `<span class="muted">${l} —</span>`;
   const rows = list.map((f, i) => {
     const it = sapItem(day, f.id), r = it ? it.result : '', open = sapOpen === f.id;
@@ -5729,7 +5731,7 @@ function sapTaskHtml() {
     <div style="display:flex;align-items:center;gap:12px;background:#f7f9fc;border:1px solid var(--line);border-radius:12px;padding:10px 14px;margin-top:10px">
       <b>اتعمل ${done} من ${all.length}</b><div style="flex:1;height:10px;background:#e8edf5;border-radius:99px;overflow:hidden"><i style="display:block;height:100%;width:${pct}%;background:linear-gradient(90deg,#1e8c56,#2fb070)"></i></div>
       ${docs ? `<span style="color:#2A5C99;font-weight:700">📄 فيه مستندات عند ${docs}</span>` : ''}${late ? '<b style="color:var(--red)">متأخرة</b>' : done === all.length && all.length ? '<b style="color:var(--green)">✓ المهمة خلصت</b>' : ''}</div>
-    <p class="muted" style="font-size:12px;margin-top:8px">${sapAllMe ? 'انت شايف كل الممولين المستمرين.' : 'انت شايف الممولين اللي انت المحاسب المسؤول عنهم بس.'} افتح منظومة الساب ← «مستنداتي» لكل ممول، وعلّم النتيجة.</p></div>
+    <p class="muted" style="font-size:12px;margin-top:8px">${sapAllMe ? 'انت شايف كل الممولين المستمرين.' : 'انت شايف الممولين اللي انت المحاسب المسؤول عنهم بس.'} افتح منظومة الساب ← «مستنداتي» لكل ممول، وعلّم النتيجة. <b>التسليم الساعة ٧ مساءً</b>، والمتابعة بتدخل في التقييم اليومي كإجراء وزنه ٢.</p></div>
     <div class="tablewrap"><table><thead><tr><th style="width:34px">م</th><th style="text-align:right">الممول</th><th>يوزر / باسورد منظومة الساب</th><th>نتيجة المتابعة</th><th>اتعلّم بواسطة</th></tr></thead>
     <tbody>${rows || '<tr><td colspan="5" class="empty">كل الممولين اتعلّم عليهم ✓</td></tr>'}</tbody></table></div>`;
 }
@@ -6595,7 +6597,7 @@ function rtSettings(s) {
 const rtWeight = (S, title, v) => rtNum(v && S.weights[title + ' - ' + v] !== undefined ? S.weights[title + ' - ' + v] : S.weights[title], S.defWeight);
 // المهمة اللي ليها وزن مكتوب يدوي (الإجراءات اليدوية) بتاخده، وإلا وزن الإجراء
 const rtTaskW = t => { const n = t && t.weight !== null && t.weight !== undefined && t.weight !== '' ? Number(t.weight) : NaN; return isFinite(n) && n > 0 ? n : null; };
-const rtW = (S, t) => isTaxPosProc(t) ? 0 : rtTaskW(t) ?? rtWeight(S, t.title, t.variant);   // إدراج فحص للموقف وزنه صفر
+const rtW = (S, t) => t.sap ? rtNum(S.weights[SAP_PROC], 2) : isTaxPosProc(t) ? 0 : rtTaskW(t) ?? rtWeight(S, t.title, t.variant);   // إدراج فحص للموقف وزنه صفر
 const procVariants = title => ENTITY_PROCS[title] || (isExamTask(title) ? Object.values(EXAM_VARIANT) : null);
 const rtPct = v => v === null || v === undefined ? '—' : Math.round(v) + '%';
 const rtR1 = v => Math.round(v * 10) / 10;
@@ -6618,10 +6620,10 @@ function rtCompute(data, from, to) {
       if (!a && !done.length && !mins) return;                             // يوم مالوش أي تسجيل مش بيتحسب
       const late = a && +a.late > grace ? +a.late : 0, early = a ? +a.early || 0 : 0;
       const attS = !a ? null : a.s === 'absent' ? 0 : Math.max(0, 100 - late * S.latePen - early * S.earlyPen);
-      const pts = done.reduce((s, t) => s + rtW(S, t) * (t.due && d > t.due ? S.lateFactor / 100 : 1), 0) + mins / 60 * S.hourPts;
+      const pts = done.reduce((s, t) => s + rtW(S, t) * ((t.due && d > t.due) || t.late ? S.lateFactor / 100 : 1), 0) + mins / 60 * S.hourPts;
       const ach = S.target > 0 ? Math.min(100, pts / S.target * 100) : null;
-      const wq = done.reduce((s, t) => s + rtW(S, t), 0);
-      const qual = done.length ? (wq > 0 ? done.reduce((s, t) => s + rtW(S, t) * tq(t), 0) / wq : rtAvg(done.map(tq))) : null;
+      const dq = done.filter(t => !t.sap), wq = dq.reduce((s, t) => s + rtW(S, t), 0);   // متابعة الساب مالهاش تقييم جودة
+      const qual = dq.length ? (wq > 0 ? dq.reduce((s, t) => s + rtW(S, t) * tq(t), 0) / wq : rtAvg(dq.map(tq))) : null;
       const load = mine.filter(t => t.created && t.created <= d && (!t.done || t.done >= d)).reduce((s, t) => s + rtW(S, t), 0);
       list.push({ d, a, late, early, att: attS, pts, ach, qual, load, done, mins });
     });
@@ -6646,7 +6648,14 @@ function rtCompute(data, from, to) {
 async function rtFetch(from, to) {
   const r = await db.rpc('rating_data', { p_from: from, p_to: to });
   if (r.error) { if (sqlMissing(r.error) || /rating_data/.test(r.error.message || '')) rtReady = false; else showToast('خطأ: ' + r.error.message); return null; }
-  rtReady = true; return r.data;
+  rtReady = true;
+  // متابعة منظومة الساب بتدخل في الإنجاز كإجراء وزنه ٢ لكل يوم متابعة: بتتحسب يوم ما المحاسب يخلّص كل ممولينه، ومتأخرة لو بعد الساعة ٧
+  const sp = await db.rpc('sap_rating', { p_from: from, p_to: to });
+  if (!sp.error && Array.isArray(sp.data)) r.data.tasks = [...(r.data.tasks || []), ...sp.data.map(x => {
+    const full = +x.done >= +x.n && +x.n > 0, last = String(x.last || '');
+    return { id: `SAP-${x.d}-${x.who}`, title: SAP_PROC, who: x.who, created: x.d, due: x.d, done: full ? last.slice(0, 10) : null, sap: true, late: full && last > `${x.d}T${SAP_DEADLINE}` };
+  })];
+  return r.data;
 }
 function rtRange() {
   const t = cairoToday();

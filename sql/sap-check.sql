@@ -72,6 +72,21 @@ create policy sapi_ins on public.sap_check_items for insert with check (public.s
 create policy sapi_upd on public.sap_check_items for update using (public.sap_file_ok(file_id)) with check (public.sap_file_ok(file_id));
 create policy sapi_del on public.sap_check_items for delete using (public.sap_file_ok(file_id));
 
+-- ───── للتقييم اليومي: لكل يوم متابعة ولكل محاسب، عدد ممولينه المستمرين وكام اتعلّم عليهم وآخر ساعة تعليم (بتوقيت القاهرة) ─────
+-- كل المحاسبين بيشوفوا الترتيب كامل، فالدالة دي بترجّع أعداد بس من غير أسماء ممولين ولا نتايج.
+create or replace function public.sap_rating(p_from date, p_to date) returns jsonb
+language sql stable security definer set search_path = public as $$
+  select coalesce(jsonb_agg(jsonb_build_object('d', x.d, 'who', x.who, 'n', x.n, 'done', x.done, 'last', x.last)), '[]'::jsonb) from (
+    select c.check_date::text d, btrim(f.accountant) who, count(*) n, count(i.file_id) done,
+           to_char(max(i.done_at) at time zone 'Africa/Cairo', 'YYYY-MM-DD"T"HH24:MI') last
+      from sap_checks c
+      cross join taxpayer_files f
+      left join sap_check_items i on i.check_date = c.check_date and i.file_id = f.id
+     where public.app_uid() is not null and c.check_date between p_from and p_to
+       and btrim(coalesce(f.file_status, '')) = 'مستمر' and btrim(coalesce(f.accountant, '')) <> ''
+     group by c.check_date, btrim(f.accountant)) x $$;
+grant execute on function public.sap_rating(date, date) to anon, authenticated;
+
 notify pgrst, 'reload schema';
 
 -- للتأكد: اللي بيشوفوا كل الممولين
