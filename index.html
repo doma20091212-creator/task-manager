@@ -1055,7 +1055,7 @@ const EN = {
   'تصديق': 'Certification', 'عائد الدفعات المقدمة': 'Return on advance payments', 'سداد مع الإقرار': 'Paid with return', 'رصيد مجنب': 'Reserved balance', 'اللجنة الداخلية': 'Internal committee', 'فروق أخرى': 'Other differences',
   'الفردي': 'Sole proprietorship', 'نتيجة الفحص': 'Exam result', 'الفترات': 'Periods', 'انتهى الفحص في': 'Exam ended at', 'تاريخ القرار': 'Decision date', 'الربط': 'Assessment', 'السند': 'Reference document',
   'بنود الفروق لكل فترة': 'Difference items per period', 'سقطت بالتقادم': 'Time-barred', 'فروق ضريبية مضافة وتم سدادها': 'Tax differences added and paid', 'فروق ضريبية مضافة': 'Tax differences added', 'سُدد': 'paid',
-  'والباقي': 'remaining', 'فروق ضريبية مضافة مبلغ': 'Tax differences added, amount', 'لم يتم الفحص': 'Not examined', 'مر عليها أكتر من': 'more than', 'سنين': 'years', 'جاري الفحص': 'Exam in progress', 'تم الفحص': 'Examined',
+  'والباقي': 'remaining', 'فروق ضريبية مضافة مبلغ': 'Tax differences added, amount', 'لم يتم الفحص': 'Not examined', 'مر عليها أكتر من': 'Over', 'سنين': 'years', 'جاري الفحص': 'Exam in progress', 'تم الفحص': 'Examined',
   'النتيجة لسه ما اتسجلتش': 'Result not recorded yet', 'الفروق مسجلة على فترة': 'Differences recorded on period', 'تم الفحص ولا توجد فروق': 'Examined, no differences', 'تم الفحص وتم سداد الفروق الضريبية': 'Examined, tax differences paid',
   'تم الفحص وقيمة الفروق الضريبية مبلغ': 'Examined, tax differences amount', 'الموقف الضريبي لم يُفعّل بعد': 'The tax position is not enabled yet', 'كل الحسابات': 'All accounts', 'كل ممولين الحساب': 'All taxpayers in the account',
   'ملخص': 'Summary', 'الموقف حتى تاريخ': 'Position as of', 'كل الضرايب': 'All taxes', 'الموقف والتسوية والمذكرة': 'Position, settlement and memo', 'فروق ضريبية جديدة': 'New tax differences', 'تواريخ الممول والفترة': 'Taxpayer dates and period',
@@ -1095,7 +1095,7 @@ const EN = {
 // جمل فيها أرقام أو أسماء: الترتيب بيختلف في الإنجليزي
 const EN_RX = [
   [/^عدد المهام المعروضة: (\d+) من (\d+)$/, 'Tasks shown: $1 of $2'], [/^مفتوحة: (\d+) \| منتهية: (\d+)$/, 'Open: $1 | Done: $2'],
-  [/^(.+) — (\d+) مهمة$/, '$1 — $2 tasks'], [/^منها (\d+) متأخرة$/, '$1 overdue'],
+  [/^(.+) — (\d+) مهمة$/, '$1 — $2 tasks'], [/^انتهى في (.+)$/, (m, x) => 'Ended at ' + (EN[x] ?? x)], [/^انتهى الفحص في (.+)$/, (m, x) => 'Exam ended at ' + (EN[x] ?? x)], [/^منها (\d+) متأخرة$/, '$1 overdue'],
 ];
 const AR_RE = /[\u0600-\u06FF]/, AR_SEG = /[\u0600-\u06FF][\u0600-\u06FF\u064B-\u0652 ]*[\u0600-\u06FF]|[\u0600-\u06FF]/g;
 function trEn(s) {
@@ -1103,7 +1103,7 @@ function trEn(s) {
   const k = s.trim();
   if (EN[k] != null) return s.replace(k, EN[k]);
   for (const [rx, to] of EN_RX) if (rx.test(k)) return s.replace(k, k.replace(rx, to));
-  return s.replace(/ج\.م/g, 'EGP').replace(/ و(?=\d)/g, ', ').replace(/ج\. م/g, 'EGP').replace(AR_SEG, seg => EN[seg] ?? seg).replace(/؟/g, '?').replace(/،/g, ',').replace(/؛/g, ';');
+  return s.replace(/ج\.م/g, 'EGP').replace(/ و(?=\d)/g, ', ').replace(/ج\. م/g, 'EGP').replace(AR_SEG, seg => EN[seg] ?? (EN_RX.find(([rx]) => rx.test(seg)) ? seg.replace(...EN_RX.find(([rx]) => rx.test(seg))) : seg)).replace(/؟/g, '?').replace(/،/g, ',').replace(/؛/g, ';');
 }
 const TR_ATTRS = ['placeholder', 'title', 'aria-label'], TR_SKIP = { SCRIPT: 1, STYLE: 1, TEXTAREA: 1 };
 function trText(n) {
