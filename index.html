@@ -705,7 +705,7 @@ td b,td strong{color:var(--navy-ink)}
     <form id="taskForm" onsubmit="saveTask(event)">
       <input type="hidden" id="editId">
       <div class="formgrid">
-        <div class="form-group"><label>اسم العميل / الشركة *</label><select id="client" required><option value="">اختر الممول</option></select></div>
+        <div class="form-group"><label>اسم الممول / الشركة *</label><select id="client" required><option value="">اختر الممول</option></select></div>
         <div class="form-group"><label>القسم / نوع الخدمة *</label>
           <select id="category" required onchange="categoryChange()">
             <option value="">اختر القسم</option><option>ضريبة الدخل</option><option>القيمة المضافة</option>
@@ -746,7 +746,7 @@ td b,td strong{color:var(--navy-ink)}
           <p class="muted" id="taskShare"></p></div>
         <div class="form-group full" id="taxPosNote" style="display:none"><div class="dep-box" style="display:block;background:#fff6df;margin:0;line-height:1.9">📌 المهمة دي لإدخال فحص قديم في الموقف الضريبي بس: بتتحفظ «مكتملة» على طول، من غير ميعاد تسليم، والمحاسب والمراجع اختياريين. بعد الحفظ هيفتحلك «⚖️ نتيجة الفحص» تكتب فيه الفروق.</div></div>
         <div class="form-group full" id="examBox" style="display:none"></div>
-        <div class="form-group full"><label>ملاحظات / المطلوب من العميل</label><textarea id="notes" placeholder="تفاصيل الإجراء أو المستندات الناقصة..."></textarea></div>
+        <div class="form-group full"><label>ملاحظات / المطلوب من الممول</label><textarea id="notes" placeholder="تفاصيل الإجراء أو المستندات الناقصة..."></textarea></div>
       </div>
       <div class="actions">
         <button class="btn-gold" type="submit">حفظ المهمة</button>
@@ -1278,7 +1278,7 @@ async function enterApp() {
 const SECTIONS = [
   { key: 'home', icon: '🏠', label: 'الرئيسية', pages: [['dashboard', 'الرئيسية']] },
   { key: 'tasks', icon: '📋', label: 'المهام', pages: [['tasks-all', 'كل المهام', 'جميع المهام', '📋'], ['tasks-today', 'اليوم', 'متابعة اليوم', '📅'], ['task-review', 'المراجعة والاعتماد', 'المراجعة والاعتماد', '🔍'], ['completed', 'المنجزات', 'سجل المنجزات', '✅'], ['exam-sessions', 'جلسات الفحص', 'جلسات الفحص', '⚖️'], ['tax-obligations', 'الالتزامات الضريبية', 'الالتزامات الضريبية', '🧾']] },
-  { key: 'clients', icon: '👥', label: 'العملاء', pages: [['clients-data', 'العملاء']] },
+  { key: 'clients', icon: '👥', label: 'الممولين', pages: [['clients-data', 'الممولين']] },
   { key: 'billing', icon: '🧾', label: 'الفواتير والتحصيل', pages: [['invoices', 'الفواتير'], ['receipts', 'التوريدات'], ['client-statement', 'كشف الحساب'], ['accounts-summary', 'إجمالي الحسابات'], ['revenue-plan', 'خطة الإيراد'], ['claims', 'المطالبات']] },
   { key: 'cash', icon: '💰', label: 'الخزنة والمصروفات', pages: [['cash-vouchers', 'أذون الصرف', 'إذن صرف نقدية', '💵'], ['custody', 'العهدة', 'العهدة', '💰'], ['office-expenses', 'مصروفات المكتب', 'مصروفات المكتب', '🧮'], ['financial', 'ملخص الإدارة المالية', 'الإدارة المالية', '📒'], ['chart-accounts', 'دليل الحسابات', 'دليل الحسابات', '📚']] },
   { key: 'hr', icon: '🏢', label: 'الموارد البشرية', pages: [['hr', 'الموارد البشرية']] },
@@ -1533,7 +1533,7 @@ function openStagesModal(id) {
   }));
   document.getElementById('stagesMeta').innerHTML = `
     <div><b>رقم الإجراء:</b> ${esc(getProcedureNo(t))}</div>
-    <div><b>العميل:</b> ${esc(t.client)}</div>
+    <div><b>الممول:</b> ${esc(t.client)}</div>
     <div><b>الإجراء:</b> ${esc(tName(t))}</div>
     <div><b>القسم:</b> ${esc(t.category || '—')}</div>
     <div><b>المحاسب المسؤول:</b> ${esc(t.assignee || '—')}</div>
@@ -2079,14 +2079,14 @@ function renderInvoicesTab() {
   const total = live.reduce((a, i) => a + Number(i.total), 0), paid = live.filter(i => i.status === 'paid').reduce((a, i) => a + Number(i.total), 0);
   document.getElementById('invoicesBody').innerHTML = draftsPanel() + `
     <div class="panel"><h2>الفواتير الصادرة</h2><div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px">
-      <input type="text" placeholder="بحث باسم العميل أو رقم الفاتورة" value="${esc(invFilter.q)}" oninput="invFilter.q=this.value;renderInvoicesTab()" style="flex:1;min-width:200px">
+      <input type="text" placeholder="بحث باسم الممول أو رقم الفاتورة" value="${esc(invFilter.q)}" oninput="invFilter.q=this.value;renderInvoicesTab()" style="flex:1;min-width:200px">
       <input type="month" value="${esc(invFilter.month)}" onchange="invFilter.month=this.value;renderInvoicesTab()">
       <select onchange="invFilter.status=this.value;renderInvoicesTab()"><option value="">كل الحالات</option>
         ${Object.entries(INV_STATUS).map(([k, v]) => `<option value="${k}" ${invFilter.status === k ? 'selected' : ''}>${v[0]}</option>`).join('')}</select>
     </div>
     <div class="dep-box" style="background:#fff6df;color:var(--navy);font-weight:700;flex-wrap:wrap;gap:12px">
       <span>عدد الفواتير: ${list.length}</span><span>الإجمالي: ${fmtMoney(total)} ج.م</span><span style="color:var(--green)">المحصّل: ${fmtMoney(paid)}</span><span style="color:var(--red)">المتبقي: ${fmtMoney(total - paid)}</span></div>
-    ${shown.length ? `<div class="tablewrap"><table><thead><tr><th>رقم الفاتورة</th><th>التاريخ</th><th>العميل</th><th>الفترة</th><th>الإجمالي</th><th>الحالة</th><th>إجراء</th></tr></thead>
+    ${shown.length ? `<div class="tablewrap"><table><thead><tr><th>رقم الفاتورة</th><th>التاريخ</th><th>الممول</th><th>الفترة</th><th>الإجمالي</th><th>الحالة</th><th>إجراء</th></tr></thead>
     <tbody>${shown.map(i => `<tr${i.status === 'cancelled' ? ' style="opacity:.5"' : ''}>
       <td><b>${esc(i.invoice_no)}</b>${i.auto ? ' <span class="muted" title="تلقائية">⚙</span>' : ''}</td><td>${esc(i.issue_date)}</td><td style="text-align:right">${esc(i.client_name)}</td>
       <td>${esc(i.period_label || '—')}</td><td><b>${fmtMoney(i.total)}</b></td>
@@ -2110,7 +2110,7 @@ function printInvoice(id) {
   const rows = (inv.items || []).map((it, n) => `<tr><td>${n + 1}</td><td style="text-align:right">${esc(it.description)}</td><td>${fmtMoney(it.amount)}</td></tr>`).join('');
   printFinancial(`${INVOICE_TITLE} رقم ${inv.invoice_no}`, `
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px 24px;margin:10px 0 16px;font-size:13px">
-      <div><b>العميل:</b> ${esc(inv.client_name)}</div><div><b>رقم الفاتورة:</b> ${esc(inv.invoice_no)}</div>
+      <div><b>الممول:</b> ${esc(inv.client_name)}</div><div><b>رقم الفاتورة:</b> ${esc(inv.invoice_no)}</div>
       <div><b>الفترة:</b> ${esc(inv.period_label || '—')}</div><div><b>تاريخ الإصدار:</b> ${esc(inv.issue_date)}</div></div>
     <div class="tablewrap"><table><thead><tr><th style="width:40px">#</th><th>البيان</th><th style="width:120px">المبلغ (ج.م)</th></tr></thead>
       <tbody>${rows}<tr class="stages-total"><td colspan="2" style="text-align:left">الإجمالي</td><td>${fmtMoney(inv.total)}</td></tr></tbody></table></div>
@@ -2118,7 +2118,7 @@ function printInvoice(id) {
     <p style="margin-top:28px;font-size:12px;text-align:center;color:#666">شكراً لتعاملكم معنا</p>`);
 }
 
-/* ── فاتورة يدوية لأي عميل في أي وقت ── */
+/* ── فاتورة يدوية لأي ممول في أي وقت ── */
 function openInvoiceBuilder() {
   if (!can('revenue')) return showToast('متاح للمدير فقط');
   if (!billingClients.length) return showToast('استورد الممولين من Excel أولاً');
@@ -2127,12 +2127,12 @@ function openInvoiceBuilder() {
   document.getElementById('mainContent').insertAdjacentHTML('beforeend', `<div class="modal show" id="invBuilder"><div class="modalbox" style="width:min(760px,100%)">
     <div class="modalhead"><h2>🧾 ${INVOICE_TITLE}</h2><button class="btn-ghost btn-sm" onclick="document.getElementById('invBuilder').remove()">إغلاق ✕</button></div>
     <div class="grid2" style="gap:10px">
-      <div class="form-group"><label>العميل *</label><select id="invClient" onchange="invDraft.client_id=this.value;invDraft.items=[];renderInvItems();renderInvoiceOpenTasks()">
+      <div class="form-group"><label>الممول *</label><select id="invClient" onchange="invDraft.client_id=this.value;invDraft.items=[];renderInvItems();renderInvoiceOpenTasks()">
         ${billingClients.filter(c => c.active).map(c => `<option value="${c.id}">${esc(c.name)}</option>`).join('')}</select></div>
       <div class="form-group"><label>تاريخ الإصدار</label><input type="date" id="invDate" value="${todayStr()}"></div>
       <div class="form-group"><label>الشهر</label><input type="month" id="invMonth" value="${ym}" onchange="invDraft.month=this.value"></div>
       <div class="form-group"><label>وصف الفترة (يظهر في الفاتورة)</label><input type="text" id="invPeriod" placeholder="مثلاً: ديسمبر 2026"></div></div>
-    <div class="panel" style="margin:12px 0;background:var(--cream)"><h2 style="font-size:14px">إضافة بند من أنواع الإجراءات</h2><p class="muted" style="margin:6px 0 10px">اختر التصنيف، ثم البند التفصيلي، ثم الإجراء المفتوح من مهام هذا العميل.</p><div class="grid2" style="gap:10px;margin-top:8px"><div class="form-group"><label>نوع الإجراء</label><select id="invItemGroup" onchange="renderInvoiceItemTypes()"><option value="">اختر النوع</option>${Object.entries(INVOICE_ITEM_CATALOG).map(([k,v])=>`<option value="${k}">${v.label}</option>`).join('')}</select></div><div class="form-group"><label>البند التفصيلي</label><select id="invItemType" disabled onchange="renderInvoiceOpenTasks()"><option>اختر النوع أولاً</option></select></div></div><div class="form-group"><label>الإجراءات المفتوحة للعميل</label><select id="invOpenTask" disabled><option>اختر العميل والبند أولاً</option></select></div><button class="btn-success btn-sm" onclick="addCatalogInvoiceItem()">＋ إضافة البند للفاتورة</button></div>
+    <div class="panel" style="margin:12px 0;background:var(--cream)"><h2 style="font-size:14px">إضافة بند من أنواع الإجراءات</h2><p class="muted" style="margin:6px 0 10px">اختر التصنيف، ثم البند التفصيلي، ثم الإجراء المفتوح من مهام هذا الممول.</p><div class="grid2" style="gap:10px;margin-top:8px"><div class="form-group"><label>نوع الإجراء</label><select id="invItemGroup" onchange="renderInvoiceItemTypes()"><option value="">اختر النوع</option>${Object.entries(INVOICE_ITEM_CATALOG).map(([k,v])=>`<option value="${k}">${v.label}</option>`).join('')}</select></div><div class="form-group"><label>البند التفصيلي</label><select id="invItemType" disabled onchange="renderInvoiceOpenTasks()"><option>اختر النوع أولاً</option></select></div></div><div class="form-group"><label>الإجراءات المفتوحة للممول</label><select id="invOpenTask" disabled><option>اختر الممول والبند أولاً</option></select></div><button class="btn-success btn-sm" onclick="addCatalogInvoiceItem()">＋ إضافة البند للفاتورة</button></div>
     <div style="margin-bottom:10px"><button class="btn-gold btn-sm" onclick="suggestInvoiceItems()">✨ اقتراح البنود من جدول الأتعاب</button>
       <button class="btn-ghost btn-sm" onclick="addInvoiceLine()">＋ بند يدوي</button></div>
     <div class="tablewrap"><table><thead><tr><th>البيان</th><th style="width:130px">المبلغ</th><th style="width:50px"></th></tr></thead><tbody id="invItems"></tbody></table></div>
@@ -2151,7 +2151,7 @@ async function suggestInvoiceItems() {
   if (error) return showToast('خطأ: ' + error.message);
   invDraft.items = (data || []).map(x => ({ description: x.description, amount: Number(x.amount), code: x.code }));
   const [y, mm] = m.split('-'); document.getElementById('invPeriod').value = `${AR_MONTHS[+mm - 1]} ${y}`;
-  if (!invDraft.items.length) showToast('لا توجد خدمات مستحقة للعميل ده في الشهر ده — أضف بنود يدوياً');
+  if (!invDraft.items.length) showToast('لا توجد خدمات مستحقة للممول ده في الشهر ده — أضف بنود يدوياً');
   renderInvItems();
 }
 
@@ -2170,7 +2170,7 @@ async function saveInvoice(print) {
   if (!can('revenue')) return showToast('متاح للمدير فقط');
   const c = billingClients.find(x => x.id === invDraft.client_id);
   const items = invDraft.items.map(x => ({ code: x.code || 'custom', description: (x.description || '').trim(), amount: toAmount(x.amount) })).filter(x => x.description && x.amount);
-  if (!c) return showToast('اختر العميل');
+  if (!c) return showToast('اختر الممول');
   if (!items.length) return showToast('أضف بنداً واحداً على الأقل');
   const row = { id: genId('INV'), client_id: c.id, client_name: c.name, issue_date: document.getElementById('invDate').value || todayStr(),
     period_label: document.getElementById('invPeriod').value.trim(), items, total: Math.round(items.reduce((a, x) => a + x.amount, 0) * 100) / 100,
@@ -2188,7 +2188,7 @@ function openGenerateInvoices() {
   const now = new Date(), ym = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
   document.getElementById('mainContent').insertAdjacentHTML('beforeend', `<div class="modal show" id="genInv"><div class="modalbox" style="width:min(420px,100%)">
     <div class="modalhead"><h2>⚙ تجهيز مسودات فواتير شهر</h2><button class="btn-ghost btn-sm" onclick="document.getElementById('genInv').remove()">إغلاق ✕</button></div>
-    <p class="muted" style="margin-bottom:10px">بيجهّز مسودة لكل عميل عليه خدمات مستحقة في الشهر ده حسب خطة الأتعاب، وبتستنى تأكيدك قبل الإصدار. بداية من يناير 2027، ومش بيكرر اللي اتعمل قبل كده.</p>
+    <p class="muted" style="margin-bottom:10px">بيجهّز مسودة لكل ممول عليه خدمات مستحقة في الشهر ده حسب خطة الأتعاب، وبتستنى تأكيدك قبل الإصدار. بداية من يناير 2027، ومش بيكرر اللي اتعمل قبل كده.</p>
     <div class="form-group"><label>الشهر</label><input type="month" id="genMonth" min="${AUTO_INVOICE_START}" value="${ym < AUTO_INVOICE_START ? AUTO_INVOICE_START : ym}"></div>
     <button class="btn-primary" id="genBtn" onclick="runGenerateInvoices()">تجهيز المسودات</button></div></div>`);
 }
@@ -2214,10 +2214,10 @@ async function renderClientsData(el) {
   const by = {}; billingServices.forEach(s => { (by[s.client_id] = by[s.client_id] || {})[s.service_code] = s; });
   const labelFor = code => BILLING_SERVICE_COLS.find(x => x.code === code)?.label || code;
   const serviceSummary = c => Object.values(by[c.id] || {}).map(s => `${labelFor(s.service_code)} (${fmtMoney(s.amount)} ج.م — ${FREQ_LABEL[s.frequency] || '—'})`).join('، ') || (can('revenue') ? 'لا توجد خدمات مسجلة' : '🔒');
-  el.innerHTML = `<div class="section-title"><span class="accent">👥</span> ${gm ? 'بيانات العملاء وجدول الأتعاب' : 'بيانات العملاء'}
-    <span style="margin-right:auto;display:flex;gap:6px;flex-wrap:wrap">${ed ? `<button class="btn-success btn-sm" onclick="openBillingClientForm()">＋ عميل جديد</button>` : ''}${gm ? `<button class="btn-ghost btn-sm" onclick="document.getElementById('billingImportFileClients').click()">📥 استيراد Excel</button>` : ''}<input type="file" id="billingImportFileClients" accept=".xlsx,.xls" style="display:none" onchange="handleBillingImport(this)"></span></div>
-    ${billingReady===false?'<div class="panel" style="border-right:4px solid var(--red);margin-bottom:14px">شغّل <code>sql/billing.sql</code> في Supabase لإتاحة بيانات العملاء.</div>':''}
-    ${planStrip()}<div class="panel">${billingClients.length?`<div class="tablewrap"><table><thead><tr><th>العميل</th><th>الكيان</th><th>الحساب المركزي</th>${gm ? '<th>الخدمات والأتعاب</th><th>الإيراد المخطط سنوياً</th>' : ''}${ed ? '<th>إجراء</th>' : ''}</tr></thead><tbody>${billingClients.map(c=>`<tr${c.active?'':' style="opacity:.5"'}><td><b>${esc(c.name)}</b></td><td>${esc(c.legal_entity||'—')}</td><td>${esc(c.central_account||'—')}</td>${gm ? `<td>${esc(serviceSummary(c))}</td><td><b>${fmtMoney(planClientAnnual(c.id))}</b></td>` : ''}${ed ? `<td><button class="btn-ghost btn-sm" onclick="openBillingClientForm('${c.id}')">تعديل</button></td>` : ''}</tr>`).join('')}</tbody></table></div>`:'<div class="empty">لا توجد بيانات عملاء بعد — أضف عميلاً أو استورد ملف Excel.</div>'}</div>`;
+  el.innerHTML = `<div class="section-title"><span class="accent">👥</span> ${gm ? 'بيانات الممولين وجدول الأتعاب' : 'بيانات الممولين'}
+    <span style="margin-right:auto;display:flex;gap:6px;flex-wrap:wrap">${ed ? `<button class="btn-success btn-sm" onclick="openBillingClientForm()">＋ ممول جديد</button>` : ''}${gm ? `<button class="btn-ghost btn-sm" onclick="document.getElementById('billingImportFileClients').click()">📥 استيراد Excel</button>` : ''}<input type="file" id="billingImportFileClients" accept=".xlsx,.xls" style="display:none" onchange="handleBillingImport(this)"></span></div>
+    ${billingReady===false?'<div class="panel" style="border-right:4px solid var(--red);margin-bottom:14px">شغّل <code>sql/billing.sql</code> في Supabase لإتاحة بيانات الممولين.</div>':''}
+    ${planStrip()}<div class="panel">${billingClients.length?`<div class="tablewrap"><table><thead><tr><th>الممول</th><th>الكيان</th><th>الحساب المركزي</th>${gm ? '<th>الخدمات والأتعاب</th><th>الإيراد المخطط سنوياً</th>' : ''}${ed ? '<th>إجراء</th>' : ''}</tr></thead><tbody>${billingClients.map(c=>`<tr${c.active?'':' style="opacity:.5"'}><td><b>${esc(c.name)}</b></td><td>${esc(c.legal_entity||'—')}</td><td>${esc(c.central_account||'—')}</td>${gm ? `<td>${esc(serviceSummary(c))}</td><td><b>${fmtMoney(planClientAnnual(c.id))}</b></td>` : ''}${ed ? `<td><button class="btn-ghost btn-sm" onclick="openBillingClientForm('${c.id}')">تعديل</button></td>` : ''}</tr>`).join('')}</tbody></table></div>`:'<div class="empty">لا توجد بيانات ممولين بعد — أضف ممولاً أو استورد ملف Excel.</div>'}</div>`;
 }
 
 function renderScheduleTab() {
@@ -2254,7 +2254,7 @@ function openBillingClientForm(id = '') {
     <div class="actions" style="justify-content:flex-start;margin-top:12px"><button class="btn-primary" onclick="saveBillingClient('${id}')">حفظ</button></div></div></div>`);
 }
 
-/* نفس خطة أتعاب عميل تاني: بتملا الخانات بس، ومفيش حاجة بتتسجل غير بعد "حفظ" */
+/* نفس خطة أتعاب ممول تاني: بتملا الخانات بس، ومفيش حاجة بتتسجل غير بعد "حفظ" */
 const planRows = cid => BILLING_SERVICE_COLS.map(sc => billingServices.find(s => s.client_id === cid && s.service_code === sc.code && s.frequency !== 'none' && +s.amount > 0)).filter(Boolean);
 const planSources = exceptId => billingClients.filter(c => c.id !== exceptId && planRows(c.id).length);
 
@@ -2262,8 +2262,8 @@ function planCopyHtml(id) {
   if (!can('revenue')) return '';
   const list = planSources(id);
   if (!list.length) return '';
-  return `<div class="form-group" style="border:1px dashed var(--gold,#C79A2B);border-radius:10px;padding:10px 12px;margin:4px 0 12px"><label for="bcPlanFrom">✨ نفس خطة أتعاب عميل تاني (اختياري)</label>
-    <div style="display:flex;gap:8px;flex-wrap:wrap"><input id="bcPlanFrom" list="bcPlanList" autocomplete="off" placeholder="اكتب أو اختار اسم العميل" style="flex:1 1 220px;width:auto" oninput="previewPlanCopy('${id}')" onkeydown="if(event.key==='Enter'){event.preventDefault();applyPlanCopy('${id}')}">
+  return `<div class="form-group" style="border:1px dashed var(--gold,#C79A2B);border-radius:10px;padding:10px 12px;margin:4px 0 12px"><label for="bcPlanFrom">✨ نفس خطة أتعاب ممول تاني (اختياري)</label>
+    <div style="display:flex;gap:8px;flex-wrap:wrap"><input id="bcPlanFrom" list="bcPlanList" autocomplete="off" placeholder="اكتب أو اختار اسم الممول" style="flex:1 1 220px;width:auto" oninput="previewPlanCopy('${id}')" onkeydown="if(event.key==='Enter'){event.preventDefault();applyPlanCopy('${id}')}">
       <button type="button" class="btn-gold btn-sm" id="bcPlanBtn" disabled onclick="applyPlanCopy('${id}')">نفّذ نفس الخطة</button></div>
     <datalist id="bcPlanList">${list.map(c => `<option value="${esc(c.name)}"></option>`).join('')}</datalist>
     <p class="muted" id="bcPlanHint" style="margin-top:6px"></p></div>`;
@@ -2276,12 +2276,12 @@ function previewPlanCopy(id) {
   document.getElementById('bcPlanBtn').disabled = !src;
   document.getElementById('bcPlanHint').textContent = src
     ? planRows(src.id).map(s => `${BILLING_SERVICE_COLS.find(x => x.code === s.service_code).label}: ${fmtMoney(s.amount)} ج.م ${FREQ_LABEL[s.frequency]}${s.frequency === 'annual' ? ` (شهر ${s.billing_month || 4})` : ''}`).join(' • ') + ` — الإجمالي سنوياً: ${fmtMoney(planClientAnnual(src.id))} ج.م`
-    : typed && !planSources(id).some(c => c.name.includes(typed)) ? 'مفيش عميل بالاسم ده ليه خطة أتعاب مسجلة.' : '';
+    : typed && !planSources(id).some(c => c.name.includes(typed)) ? 'مفيش ممول بالاسم ده ليه خطة أتعاب مسجلة.' : '';
 }
 
 function applyPlanCopy(id) {
   const src = planSource(id);
-  if (!src) return showToast('اختار اسم عميل من القائمة');
+  if (!src) return showToast('اختار اسم ممول من القائمة');
   const rows = planRows(src.id);
   BILLING_SERVICE_COLS.forEach(sc => {
     const s = rows.find(x => x.service_code === sc.code), month = document.getElementById('bs_m_' + sc.code);
@@ -3973,12 +3973,12 @@ function planAmount(s, m) {
   return 0;
 }
 function planClientAnnual(id) { let t = 0; billingServices.filter(s => s.client_id === id).forEach(s => { for (let m = 1; m <= 12; m++) t += planAmount(s, m); }); return t; }
-function planStrip() {          // شريط الإجمالي في صفحة بيانات العملاء
+function planStrip() {          // شريط الإجمالي في صفحة بيانات الممولين
   if (!can('revenue')) return '';
   const act = new Set(billingClients.filter(c => c.active).map(c => c.id)); let t = 0, n = 0;
   billingClients.filter(c => c.active).forEach(c => { const v = planClientAnnual(c.id); t += v; if (v) n++; });
   return `<div class="panel" style="margin-bottom:14px;display:flex;gap:18px;align-items:center;flex-wrap:wrap"><div><small class="muted">الإيراد المخطط سنوياً</small><div style="font-size:20px;font-weight:800">${fmtMoney(t)} ج.م</div></div>
-    <div><small class="muted">متوسط شهري</small><div style="font-size:20px;font-weight:800">${fmtMoney(t / 12)} ج.م</div></div><div><small class="muted">عملاء لهم أتعاب</small><div style="font-size:20px;font-weight:800">${n} / ${act.size}</div></div>
+    <div><small class="muted">متوسط شهري</small><div style="font-size:20px;font-weight:800">${fmtMoney(t / 12)} ج.م</div></div><div><small class="muted">ممولين لهم أتعاب</small><div style="font-size:20px;font-weight:800">${n} / ${act.size}</div></div>
     <button class="btn-gold btn-sm" style="margin-right:auto" onclick="navigateTo('revenue-plan')">📈 خطة الإيراد (شهري / ربع سنوي / سنوي)</button></div>`;
 }
 function revenuePlanData() {
@@ -4013,7 +4013,7 @@ function planTables(d) {
   const detHead = [gl, ...P.map(p => p[0]), 'الإجمالي', ...(planState.view === 'annual' ? ['متوسط شهري', '% من الإجمالي'] : [])];
   const detRows = d.rows.map(r => `<tr><td style="text-align:right">${esc(r.name)}</td>${P.map(p => `<td>${z(planSum(r.m, p[1]))}</td>`).join('')}<td><b>${fmtMoney(r.total)}</b></td>${planState.view === 'annual' ? `<td>${fmtMoney(r.total / 12)}</td><td>${pct(r.total, grand)}</td>` : ''}</tr>`);
   detRows.push(`<tr class="stages-total"><td>الإجمالي</td>${P.map(p => `<td>${z(planSum(d.planned, p[1]))}</td>`).join('')}<td>${fmtMoney(grand)}</td>${planState.view === 'annual' ? `<td>${fmtMoney(grand / 12)}</td><td>100%</td>` : ''}</tr>`);
-  return { cmp: vTable(cmpHead, cmpRows, ''), det: vTable(detHead, detRows, 'لا توجد أتعاب مسجّلة — أضفها من بيانات العملاء'), cmpHead, cmpRows, detHead, P, grand };
+  return { cmp: vTable(cmpHead, cmpRows, ''), det: vTable(detHead, detRows, 'لا توجد أتعاب مسجّلة — أضفها من بيانات الممولين'), cmpHead, cmpRows, detHead, P, grand };
 }
 async function renderRevenuePlan(el) {
   if (!can('revenue')) return;
@@ -4032,7 +4032,7 @@ function drawRevenuePlan() {
       <div class="form-group"><label>السنة</label>${sel('plYear', planState.year, years.map(v => [v, v]))}</div>
       <div class="form-group"><label>العرض</label>${sel('plView', planState.view, [['monthly', 'شهري'], ['quarterly', 'ربع سنوي'], ['annual', 'سنوي']])}</div>
       <div class="form-group"><label>التجميع حسب</label>${sel('plGroup', planState.group, [['service', 'الخدمة'], ['client', 'الممول'], ['central', 'الحساب المركزي']])}</div></div>
-      <p class="muted">الخطة بتتحسب لحظياً من جدول الأتعاب (العملاء النشطين): أي تعديل في الأتعاب بيتغيّر هنا. المفوتر والمحصّل فعليين من الفواتير وإذون التوريد في سنة ${planState.year}.</p></div>
+      <p class="muted">الخطة بتتحسب لحظياً من جدول الأتعاب (الممولين النشطين): أي تعديل في الأتعاب بيتغيّر هنا. المفوتر والمحصّل فعليين من الفواتير وإذون التوريد في سنة ${planState.year}.</p></div>
     <div class="stats"><div class="stat"><small>الإيراد المخطط (سنة ${planState.year})</small><div class="num">${fmtMoney(grand)}</div></div>
       <div class="stat"><small>المفوتر فعلياً</small><div class="num">${fmtMoney(billed)}</div></div>
       <div class="stat"><small>المحصّل</small><div class="num" style="color:var(--green)">${fmtMoney(recv)}</div></div>
@@ -4084,7 +4084,7 @@ const HR_CATALOG = [
     ['office-expenses', 'مصروفات المكتب', 'ved', 'ved', ''],
     ['cash-vouchers', 'إذن صرف نقدية', 've', 've', 've', 'التعديل = تسجيل إذن جديد'],
     ['vouchers-manage', 'تعديل وحذف أذون الصرف المسجلة', 'ed', '', ''],
-    ['clients-data', 'بيانات العملاء', 've', 'v', ''],
+    ['clients-data', 'بيانات الممولين', 've', 'v', ''],
     ['chart-accounts', 'دليل الحسابات', 've', 've', '']]],
   ['الصفحات الشخصية', [
     ['my-tasks', 'مهامي', 'ved', '', 've'],
@@ -4100,7 +4100,7 @@ const HR_CATALOG = [
     ['export', 'تصدير نسخة من المهام', 'v', 'v', ''],
     ['act-as', 'العمل بصفة موظف', 'v', 'v', '', 'على الموظفين فقط']]]];
 const HR_PAGES = Object.fromEntries(HR_CATALOG.flatMap(g => g[1]).map(p => [p[0], p]));
-const GM_PAGES = { invoices: 'الفواتير', 'client-statement': 'كشف حساب الممولين', 'accounts-summary': 'إجمالي حسابات الممولين', 'revenue-plan': 'خطة الإيراد', receipts: 'أذون التوريد', 'client-fees': 'أتعاب العملاء', claims: 'المطالبات المالية' };
+const GM_PAGES = { invoices: 'الفواتير', 'client-statement': 'كشف حساب الممولين', 'accounts-summary': 'إجمالي حسابات الممولين', 'revenue-plan': 'خطة الإيراد', receipts: 'أذون التوريد', 'client-fees': 'أتعاب الممولين', claims: 'المطالبات المالية' };
 const HR_TABS = [['hr-employees', '👤 الموظفون'], ['hr-approvals', '📨 طلبات التسجيل'], ['hr-perms', '🔐 الصلاحيات'], ['hr-attendance', '🕘 الحضور والانصراف'], ['hr-payroll', '💵 المرتبات'], ['hr-bonuses', '🏆 مكافآت الإنجاز الفعال']];
 const AUTO_INVOICE_START = '2027-01';
 let hrReady = null, hrTab = '', gmAlerts = { drafts: 0, quality: 0 };
@@ -4657,15 +4657,15 @@ function draftsPanel() {
     <div class="panel" style="margin-bottom:14px"><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:10px"><h2 style="margin:0">⏳ فواتير بانتظار التأكيد (${cur.length})</h2>
       ${months.length > 1 ? `<select style="width:auto" onchange="draftMonth=this.value;renderInvoicesTab()"><option value="">كل الشهور</option>${months.map(m => `<option ${m === draftMonth ? 'selected' : ''}>${m}</option>`).join('')}</select>` : ''}
       ${list.length ? `<button class="btn-success btn-sm" style="margin-right:auto" onclick="confirmDrafts()">✓ تأكيد وإصدار المحدد</button>` : ''}</div>
-      ${list.length ? `<div class="tablewrap"><table><thead><tr><th style="width:40px"><input type="checkbox" aria-label="تحديد الكل" onchange="document.querySelectorAll('.dr-c').forEach(c=>c.checked=this.checked)"></th><th>العميل</th><th>الفترة</th><th>البنود</th><th>الإجمالي</th><th>إجراء</th></tr></thead><tbody>${list.map(i => `<tr><td><input type="checkbox" class="dr-c" value="${esc(i.id)}" aria-label="تحديد فاتورة ${esc(i.client_name)}"></td><td style="text-align:right"><b>${esc(i.client_name)}</b>${isClaimInvoice(i) ? ' <span class="muted" title="من المطالبات">💰</span>' : ''}</td><td>${esc(i.period_label)}</td><td style="text-align:right">${(i.items || []).map(x => `${esc(x.description)}: ${fmtMoney(x.amount)}`).join('<br>')}</td><td><b>${fmtMoney(i.total)}</b></td>
+      ${list.length ? `<div class="tablewrap"><table><thead><tr><th style="width:40px"><input type="checkbox" aria-label="تحديد الكل" onchange="document.querySelectorAll('.dr-c').forEach(c=>c.checked=this.checked)"></th><th>الممول</th><th>الفترة</th><th>البنود</th><th>الإجمالي</th><th>إجراء</th></tr></thead><tbody>${list.map(i => `<tr><td><input type="checkbox" class="dr-c" value="${esc(i.id)}" aria-label="تحديد فاتورة ${esc(i.client_name)}"></td><td style="text-align:right"><b>${esc(i.client_name)}</b>${isClaimInvoice(i) ? ' <span class="muted" title="من المطالبات">💰</span>' : ''}</td><td>${esc(i.period_label)}</td><td style="text-align:right">${(i.items || []).map(x => `${esc(x.description)}: ${fmtMoney(x.amount)}`).join('<br>')}</td><td><b>${fmtMoney(i.total)}</b></td>
         <td style="white-space:nowrap"><button class="btn-gold btn-sm" onclick="openDraft('${esc(i.id)}')">✏️ تعديل</button> <button class="btn-success btn-sm" onclick="confirmDrafts(['${esc(i.id)}'])">✓ تأكيد</button> <button class="btn-danger btn-sm" onclick="rejectDraft('${esc(i.id)}')">رفض</button></td></tr>`).join('')}</tbody></table></div>`
-      : `<p class="muted">الفواتير بتتجهّز تلقائياً أول كل شهر من 1/1/2027 حسب خطة أتعاب كل عميل، وبتستنى تأكيدك هنا قبل ما تصدر.</p>`}</div>`;
+      : `<p class="muted">الفواتير بتتجهّز تلقائياً أول كل شهر من 1/1/2027 حسب خطة أتعاب كل ممول، وبتستنى تأكيدك هنا قبل ما تصدر.</p>`}</div>`;
 }
 async function reloadInvoices() { await fetchBilling(); renderInvoicesTab(); refreshGmAlerts(); }
 async function confirmDrafts(ids) {
   ids = ids || [...document.querySelectorAll('.dr-c:checked')].map(c => c.value); if (!ids.length) return showToast('حدّد فاتورة واحدة على الأقل');
   const sum = draftInvoices.filter(i => ids.includes(i.id)).reduce((a, i) => a + Number(i.total), 0);
-  if (!confirm(`إصدار ${ids.length} فاتورة بإجمالي ${fmtMoney(sum)} ج.م؟ هتتسجل على حسابات العملاء.`)) return;
+  if (!confirm(`إصدار ${ids.length} فاتورة بإجمالي ${fmtMoney(sum)} ج.م؟ هتتسجل على حسابات الممولين.`)) return;
   const { data, error } = await db.rpc('hr_confirm_invoices', { p_ids: ids }); if (error) return showToast('خطأ: ' + error.message);
   await logActivity('revenue', 'إصدار فواتير تلقائية', `${data} فاتورة`); showToast(`تم إصدار ${data} فاتورة ✓`); await reloadInvoices();
 }
@@ -5122,7 +5122,7 @@ function renderByCategory() {
 function renderUpcoming() {
   const open = tasks.filter(t => t.status !== 'مكتمل' && t.due_date).sort((a, b) => a.due_date.localeCompare(b.due_date)).slice(0, 8);
   if (!open.length) return '<div class="empty">لا توجد مواعيد مسجلة</div>';
-  return `<div class="tablewrap"><table><thead><tr><th>رقم الإجراء</th><th>العميل</th><th>الإجراء</th><th>المحاسب</th><th>الاستحقاق</th><th>الحالة</th><th>المراحل</th></tr></thead>
+  return `<div class="tablewrap"><table><thead><tr><th>رقم الإجراء</th><th>الممول</th><th>الإجراء</th><th>المحاسب</th><th>الاستحقاق</th><th>الحالة</th><th>المراحل</th></tr></thead>
     <tbody>${open.map(t => `<tr><td><span class="muted">${esc(getProcedureNo(t))}</span></td><td>${esc(t.client)}</td><td>${esc(tName(t))}</td><td>${esc(t.assignee)}</td>
     <td>${esc(t.due_date)}${isLate(t) ? ' <span class="pill p-late">متأخرة</span>' : ''}</td>
     <td><span class="pill ${statusClass(t)}">${esc(t.status)}</span></td>
@@ -5562,14 +5562,14 @@ function taxRows() {
       && (!f.reviewer || (f.reviewer === '-' ? !t.reviewer : t.reviewer === f.reviewer)) && (!f.sent || (f.sent === 'sent') === !!(t.tax_data || {}).sent_date))
     .sort((a, b) => (b.tax_period || '').localeCompare(a.tax_period || '') || (a.client || '').localeCompare(b.client || '', 'ar'));
 }
-const TAX_BASE = ['رقم الإجراء', 'اسم العميل', 'الإجراء', 'فترة الإقرار', 'المحاسب', 'المراجع', 'تاريخ الإرسال'];
+const TAX_BASE = ['رقم الإجراء', 'اسم الممول', 'الإجراء', 'فترة الإقرار', 'المحاسب', 'المراجع', 'تاريخ الإرسال'];
 // خانات كل نوع: القيمة المضافة والمرتبات خانة واحدة، والدخل كل خانات بيانات الإقرار
 const taxRepParts = k => TAX_PARTS[k] || [];
 const taxRepHead = k => { const p = taxRepParts(k); return p.length > 1 ? p.flatMap(([, l]) => [l, l + ' — المسدد', l + ' — تاريخ السداد']) : [p[0][1], 'الضريبة المسددة', 'تاريخ السداد']; };
 function taxRepKinds(rows) { return ['vat', 'income', 'payroll'].map(k => [k, rows.filter(t => t.tax_kind === k)]).filter(([, r]) => r.length); }
 function taxFilterText() {
   const f = taxFilter, rv = f.reviewer === '-' ? 'من غير مراجع' : f.reviewer;
-  return [f.kind && TAX_KINDS[f.kind], f.freq && TAX_FREQ[f.freq], f.year && 'سنة ' + f.year, f.client && 'العميل: ' + f.client,
+  return [f.kind && TAX_KINDS[f.kind], f.freq && TAX_FREQ[f.freq], f.year && 'سنة ' + f.year, f.client && 'الممول: ' + f.client,
     f.accountant && 'المحاسب: ' + (f.accountant === '-' ? 'من غير محاسب' : f.accountant), rv && 'المراجع: ' + rv, f.sent && (f.sent === 'sent' ? 'اتبعت' : 'لسه ما اتبعتش')].filter(Boolean).join(' — ') || 'كل الإقرارات';
 }
 // screen = true بيزود زرار بيانات الإقرار في آخر كل سطر
@@ -5611,7 +5611,7 @@ function renderTaxReports(el) {
       <div class="form-group"><label>نوع الإقرار</label>${sel('kind', 'كل الإقرارات', Object.entries(TAX_KINDS))}</div>
       <div class="form-group"><label>فترة الإقرار</label>${sel('freq', 'الكل', Object.entries(TAX_FREQ))}</div>
       <div class="form-group"><label>السنة</label>${sel('year', 'كل السنين', years.map(y => [y, y]))}</div>
-      <div class="form-group"><label>العميل</label>${sel('client', 'كل العملاء', clients.map(c => [c, c]))}</div>
+      <div class="form-group"><label>الممول</label>${sel('client', 'كل الممولين', clients.map(c => [c, c]))}</div>
       <div class="form-group"><label>المحاسب</label>${sel('accountant', 'كل المحاسبين', [...accs.map(a => [a, a]), ['-', 'من غير محاسب']])}</div>
       <div class="form-group"><label>المراجع</label>${sel('reviewer', 'كل المراجعين', [...revs.map(a => [a, a]), ['-', 'من غير مراجع']])}</div>
       <div class="form-group"><label>الإرسال</label>${sel('sent', 'الكل', [['sent', 'اتبعت'], ['not', 'لسه ما اتبعتش']])}</div></div>
@@ -6294,7 +6294,7 @@ function finishBtn(t) { return t.status === ST_REV || t.status === ST_FIN ? revi
 function reviewNotice() { return isGM() && hasReview === false ? '<div class="panel" style="border-right:4px solid var(--red);margin-bottom:14px"><b>المراجع وتقسيم المكافأة لسه متفعلوش.</b><p class="muted" style="margin-top:6px">شغّل ملف <code>sql/review.sql</code> في Supabase → SQL Editor ثم أعد تحميل الصفحة.</p></div>' : ''; }
 function renderTaskReview(el) {
   const byDue = (a, b) => String(a.due_date || '9999').localeCompare(String(b.due_date || '9999')), all = pcan('tasks-all'), get = f => tasks.filter(f).sort(byDue);
-  const table = (list, empty) => vTable(['رقم الإجراء', 'العميل', 'الإجراء', 'المحاسب / المراجع', 'الاستحقاق', 'الحالة', 'إجراء'], list.map(t => `<tr><td><span class="muted">${esc(getProcedureNo(t))}</span></td><td><b>${esc(t.client)}</b><div class="muted">${esc(t.category)}</div></td><td>${esc(tName(t))}</td><td>${peopleCell(t)}</td>
+  const table = (list, empty) => vTable(['رقم الإجراء', 'الممول', 'الإجراء', 'المحاسب / المراجع', 'الاستحقاق', 'الحالة', 'إجراء'], list.map(t => `<tr><td><span class="muted">${esc(getProcedureNo(t))}</span></td><td><b>${esc(t.client)}</b><div class="muted">${esc(t.category)}</div></td><td>${esc(tName(t))}</td><td>${peopleCell(t)}</td>
       <td>${esc(t.due_date || '—')}${isLate(t) ? '<div><span class="pill p-late">متأخرة</span></div>' : ''}</td><td><span class="pill ${statusClass(t)}">${esc(t.status)}</span></td><td style="white-space:nowrap">${reviewBtn(t)} ${stagesBtn(t)}</td></tr>`), empty);
   const box = (title, list, empty, always) => list.length || always ? `<div class="panel" style="margin-bottom:14px"><h2>${title} (${list.length})</h2>${table(list, empty)}</div>` : '';
   el.innerHTML = `<div class="section-title"><span class="accent">🔍</span> المراجعة والاعتماد</div>
@@ -6379,7 +6379,7 @@ function renderAllTasks(el) {
         <span style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn-ghost" onclick="openMyTasksReport()">🖨 تقرير المهام (PDF / طباعة)</button>${pcan('tasks-all', 'e') ? '<button class="btn-gold" onclick="openForm()">＋ إضافة مهمة جديدة</button>' : ''}</span>
       </div>
       <div class="filters">
-        <input id="q" placeholder="ابحث برقم الإجراء أو العميل أو الإجراء..." oninput="filterTasks()">
+        <input id="q" placeholder="ابحث برقم الإجراء أو الممول أو الإجراء..." oninput="filterTasks()">
         <select id="fStatus" onchange="filterTasks()"><option value="">كل الحالات</option><option>جديد</option><option>قيد التنفيذ</option><option>بانتظار مستندات</option>${hasReview ? `<option>${ST_REV}</option><option>${ST_FIN}</option>` : ''}<option>مكتمل</option><option>مؤجل</option></select>
         <select id="fEmployee" onchange="filterTasks()"><option value="">كل المحاسبين</option>${getApprovedWorkers().map(u => `<option>${esc(u.name)}</option>`).join('')}</select>
         <select id="fCategory" onchange="filterTasks()"><option value="">كل الأقسام</option>${[...new Set([...SERVICE_CATEGORIES, ...tasks.map(t => t.category).filter(Boolean)])].map(c => `<option>${esc(c)}</option>`).join('')}</select>
@@ -6387,7 +6387,7 @@ function renderAllTasks(el) {
         ${isGM() ? '<select id="fClaim" onchange="filterTasks()"><option value="">كل المطالبات</option><option value="without">بدون مطالبة</option><option value="with">ليها مطالبة</option></select>' : ''}
       </div>
       <p class="muted" id="taskCount" style="margin-bottom:8px"></p>
-      <div class="tablewrap"><table><thead><tr><th>رقم الإجراء</th><th>العميل</th><th>الإجراء</th><th>المحاسب</th>${money ? '<th>المكافأة</th>' : ''}<th>الاستحقاق</th><th>الأولوية</th><th>الحالة</th><th>إجراء</th></tr></thead>
+      <div class="tablewrap"><table><thead><tr><th>رقم الإجراء</th><th>الممول</th><th>الإجراء</th><th>المحاسب</th>${money ? '<th>المكافأة</th>' : ''}<th>الاستحقاق</th><th>الأولوية</th><th>الحالة</th><th>إجراء</th></tr></thead>
       <tbody id="allTaskRows"></tbody></table></div>
     </div>`;
   TASK_FILTERS.forEach((id, i) => { const f = document.getElementById(id); if (f && keep[i]) { f.value = keep[i]; if (f.selectedIndex === -1) f.value = ''; } });
@@ -6445,7 +6445,7 @@ function renderTodayTasks(el) {
     <div class="section-title"><span class="accent">📅</span> متابعة اليوم والمهام المتأخرة</div>
     <div class="panel">
       <p class="muted" style="margin-bottom:12px">تاريخ اليوم: ${todayStr()}</p>
-      <div class="tablewrap"><table><thead><tr><th>رقم الإجراء</th><th>العميل</th><th>المهمة</th><th>المحاسب</th><th>الاستحقاق</th><th>الحالة</th><th>إجراء</th></tr></thead>
+      <div class="tablewrap"><table><thead><tr><th>رقم الإجراء</th><th>الممول</th><th>المهمة</th><th>المحاسب</th><th>الاستحقاق</th><th>الحالة</th><th>إجراء</th></tr></thead>
       <tbody>${arr.length ? arr.map(t => `<tr>
         <td>${esc(getProcedureNo(t))}</td><td>${esc(t.client)}</td><td>${esc(tName(t))}</td><td>${peopleCell(t)}</td>
         <td>${esc(t.due_date)}${isLate(t) ? ' <span class="pill p-late">متأخرة</span>' : ''}</td>
@@ -6463,7 +6463,7 @@ function renderCompleted(el) {
   el.innerHTML = `
     <div class="section-title"><span class="accent">✅</span> سجل الإجراءات المنتهية</div>
     <div class="panel">
-      <div class="tablewrap"><table><thead><tr><th>رقم الإجراء</th><th>العميل</th><th>الإجراء</th><th>المحاسب</th><th>الاستحقاق</th><th>تاريخ الإنجاز</th><th>ملاحظات</th><th>المراحل</th></tr></thead>
+      <div class="tablewrap"><table><thead><tr><th>رقم الإجراء</th><th>الممول</th><th>الإجراء</th><th>المحاسب</th><th>الاستحقاق</th><th>تاريخ الإنجاز</th><th>ملاحظات</th><th>المراحل</th></tr></thead>
       <tbody>${arr.length ? arr.map(t => `<tr>
         <td>${esc(getProcedureNo(t))}</td><td>${esc(t.client)}</td><td>${esc(tName(t))}</td><td>${peopleCell(t)}</td>
         <td>${esc(t.due_date)}</td><td>${esc(t.completed_date || '—')}</td><td>${esc(getCleanNotes(t))}</td>
@@ -6483,7 +6483,7 @@ function renderSettings(el) {
         <div class="actions">
           <button class="btn-gold" onclick="exportExcel()">📊 تصدير إلى Excel (.xlsx)</button>
           <button class="btn-primary" onclick="exportPDF()">📄 تصدير إلى PDF (.pdf)</button>
-          <button class="btn-ghost" onclick="exportJSON()" title="كل الجداول: المهام والعملاء والفواتير والتوريدات والعهدة والمصروفات والموقف الضريبي والحضور والمرتبات والمكافآت">تصدير JSON (نسخة احتياطية كاملة)</button>
+          <button class="btn-ghost" onclick="exportJSON()" title="كل الجداول: المهام والممولين والفواتير والتوريدات والعهدة والمصروفات والموقف الضريبي والحضور والمرتبات والمكافآت">تصدير JSON (نسخة احتياطية كاملة)</button>
         </div>
       </div>` : ''}
       <div class="panel">
@@ -6552,7 +6552,7 @@ async function exportExcel() {
   showToast('جاري تجهيز ملف Excel...');
   await fetchTasks();
   const headers = [
-    'رقم الإجراء', 'العميل / الشركة', 'القسم / نوع الخدمة', 'الإجراء / المهمة',
+    'رقم الإجراء', 'الممول / الشركة', 'القسم / نوع الخدمة', 'الإجراء / المهمة',
     'المحاسب المسؤول', 'المراجع', 'تاريخ الإضافة', 'تاريخ الاستحقاق', 'الأولوية',
     'الحالة', 'تاريخ الإنجاز', 'ملاحظات', 'مراحل الإجراء والمستندات'
   ];
@@ -6641,7 +6641,7 @@ async function exportPDF() {
         <thead>
           <tr>
             <th>رقم الإجراء</th>
-            <th>العميل / القسم</th>
+            <th>الممول / القسم</th>
             <th>الإجراء / المهمة</th>
             <th>المحاسب</th>
             <th>الإضافة</th>
@@ -6683,7 +6683,7 @@ function renderWorkerTasks(el) {
         <h2 style="margin:0">المهام المُسندة إليّ</h2>
         <span style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn-ghost" onclick="openMyTasksReport()">🖨 تقرير مهامي (طباعة / PDF)</button>${pcan('my-tasks', 'e') ? '<button class="btn-gold" onclick="openForm()">＋ إضافة مهمة</button>' : ''}</span>
       </div>
-      <div class="tablewrap"><table><thead><tr><th>رقم الإجراء</th><th>العميل</th><th>الإجراء</th><th>الاستحقاق</th><th>الأولوية</th><th>الحالة</th><th>إجراء</th></tr></thead>
+      <div class="tablewrap"><table><thead><tr><th>رقم الإجراء</th><th>الممول</th><th>الإجراء</th><th>الاستحقاق</th><th>الأولوية</th><th>الحالة</th><th>إجراء</th></tr></thead>
       <tbody>${myTasks.length ? myTasks.map(t => {
         const cleanNotes = getCleanNotes(t);
         return `<tr>
@@ -6708,7 +6708,7 @@ function renderWorkerToday(el) {
     <div class="section-title"><span class="accent">📅</span> متابعة اليوم</div>
     <div class="panel">
       <p class="muted" style="margin-bottom:12px">تاريخ اليوم: ${todayStr()}</p>
-      <div class="tablewrap"><table><thead><tr><th>رقم الإجراء</th><th>العميل</th><th>المهمة</th><th>الاستحقاق</th><th>الحالة</th><th>إجراء</th></tr></thead>
+      <div class="tablewrap"><table><thead><tr><th>رقم الإجراء</th><th>الممول</th><th>المهمة</th><th>الاستحقاق</th><th>الحالة</th><th>إجراء</th></tr></thead>
       <tbody>${arr.length ? arr.map(t => `<tr>
         <td>${esc(getProcedureNo(t))}</td><td>${esc(t.client)}</td><td>${esc(tName(t))}</td>
         <td>${esc(t.due_date)}${isLate(t) ? ' <span class="pill p-late">متأخرة</span>' : ''}</td>
@@ -6726,7 +6726,7 @@ function renderWorkerCompleted(el) {
   el.innerHTML = `
     <div class="section-title"><span class="accent">✅</span> المهام المنجزة<span style="margin-right:auto"><button class="btn-ghost btn-sm" onclick="openMyTasksReport()">🖨 تقرير مهامي</button></span></div>
     <div class="panel">
-      <div class="tablewrap"><table><thead><tr><th>رقم الإجراء</th><th>العميل</th><th>الإجراء</th><th>الاستحقاق</th><th>تاريخ الإنجاز</th><th>ملاحظات</th><th>المراحل</th></tr></thead>
+      <div class="tablewrap"><table><thead><tr><th>رقم الإجراء</th><th>الممول</th><th>الإجراء</th><th>الاستحقاق</th><th>تاريخ الإنجاز</th><th>ملاحظات</th><th>المراحل</th></tr></thead>
       <tbody>${arr.length ? arr.map(t => `<tr>
         <td>${esc(getProcedureNo(t))}</td><td>${esc(t.client)}</td><td>${esc(tName(t))}</td>
         <td>${esc(t.due_date)}</td><td>${esc(t.completed_date || '—')}</td><td>${esc(getCleanNotes(t))}</td>
@@ -6737,7 +6737,7 @@ function renderWorkerCompleted(el) {
 
 /* ═══════════════════ المطالبات المالية: مهمة ← مطالبة ← مسودة فاتورة ← فاتورة (المدير العام فقط) ═══════════════════
    المطالبة للمهام اللي مالهاش خطة إيراد بس. المهمة "ليها خطة" لو إجراءها مقابل خدمة من جدول الأتعاب
-   والعميل عنده أتعاب مسجلة للخدمة دي (شهري / ربع سنوي / سنوي بقيمة). التنفيذ في sql/claims.sql */
+   والممول عنده أتعاب مسجلة للخدمة دي (شهري / ربع سنوي / سنوي بقيمة). التنفيذ في sql/claims.sql */
 let claimsList = [], claimsReady = null, claimsLoading = null, claimFilter = { status: 'open', q: '' }, claimDraft = null;
 const CLAIM_STATUS = { open: ['مفتوحة', 'p-work'], invoiced: ['مفوترة', 'p-done'], cancelled: ['ملغاة', 'p-wait'] };
 const PLAN_PROC_SERVICE = {
@@ -6780,9 +6780,9 @@ function claimTaskLines(t) {
 }
 function claimFormHtml(c, t) {
   const clients = billingClients.filter(x => x.active || x.id === c.client_id);
-  return `${t ? voucherMeta([['رقم الإجراء', getProcedureNo(t)], ['المهمة', tName(t)], ['القسم', t.category], ['العميل في المهمة', t.client]]) : ''}
+  return `${t ? voucherMeta([['رقم الإجراء', getProcedureNo(t)], ['المهمة', tName(t)], ['القسم', t.category], ['الممول في المهمة', t.client]]) : ''}
     <div class="grid2" style="gap:10px;margin-top:10px">
-      <div class="form-group"><label>العميل *</label><select id="clmClient"><option value="">اختر العميل</option>${clients.map(x => `<option value="${esc(x.id)}" ${x.id === c.client_id ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select></div>
+      <div class="form-group"><label>الممول *</label><select id="clmClient"><option value="">اختر الممول</option>${clients.map(x => `<option value="${esc(x.id)}" ${x.id === c.client_id ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select></div>
       <div class="form-group"><label>تاريخ المطالبة</label><input type="date" id="clmDate" value="${esc(c.claim_date || todayStr())}"></div></div>
     <div class="tablewrap"><table><thead><tr><th>البيان</th><th style="width:130px">المبلغ</th><th style="width:50px"></th></tr></thead><tbody id="invItems"></tbody></table></div>
     <button class="btn-ghost btn-sm" type="button" style="margin:10px 0" onclick="addInvoiceLine()">＋ بند</button>
@@ -6797,13 +6797,13 @@ async function openClaimForm(taskId) {
   if (claimsReady !== true || !billingClients.length) { await fetchBilling(); await fetchClaims(); }
   if (claimsReady === false) return showToast('جدول المطالبات غير موجود — شغّل sql/claims.sql في Supabase');
   const ex = activeClaim(t.id); if (ex) return openClaimView(ex.id);
-  if (taskInPlan(t)) return showToast('المهمة دي ليها خطة إيراد في جدول أتعاب العميل — بتتفوتر من الخطة');
+  if (taskInPlan(t)) return showToast('المهمة دي ليها خطة إيراد في جدول أتعاب الممول — بتتفوتر من الخطة');
   const cl = claimClient(t);
   invDraft = { items: claimTaskLines(t) };
   claimDraft = { id: null, task: t, client_id: cl ? cl.id : '' };
   openVModal('claimForm', `💰 إنشاء مطالبة مالية — ${esc(t.client || '')}`, claimFormHtml({ client_id: claimDraft.client_id }, t), 720);
   renderInvItems();
-  if (!cl) showToast('اسم العميل في المهمة مش موجود في بيانات العملاء — اختاره من القائمة');
+  if (!cl) showToast('اسم الممول في المهمة مش موجود في بيانات الممولين — اختاره من القائمة');
 }
 function openClaimEdit(id) {
   const c = claimsList.find(x => x.id === id); if (!c || c.status !== 'open') return;
@@ -6814,7 +6814,7 @@ function openClaimEdit(id) {
   renderInvItems();
 }
 async function saveClaim() {
-  const client = billingClients.find(x => x.id === document.getElementById('clmClient').value); if (!client) return showToast('اختر العميل');
+  const client = billingClients.find(x => x.id === document.getElementById('clmClient').value); if (!client) return showToast('اختر الممول');
   const items = invDraft.items.map(x => ({ code: x.code || 'custom', description: (x.description || '').trim(), amount: toAmount(x.amount) })).filter(x => x.description && x.amount);
   if (!items.length) return showToast('لازم بند واحد على الأقل بقيمة');
   const total = Math.round(items.reduce((a, x) => a + x.amount, 0) * 100) / 100, t = claimDraft.task;
@@ -6832,7 +6832,7 @@ function openClaimView(id) {
   const inv = c.invoice_id ? [...invoicesList, ...draftInvoices].find(x => x.id === c.invoice_id) : null;
   const rows = (c.items || []).map((it, n) => `<tr><td>${n + 1}</td><td style="text-align:right">${esc(it.description)}</td><td>${fmtMoney(it.amount)}</td></tr>`);
   rows.push(`<tr class="stages-total"><td colspan="2">الإجمالي</td><td>${fmtMoney(c.total)}</td></tr>`);
-  openVModal('claimView', `💰 مطالبة مالية ${esc(c.claim_no)}`, `${voucherMeta([['رقم المطالبة', c.claim_no], ['التاريخ', c.claim_date], ['العميل', c.client_name], ['رقم الإجراء', c.procedure_no], ['المهمة', c.task_title], ['الحالة', CLAIM_STATUS[c.status][0]], ...(c.invoice_id ? [['الفاتورة', inv ? (inv.status === 'draft' ? 'مسودة بانتظار التأكيد' : inv.invoice_no) : '—']] : [])])}
+  openVModal('claimView', `💰 مطالبة مالية ${esc(c.claim_no)}`, `${voucherMeta([['رقم المطالبة', c.claim_no], ['التاريخ', c.claim_date], ['الممول', c.client_name], ['رقم الإجراء', c.procedure_no], ['المهمة', c.task_title], ['الحالة', CLAIM_STATUS[c.status][0]], ...(c.invoice_id ? [['الفاتورة', inv ? (inv.status === 'draft' ? 'مسودة بانتظار التأكيد' : inv.invoice_no) : '—']] : [])])}
     ${vTable(['#', 'البيان', 'المبلغ (ج.م)'], rows, '')}
     ${c.notes ? `<p style="margin-top:10px;font-size:13px"><b>ملاحظات:</b> ${esc(c.notes)}</p>` : ''}
     <div class="actions" style="margin-top:12px;justify-content:flex-start"><button class="btn-primary btn-sm" onclick="printClaim('${esc(c.id)}')">🖨 طباعة / PDF</button>
@@ -6843,7 +6843,7 @@ function printClaim(id) {
   const rows = (c.items || []).map((it, n) => `<tr><td>${n + 1}</td><td style="text-align:right">${esc(it.description)}</td><td>${fmtMoney(it.amount)}</td></tr>`).join('');
   printFinancial(`مطالبة مالية رقم ${c.claim_no}`, `
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px 24px;margin:10px 0 16px;font-size:13px">
-      <div><b>العميل:</b> ${esc(c.client_name)}</div><div><b>رقم المطالبة:</b> ${esc(c.claim_no)}</div>
+      <div><b>الممول:</b> ${esc(c.client_name)}</div><div><b>رقم المطالبة:</b> ${esc(c.claim_no)}</div>
       <div><b>الإجراء:</b> ${esc(c.procedure_no || '—')} — ${esc(c.task_title || '')}</div><div><b>التاريخ:</b> ${esc(c.claim_date)}</div></div>
     <div class="tablewrap"><table><thead><tr><th style="width:40px">#</th><th>البيان</th><th style="width:120px">المبلغ (ج.م)</th></tr></thead>
       <tbody>${rows}<tr class="stages-total"><td colspan="2" style="text-align:left">الإجمالي</td><td>${fmtMoney(c.total)}</td></tr></tbody></table></div>
@@ -6859,7 +6859,7 @@ async function invoiceClaims(ids) {
   ids = ids || [...document.querySelectorAll('.clm-c:checked')].map(c => c.value); if (!ids.length) return showToast('حدّد مطالبة واحدة على الأقل');
   const sel = claimsList.filter(c => ids.includes(c.id) && c.status === 'open'); if (!sel.length) return;
   const nClients = new Set(sel.map(c => c.client_id || c.client_name)).size, sum = sel.reduce((a, c) => a + Number(c.total), 0);
-  if (!confirm(`فوترة ${sel.length} مطالبة بإجمالي ${fmtMoney(sum)} ج.م؟\nهتطلع ${nClients} مسودة فاتورة (واحدة لكل عميل) بتستنى تأكيدك في صفحة الفواتير.`)) return;
+  if (!confirm(`فوترة ${sel.length} مطالبة بإجمالي ${fmtMoney(sum)} ج.م؟\nهتطلع ${nClients} مسودة فاتورة (واحدة لكل ممول) بتستنى تأكيدك في صفحة الفواتير.`)) return;
   const { data, error } = await db.rpc('invoice_claims', { p_ids: sel.map(c => c.id), p_by: currentUser.name }); if (error) return showToast('خطأ: ' + error.message);
   await logActivity('revenue', 'فوترة مطالبات', `${sel.length} مطالبة → ${data} مسودة فاتورة`);
   document.getElementById('claimView')?.remove(); showToast(`اتعملت ${data} مسودة فاتورة ✓ — أكّدها من صفحة الفواتير`);
@@ -6884,10 +6884,10 @@ function drawClaims() {
       <div class="stat"><small>مطالبات مفوترة</small><div class="num" style="color:var(--green)">${fmtMoney(sumOf('invoiced'))}</div></div>
       <div class="stat"><small>عدد المفتوحة</small><div class="num">${claimsList.filter(c => c.status === 'open').length}</div></div></div>
     <div class="panel"><div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;align-items:center">
-      <input type="text" id="clmQ" placeholder="بحث بالعميل أو رقم المطالبة أو الإجراء" value="${esc(f.q)}" oninput="claimFilter.q=this.value;drawClaims();const e=document.getElementById('clmQ');e.focus();e.setSelectionRange(e.value.length,e.value.length)" style="flex:1;min-width:200px">
+      <input type="text" id="clmQ" placeholder="بحث بالممول أو رقم المطالبة أو الإجراء" value="${esc(f.q)}" oninput="claimFilter.q=this.value;drawClaims();const e=document.getElementById('clmQ');e.focus();e.setSelectionRange(e.value.length,e.value.length)" style="flex:1;min-width:200px">
       <select style="width:auto" onchange="claimFilter.status=this.value;drawClaims()"><option value="">كل الحالات</option>${Object.entries(CLAIM_STATUS).map(([k, v]) => `<option value="${k}" ${f.status === k ? 'selected' : ''}>${v[0]}</option>`).join('')}</select>
       ${open && list.some(c => c.status === 'open') ? `<button class="btn-success btn-sm" style="margin-right:auto" onclick="invoiceClaims()">🧾 فوترة المحدد</button>` : ''}</div>
-    ${list.length ? `<div class="tablewrap"><table><thead><tr><th style="width:40px">${open ? `<input type="checkbox" aria-label="تحديد الكل" onchange="document.querySelectorAll('.clm-c').forEach(c=>c.checked=this.checked)">` : ''}</th><th>رقم المطالبة</th><th>التاريخ</th><th>العميل</th><th>الإجراء</th><th>الإجمالي</th><th>الحالة</th><th>الفاتورة</th><th>إجراء</th></tr></thead>
+    ${list.length ? `<div class="tablewrap"><table><thead><tr><th style="width:40px">${open ? `<input type="checkbox" aria-label="تحديد الكل" onchange="document.querySelectorAll('.clm-c').forEach(c=>c.checked=this.checked)">` : ''}</th><th>رقم المطالبة</th><th>التاريخ</th><th>الممول</th><th>الإجراء</th><th>الإجمالي</th><th>الحالة</th><th>الفاتورة</th><th>إجراء</th></tr></thead>
       <tbody>${list.map(c => `<tr${c.status === 'cancelled' ? ' style="opacity:.5"' : ''}><td>${c.status === 'open' ? `<input type="checkbox" class="clm-c" value="${esc(c.id)}" aria-label="تحديد ${esc(c.claim_no)}">` : ''}</td>
         <td><b>${esc(c.claim_no)}</b></td><td>${esc(c.claim_date)}</td><td style="text-align:right">${esc(c.client_name)}</td><td style="text-align:right">${esc(c.procedure_no || '')}<div class="muted">${esc(c.task_title || '')}</div></td>
         <td><b>${fmtMoney(c.total)}</b></td><td><span class="pill ${CLAIM_STATUS[c.status][1]}">${CLAIM_STATUS[c.status][0]}</span></td><td>${invNo(c)}</td>
@@ -7503,13 +7503,13 @@ function tpImpParse() {
   const sh = n => { const ws = wb.Sheets[n]; if (!ws) return []; return XLSX.utils.sheet_to_json(ws, { header: 1, range: 2, defval: '' }).filter(r => String(r[0] || '').trim() && !/\(مثال\)/.test(String(r[0]))); };
   const missing = new Set(), byName = n => { const c = tpFindClient(n); if (!c && String(n ?? '').trim()) missing.add(String(n).trim()); return c; }, taxOf = l => tpTaxes().find(x => x.label === String(l).trim() || x.exam === String(l).trim());
   const out = { clients: [], tasks: [], entries: [], skipped: [], open: 0 };
-  sh('العملاء').forEach(r => { const c = byName(r[0]); if (!c) return out.skipped.push(`عميل مش موجود: ${r[0]}`);
+  (wb.Sheets['الممولين'] ? sh('الممولين') : sh('العملاء')).forEach(r => { const c = byName(r[0]); if (!c) return out.skipped.push(`ممول مش موجود: ${r[0]}`);
     const fis = String(r[4]).trim() === 'متداخلة';
     out.clients.push({ id: c.id, name: c.name, row: { activity_start: tpDate(r[2]) || null, vat_reg_date: tpDate(r[3]) || null, tax_period: fis ? 'fiscal' : 'calendar', period_start: fis ? tpDM(r[5]) : '', period_end: fis ? tpDM(r[6]) : '',
       ...(String(r[1]).trim() ? { legal_entity: String(r[1]).trim() === 'فردي' ? 'الفردي' : 'الشركات' } : {}) } }); });
   sh('الفحوصات').forEach(r => {
     const c = byName(r[0]), tax = taxOf(r[1]), a = tpYear(r[2]) || tpYear(r[3]), b = tpYear(r[3]) || a, st = String(r[5]).trim();
-    if (!c || !tax || !a) return out.skipped.push(`فحص ناقص (العميل أو الضريبة أو الفترة): ${r[0]} ${r[1]} ${r[2]}`);
+    if (!c || !tax || !a) return out.skipped.push(`فحص ناقص (الممول أو الضريبة أو الفترة): ${r[0]} ${r[1]} ${r[2]}`);
     if (st === 'سقط بالتقادم') { for (let y = Math.min(a, b); y <= Math.max(a, b); y++) out.entries.push({ client_id: c.id, client_name: c.name, tax: tax.key, period: y, kind: 'prescribed', entry_date: tpDate(r[7]) || cairoToday(), note: String(r[14] || '') }); return; }
     if (st !== 'انتهى') { out.open++; return; }
     const amounts = { principal: r[8], art87: r[10], div: r[11], divlate: r[12] }, ys = {}; ys[Math.max(a, b)] = {};
