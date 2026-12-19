@@ -853,18 +853,17 @@ body.rep-en .stm{direction:ltr!important;font-family:'Inter','Segoe UI',Arial,'C
 
 <script>
 /* ═══════════════════ التقارير بالإنجليزي ═══════════════════ */
-// البرنامج عربي. التقارير بس (صفحة التقارير + تقرير المهام) فيها زرار عربي / English.
+// البرنامج عربي. الموقف الضريبي (والتسوية والمذكرة) وكشف حساب الممول في صفحة التقارير بس فيهم زرار عربي / English.
 // لما يبقى English بنترجم النصوص الثابتة جوه التقرير وهي بتظهر (قاموس EN)، وكمان الطباعة والـ PDF والـ Excel.
 // البيانات اللي بيكتبها المستخدمين (أسماء الممولين، الملاحظات...) بتفضل زي ما هي.
 let repLang = localStorage.getItem('rep_lang') === 'en' ? 'en' : 'ar';
-let repCtx = false;                        // تقرير المهام مفتوح من صفحة المهام
-const repEn = () => repLang === 'en' && (repCtx || currentView === 'reports' || currentView === 'daily-report');
+const REP_EN_REPORTS = ['tax-position', 'client-statement'];   // الموقف الضريبي (ومعاه التسوية والمذكرة) وكشف حساب الممول بس
+const repEn = () => repLang === 'en' && currentView === 'reports' && REP_EN_REPORTS.includes(activeReport);
 const REP_ROOTS = '#reportBody,#mtRep,#rpPreview,#rpChoose,#pdfPrintArea';
 function syncRepLang() { document.body.classList.toggle('rep-en', repEn()); }
 function setRepLang(l) {
   repLang = l === 'en' ? 'en' : 'ar'; localStorage.setItem('rep_lang', repLang); syncRepLang();
-  if (document.getElementById('mtRep')) return openMyTasksReport();
-  if (currentView === 'reports' || currentView === 'daily-report') navigateTo(currentView);
+  if (currentView === 'reports') navigateTo('reports');
 }
 const repLangBtn = () => `<span class="rep-lang" data-notr><button type="button" class="${repLang === 'ar' ? 'on' : ''}" onclick="setRepLang('ar')">عربي</button><button type="button" class="${repLang === 'en' ? 'on' : ''}" onclick="setRepLang('en')">English</button></span>`;
 const EN = {
@@ -1056,7 +1055,7 @@ const EN = {
   'تصديق': 'Certification', 'عائد الدفعات المقدمة': 'Return on advance payments', 'سداد مع الإقرار': 'Paid with return', 'رصيد مجنب': 'Reserved balance', 'اللجنة الداخلية': 'Internal committee', 'فروق أخرى': 'Other differences',
   'الفردي': 'Sole proprietorship', 'نتيجة الفحص': 'Exam result', 'الفترات': 'Periods', 'انتهى الفحص في': 'Exam ended at', 'تاريخ القرار': 'Decision date', 'الربط': 'Assessment', 'السند': 'Reference document',
   'بنود الفروق لكل فترة': 'Difference items per period', 'سقطت بالتقادم': 'Time-barred', 'فروق ضريبية مضافة وتم سدادها': 'Tax differences added and paid', 'فروق ضريبية مضافة': 'Tax differences added', 'سُدد': 'paid',
-  'والباقي': 'remaining', 'فروق ضريبية مضافة مبلغ': 'Tax differences added, amount', 'لم يتم الفحص': 'Not examined', 'مر عليها أكتر من': 'more than', 'سنين': 'years', 'جاري الفحص': 'Exam in progress', 'تم الفحص': 'Examined',
+  'والباقي': 'remaining', 'فروق ضريبية مضافة مبلغ': 'Tax differences added, amount', 'لم يتم الفحص': 'Not examined', 'مر عليها أكتر من': 'Over', 'سنين': 'years', 'جاري الفحص': 'Exam in progress', 'تم الفحص': 'Examined',
   'النتيجة لسه ما اتسجلتش': 'Result not recorded yet', 'الفروق مسجلة على فترة': 'Differences recorded on period', 'تم الفحص ولا توجد فروق': 'Examined, no differences', 'تم الفحص وتم سداد الفروق الضريبية': 'Examined, tax differences paid',
   'تم الفحص وقيمة الفروق الضريبية مبلغ': 'Examined, tax differences amount', 'الموقف الضريبي لم يُفعّل بعد': 'The tax position is not enabled yet', 'كل الحسابات': 'All accounts', 'كل ممولين الحساب': 'All taxpayers in the account',
   'ملخص': 'Summary', 'الموقف حتى تاريخ': 'Position as of', 'كل الضرايب': 'All taxes', 'الموقف والتسوية والمذكرة': 'Position, settlement and memo', 'فروق ضريبية جديدة': 'New tax differences', 'تواريخ الممول والفترة': 'Taxpayer dates and period',
@@ -1096,15 +1095,26 @@ const EN = {
 // جمل فيها أرقام أو أسماء: الترتيب بيختلف في الإنجليزي
 const EN_RX = [
   [/^عدد المهام المعروضة: (\d+) من (\d+)$/, 'Tasks shown: $1 of $2'], [/^مفتوحة: (\d+) \| منتهية: (\d+)$/, 'Open: $1 | Done: $2'],
-  [/^(.+) — (\d+) مهمة$/, '$1 — $2 tasks'], [/^منها (\d+) متأخرة$/, '$1 overdue'],
+  [/^(.+) — (\d+) مهمة$/, '$1 — $2 tasks'], [/^انتهى في (.+)$/, (m, x) => 'Ended at ' + (EN[x] ?? x)], [/^انتهى الفحص في (.+)$/, (m, x) => 'Exam ended at ' + (EN[x] ?? x)], [/^منها (\d+) متأخرة$/, '$1 overdue'],
 ];
 const AR_RE = /[\u0600-\u06FF]/, AR_SEG = /[\u0600-\u06FF][\u0600-\u06FF\u064B-\u0652 ]*[\u0600-\u06FF]|[\u0600-\u06FF]/g;
+// اسم الممول بالإنجليزي (sql/client-name-en.sql): بيتحط بدل الاسم العربي جوه التقرير الإنجليزي
+const hasNameEn = () => [...tpClients, ...billingClients].some(c => c && Object.prototype.hasOwnProperty.call(c, 'name_en'));
+let _cenSrc = [], _cen = [];
+function clientEnPairs() {        // بيتحسب من جديد بس لما قوائم الممولين تتحمّل تاني
+  if (_cenSrc[0] === tpClients && _cenSrc[1] === billingClients) return _cen;
+  const m = new Map(); [...billingClients, ...tpClients].forEach(c => { const ar = String(c?.name || '').trim(), en = String(c?.name_en || '').trim(); if (ar && en) m.set(ar, en); });
+  _cen = [...m].sort((x, y) => y[0].length - x[0].length); _cenSrc = [tpClients, billingClients];
+  return _cen;
+}
 function trEn(s) {
   if (!s || !AR_RE.test(s)) return s;
+  for (const [ar, en] of clientEnPairs()) if (s.includes(ar)) s = s.split(ar).join(en);
+  if (!AR_RE.test(s)) return s;
   const k = s.trim();
   if (EN[k] != null) return s.replace(k, EN[k]);
   for (const [rx, to] of EN_RX) if (rx.test(k)) return s.replace(k, k.replace(rx, to));
-  return s.replace(/ج\.م/g, 'EGP').replace(/ و(?=\d)/g, ', ').replace(/ج\. م/g, 'EGP').replace(AR_SEG, seg => EN[seg] ?? seg).replace(/؟/g, '?').replace(/،/g, ',').replace(/؛/g, ';');
+  return s.replace(/ج\.م/g, 'EGP').replace(/ و(?=\d)/g, ', ').replace(/ج\. م/g, 'EGP').replace(AR_SEG, seg => EN[seg] ?? (EN_RX.find(([rx]) => rx.test(seg)) ? seg.replace(...EN_RX.find(([rx]) => rx.test(seg))) : seg)).replace(/؟/g, '?').replace(/،/g, ',').replace(/؛/g, ';');
 }
 const TR_ATTRS = ['placeholder', 'title', 'aria-label'], TR_SKIP = { SCRIPT: 1, STYLE: 1, TEXTAREA: 1 };
 function trText(n) {
@@ -1153,7 +1163,6 @@ if (typeof XLSX !== 'undefined') {
     return wf(wb, name, ...r);
   };
 }
-document.addEventListener('click', e => { if (repCtx && !e.target.closest?.(REP_ROOTS + ',[onclick*="openMyTasksReport"]')) { repCtx = false; syncRepLang(); } }, true);
 // المبلغ بالحروف بالإنجليزي
 function amountWordsEn(v) {
   const o = ['', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen', 'sixteen', 'seventeen', 'eighteen', 'nineteen'];
@@ -1752,7 +1761,7 @@ function markNav() {
 function navigateTo(view) {
   view = ROUTE_ALIAS[view] || (view === 'bonuses' ? (pcan('hr-bonuses') ? 'hr-bonuses' : 'my-bonuses') : view);
   if (view.startsWith('hr-')) { hrTab = view; view = 'hr'; }
-  currentView = view; repCtx = false; syncRepLang();
+  currentView = view; syncRepLang();
   markNav();
   const main = document.getElementById('mainContent');
   let pending = null;
@@ -4233,13 +4242,12 @@ function myTasksRows() {
     .sort((a, b) => (f.group ? String(repGroupOrder(a, f.group)).localeCompare(String(repGroupOrder(b, f.group)), 'ar') : 0) || (adm ? String(a.assignee || '').localeCompare(String(b.assignee || ''), 'ar') : 0) || (a.status === 'مكتمل') - (b.status === 'مكتمل') || String(a.due_date || '9999').localeCompare(String(b.due_date || '9999')));
 }
 async function openMyTasksReport() {
-  repCtx = true; syncRepLang();
   tasksRepMode = pcan('tasks-all') ? 'admin' : 'me';
   if (repBonusMode()) await fetchBonuses();
   const f = myRepFilter, adm = tasksRepMode === 'admin';
   const sel = (id, list, cur, all) => `<select id="${id}" onchange="myRepChange()"><option value="">${all}</option>${list.map(n => `<option ${cur === n ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select>`;
   const emps = adm ? getApprovedWorkers().map(u => u.name) : [], opts = (o, cur) => Object.entries(o).map(([k, l]) => `<option value="${k}" ${cur === k ? 'selected' : ''}>${l}</option>`).join(''), cls = adm ? [...new Set(tasks.map(t => t.client).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'ar')) : [];
-  openVModal('mtRep', adm ? '🖨 تقرير المهام' : '🖨 تقرير مهامي', `<div style="display:flex;justify-content:flex-end;margin-bottom:10px">${repLangBtn()}</div>
+  openVModal('mtRep', adm ? '🖨 تقرير المهام' : '🖨 تقرير مهامي', `
     ${adm ? `<div class="grid2" style="gap:10px"><div class="form-group"><label>المحاسب المسؤول</label>${sel('mtEmp', emps, f.employee, 'كل المحاسبين')}</div>${hasReview ? `<div class="form-group"><label>المراجع</label><select id="mtRev" onchange="myRepChange()"><option value="">الكل</option><option value="-" ${f.reviewer === '-' ? 'selected' : ''}>بدون مراجع</option>${emps.map(n => `<option ${f.reviewer === n ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select></div>` : ''}<div class="form-group"><label>الممول</label>${sel('mtClient', cls, f.client, 'كل الممولين')}</div></div>` : ''}
     ${!adm && hasReview ? `<div class="form-group"><label>صفتي في المهمة</label><select id="mtRole" onchange="myRepChange()">${opts(REP_ROLE, f.role)}</select></div>` : ''}
     ${repBonusMode() ? `<div class="form-group"><label>المكافأة</label><select id="mtBonus" onchange="myRepChange()">${opts(REP_BONUS, f.bonus)}</select></div>` : ''}
@@ -5604,7 +5612,8 @@ let activeReport = 'accomplishments';
 function renderReportsHub(el) {
   if (!pcan('reports')) return;
   if ((activeReport === 'procedure-expenses' && !pcan('financial')) || (activeReport === 'office-expenses' && !pcan('office-expenses')) || (activeReport === 'client-statement' && !isGM()) || (activeReport === 'tax' && hasTax !== true)) activeReport = 'accomplishments';
-  el.innerHTML = `<div class="section-title"><span class="accent">📑</span> التقارير ${repLangBtn()}</div>
+  syncRepLang();
+  el.innerHTML = `<div class="section-title"><span class="accent">📑</span> التقارير ${REP_EN_REPORTS.includes(activeReport) ? repLangBtn() : ''}</div>
     <div class="panel"><p class="muted">اختر التقرير المطلوب. بتظهر لك التقارير المسموح لك بيها.</p>
       <div class="report-tabs">
         ${isGM() ? `<button class="${activeReport==='gm-daily'?'active':''}" onclick="selectReport('gm-daily')">📊 التقرير اليومي الشامل</button>` : ''}
@@ -8272,13 +8281,14 @@ function tpClientFields(c) {
     <div class="form-group"><label>تاريخ بداية النشاط</label><input type="date" id="tpcAct" value="${esc(c.activity_start || '')}"></div>
     <div class="form-group"><label>تاريخ التسجيل في القيمة المضافة</label><input type="date" id="tpcVat" value="${esc(c.vat_reg_date || '')}"></div>
     <div class="form-group"><label>الفترة الضريبية</label><select id="tpcPer" onchange="document.getElementById('tpcFis').style.display=this.value==='fiscal'?'':'none'"><option value="calendar">مطابقة للسنة (يناير – ديسمبر)</option><option value="fiscal" ${fis ? 'selected' : ''}>متداخلة</option></select></div>
-    <div class="form-group" id="tpcFis" style="${fis ? '' : 'display:none'}"><label>الفترة من (يوم/شهر) — إلى (يوم/شهر)</label><div style="display:flex;gap:6px"><input id="tpcFrom" placeholder="01/07" value="${esc(c.period_start || '')}"><input id="tpcTo" placeholder="30/06" value="${esc(c.period_end || '')}"></div></div></div></div>`;
+    <div class="form-group" id="tpcFis" style="${fis ? '' : 'display:none'}"><label>الفترة من (يوم/شهر) — إلى (يوم/شهر)</label><div style="display:flex;gap:6px"><input id="tpcFrom" placeholder="01/07" value="${esc(c.period_start || '')}"><input id="tpcTo" placeholder="30/06" value="${esc(c.period_end || '')}"></div></div>
+    ${hasNameEn() ? `<div class="form-group full" style="grid-column:1/-1"><label>اسم الممول بالإنجليزي (بيظهر في التقارير لما تختار English)</label><input id="tpcNameEn" dir="ltr" placeholder="Company name in English" value="${esc(c.name_en || '')}"></div>` : ''}</div></div>`;
 }
 function tpClientRead() {
   if (!document.getElementById('tpcAct')) return null;
   const v = id => document.getElementById(id).value.trim(), fis = v('tpcPer') === 'fiscal', dm = /^(0?[1-9]|[12]\d|3[01])\/(0?[1-9]|1[0-2])$/;
   if (fis && !(dm.test(v('tpcFrom')) && dm.test(v('tpcTo')))) { showToast('اكتب الفترة المتداخلة بالشكل يوم/شهر، مثلاً 01/07 و 30/06'); return false; }
-  return { activity_start: v('tpcAct') || null, vat_reg_date: v('tpcVat') || null, tax_period: fis ? 'fiscal' : 'calendar', period_start: fis ? v('tpcFrom') : '', period_end: fis ? v('tpcTo') : '' };
+  return { activity_start: v('tpcAct') || null, vat_reg_date: v('tpcVat') || null, tax_period: fis ? 'fiscal' : 'calendar', period_start: fis ? v('tpcFrom') : '', period_end: fis ? v('tpcTo') : '', ...(document.getElementById('tpcNameEn') ? { name_en: v('tpcNameEn') } : {}) };
 }
 function tpClientForm(cid) {
   if (!isGM()) return denied();
