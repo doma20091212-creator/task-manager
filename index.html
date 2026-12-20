@@ -5059,11 +5059,25 @@ function renderEmployees(el) {
       <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:14px">
         <h2 style="margin:0"><span class="icon">👤</span> الموظفون (${list.length})</h2>
         ${pcan('hr-employees', 'e') ? '<button class="btn-gold btn-sm" onclick="openAddEmployee()">＋ إضافة موظف</button>' : ''}</div>
-      <div class="tablewrap"><table><thead><tr><th>الاسم</th><th>البريد</th><th>الهاتف</th><th>التصنيف</th><th>المهام المفتوحة</th><th>تاريخ الانضمام</th><th>إجراء</th></tr></thead>
-      <tbody>${list.map(u => `<tr><td><b>${esc(u.name)}</b>${u.id === currentUser.id ? ' <span class="muted">(أنت)</span>' : ''}</td><td>${esc(u.email)}</td><td>${esc(u.phone || '—')}</td>
+      <div class="tablewrap"><table><thead><tr><th>الاسم</th><th>البريد</th><th>الموبايل / واتساب</th><th>التصنيف</th><th>المهام المفتوحة</th><th>تاريخ الانضمام</th><th>إجراء</th></tr></thead>
+      <tbody>${list.map(u => `<tr><td><b>${esc(u.name)}</b>${u.id === currentUser.id ? ' <span class="muted">(أنت)</span>' : ''}</td><td>${esc(u.email)}</td><td style="white-space:nowrap" dir="ltr">${esc(u.phone || '—')}${pcan('hr-employees', 'e') && (gm || !u.is_gm) ? ` <button class="btn-ghost btn-sm" title="تعديل رقم الموبايل / الواتساب" onclick="editEmpPhone('${esc(u.id)}')">✏️</button>` : ''}</td>
         <td>${gm ? `<select data-u="${esc(u.id)}" onchange="changeRole(this.dataset.u,this.value)">${[['worker', 'موظف'], ['admin', 'مدير'], ['gm', 'مدير عام']].map(([v, l]) => `<option value="${v}" ${(u.is_gm ? 'gm' : u.role) === v ? 'selected' : ''}>${l}</option>`).join('')}</select>` : `<span class="pill ${u.role === 'admin' ? 'p-admin' : 'p-approved'}">${roleLabel(u)}</span>`}</td>
         <td>${tasks.filter(t => t.assignee === u.name && isOpen(t)).length}</td><td>${esc(String(u.created_at || '').slice(0, 10))}</td>
         <td style="white-space:nowrap">${mayPerm(u) ? `<button class="btn-gold btn-sm" onclick="permUser='${esc(u.id)}';hrTab='hr-perms';navigateTo('hr')">🔐 الصلاحيات</button> ` : ''}${u.id !== currentUser.id && !u.is_gm && pcan('hr-employees', 'd') && (gm || u.role === 'worker') ? `<button class="btn-danger btn-sm" onclick="removeEmployee('${esc(u.id)}')">إزالة</button>` : ''}</td></tr>`).join('')}</tbody></table></div></div>`;
+}
+// رقم الموبايل / الواتساب بتاع الموظف: هو اللي بيتملي في نافذة إرسال التقارير
+function editEmpPhone(id) {
+  const u = users.find(x => x.id === id); if (!u || !pcan('hr-employees', 'e')) return denied();
+  openVModal('empPhoneM', `📱 موبايل / واتساب — ${esc(u.name)}`, `<div class="form-group"><label>رقم الموبايل / الواتساب</label><input id="empPhoneIn" dir="ltr" inputmode="tel" placeholder="01xxxxxxxxx" value="${esc(u.phone || '')}"></div>
+    <p class="muted" style="margin-bottom:10px">الإيميل اللي بتتبعت عليه التقارير هو بريد الدخول بتاعه: ${esc(u.email || '—')}</p>
+    <div class="actions"><button class="btn-success" onclick="saveEmpPhone('${esc(id)}')">✓ حفظ</button></div>`, 420);
+}
+async function saveEmpPhone(id) {
+  const phone = rcPhone(document.getElementById('empPhoneIn').value);
+  const { error } = await db.from('app_users').update({ phone }).eq('id', id);
+  if (error) return showToast('خطأ: ' + error.message);
+  const u = users.find(x => x.id === id); if (u) u.phone = phone;
+  document.getElementById('empPhoneM')?.remove(); showToast('تم الحفظ ✓'); navigateTo('hr');
 }
 async function changeRole(id, role) {
   const u = users.find(x => x.id === id), name = { worker: 'موظف', admin: 'مدير', gm: 'مدير عام' }[role];
@@ -5091,7 +5105,7 @@ function openAddEmployee() {
   if (!pcan('hr-employees', 'e')) return denied();
   openVModal('empForm', '＋ إضافة موظف', `
     <div class="form-group"><label>الاسم *</label><input id="emName"></div><div class="form-group"><label>البريد الإلكتروني *</label><input type="email" id="emEmail"></div>
-    <div class="form-group"><label>الهاتف</label><input id="emPhone"></div><div class="form-group"><label>كلمة المرور المبدئية * (6 أحرف على الأقل)</label><input type="password" id="emPass" autocomplete="new-password"></div>
+    <div class="form-group"><label>الموبايل / واتساب (بيتبعتله عليه التقارير)</label><input id="emPhone" dir="ltr" inputmode="tel" placeholder="01xxxxxxxxx"></div><div class="form-group"><label>كلمة المرور المبدئية * (6 أحرف على الأقل)</label><input type="password" id="emPass" autocomplete="new-password"></div>
     ${isGM() ? '<div class="form-group"><label>التصنيف</label><select id="emRole"><option value="worker">موظف</option><option value="admin">مدير</option></select></div>' : ''}
     <button class="btn-primary" id="emSave" onclick="saveNewEmployee()">✓ إضافة</button>`, 460);
 }
