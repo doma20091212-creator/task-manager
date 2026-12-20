@@ -4296,6 +4296,7 @@ async function downloadPdf(html, base, btnId, opts = {}) {
       html2canvas: { scale, useCORS: true, backgroundColor: '#ffffff', scrollX: 0, scrollY: 0 }, jsPDF: { unit: 'mm', format: 'a4', orientation: wide ? 'landscape' : 'portrait' },
       pagebreak: { mode: ['legacy'] } }).from(el);
     if (wm) w = w.toPdf().get('pdf').then(pdf => addPdfWatermark(pdf, wm));
+    if (opts.asBlob) { const blob = await w.outputPdf('blob'); reset(); return { blob, name: base.replace(/[\\\/:*?"<>|]/g, ' ') + '.pdf' }; }   // للتصدير (واتساب / ميل)
     await w.save();
     showToast(opts.watermark && !wm ? 'تم تحميل الملف — من غير علامة مائية (سيرفر اللوجو مش بيسمح بتحميله)' : 'تم تحميل ملف الـ PDF ✓'); return 'ok';
   } catch (e) { reset(); showToast('تعذر إنشاء الملف: ' + e.message); return 'error'; }
@@ -4308,8 +4309,54 @@ function openReportPreview(title, html, opts) {
   document.getElementById('rpChoose')?.remove(); document.getElementById('rpPreview')?.remove();
   document.getElementById('mainContent').insertAdjacentHTML('beforeend', `<div class="modal show" id="rpPreview" style="z-index:9999"><div class="modalbox" style="width:min(${wide ? 1180 : 900}px,98vw);max-height:94vh;overflow:auto;padding:14px;background:#e9e6de">
     <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px;position:sticky;top:-14px;background:#e9e6de;padding:8px 0;z-index:5"><b style="flex:1">👁 معاينة — ${esc(title)}</b>
-      <button class="btn-primary btn-sm" id="rpPvPdf" onclick="reportChoose('pdf','rpPvPdf')">⬇ تحميل PDF</button><button class="btn-ghost btn-sm" onclick="reportChoose('print')">🖨 طباعة</button><button class="btn-ghost btn-sm" onclick="document.getElementById('rpPreview').remove()">إغلاق ✕</button></div>
+      <button class="btn-primary btn-sm" id="rpPvPdf" onclick="reportChoose('pdf','rpPvPdf')">⬇ تحميل PDF</button><button class="btn-success btn-sm" onclick="openReportExport()">📤 تصدير</button><button class="btn-ghost btn-sm" onclick="reportChoose('print')">🖨 طباعة</button><button class="btn-ghost btn-sm" onclick="document.getElementById('rpPreview').remove()">إغلاق ✕</button></div>
     <div class="pv-paper" style="background:#fff;box-shadow:0 2px 14px rgba(0,0,0,.2);padding:22px;margin:0 auto;direction:rtl;overflow:hidden">${PDF_CSS}<div class="mrep">${html}</div></div></div></div>`);
+}
+
+/* ───────── تصدير التقرير على الواتساب أو الميل ─────────
+   الموبايل (وويندوز/ماك الجداد): الملف نفسه بيتبعت من قايمة المشاركة بتاعة الجهاز (واتساب، جيميل، أوتلوك…)
+   باقي الأجهزة: الملف بيتحمّل ويتفتح واتساب ويب أو رسالة جيميل جاهزة، وتسحب الملف فيها */
+let repShare = null;
+const repShareCan = f => { try { return !!(navigator.canShare && navigator.canShare({ files: [f] })); } catch (e) { return false; } };
+async function openReportExport() {
+  const r = reportStash; if (!r) return;
+  const tok = {}; repShare = { tok, file: null };
+  openVModal('rpExport', '📤 تصدير التقرير', `<p class="muted" style="margin-bottom:10px">${esc(r.title)}</p>
+    <div class="form-group"><label>رقم الواتساب (اختياري)</label><input id="rpxPhone" dir="ltr" inputmode="tel" placeholder="01xxxxxxxxx" value="${esc(localStorage.getItem('rpx_phone') || '')}"></div>
+    <div class="form-group"><label>الإيميل (اختياري)</label><input id="rpxMail" dir="ltr" type="email" placeholder="name@example.com" value="${esc(localStorage.getItem('rpx_mail') || '')}"></div>
+    <p class="muted" id="rpxStat" style="margin:6px 0 10px">⏳ جاري تجهيز ملف الـ PDF…</p>
+    <div class="actions"><button class="btn-success" id="rpxWa" disabled onclick="reportShareTo('wa')">🟢 واتساب</button><button class="btn-primary" id="rpxEm" disabled onclick="reportShareTo('mail')">✉ ميل</button><button class="btn-ghost" id="rpxSys" disabled style="display:none" onclick="reportShareTo('sys')">📤 مشاركة…</button></div>`, 460);
+  document.getElementById('rpExport').style.zIndex = 10000;
+  // الملف بيتجهز الأول، عشان المتصفح بيسمح بالمشاركة بس لحظة الضغط على الزرار
+  const res = await downloadPdf(r.html, `${r.title}_${todayStr()}`, null, { ...(r.opts || {}), asBlob: true });
+  if (repShare?.tok !== tok || !document.getElementById('rpExport')) return;
+  const st = document.getElementById('rpxStat');
+  if (!res || !res.blob) { st.textContent = res === 'fallback' ? '⚠ التقرير كبير على ملف PDF مباشر — حمّله بالطباعة (حفظ كـ PDF) وابعته يدوي' : '⚠ تعذر تجهيز الملف'; return; }
+  repShare.file = new File([res.blob], res.name, { type: 'application/pdf' });
+  const can = repShareCan(repShare.file);
+  st.textContent = can ? '✓ الملف جاهز — اختار هتبعته إزاي' : '✓ الملف جاهز — هيتحمّل على الجهاز وتتفتح الرسالة، اسحب الملف فيها';
+  ['rpxWa', 'rpxEm', 'rpxSys'].forEach(id => { document.getElementById(id).disabled = false; });
+  if (can) document.getElementById('rpxSys').style.display = '';
+}
+function reportShareTo(kind) {
+  const f = repShare && repShare.file; if (!f) return;
+  const title = reportStash ? reportStash.title : f.name.replace(/\.pdf$/, '');
+  const phone = (document.getElementById('rpxPhone')?.value || '').replace(/[^\d+]/g, ''), mail = (document.getElementById('rpxMail')?.value || '').trim();
+  localStorage.setItem('rpx_phone', phone); localStorage.setItem('rpx_mail', mail);
+  const msg = `مرفق ${title}\nHamada Ahmed Ali — Accounting, Auditing and Taxation`;
+  if (repShareCan(f) && (kind === 'sys' || !(kind === 'wa' ? phone : mail))) {   // من غير رقم/إيميل: قايمة المشاركة بتاعة الجهاز فيها الملف نفسه
+    return navigator.share({ files: [f], title, text: msg }).then(() => showToast('تم ✓')).catch(e => { if (e && e.name !== 'AbortError') showToast('تعذرت المشاركة: ' + e.message); });
+  }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = f.name; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+  if (kind === 'wa') {
+    let n = phone.replace(/^\+/, ''); if (/^0\d{10}$/.test(n)) n = '2' + n;   // رقم مصري 01xxxxxxxxx → 201xxxxxxxxx
+    window.open(`https://wa.me/${n}?text=${encodeURIComponent(msg)}`, '_blank');
+    showToast('اتحمّل الملف — اسحبه في محادثة الواتساب 📎');
+  } else {
+    window.open(`https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(mail)}&su=${encodeURIComponent(title)}&body=${encodeURIComponent(msg)}`, '_blank');
+    showToast('اتحمّل الملف — اسحبه في رسالة الميل 📎');
+  }
 }
 
 /* ───────── مصفوفة هام وعاجل: خانة يدوية في المهمة (sql/eisenhower.sql)، والتلقائي للباقي ───────── */
