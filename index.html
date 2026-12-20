@@ -1616,7 +1616,7 @@ const SECTIONS = [
   { key: 'home', icon: '🏠', label: 'الرئيسية', pages: [['dashboard', 'الرئيسية']] },
   { key: 'tasks', icon: '📋', label: 'المهام', pages: [['tasks-all', 'كل المهام', 'جميع المهام', '📋'], ['tasks-today', 'اليوم', 'متابعة اليوم', '📅'], ['task-review', 'المراجعة والاعتماد', 'المراجعة والاعتماد', '🔍'], ['completed', 'المنجزات', 'سجل المنجزات', '✅'], ['exam-sessions', 'جلسات الفحص', 'جلسات الفحص', '⚖️'], ['sap-check', 'متابعة الساب', 'متابعة منظومة الساب', '🔁'], ['tax-obligations', 'الالتزامات الضريبية', 'الالتزامات الضريبية', '🧾']] },
   { key: 'clients', icon: '👥', label: 'الممولين', pages: [['clients-data', 'الممولين']] },
-  { key: 'billing', icon: '🧾', label: 'الفواتير والتحصيل', pages: [['invoices', 'الفواتير'], ['receipts', 'التوريدات'], ['client-statement', 'كشف الحساب'], ['accounts-summary', 'إجمالي الحسابات'], ['revenue-plan', 'خطة الإيراد'], ['claims', 'المطالبات']] },
+  { key: 'billing', icon: '🧾', label: 'الفواتير والتحصيل', pages: [['invoices', 'الفواتير'], ['receipts', 'التوريدات'], ['client-statement', 'كشف الحساب'], ['accounts-summary', 'إجمالي الحسابات'], ['revenue-plan', 'خطة الإيراد'], ['claims', 'المطالبات'], ['uncollected', 'الفواتير غير المحصلة']] },
   { key: 'cash', icon: '💰', label: 'الخزنة والمصروفات', pages: [['cash-vouchers', 'أذون الصرف', 'إذن صرف نقدية', '💵'], ['custody', 'العهدة', 'العهدة', '💰'], ['office-expenses', 'مصروفات المكتب', 'مصروفات المكتب', '🧮'], ['financial', 'ملخص الإدارة المالية', 'الإدارة المالية', '📒'], ['chart-accounts', 'دليل الحسابات', 'دليل الحسابات', '📚']] },
   { key: 'hr', icon: '🏢', label: 'الموارد البشرية', pages: [['hr', 'الموارد البشرية']] },
   { key: 'reports', icon: '📑', label: 'التقارير', pages: [['reports', 'التقارير']] },
@@ -1792,6 +1792,7 @@ function navigateTo(view) {
     case 'accounts-summary': pending = renderAccountsSummary(main); break;
     case 'revenue-plan': pending = renderRevenuePlan(main); break;
     case 'claims': pending = renderClaims(main); break;
+    case 'uncollected': pending = renderUncollected(main); break;
     case 'exam-sessions': pending = renderExamSessions(main); break;
     case 'sap-check': pending = renderSapCheck(main); break;
     case 'cash-vouchers': pending = renderCashVouchers(main); break;
@@ -3997,6 +3998,149 @@ function printAccountsSummary() {
     + `<h3 style="margin:14px 0 6px">حسابات الممولين</h3>${t.clients}<h3 style="margin:14px 0 6px">الإيرادات حسب الحساب</h3>${t.rev}<h3 style="margin:14px 0 6px">المصروفات حسب البند</h3>${t.exp}`);
 }
 
+/* ───────── الفواتير غير المحصلة + أعمار الدين (المدير العام) ─────────
+   إذن التوريد مش مربوط برقم فاتورة، فالربط كده:
+   ١) فاتورة المطالبة (بند claim:<id>) بيتخصم منها التوريد «مقابل إجراء» على نفس المهمة
+   ٢) اللي يفضل على كل الفواتير بيتغطى من التوريد «تحت الحساب» للممول، من الأقدم للأحدث
+   الشرائح بالشهور وقابلة للتعديل (hr_settings key = 'uncollected') */
+const UNC_DEF = { buckets: [1, 3, 6, 12] };
+let uncSet = { ...UNC_DEF }, uncF = { client: '', central: '', type: '', bucket: '', from: '', to: '', asof: '' }, uncEl = null;
+const UNC_TYPES = { monthly: 'شهرية', claim: 'مطالبة', manual: 'يدوية' };
+const uncMo = n => n === 1 ? 'شهر' : n === 2 ? 'شهرين' : n <= 10 ? n + ' شهور' : n + ' شهر';
+function uncLabels() {
+  const b = uncSet.buckets;
+  return [`أقل من ${uncMo(b[0])}`, ...b.slice(1).map((e, i) => `من ${b[i]} لـ ${uncMo(e)}`), `أكتر من ${uncMo(b[b.length - 1])}`];
+}
+function uncAddMonths(iso, n) {
+  const [y, m, d] = iso.split('-').map(Number), t = new Date(Date.UTC(y, m - 1 + n, 1)), last = new Date(Date.UTC(t.getUTCFullYear(), t.getUTCMonth() + 1, 0)).getUTCDate();
+  t.setUTCDate(Math.min(d, last)); return t.toISOString().slice(0, 10);
+}
+// رقم الشريحة: أول حد (بالشهور) لسه التاريخ معدّهوش
+function uncBucket(issue, asof) { const b = uncSet.buckets, i = b.findIndex(e => uncAddMonths(issue, e) > asof); return i < 0 ? b.length : i; }
+const uncDays = (issue, asof) => Math.max(0, Math.round((Date.parse(asof) - Date.parse(issue)) / 864e5));
+
+async function uncLoadSettings() {
+  const r = await db.from('hr_settings').select('value').eq('key', 'uncollected').maybeSingle();
+  let v = r && !r.error && r.data ? r.data.value : null;
+  if (!v) try { v = JSON.parse(localStorage.getItem('unc_settings') || 'null'); } catch { v = null; }
+  uncSet = { ...UNC_DEF, ...(v || {}) };
+  if (!Array.isArray(uncSet.buckets) || !uncSet.buckets.length) uncSet.buckets = UNC_DEF.buckets.slice();
+}
+function uncData() {
+  const asof = uncF.asof || todayStr();
+  const central = Object.fromEntries(billingClients.map(c => [c.name, (c.central_account || '').trim()]));
+  const claimTask = Object.fromEntries(claimsList.map(c => [c.id, c.task_id]));
+  const rcpt = cashReceipts.filter(r => (r.receipt_date || '') <= asof), sum = a => a.reduce((s, r) => s + Number(r.amount || 0), 0);
+  const procPool = {}, accPool = {};
+  rcpt.forEach(r => { if (r.mode === 'procedure' && r.task_id) procPool[r.task_id] = (procPool[r.task_id] || 0) + Number(r.amount || 0); else if (r.mode !== 'procedure') accPool[r.client_name] = (accPool[r.client_name] || 0) + Number(r.amount || 0); });
+  const inv = invoicesList.filter(i => i.status !== 'cancelled' && (i.issue_date || '') <= asof)
+    .sort((a, b) => (a.issue_date || '').localeCompare(b.issue_date || '') || String(a.invoice_no).localeCompare(String(b.invoice_no)));
+  const all = inv.map(i => {
+    const code = ((i.items || []).find(x => String(x.code || '').startsWith('claim:')) || {}).code, task = code ? claimTask[code.slice(6)] : null;
+    const total = Number(i.total || 0), proc = task ? Math.min(procPool[task] || 0, total) : 0;
+    if (task) procPool[task] = (procPool[task] || 0) - proc;
+    return { i, task, total, proc, acc: 0, type: code ? 'claim' : i.auto || i.period_key ? 'monthly' : 'manual', procNo: code ? ((claimsList.find(c => c.id === code.slice(6)) || {}).procedure_no || '') : '' };
+  });
+  all.forEach(x => { const n = x.i.client_name, left = x.total - x.proc, take = Math.min(Math.max(accPool[n] || 0, 0), left); x.acc = take; accPool[n] = (accPool[n] || 0) - take; });
+  const rows = all.map(x => ({ ...x, name: x.i.client_name, central: central[x.i.client_name] || '', rem: Math.round((x.total - x.proc - x.acc) * 100) / 100,
+    days: uncDays(x.i.issue_date, asof), bucket: uncBucket(x.i.issue_date, asof) })).filter(x => x.rem > 0.005);
+  const f = uncF, shown = rows.filter(x => (!f.client || x.name === f.client) && (!f.central || x.central === f.central) && (!f.type || x.type === f.type)
+    && (f.bucket === '' || x.bucket === Number(f.bucket)) && (!f.from || x.i.issue_date >= f.from) && (!f.to || x.i.issue_date <= f.to))
+    .sort((a, b) => a.central.localeCompare(b.central, 'ar') || a.name.localeCompare(b.name, 'ar') || a.i.issue_date.localeCompare(b.i.issue_date));
+  const nb = uncSet.buckets.length + 1, byClient = {};
+  shown.forEach(x => { const c = byClient[x.name] || (byClient[x.name] = { name: x.name, central: x.central, b: Array(nb).fill(0), total: 0 }); c.b[x.bucket] += x.rem; c.total += x.rem; });
+  const clients = Object.values(byClient).sort((a, b) => b.total - a.total);
+  const tb = Array(nb).fill(0); shown.forEach(x => { tb[x.bucket] += x.rem; });
+  const T = { count: shown.length, total: sum(shown.map(x => ({ amount: x.total }))), covered: sum(shown.map(x => ({ amount: x.proc + x.acc }))), proc: sum(shown.map(x => ({ amount: x.proc }))), acc: sum(shown.map(x => ({ amount: x.acc }))), rem: sum(shown.map(x => ({ amount: x.rem }))) };
+  return { asof, rows, shown, clients, tb, T, labels: uncLabels(),
+    names: [...new Set(rows.map(x => x.name))].sort((a, b) => a.localeCompare(b, 'ar')), centrals: [...new Set(rows.map(x => x.central).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'ar')) };
+}
+function uncTables(d) {
+  const ages = vTable(['م', 'الحساب المركزي', 'الممول', ...d.labels, 'الإجمالي'],
+    d.clients.map((c, k) => `<tr><td>${k + 1}</td><td>${esc(c.central || '—')}</td><td style="text-align:right">${esc(c.name)}</td>${c.b.map(v => `<td>${v ? fmtMoney(v) : '—'}</td>`).join('')}<td><b>${fmtMoney(c.total)}</b></td></tr>`)
+      .concat(d.clients.length ? [`<tr class="stages-total"><td colspan="3">الإجمالي</td>${d.tb.map(v => `<td>${fmtMoney(v)}</td>`).join('')}<td>${fmtMoney(d.T.rem)}</td></tr>`] : []), 'مفيش ديون غير محصلة');
+  const det = vTable(['م', 'الحساب المركزي', 'الممول', 'رقم الفاتورة', 'التاريخ', 'النوع', 'قيمة الفاتورة', 'مورّد مقابل الإجراء', 'مغطى من تحت الحساب', 'المتبقي غير المحصل', 'العمر'],
+    d.shown.map((x, k) => `<tr><td>${k + 1}</td><td>${esc(x.central || '—')}</td><td style="text-align:right">${esc(x.name)}</td><td><b>${esc(x.i.invoice_no)}</b></td><td>${esc(x.i.issue_date)}</td>
+      <td>${UNC_TYPES[x.type]}${x.procNo ? ` <span class="muted">${esc(x.procNo)}</span>` : ''}</td><td>${fmtMoney(x.total)}</td><td>${x.proc ? fmtMoney(x.proc) : '—'}</td><td>${x.acc ? fmtMoney(x.acc) : '—'}</td>
+      <td style="color:var(--red)"><b>${fmtMoney(x.rem)}</b></td><td>${d.labels[x.bucket]}<div class="muted">${x.days} يوم</div></td></tr>`)
+      .concat(d.shown.length ? [`<tr class="stages-total"><td colspan="6">الإجمالي</td><td>${fmtMoney(d.T.total)}</td><td>${fmtMoney(d.T.proc)}</td><td>${fmtMoney(d.T.acc)}</td><td>${fmtMoney(d.T.rem)}</td><td></td></tr>`] : []), 'مفيش فواتير غير محصلة بالفلاتر دي');
+  return { ages, det };
+}
+async function renderUncollected(el) {
+  if (!can('revenue')) return;
+  await Promise.all([fetchVoucherData(), uncLoadSettings()]);
+  drawUncollected(el);
+}
+function uncSetF(k, v) { uncF[k] = v; drawUncollected(); }
+function drawUncollected(el) {
+  uncEl = el || uncEl || document.getElementById('mainContent');
+  const d = uncData(), t = uncTables(d), f = uncF;
+  const sel = (k, all, opts) => `<select onchange="uncSetF('${k}',this.value)"><option value="">${all}</option>${opts.map(([v, l]) => `<option value="${esc(v)}" ${String(f[k]) === String(v) ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select>`;
+  const date = (k, lab) => `<div class="form-group"><label>${lab}</label><input type="date" value="${esc(f[k])}" onchange="uncSetF('${k}',this.value)"></div>`;
+  uncEl.innerHTML = `<div class="section-title"><span class="accent">⏳</span> الفواتير غير المحصلة وأعمار الدين
+      <span style="margin-right:auto;display:flex;gap:6px;flex-wrap:wrap">${isGM() ? '<button class="btn-ghost btn-sm" onclick="openUncSettings()">⚙ شرائح الأعمار</button>' : ''}<button class="btn-gold btn-sm" onclick="exportUncollected()">📊 Excel</button><button class="btn-primary btn-sm" onclick="printUncollected()">📄 PDF</button></span></div>
+    ${voucherNotice()}
+    <div class="panel"><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:0 12px">
+      <div class="form-group"><label>الممول</label>${sel('client', 'كل الممولين', d.names.map(n => [n, n]))}</div>
+      <div class="form-group"><label>الحساب المركزي</label>${sel('central', 'كل الحسابات', d.centrals.map(n => [n, n]))}</div>
+      <div class="form-group"><label>نوع الفاتورة</label>${sel('type', 'كل الأنواع', Object.entries(UNC_TYPES))}</div>
+      <div class="form-group"><label>عمر الدين</label>${sel('bucket', 'كل الأعمار', d.labels.map((l, i) => [i, l]))}</div>
+      ${date('from', 'فواتير من تاريخ')}${date('to', 'إلى تاريخ')}
+      ${date('asof', 'الموقف في تاريخ (فاضي = النهارده)')}
+      <div class="form-group" style="align-self:end"><button class="btn-ghost btn-sm" onclick="uncF={client:'',central:'',type:'',bucket:'',from:'',to:'',asof:''};drawUncollected()">✕ مسح الفلاتر</button></div></div></div>
+    <div class="stats"><div class="stat"><small>عدد الفواتير غير المحصلة</small><div class="num">${d.T.count}</div></div>
+      <div class="stat"><small>إجمالي قيمة الفواتير</small><div class="num">${fmtMoney(d.T.total)}</div></div>
+      <div class="stat"><small>المغطى من التوريدات</small><div class="num" style="color:var(--green)">${fmtMoney(d.T.covered)}</div></div>
+      <div class="stat"><small>المتبقي غير المحصل</small><div class="num" style="color:var(--red)">${fmtMoney(d.T.rem)}</div></div></div>
+    <div class="stats">${d.labels.map((l, i) => `<div class="stat" style="cursor:pointer" onclick="uncSetF('bucket','${f.bucket === String(i) ? '' : i}')" title="اضغط للفلترة"><small>${esc(l)}</small><div class="num" style="color:${i ? 'var(--red)' : 'var(--navy)'}">${fmtMoney(d.tb[i])}</div></div>`).join('')}</div>
+    <p class="muted" style="margin:0 4px 10px">الموقف في ${esc(d.asof)} · فاتورة المطالبة بيتخصم منها الأول التوريد «مقابل إجراء» على نفس المهمة، وبعدين التوريد «تحت الحساب» بيتوزع على فواتير الممول من الأقدم للأحدث · العمر من تاريخ الفاتورة · الفواتير الملغاة والمسودات مش محسوبة.</p>
+    <div class="panel"><h2>أعمار الدين حسب الممول</h2>${t.ages}</div>
+    <div class="panel"><h2>تفاصيل الفواتير غير المحصلة</h2>${t.det}</div>`;
+}
+function openUncSettings() {
+  if (!isGM()) return;
+  openVModal('uncSetForm', '⚙ شرائح أعمار الدين', `<p class="muted" style="margin-bottom:10px">اكتب حدود الشرائح بالشهور مفصولة بفاصلة، من الأصغر للأكبر. مثلاً <b>1، 3، 6، 12</b> بتعمل: أقل من شهر · من 1 لـ 3 شهور · من 3 لـ 6 شهور · من 6 لـ 12 شهر · أكتر من 12 شهر.</p>
+    <div class="form-group"><label>الحدود بالشهور</label><input id="uncBk" value="${esc(uncSet.buckets.join('، '))}" oninput="uncPreview()"></div>
+    <div id="uncBkPrev" class="muted" style="margin-bottom:10px"></div>
+    <div class="actions"><button class="btn-ghost" onclick="document.getElementById('uncBk').value='${UNC_DEF.buckets.join('، ')}';uncPreview()">رجوع للافتراضي</button><button class="btn-success" onclick="saveUncSettings()">✓ حفظ</button></div>`);
+  uncPreview();
+}
+function uncParse() {
+  const a = document.getElementById('uncBk').value.replace(/[٠-٩]/g, c => '٠١٢٣٤٥٦٧٨٩'.indexOf(c)).split(/[،,\s]+/).filter(Boolean).map(Number);
+  return a.length && a.every((n, i) => Number.isInteger(n) && n > 0 && (!i || n > a[i - 1])) ? a : null;
+}
+function uncPreview() {
+  const a = uncParse(), box = document.getElementById('uncBkPrev'); if (!box) return;
+  if (!a) { box.innerHTML = '<span style="color:var(--red)">أرقام صحيحة أكبر من صفر ومن الأصغر للأكبر</span>'; return; }
+  const old = uncSet.buckets; uncSet.buckets = a; box.textContent = 'الشرائح: ' + uncLabels().join(' · '); uncSet.buckets = old;
+}
+async function saveUncSettings() {
+  const a = uncParse(); if (!a) return showToast('راجع حدود الشرائح');
+  const value = { ...uncSet, buckets: a };
+  const { error } = await db.from('hr_settings').upsert({ key: 'uncollected', value }, { onConflict: 'key' });
+  localStorage.setItem('unc_settings', JSON.stringify(value));
+  uncSet = value; uncF.bucket = ''; document.getElementById('uncSetForm')?.remove();
+  showToast(error ? 'اتحفظت على الجهاز ده بس (' + error.message + ')' : 'تم حفظ الشرائح ✓');
+  drawUncollected();
+}
+function exportUncollected() {
+  const d = uncData(), rows = [];
+  rows.push(['أعمار الدين حسب الممول'], ['م', 'الحساب المركزي', 'الممول', ...d.labels, 'الإجمالي']);
+  d.clients.forEach((c, k) => rows.push([k + 1, c.central, c.name, ...c.b, c.total]));
+  rows.push(['', '', 'الإجمالي', ...d.tb, d.T.rem], []);
+  rows.push(['تفاصيل الفواتير غير المحصلة'], ['م', 'الحساب المركزي', 'الممول', 'رقم الفاتورة', 'التاريخ', 'النوع', 'رقم الإجراء', 'قيمة الفاتورة', 'مورّد مقابل الإجراء', 'مغطى من تحت الحساب', 'المتبقي غير المحصل', 'العمر بالأيام', 'شريحة العمر']);
+  d.shown.forEach((x, k) => rows.push([k + 1, x.central, x.name, x.i.invoice_no, x.i.issue_date, UNC_TYPES[x.type], x.procNo, x.total, x.proc, x.acc, x.rem, x.days, d.labels[x.bucket]]));
+  rows.push(['', '', 'الإجمالي', '', '', '', '', d.T.total, d.T.proc, d.T.acc, d.T.rem]);
+  exportRowsExcel('الفواتير_غير_المحصلة', ['الفواتير غير المحصلة — الموقف في ' + d.asof], rows);
+}
+function printUncollected() {
+  const d = uncData(), t = uncTables(d), f = uncF;
+  const meta = [['الموقف في', d.asof], ['عدد الفواتير', String(d.T.count)], ['إجمالي قيمة الفواتير', fmtMoney(d.T.total) + ' ج.م'], ['المتبقي غير المحصل', fmtMoney(d.T.rem) + ' ج.م'],
+    ...(f.client ? [['الممول', f.client]] : []), ...(f.central ? [['الحساب المركزي', f.central]] : []), ...(f.type ? [['النوع', UNC_TYPES[f.type]]] : []), ...(f.bucket !== '' ? [['عمر الدين', d.labels[f.bucket]]] : []),
+    ...(f.from || f.to ? [['فواتير الفترة', (f.from || 'البداية') + ' — ' + (f.to || d.asof)]] : [])];
+  printFinancial('الفواتير غير المحصلة وأعمار الدين', voucherMeta(meta) + `<h3 style="margin:14px 0 6px">أعمار الدين حسب الممول</h3>${t.ages}<h3 style="margin:14px 0 6px">تفاصيل الفواتير غير المحصلة</h3>${t.det}`);
+}
+
 /* ───────── تحميل PDF أو طباعة لأي تقرير (كل الأزرار اللي بتفتح الطباعة بتعرض الاختيارين) ───────── */
 let reportDirectPrint = false, reportStash = null;
 const _origPrint = window.print.bind(window);
@@ -4720,7 +4864,7 @@ const HR_CATALOG = [
     ['export', 'تصدير نسخة من المهام', 'v', 'v', ''],
     ['act-as', 'العمل بصفة موظف', 'v', 'v', '', 'على الموظفين فقط']]]];
 const HR_PAGES = Object.fromEntries(HR_CATALOG.flatMap(g => g[1]).map(p => [p[0], p]));
-const GM_PAGES = { invoices: 'الفواتير', 'client-statement': 'كشف حساب الممولين', 'accounts-summary': 'إجمالي حسابات الممولين', 'revenue-plan': 'خطة الإيراد', receipts: 'أذون التوريد', 'client-fees': 'أتعاب الممولين', claims: 'المطالبات المالية' };
+const GM_PAGES = { invoices: 'الفواتير', 'client-statement': 'كشف حساب الممولين', 'accounts-summary': 'إجمالي حسابات الممولين', 'revenue-plan': 'خطة الإيراد', receipts: 'أذون التوريد', 'client-fees': 'أتعاب الممولين', claims: 'المطالبات المالية', uncollected: 'الفواتير غير المحصلة' };
 const HR_TABS = [['hr-employees', '👤 الموظفون'], ['hr-approvals', '📨 طلبات التسجيل'], ['hr-perms', '🔐 الصلاحيات'], ['hr-attendance', '🕘 الحضور والانصراف'], ['hr-payroll', '💵 المرتبات'], ['hr-bonuses', '🏆 مكافآت الإنجاز الفعال']];
 const AUTO_INVOICE_START = '2027-01';
 let hrReady = null, hrTab = '', gmAlerts = { drafts: 0, quality: 0 };
