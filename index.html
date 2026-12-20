@@ -4371,10 +4371,23 @@ async function openReportExport() {
   const st = document.getElementById('rpxStat');
   if (!res || !res.blob) { st.textContent = res === 'fallback' ? '⚠ التقرير كبير على ملف PDF مباشر — حمّله بالطباعة (حفظ كـ PDF) وابعته يدوي' : '⚠ تعذر تجهيز الملف'; return; }
   repShare.file = new File([res.blob], res.name, { type: 'application/pdf' });
+  // الواتساب ويب والجيميل ما بيقبلوش ملف من الموقع: التقرير بيترفع والرسالة فيها رابطه (sql/report-share.sql)
+  st.textContent = '⏳ جاري رفع التقرير عشان يتبعت رابطه…';
+  repShare.link = await rsUpload(repShare.file, r.title);
+  if (repShare?.tok !== tok || !document.getElementById('rpExport')) return;
   const can = repShareCan(repShare.file);
-  st.textContent = can ? '✓ الملف جاهز — راجع البيانات وأكّد الإرسال' : '✓ الملف جاهز — هيتحمّل على الجهاز وتتفتح الرسالة، اسحب الملف فيها';
+  st.textContent = repShare.link ? '✓ التقرير جاهز — الرسالة هيكون فيها رابط التقرير، راجع البيانات وأكّد الإرسال'
+    : can ? '✓ الملف جاهز — «📤 مشاركة…» بتبعت الملف نفسه' : '⚠ رفع التقرير مش متاح لسه (sql/report-share.sql) — الملف هيتحمّل وتسحبه في الرسالة بإيدك';
   ['rpxWa', 'rpxEm', 'rpxSys'].forEach(id => { document.getElementById(id).disabled = false; });
   if (can) document.getElementById('rpxSys').style.display = '';
+}
+const rsBase64 = blob => new Promise((ok, no) => { const fr = new FileReader(); fr.onload = () => ok(String(fr.result).split(',')[1] || ''); fr.onerror = () => no(fr.error); fr.readAsDataURL(blob); });
+async function rsUpload(file, title) {
+  try {
+    const { data, error } = await db.rpc('report_share_put', { p_title: title, p_name: file.name, p_pdf: await rsBase64(file) });
+    if (error || !data) { console.warn('report share', error); return null; }
+    return location.origin + location.pathname + '?r=' + encodeURIComponent(data);
+  } catch (e) { console.warn('report share', e); return null; }
 }
 // تعديل الرقم أو الإيميل من نافذة الإرسال بيتحفظ في ملف الممول
 async function rcSaveFromExport(phone, mail) {
@@ -4392,20 +4405,22 @@ function reportShareTo(kind) {
   const phone = rcPhone(document.getElementById('rpxPhone')?.value), mail = rcMails(document.getElementById('rpxMail')?.value);
   if (!repShare.to) { localStorage.setItem('rpx_phone', phone); localStorage.setItem('rpx_mail', mail); }
   rcSaveFromExport(phone, mail);
-  const msg = `مرفق ${title}\nHamada Ahmed Ali — Accounting, Auditing and Taxation`;
+  const link = repShare.link;
+  const msg = `مرفق ${title}${link ? `\nلفتح التقرير وتحميله:\n${link}` : ''}\nHamada Ahmed Ali — Accounting, Auditing and Taxation`;
   if (repShareCan(f) && (kind === 'sys' || !(kind === 'wa' ? phone : mail))) {   // من غير رقم/إيميل: قايمة المشاركة بتاعة الجهاز فيها الملف نفسه
     return navigator.share({ files: [f], title, text: msg }).then(() => showToast('تم ✓')).catch(e => { if (e && e.name !== 'AbortError') showToast('تعذرت المشاركة: ' + e.message); });
   }
-  const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = f.name; document.body.appendChild(a); a.click(); a.remove();
-  setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+  if (!link) {   // من غير رابط: الملف بيتحمّل ويتسحب في الرسالة بإيدك
+    const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = f.name; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+  }
   if (kind === 'wa') {
     let n = phone.replace(/^\+/, ''); if (/^0\d{10}$/.test(n)) n = '2' + n;   // رقم مصري 01xxxxxxxxx → 201xxxxxxxxx
     window.open(`https://wa.me/${n}?text=${encodeURIComponent(msg)}`, '_blank');
-    showToast('اتحمّل الملف — اسحبه في محادثة الواتساب 📎');
   } else {
     window.open(`https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(mail)}&su=${encodeURIComponent(title)}&body=${encodeURIComponent(msg)}`, '_blank');
-    showToast('اتحمّل الملف — اسحبه في رسالة الميل 📎');
   }
+  showToast(link ? 'اتفتحت الرسالة ورابط التقرير فيها — دوس إرسال ✓' : 'اتحمّل الملف — اسحبه في الرسالة 📎');
 }
 
 /* ───────── مصفوفة هام وعاجل: خانة يدوية في المهمة (sql/eisenhower.sql)، والتلقائي للباقي ───────── */
@@ -8683,8 +8698,38 @@ async function tpImportGo() {
 }
 
 /* ═══════════════════ AUTO-LOGIN ON LOAD ═══════════════════ */
+// صفحة رابط التقرير المبعوت (?r=…): بتعرض التقرير وتحمّله من غير تسجيل دخول
+async function openSharedReport() {
+  const id = new URLSearchParams(location.search).get('r'); if (!id) return false;
+  document.querySelectorAll('#loginPage,#signupPage,#appShell').forEach(e => { e.style.display = 'none'; });
+  const box = document.createElement('div');
+  box.style.cssText = 'position:fixed;inset:0;z-index:99999;background:#f4f1ea;display:flex;flex-direction:column;font-family:Cairo,sans-serif;direction:rtl';
+  box.innerHTML = `<div style="background:#1b2a4e;color:#fff;border-bottom:3px solid #c9a23c;padding:12px 18px;display:flex;align-items:center;gap:12px;flex-wrap:wrap">
+      <img src="${LOGO_URL}" alt="" style="height:38px"><div style="flex:1;min-width:180px"><b id="srTitle" style="font-size:17px">جاري تحميل التقرير…</b><div style="font-size:11px;color:#e2cc8a;letter-spacing:1.5px">HAMADA AHMED ALI — ACCOUNTING, AUDITING AND TAXATION</div></div>
+      <a id="srDl" class="btn-gold" style="display:none;padding:9px 18px;border-radius:8px;text-decoration:none">⬇ تحميل التقرير</a></div>
+    <div id="srBody" style="flex:1;display:flex;align-items:center;justify-content:center;padding:10px"></div>`;
+  document.body.appendChild(box);
+  const body = box.querySelector('#srBody');
+  try {
+    const { data, error } = await db.rpc('report_share_get', { p_id: id });
+    if (error || !data) { body.innerHTML = '<p style="font-size:16px">الرابط ده انتهى أو مش صحيح. اطلب التقرير تاني من المكتب.</p>'; box.querySelector('#srTitle').textContent = 'التقرير مش متاح'; return true; }
+    const bin = atob(data.pdf), u8 = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+    const url = URL.createObjectURL(new Blob([u8], { type: 'application/pdf' }));
+    document.title = data.title || 'تقرير'; box.querySelector('#srTitle').textContent = data.title || 'تقرير';
+    const dl = box.querySelector('#srDl'); dl.href = url; dl.download = data.name || 'report.pdf'; dl.style.display = '';
+    if (navigator.pdfViewerEnabled === false) {   // موبايلات كتير ما بتعرضش PDF جوه الصفحة: زرار تحميل كبير
+      body.innerHTML = `<div style="text-align:center"><p style="font-size:16px;margin-bottom:14px">التقرير جاهز 📄</p><a href="${url}" download="${esc(data.name || 'report.pdf')}" class="btn-gold" style="display:inline-block;padding:14px 28px;border-radius:10px;text-decoration:none;font-size:17px">⬇ تحميل التقرير</a></div>`;
+      return true;
+    }
+    body.style.alignItems = 'stretch';
+    body.innerHTML = `<iframe src="${url}" title="التقرير" style="flex:1;width:100%;border:0;border-radius:8px;background:#fff;box-shadow:0 2px 14px rgba(0,0,0,.15)"></iframe>`;
+  } catch (e) { body.innerHTML = '<p style="font-size:16px">تعذر تحميل التقرير — تأكد من الإنترنت وحدّث الصفحة.</p>'; }
+  return true;
+}
+
 (async function init() {
   showPage('loginPage');
+  if (await openSharedReport()) return;
   if (!await redeemPortalCode()) return;
   let session = null;
   try { session = JSON.parse(localStorage.getItem(SESSION_KEY) || 'null'); } catch { session = null; }
