@@ -4307,11 +4307,12 @@ async function downloadPdf(html, base, btnId, opts = {}) {
 // معاينة أي تقرير قبل التحميل أو الطباعة
 function openReportPreview(title, html, opts) {
   reportStash = { title, html, opts: opts || {} };
+  const tg = rcTargets(reportStash);
   const wide = (((html.match(/<thead>[\s\S]*?<\/thead>/) || [''])[0]).match(/<th[\s>]/g) || []).length > 7;
   document.getElementById('rpChoose')?.remove(); document.getElementById('rpPreview')?.remove();
   document.getElementById('mainContent').insertAdjacentHTML('beforeend', `<div class="modal show" id="rpPreview" style="z-index:9999"><div class="modalbox" style="width:min(${wide ? 1180 : 900}px,98vw);max-height:94vh;overflow:auto;padding:14px;background:#e9e6de">
     <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px;position:sticky;top:-14px;background:#e9e6de;padding:8px 0;z-index:5"><b style="flex:1">👁 معاينة — ${esc(title)}</b>
-      <button class="btn-primary btn-sm" id="rpPvPdf" onclick="reportChoose('pdf','rpPvPdf')">⬇ تحميل PDF</button><button class="btn-success btn-sm" onclick="openReportExport()">📤 تصدير</button><button class="btn-ghost btn-sm" onclick="reportChoose('print')">🖨 طباعة</button><button class="btn-ghost btn-sm" onclick="document.getElementById('rpPreview').remove()">إغلاق ✕</button></div>
+      <button class="btn-primary btn-sm" id="rpPvPdf" onclick="reportChoose('pdf','rpPvPdf')">⬇ تحميل PDF</button><button class="btn-success btn-sm" title="${esc(rcBtnTip(tg.c, 'الممول'))}" onclick="openReportExport('c')">🟢 واتساب للممول</button><button class="btn-success btn-sm" title="${esc(rcBtnTip(tg.c, 'الممول') + '\n' + rcBtnTip(tg.u, 'الموظف'))}" onclick="openReportExport('cu')">🟢 واتساب للممول والموظف</button><button class="btn-ghost btn-sm" onclick="openReportExport()">📤 تصدير</button><button class="btn-ghost btn-sm" onclick="reportChoose('print')">🖨 طباعة</button><button class="btn-ghost btn-sm" onclick="document.getElementById('rpPreview').remove()">إغلاق ✕</button></div>
     <div class="pv-paper" style="background:#fff;box-shadow:0 2px 14px rgba(0,0,0,.2);padding:22px;margin:0 auto;direction:rtl;overflow:hidden">${PDF_CSS}<div class="mrep">${html}</div></div></div></div>`);
 }
 
@@ -4334,12 +4335,19 @@ function rcFields(c) {
 const rcPeople = () => [...billingClients.filter(c => c && c.name).map(c => ({ kind: 'c', name: String(c.name).trim(), ref: c, phone: c.report_whatsapp || '', mail: c.report_email || '' })),
   ...(users || []).filter(u => u && u.name && u.status !== 'rejected').map(u => ({ kind: 'u', name: String(u.name).trim(), ref: u, phone: u.phone || '', mail: u.email || '' }))];
 // صاحب التقرير: اسمه في عنوان التقرير، أو اسم واحد بس جوه التقرير
-function rcGuess(title, html) {
-  const list = rcPeople().filter(c => c.name.length > 2);
+function rcGuess(title, html, kind) {
+  const list = rcPeople().filter(c => c.name.length > 2 && (!kind || c.kind === kind));
   const pick = txt => { const hit = list.filter(c => txt.includes(String(c.name).trim())); return hit.filter(c => !hit.some(o => o !== c && String(o.name).includes(String(c.name).trim()))); };
   let h = pick(String(title || '')); if (h.length === 1) return h[0];
   h = pick(String(html || '').replace(/<[^>]*>/g, ' ')); return h.length === 1 ? h[0] : null;
 }
+// الممول والموظف بتوع التقرير: من المهمة لو التقرير طالع من مهمة (الممول والمحاسب المسجلين عليها)، وإلا من اسمهم في التقرير
+function rcTargets(r) {
+  const t = r && r.opts && r.opts.task, find = (kind, n) => n ? rcPeople().find(x => x.kind === kind && x.name === String(n).trim()) || null : null;
+  const c = (t && find('c', t.client)) || rcGuess(r.title, r.html, 'c'), u = (t && find('u', t.assignee)) || rcGuess(r.title, r.html, 'u');
+  return { c: c || (t && t.client ? { kind: 'c', name: String(t.client).trim(), phone: '', mail: '' } : null), u: u || (t && t.assignee ? { kind: 'u', name: String(t.assignee).trim(), phone: '', mail: '' } : null) };
+}
+const rcBtnTip = (p, who) => p ? `${p.name}${p.phone ? ' — ' + p.phone : ' — مفيش رقم واتساب متسجل'}` : `اختار ${who} من نافذة الإرسال`;
 async function rcEnsureClients() {
   if (billingClients.length) return;
   try { const b = await db.from('billing_clients').select('*').order('name'); if (!b.error && !billingClients.length) billingClients = b.data || []; } catch (e) { /* من غير بيانات الممولين: الخانات بتتكتب بإيدك */ }
@@ -4350,21 +4358,31 @@ function rcPick(name) {
   if (p && (p.kind === 'u' || rcHasCols())) { document.getElementById('rpxPhone').value = p.phone; document.getElementById('rpxMail').value = p.mail; }
   const sv = document.getElementById('rpxSaveRow'); if (sv) sv.style.display = repShare.client && rcHasCols() && pcan('clients-data', 'e') ? 'flex' : 'none';
 }
-async function openReportExport() {
+function rcPickEmp(name) {
+  const p = rcPeople().find(x => x.kind === 'u' && x.name === String(name || '').trim());
+  if (p) document.getElementById('rpxPhone2').value = p.phone || '';
+}
+// who (زراير الواتساب في المعاينة): 'c' = للممول بس، 'cu' = للممول والموظف — من غيره: تصدير عادي بأقرب اسم في التقرير
+async function openReportExport(who) {
   const r = reportStash; if (!r) return;
-  const tok = {}; repShare = { tok, file: null, client: null, to: null };
+  const tok = {}; repShare = { tok, file: null, client: null, to: null, who: who || '' };
   await rcEnsureClients(); if (repShare?.tok !== tok) return;
-  const c = rcGuess(r.title, r.html), people = rcPeople();
+  const tg = who ? rcTargets(r) : null, c = who ? tg.c : rcGuess(r.title, r.html), u = who === 'cu' ? tg.u : null, people = rcPeople();
   const phone = localStorage.getItem('rpx_phone') || '', mail = localStorage.getItem('rpx_mail') || '';
-  openVModal('rpExport', '📤 إرسال التقرير', `<p class="muted" style="margin-bottom:10px">${esc(r.title)}</p>
-    ${people.length ? `<div class="form-group"><label>مبعوت لـ (ممول أو موظف)</label><input id="rpxClient" list="rpxClients" autocomplete="off" placeholder="اختار الاسم عشان بياناته تتملي" value="${esc(c ? c.name : '')}" oninput="rcPick(this.value)"><datalist id="rpxClients">${people.map(x => `<option value="${esc(x.name)}">${x.kind === 'u' ? 'موظف' : 'ممول'}</option>`).join('')}</datalist></div>` : ''}
+  openVModal('rpExport', who === 'c' ? '🟢 إرسال التقرير واتساب للممول' : who === 'cu' ? '🟢 إرسال التقرير واتساب للممول والموظف' : '📤 إرسال التقرير', `<p class="muted" style="margin-bottom:10px">${esc(r.title)}</p>
+    ${people.length ? `<div class="form-group"><label>${who ? 'الممول' : 'مبعوت لـ (ممول أو موظف)'}</label><input id="rpxClient" list="rpxClients" autocomplete="off" placeholder="اختار الاسم عشان بياناته تتملي" value="${esc(c ? c.name : '')}" oninput="rcPick(this.value)"><datalist id="rpxClients">${people.map(x => `<option value="${esc(x.name)}">${x.kind === 'u' ? 'موظف' : 'ممول'}</option>`).join('')}</datalist></div>` : ''}
     <div class="form-group"><label>رقم الواتساب</label><input id="rpxPhone" dir="ltr" inputmode="tel" placeholder="01xxxxxxxxx" value="${esc(phone)}"></div>
     <div class="form-group"><label>الإيميل</label><input id="rpxMail" dir="ltr" placeholder="name@example.com" value="${esc(mail)}"></div>
+    ${who === 'cu' ? `<div style="border-top:1px dashed var(--line);margin:8px 0;padding-top:8px"><div class="form-group"><label>الموظف</label><input id="rpxEmp" list="rpxEmps" autocomplete="off" placeholder="اختار الموظف" value="${esc(u ? u.name : '')}" oninput="rcPickEmp(this.value)"><datalist id="rpxEmps">${people.filter(x => x.kind === 'u').map(x => `<option value="${esc(x.name)}">`).join('')}</datalist></div>
+    <div class="form-group"><label>واتساب الموظف</label><input id="rpxPhone2" dir="ltr" inputmode="tel" placeholder="01xxxxxxxxx" value="${esc(u ? u.phone : '')}"></div></div>` : ''}
     <label id="rpxSaveRow" style="display:none;gap:6px;align-items:center;margin:2px 0 8px;font-size:13px"><input type="checkbox" id="rpxSave" checked style="width:auto"> احفظ أي تعديل في ملف الممول</label>
     <p class="muted" id="rpxStat" style="margin:6px 0 10px">⏳ جاري تجهيز ملف الـ PDF…</p>
     <div class="actions"><button class="btn-success" id="rpxWa" disabled onclick="reportShareTo('wa')">🟢 تأكيد الإرسال واتساب</button><button class="btn-primary" id="rpxEm" disabled onclick="reportShareTo('mail')">✉ تأكيد الإرسال ميل</button><button class="btn-ghost" id="rpxSys" disabled style="display:none" onclick="reportShareTo('sys')">📤 مشاركة…</button></div>`, 480);
   document.getElementById('rpExport').style.zIndex = 10000;
   if (c) rcPick(c.name);
+  if (who) document.getElementById('rpxPhone').value = c ? c.phone || '' : '';   // رقم الممول نفسه، مش آخر رقم اتكتب
+  if (who === 'cu') document.getElementById('rpxWa').textContent = '🟢 ١) ابعت للممول';
+  if (who) { document.getElementById('rpxEm').style.display = 'none'; document.getElementById('rpxMail').closest('.form-group').style.display = 'none'; }
   // الملف بيتجهز الأول، عشان المتصفح بيسمح بالمشاركة بس لحظة الضغط على الزرار
   const res = await downloadPdf(r.html, `${r.title}_${todayStr()}`, null, { ...(r.opts || {}), asBlob: true });
   if (repShare?.tok !== tok || !document.getElementById('rpExport')) return;
@@ -4402,15 +4420,22 @@ async function rcSaveFromExport(phone, mail) {
 function reportShareTo(kind) {
   const f = repShare && repShare.file; if (!f) return;
   const title = reportStash ? reportStash.title : f.name.replace(/\.pdf$/, '');
-  const phone = rcPhone(document.getElementById('rpxPhone')?.value), mail = rcMails(document.getElementById('rpxMail')?.value);
-  if (!repShare.to) { localStorage.setItem('rpx_phone', phone); localStorage.setItem('rpx_mail', mail); }
-  rcSaveFromExport(phone, mail);
+  // «للممول والموظف»: الواتساب بيفتح محادثة واحدة كل ضغطة، فأول ضغطة للممول والتانية للموظف
+  const emp = kind === 'wa' && repShare.who === 'cu' && repShare.step === 1;
+  const phone = rcPhone(document.getElementById(emp ? 'rpxPhone2' : 'rpxPhone')?.value), mail = rcMails(document.getElementById('rpxMail')?.value);
+  if (repShare.who === 'cu' && kind === 'wa' && !phone) return showToast(emp ? 'اكتب رقم واتساب الموظف' : 'اكتب رقم واتساب الممول');
+  if (emp) { repShare.step = 2; document.getElementById('rpxWa').textContent = '✓ اتبعت للاتنين'; document.getElementById('rpxWa').disabled = true; }
+  else if (repShare.who === 'cu' && kind === 'wa') { repShare.step = 1; document.getElementById('rpxWa').textContent = '🟢 ٢) ابعت للموظف'; }
+  if (!emp) {
+    if (!repShare.to && !repShare.who) { localStorage.setItem('rpx_phone', phone); localStorage.setItem('rpx_mail', mail); }
+    rcSaveFromExport(phone, mail);
+  }
   const link = repShare.link;
   const msg = `مرفق ${title}${link ? `\nلفتح التقرير وتحميله:\n${link}` : ''}\nHamada Ahmed Ali — Accounting, Auditing and Taxation`;
   if (repShareCan(f) && (kind === 'sys' || !(kind === 'wa' ? phone : mail))) {   // من غير رقم/إيميل: قايمة المشاركة بتاعة الجهاز فيها الملف نفسه
     return navigator.share({ files: [f], title, text: msg }).then(() => showToast('تم ✓')).catch(e => { if (e && e.name !== 'AbortError') showToast('تعذرت المشاركة: ' + e.message); });
   }
-  if (!link) {   // من غير رابط: الملف بيتحمّل ويتسحب في الرسالة بإيدك
+  if (!link && !emp) {   // من غير رابط: الملف بيتحمّل ويتسحب في الرسالة بإيدك
     const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = f.name; document.body.appendChild(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(a.href), 60000);
   }
@@ -6991,7 +7016,7 @@ function examReport(id) {
     ${stTable}
     ${log.length ? `<h3 style="margin:16px 0 6px;color:#1b2a4e">🔍 سجل المراجعة والاعتماد</h3><table><thead><tr><th>التاريخ</th><th>بواسطة</th><th>الإجراء</th><th style="text-align:right">ملاحظات</th></tr></thead><tbody>${log.map(x => `<tr><td>${esc(reviewTime(x.at))}</td><td>${esc(x.by)}</td><td>${esc((REVIEW_ACTS[x.action] || [x.action])[0])}</td><td style="text-align:right">${esc(x.note || '')}</td></tr>`).join('')}</tbody></table>` : ''}
     ${getCleanNotes(t) ? `<p style="margin-top:12px"><b>ملاحظات:</b> ${esc(getCleanNotes(t))}</p>` : ''}`;
-  openReportPreview(name, html);
+  openReportPreview(name, html, { task: t });
 }
 // نوع الدليل بيتحدد الأول: مستندات وخطوات | مستندات فقط | خطوات فقط | ليس له دليل
 const GUIDE_KINDS = { both: 'مستندات وخطوات', docs: 'مستندات فقط', steps: 'خطوات فقط', none: 'ليس له دليل' };
@@ -7130,7 +7155,7 @@ function taskGuidePdf(id) {
   const t = tasks.find(x => x.id === id), g = document.getElementById('guideForm') && canEditTask(t) ? readGuideChecks(t) : guideOf(t); if (!g) return;
   document.getElementById('guideForm')?.remove();
   openReportPreview('دليل الإجراء — ' + getProcedureNo(t), guidePdfHeader('دليل الإجراء — ' + getProcedureNo(t)) + voucherMeta([['رقم الإجراء', getProcedureNo(t)], ['الممول', t.client], ['الإجراء', tName(t)], ['المحاسب', t.assignee], ['المراجع', t.reviewer || '—'], ['الحالة', t.status], ['المستندات', guideCount(g, 'docs')], ['الخطوات', guideCount(g, 'steps')]])
-    + guideBlock(t.title, g, true) + (g.closing.length ? `<p><b>بيانات مستند الإنهاء:</b> ${esc(g.note || '—')}</p>` : ''));
+    + guideBlock(t.title, g, true) + (g.closing.length ? `<p><b>بيانات مستند الإنهاء:</b> ${esc(g.note || '—')}</p>` : ''), { task: t });
 }
 
 /* ═══════════════════ ⭐ تقييم المحاسبين اليومي + محاسب الشهر (sql/rating.sql) ═══════════════════
