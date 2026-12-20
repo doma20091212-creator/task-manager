@@ -2585,6 +2585,7 @@ function openBillingClientForm(id = '') {
       <div class="form-group"><label>الحساب المركزي</label>${centralSelectHtml((c.central_account || '').trim())}</div>
       <div class="form-group"><label>الحالة</label><select id="bcActive">${opt('1', c.active ? '1' : '0', 'نشط (يُصدر له فواتير)')}${opt('0', c.active ? '1' : '0', 'موقوف')}</select></div></div>
     ${tpClientFields(c)}
+    ${rcFields(c)}
     ${planCopyHtml(id)}
     <div class="tablewrap" style="${can('revenue') ? '' : 'display:none'}"><table><thead><tr><th>الخدمة</th><th>الدورية</th><th>القيمة</th></tr></thead><tbody>
     ${BILLING_SERVICE_COLS.map(sc => { const s = sv[sc.code] || { frequency: 'none', amount: '' }, annual = sc.code === 'income_return'; return `<tr><td style="text-align:right">${sc.label}</td>
@@ -2644,6 +2645,7 @@ async function saveBillingClient(id) {
   const cid = id || genId('BC');
   const crow = { name, legal_entity: document.getElementById('bcEntity').value, central_account: centralValue(), active: document.getElementById('bcActive').value === '1' };
   const tpv = tpClientRead(); if (tpv === false) return; Object.assign(crow, tpv || {});
+  if (document.getElementById('bcRcWa')) Object.assign(crow, { report_whatsapp: rcPhone(document.getElementById('bcRcWa').value), report_email: rcMails(document.getElementById('bcRcEm').value) });
   // تغيير الاسم: المهام والموقف الضريبي والفواتير والتوريدات مربوطين باسم الممول، فالاسم الجديد بيتنقل لهم كلهم
   const prevName = id ? String(billingClients.find(x => x.id === id)?.name || '').trim() : '';
   const renamed = !!prevName && prevName !== name;
@@ -4318,15 +4320,51 @@ function openReportPreview(title, html, opts) {
    باقي الأجهزة: الملف بيتحمّل ويتفتح واتساب ويب أو رسالة جيميل جاهزة، وتسحب الملف فيها */
 let repShare = null;
 const repShareCan = f => { try { return !!(navigator.canShare && navigator.canShare({ files: [f] })); } catch (e) { return false; } };
+// بيانات إرسال التقارير في ملف الممول (sql/report-contacts.sql) — الخانات بتظهر بس بعد تشغيل الملف
+const rcHasCols = () => billingClients.some(c => c && Object.prototype.hasOwnProperty.call(c, 'report_whatsapp'));
+const rcPhone = v => String(v || '').replace(/[^\d+]/g, '');
+const rcMails = v => String(v || '').split(/[\s,;،]+/).filter(Boolean).join(', ');
+function rcFields(c) {
+  if (!rcHasCols()) return '';
+  return `<div style="border:1px solid var(--line);border-radius:10px;padding:10px;margin-top:10px;background:#faf8f3"><b>📤 بيانات إرسال التقارير</b><div class="grid2" style="gap:10px;margin-top:8px">
+    <div class="form-group"><label>رقم الواتساب</label><input id="bcRcWa" dir="ltr" inputmode="tel" placeholder="01xxxxxxxxx" value="${esc(c.report_whatsapp || '')}"></div>
+    <div class="form-group"><label>الإيميل (ممكن أكتر من واحد بفاصلة)</label><input id="bcRcEm" dir="ltr" placeholder="name@example.com" value="${esc(c.report_email || '')}"></div></div></div>`;
+}
+// المستلمين: الممولين (بيانات الإرسال من ملف الممول) والموظفين (الموبايل والإيميل من بيانات الموظف)
+const rcPeople = () => [...billingClients.filter(c => c && c.name).map(c => ({ kind: 'c', name: String(c.name).trim(), ref: c, phone: c.report_whatsapp || '', mail: c.report_email || '' })),
+  ...(users || []).filter(u => u && u.name && u.status !== 'rejected').map(u => ({ kind: 'u', name: String(u.name).trim(), ref: u, phone: u.phone || '', mail: u.email || '' }))];
+// صاحب التقرير: اسمه في عنوان التقرير، أو اسم واحد بس جوه التقرير
+function rcGuess(title, html) {
+  const list = rcPeople().filter(c => c.name.length > 2);
+  const pick = txt => { const hit = list.filter(c => txt.includes(String(c.name).trim())); return hit.filter(c => !hit.some(o => o !== c && String(o.name).includes(String(c.name).trim()))); };
+  let h = pick(String(title || '')); if (h.length === 1) return h[0];
+  h = pick(String(html || '').replace(/<[^>]*>/g, ' ')); return h.length === 1 ? h[0] : null;
+}
+async function rcEnsureClients() {
+  if (billingClients.length) return;
+  try { const b = await db.from('billing_clients').select('*').order('name'); if (!b.error && !billingClients.length) billingClients = b.data || []; } catch (e) { /* من غير بيانات الممولين: الخانات بتتكتب بإيدك */ }
+}
+function rcPick(name) {
+  const p = rcPeople().find(x => x.name === String(name || '').trim());
+  repShare.to = p || null; repShare.client = p && p.kind === 'c' ? p.ref : null;
+  if (p && (p.kind === 'u' || rcHasCols())) { document.getElementById('rpxPhone').value = p.phone; document.getElementById('rpxMail').value = p.mail; }
+  const sv = document.getElementById('rpxSaveRow'); if (sv) sv.style.display = repShare.client && rcHasCols() && pcan('clients-data', 'e') ? 'flex' : 'none';
+}
 async function openReportExport() {
   const r = reportStash; if (!r) return;
-  const tok = {}; repShare = { tok, file: null };
-  openVModal('rpExport', '📤 تصدير التقرير', `<p class="muted" style="margin-bottom:10px">${esc(r.title)}</p>
-    <div class="form-group"><label>رقم الواتساب (اختياري)</label><input id="rpxPhone" dir="ltr" inputmode="tel" placeholder="01xxxxxxxxx" value="${esc(localStorage.getItem('rpx_phone') || '')}"></div>
-    <div class="form-group"><label>الإيميل (اختياري)</label><input id="rpxMail" dir="ltr" type="email" placeholder="name@example.com" value="${esc(localStorage.getItem('rpx_mail') || '')}"></div>
+  const tok = {}; repShare = { tok, file: null, client: null, to: null };
+  await rcEnsureClients(); if (repShare?.tok !== tok) return;
+  const c = rcGuess(r.title, r.html), people = rcPeople();
+  const phone = localStorage.getItem('rpx_phone') || '', mail = localStorage.getItem('rpx_mail') || '';
+  openVModal('rpExport', '📤 إرسال التقرير', `<p class="muted" style="margin-bottom:10px">${esc(r.title)}</p>
+    ${people.length ? `<div class="form-group"><label>مبعوت لـ (ممول أو موظف)</label><input id="rpxClient" list="rpxClients" autocomplete="off" placeholder="اختار الاسم عشان بياناته تتملي" value="${esc(c ? c.name : '')}" oninput="rcPick(this.value)"><datalist id="rpxClients">${people.map(x => `<option value="${esc(x.name)}">${x.kind === 'u' ? 'موظف' : 'ممول'}</option>`).join('')}</datalist></div>` : ''}
+    <div class="form-group"><label>رقم الواتساب</label><input id="rpxPhone" dir="ltr" inputmode="tel" placeholder="01xxxxxxxxx" value="${esc(phone)}"></div>
+    <div class="form-group"><label>الإيميل</label><input id="rpxMail" dir="ltr" placeholder="name@example.com" value="${esc(mail)}"></div>
+    <label id="rpxSaveRow" style="display:none;gap:6px;align-items:center;margin:2px 0 8px;font-size:13px"><input type="checkbox" id="rpxSave" checked style="width:auto"> احفظ أي تعديل في ملف الممول</label>
     <p class="muted" id="rpxStat" style="margin:6px 0 10px">⏳ جاري تجهيز ملف الـ PDF…</p>
-    <div class="actions"><button class="btn-success" id="rpxWa" disabled onclick="reportShareTo('wa')">🟢 واتساب</button><button class="btn-primary" id="rpxEm" disabled onclick="reportShareTo('mail')">✉ ميل</button><button class="btn-ghost" id="rpxSys" disabled style="display:none" onclick="reportShareTo('sys')">📤 مشاركة…</button></div>`, 460);
+    <div class="actions"><button class="btn-success" id="rpxWa" disabled onclick="reportShareTo('wa')">🟢 تأكيد الإرسال واتساب</button><button class="btn-primary" id="rpxEm" disabled onclick="reportShareTo('mail')">✉ تأكيد الإرسال ميل</button><button class="btn-ghost" id="rpxSys" disabled style="display:none" onclick="reportShareTo('sys')">📤 مشاركة…</button></div>`, 480);
   document.getElementById('rpExport').style.zIndex = 10000;
+  if (c) rcPick(c.name);
   // الملف بيتجهز الأول، عشان المتصفح بيسمح بالمشاركة بس لحظة الضغط على الزرار
   const res = await downloadPdf(r.html, `${r.title}_${todayStr()}`, null, { ...(r.opts || {}), asBlob: true });
   if (repShare?.tok !== tok || !document.getElementById('rpExport')) return;
@@ -4334,15 +4372,26 @@ async function openReportExport() {
   if (!res || !res.blob) { st.textContent = res === 'fallback' ? '⚠ التقرير كبير على ملف PDF مباشر — حمّله بالطباعة (حفظ كـ PDF) وابعته يدوي' : '⚠ تعذر تجهيز الملف'; return; }
   repShare.file = new File([res.blob], res.name, { type: 'application/pdf' });
   const can = repShareCan(repShare.file);
-  st.textContent = can ? '✓ الملف جاهز — اختار هتبعته إزاي' : '✓ الملف جاهز — هيتحمّل على الجهاز وتتفتح الرسالة، اسحب الملف فيها';
+  st.textContent = can ? '✓ الملف جاهز — راجع البيانات وأكّد الإرسال' : '✓ الملف جاهز — هيتحمّل على الجهاز وتتفتح الرسالة، اسحب الملف فيها';
   ['rpxWa', 'rpxEm', 'rpxSys'].forEach(id => { document.getElementById(id).disabled = false; });
   if (can) document.getElementById('rpxSys').style.display = '';
+}
+// تعديل الرقم أو الإيميل من نافذة الإرسال بيتحفظ في ملف الممول
+async function rcSaveFromExport(phone, mail) {
+  const c = repShare && repShare.client;
+  if (!c || !rcHasCols() || !pcan('clients-data', 'e') || !document.getElementById('rpxSave')?.checked) return;
+  const v = { report_whatsapp: rcPhone(phone), report_email: rcMails(mail) };
+  if (v.report_whatsapp === (c.report_whatsapp || '') && v.report_email === (c.report_email || '')) return;
+  const { error } = await db.from('billing_clients').update(v).eq('id', c.id);
+  if (error) return showToast('ما اتحفظتش بيانات الإرسال: ' + error.message);
+  Object.assign(c, v);
 }
 function reportShareTo(kind) {
   const f = repShare && repShare.file; if (!f) return;
   const title = reportStash ? reportStash.title : f.name.replace(/\.pdf$/, '');
-  const phone = (document.getElementById('rpxPhone')?.value || '').replace(/[^\d+]/g, ''), mail = (document.getElementById('rpxMail')?.value || '').trim();
-  localStorage.setItem('rpx_phone', phone); localStorage.setItem('rpx_mail', mail);
+  const phone = rcPhone(document.getElementById('rpxPhone')?.value), mail = rcMails(document.getElementById('rpxMail')?.value);
+  if (!repShare.to) { localStorage.setItem('rpx_phone', phone); localStorage.setItem('rpx_mail', mail); }
+  rcSaveFromExport(phone, mail);
   const msg = `مرفق ${title}\nHamada Ahmed Ali — Accounting, Auditing and Taxation`;
   if (repShareCan(f) && (kind === 'sys' || !(kind === 'wa' ? phone : mail))) {   // من غير رقم/إيميل: قايمة المشاركة بتاعة الجهاز فيها الملف نفسه
     return navigator.share({ files: [f], title, text: msg }).then(() => showToast('تم ✓')).catch(e => { if (e && e.name !== 'AbortError') showToast('تعذرت المشاركة: ' + e.message); });
@@ -5010,11 +5059,25 @@ function renderEmployees(el) {
       <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:14px">
         <h2 style="margin:0"><span class="icon">👤</span> الموظفون (${list.length})</h2>
         ${pcan('hr-employees', 'e') ? '<button class="btn-gold btn-sm" onclick="openAddEmployee()">＋ إضافة موظف</button>' : ''}</div>
-      <div class="tablewrap"><table><thead><tr><th>الاسم</th><th>البريد</th><th>الهاتف</th><th>التصنيف</th><th>المهام المفتوحة</th><th>تاريخ الانضمام</th><th>إجراء</th></tr></thead>
-      <tbody>${list.map(u => `<tr><td><b>${esc(u.name)}</b>${u.id === currentUser.id ? ' <span class="muted">(أنت)</span>' : ''}</td><td>${esc(u.email)}</td><td>${esc(u.phone || '—')}</td>
+      <div class="tablewrap"><table><thead><tr><th>الاسم</th><th>البريد</th><th>الموبايل / واتساب</th><th>التصنيف</th><th>المهام المفتوحة</th><th>تاريخ الانضمام</th><th>إجراء</th></tr></thead>
+      <tbody>${list.map(u => `<tr><td><b>${esc(u.name)}</b>${u.id === currentUser.id ? ' <span class="muted">(أنت)</span>' : ''}</td><td>${esc(u.email)}</td><td style="white-space:nowrap" dir="ltr">${esc(u.phone || '—')}${pcan('hr-employees', 'e') && (gm || !u.is_gm) ? ` <button class="btn-ghost btn-sm" title="تعديل رقم الموبايل / الواتساب" onclick="editEmpPhone('${esc(u.id)}')">✏️</button>` : ''}</td>
         <td>${gm ? `<select data-u="${esc(u.id)}" onchange="changeRole(this.dataset.u,this.value)">${[['worker', 'موظف'], ['admin', 'مدير'], ['gm', 'مدير عام']].map(([v, l]) => `<option value="${v}" ${(u.is_gm ? 'gm' : u.role) === v ? 'selected' : ''}>${l}</option>`).join('')}</select>` : `<span class="pill ${u.role === 'admin' ? 'p-admin' : 'p-approved'}">${roleLabel(u)}</span>`}</td>
         <td>${tasks.filter(t => t.assignee === u.name && isOpen(t)).length}</td><td>${esc(String(u.created_at || '').slice(0, 10))}</td>
         <td style="white-space:nowrap">${mayPerm(u) ? `<button class="btn-gold btn-sm" onclick="permUser='${esc(u.id)}';hrTab='hr-perms';navigateTo('hr')">🔐 الصلاحيات</button> ` : ''}${u.id !== currentUser.id && !u.is_gm && pcan('hr-employees', 'd') && (gm || u.role === 'worker') ? `<button class="btn-danger btn-sm" onclick="removeEmployee('${esc(u.id)}')">إزالة</button>` : ''}</td></tr>`).join('')}</tbody></table></div></div>`;
+}
+// رقم الموبايل / الواتساب بتاع الموظف: هو اللي بيتملي في نافذة إرسال التقارير
+function editEmpPhone(id) {
+  const u = users.find(x => x.id === id); if (!u || !pcan('hr-employees', 'e')) return denied();
+  openVModal('empPhoneM', `📱 موبايل / واتساب — ${esc(u.name)}`, `<div class="form-group"><label>رقم الموبايل / الواتساب</label><input id="empPhoneIn" dir="ltr" inputmode="tel" placeholder="01xxxxxxxxx" value="${esc(u.phone || '')}"></div>
+    <p class="muted" style="margin-bottom:10px">الإيميل اللي بتتبعت عليه التقارير هو بريد الدخول بتاعه: ${esc(u.email || '—')}</p>
+    <div class="actions"><button class="btn-success" onclick="saveEmpPhone('${esc(id)}')">✓ حفظ</button></div>`, 420);
+}
+async function saveEmpPhone(id) {
+  const phone = rcPhone(document.getElementById('empPhoneIn').value);
+  const { error } = await db.from('app_users').update({ phone }).eq('id', id);
+  if (error) return showToast('خطأ: ' + error.message);
+  const u = users.find(x => x.id === id); if (u) u.phone = phone;
+  document.getElementById('empPhoneM')?.remove(); showToast('تم الحفظ ✓'); navigateTo('hr');
 }
 async function changeRole(id, role) {
   const u = users.find(x => x.id === id), name = { worker: 'موظف', admin: 'مدير', gm: 'مدير عام' }[role];
@@ -5042,7 +5105,7 @@ function openAddEmployee() {
   if (!pcan('hr-employees', 'e')) return denied();
   openVModal('empForm', '＋ إضافة موظف', `
     <div class="form-group"><label>الاسم *</label><input id="emName"></div><div class="form-group"><label>البريد الإلكتروني *</label><input type="email" id="emEmail"></div>
-    <div class="form-group"><label>الهاتف</label><input id="emPhone"></div><div class="form-group"><label>كلمة المرور المبدئية * (6 أحرف على الأقل)</label><input type="password" id="emPass" autocomplete="new-password"></div>
+    <div class="form-group"><label>الموبايل / واتساب (بيتبعتله عليه التقارير)</label><input id="emPhone" dir="ltr" inputmode="tel" placeholder="01xxxxxxxxx"></div><div class="form-group"><label>كلمة المرور المبدئية * (6 أحرف على الأقل)</label><input type="password" id="emPass" autocomplete="new-password"></div>
     ${isGM() ? '<div class="form-group"><label>التصنيف</label><select id="emRole"><option value="worker">موظف</option><option value="admin">مدير</option></select></div>' : ''}
     <button class="btn-primary" id="emSave" onclick="saveNewEmployee()">✓ إضافة</button>`, 460);
 }
