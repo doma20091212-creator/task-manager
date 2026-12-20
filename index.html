@@ -4312,7 +4312,7 @@ function openReportPreview(title, html, opts) {
   document.getElementById('rpChoose')?.remove(); document.getElementById('rpPreview')?.remove();
   document.getElementById('mainContent').insertAdjacentHTML('beforeend', `<div class="modal show" id="rpPreview" style="z-index:9999"><div class="modalbox" style="width:min(${wide ? 1180 : 900}px,98vw);max-height:94vh;overflow:auto;padding:14px;background:#e9e6de">
     <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px;position:sticky;top:-14px;background:#e9e6de;padding:8px 0;z-index:5"><b style="flex:1">👁 معاينة — ${esc(title)}</b>
-      <button class="btn-primary btn-sm" id="rpPvPdf" onclick="reportChoose('pdf','rpPvPdf')">⬇ تحميل PDF</button><button class="btn-success btn-sm" title="${esc(rcBtnTip(tg.c, 'الممول'))}" onclick="openReportExport('c')">🟢 واتساب للممول</button><button class="btn-success btn-sm" title="${esc(rcBtnTip(tg.c, 'الممول') + '\n' + rcBtnTip(tg.u, 'الموظف'))}" onclick="openReportExport('cu')">🟢 واتساب للممول والموظف</button><button class="btn-ghost btn-sm" onclick="openReportExport()">📤 تصدير</button><button class="btn-ghost btn-sm" onclick="reportChoose('print')">🖨 طباعة</button><button class="btn-ghost btn-sm" onclick="document.getElementById('rpPreview').remove()">إغلاق ✕</button></div>
+      <button class="btn-primary btn-sm" id="rpPvPdf" onclick="reportChoose('pdf','rpPvPdf')">⬇ تحميل PDF</button><button class="btn-success btn-sm" title="${esc(rcBtnTip(tg.c, 'الممول'))}" onclick="openReportExport('c')">🟢 واتساب للممول</button><button class="btn-success btn-sm" title="${esc(rcBtnTip(tg.c, 'الممول') + '\n' + rcBtnTip(tg.u, 'الموظف'))}" onclick="openReportExport('cu')">🟢 واتساب للممول والموظف</button><button class="btn-success btn-sm" title="${esc(rcBtnTip(tg.u, 'الموظف'))}" onclick="openReportExport('u')">🟢 واتساب للموظف</button><button class="btn-ghost btn-sm" onclick="openReportExport()">📤 تصدير</button><button class="btn-ghost btn-sm" onclick="reportChoose('print')">🖨 طباعة</button><button class="btn-ghost btn-sm" onclick="document.getElementById('rpPreview').remove()">إغلاق ✕</button></div>
     <div class="pv-paper" style="background:#fff;box-shadow:0 2px 14px rgba(0,0,0,.2);padding:22px;margin:0 auto;direction:rtl;overflow:hidden">${PDF_CSS}<div class="mrep">${html}</div></div></div></div>`);
 }
 
@@ -4362,15 +4362,15 @@ function rcPickEmp(name) {
   const p = rcPeople().find(x => x.kind === 'u' && x.name === String(name || '').trim());
   if (p) document.getElementById('rpxPhone2').value = p.phone || '';
 }
-// who (زراير الواتساب في المعاينة): 'c' = للممول بس، 'cu' = للممول والموظف — من غيره: تصدير عادي بأقرب اسم في التقرير
+// who (زراير الواتساب في المعاينة): 'c' = للممول بس، 'u' = للموظف بس، 'cu' = للممول والموظف — من غيره: تصدير عادي بأقرب اسم في التقرير
 async function openReportExport(who) {
   const r = reportStash; if (!r) return;
   const tok = {}; repShare = { tok, file: null, client: null, to: null, who: who || '' };
   await rcEnsureClients(); if (repShare?.tok !== tok) return;
-  const tg = who ? rcTargets(r) : null, c = who ? tg.c : rcGuess(r.title, r.html), u = who === 'cu' ? tg.u : null, people = rcPeople();
+  const tg = who ? rcTargets(r) : null, c = who ? tg[who === 'u' ? 'u' : 'c'] : rcGuess(r.title, r.html), u = who === 'cu' ? tg.u : null, people = rcPeople();
   const phone = localStorage.getItem('rpx_phone') || '', mail = localStorage.getItem('rpx_mail') || '';
-  openVModal('rpExport', who === 'c' ? '🟢 إرسال التقرير واتساب للممول' : who === 'cu' ? '🟢 إرسال التقرير واتساب للممول والموظف' : '📤 إرسال التقرير', `<p class="muted" style="margin-bottom:10px">${esc(r.title)}</p>
-    ${people.length ? `<div class="form-group"><label>${who ? 'الممول' : 'مبعوت لـ (ممول أو موظف)'}</label><input id="rpxClient" list="rpxClients" autocomplete="off" placeholder="اختار الاسم عشان بياناته تتملي" value="${esc(c ? c.name : '')}" oninput="rcPick(this.value)"><datalist id="rpxClients">${people.map(x => `<option value="${esc(x.name)}">${x.kind === 'u' ? 'موظف' : 'ممول'}</option>`).join('')}</datalist></div>` : ''}
+  openVModal('rpExport', who === 'c' ? '🟢 إرسال التقرير واتساب للممول' : who === 'u' ? '🟢 إرسال التقرير واتساب للموظف' : who === 'cu' ? '🟢 إرسال التقرير واتساب للممول والموظف' : '📤 إرسال التقرير', `<p class="muted" style="margin-bottom:10px">${esc(r.title)}</p>
+    ${people.length ? `<div class="form-group"><label>${who === 'u' ? 'الموظف' : who ? 'الممول' : 'مبعوت لـ (ممول أو موظف)'}</label><input id="rpxClient" list="rpxClients" autocomplete="off" placeholder="اختار الاسم عشان بياناته تتملي" value="${esc(c ? c.name : '')}" oninput="rcPick(this.value)"><datalist id="rpxClients">${people.filter(x => who === 'u' ? x.kind === 'u' : who ? x.kind === 'c' : true).map(x => `<option value="${esc(x.name)}">${x.kind === 'u' ? 'موظف' : 'ممول'}</option>`).join('')}</datalist></div>` : ''}
     <div class="form-group"><label>رقم الواتساب</label><input id="rpxPhone" dir="ltr" inputmode="tel" placeholder="01xxxxxxxxx" value="${esc(phone)}"></div>
     <div class="form-group"><label>الإيميل</label><input id="rpxMail" dir="ltr" placeholder="name@example.com" value="${esc(mail)}"></div>
     ${who === 'cu' ? `<div style="border-top:1px dashed var(--line);margin:8px 0;padding-top:8px"><div class="form-group"><label>الموظف</label><input id="rpxEmp" list="rpxEmps" autocomplete="off" placeholder="اختار الموظف" value="${esc(u ? u.name : '')}" oninput="rcPickEmp(this.value)"><datalist id="rpxEmps">${people.filter(x => x.kind === 'u').map(x => `<option value="${esc(x.name)}">`).join('')}</datalist></div>
