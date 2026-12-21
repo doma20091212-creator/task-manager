@@ -3197,18 +3197,41 @@ function tpfCard(f, c) {
   tk.forEach(t => { if (t.assignee) who[t.assignee] = (who[t.assignee] || 0) + 1; });
   cells.push(['المهام', `${tk.length} مهمة (${open.length} مفتوحة)${Object.keys(who).length ? ' — ' + Object.entries(who).map(([n, k]) => `${esc(n)} (${k})`).join('، ') : ''}`]);
   const sec = tpfSecrets[f.id] || {}, mayS = tpfCanSecrets(f);
+  if (mayS && isGM()) setTimeout(() => showSecretLog(f.id), 0);
   const secRows = TPF_SECRETS.map(([k, l]) => `<tr><td style="text-align:right">${l}</td><td style="direction:ltr;font-family:monospace">${tpfTrim(sec[k]) ? (tpfReveal ? esc(sec[k]) : '••••••••') : '<span class="muted">—</span>'}</td>
     <td>${tpfTrim(sec[k]) ? `<button class="btn-ghost btn-sm" title="نسخ" onclick="copyTpfSecret('${esc(f.id)}','${k}')">📋 نسخ</button>` : ''}</td></tr>`).join('');
   return `<div class="panel" style="border-right:4px solid var(--gold)"><h2><span class="icon">📇</span> ملف الممول <span class="pill" style="direction:ltr;margin-right:8px">${esc(f.code || tpfCode(f))}</span></h2>
     <div class="grid2" style="gap:6px 18px;font-size:13px">${cells.map(([l, v]) => `<div><span class="muted">${l}:</span> <b>${v}</b></div>`).join('')}</div>
     ${isGM() ? `<div class="actions" style="justify-content:flex-start;margin-top:10px"><button class="btn-ghost btn-sm" onclick="openTpfForm('${esc(f.id)}')">✏️ تعديل الملف</button><button class="btn-danger btn-sm" onclick="deleteTpf('${esc(f.id)}')">حذف الملف</button></div>` : ''}</div>
     ${mayS ? `<div class="panel"><h2><span class="icon">🔐</span> بيانات الدخول</h2>${vTable(['البيان', 'القيمة', ''], [secRows], '')}
-      <div class="actions" style="justify-content:flex-start;margin-top:10px"><button class="btn-ghost btn-sm" onclick="tpfReveal=!tpfReveal;renderChartDetail()">${tpfReveal ? '🙈 إخفاء' : '👁 إظهار'}</button>
-      <button class="btn-gold btn-sm" onclick="openTpfSecrets('${esc(f.id)}')">✏️ تعديل بيانات الدخول</button></div></div>` : ''}`;
+      <div class="actions" style="justify-content:flex-start;margin-top:10px"><button class="btn-ghost btn-sm" onclick="tpfToggleReveal('${esc(f.id)}')">${tpfReveal ? '🙈 إخفاء' : '👁 إظهار'}</button>
+      <button class="btn-gold btn-sm" onclick="openTpfSecrets('${esc(f.id)}')">✏️ تعديل بيانات الدخول</button></div>
+      ${isGM() ? `<div id="secLog_${esc(f.id)}" style="margin-top:10px"></div>` : ''}</div>` : ''}`;
+}
+
+// سجل إظهار ونسخ الباسوردات (sql/secret-log.sql). لو الملف ماتشغّلش، البرنامج بيشتغل عادي من غير تسجيل.
+function logSecret(file, field, action) {
+  try { db.rpc('log_secret_view', { p_file: file || '', p_field: field || '', p_action: action }).then(() => {}, () => {}); } catch (e) { /* مش لازم يوقف حاجة */ }
+}
+function tpfToggleReveal(id) {
+  tpfReveal = !tpfReveal;
+  if (tpfReveal) logSecret(id, 'all', 'reveal');
+  renderChartDetail();
+}
+const SEC_ACT = { reveal: '👁 إظهار', copy: '📋 نسخ', export: '📊 تصدير' };
+async function showSecretLog(id) {
+  const box = document.getElementById('secLog_' + id);
+  if (!box || !isGM()) return;
+  const { data, error } = await db.from('secret_views').select('*').eq('file_id', id).order('at', { ascending: false }).limit(10);
+  if (error || !box.isConnected) return;
+  const lab = k => (TPF_SECRETS.find(x => x[0] === k) || [, k === 'all' ? 'الكل' : k])[1];
+  box.innerHTML = `<details><summary class="muted" style="cursor:pointer">🕵️ آخر مرات إظهار أو نسخ (${(data || []).length})</summary>
+    ${(data || []).length ? vTable(['مين', 'عمل إيه', 'الخانة', 'إمتى'], [(data || []).map(r => `<tr><td>${esc(r.user_name || '')}</td><td>${SEC_ACT[r.action] || esc(r.action)}</td><td>${esc(lab(r.field))}</td><td style="direction:ltr">${esc(new Date(r.at).toLocaleString('en-GB', { timeZone: 'Africa/Cairo', dateStyle: 'short', timeStyle: 'short' }))}</td></tr>`).join('')], '') : '<p class="muted">لسه محدش أظهر أو نسخ حاجة من الملف ده.</p>'}</details>`;
 }
 
 async function copyTpfSecret(id, k) {
   const v = (tpfSecrets[id] || {})[k] || '';
+  logSecret(id, k, 'copy');
   try { await navigator.clipboard.writeText(v); showToast('اتنسخ ✓'); } catch { showToast('تعذر النسخ'); }
 }
 
@@ -3339,6 +3362,7 @@ async function saveTpfLists() {
 /* ── تصدير ملف الممولين Excel (بيانات الدخول بتطلع للي مسموح له يشوفها بس) ── */
 function exportTpf() {
   const files = tpfMine().filter(f => !tpfFiltering() || tpfPass(f)), cols = tpfList('column'), withSec = files.some(tpfCanSecrets);
+  if (withSec) logSecret('', 'all', 'export');
   const heads = ['م', 'كود الممول', ...TPF_FIELDS.map(x => x[1]), ...cols.map(c => c.value), ...(withSec ? TPF_SECRETS.map(x => x[1]) : [])];
   const rows = files.map(f => [f.serial, f.code || tpfCode(f), ...TPF_FIELDS.map(([k]) => f[k] || ''), ...cols.map(c => (f.extra || {})[c.id] || ''),
     ...(withSec ? TPF_SECRETS.map(([k]) => tpfCanSecrets(f) ? (tpfSecrets[f.id] || {})[k] || '' : '') : [])]);
@@ -6610,7 +6634,7 @@ function sapSet(fid, i, k, v, quiet) {
 }
 function sapAdd(fid) { (sapDraft[fid] = sapDraft[fid] || []).push(sapNewDoc()); drawSap(); }
 function sapDel(fid, i) { sapDraft[fid].splice(i, 1); drawSap(); }
-async function sapCopy(fid, k) { const f = sapFiles.find(x => x.id === fid); try { await navigator.clipboard.writeText((f && f[k]) || ''); showToast('اتنسخ ✓'); } catch { showToast('تعذر النسخ'); } }
+async function sapCopy(fid, k) { const f = sapFiles.find(x => x.id === fid); logSecret(fid, k, 'copy'); try { await navigator.clipboard.writeText((f && f[k]) || ''); showToast('اتنسخ ✓'); } catch { showToast('تعذر النسخ'); } }
 async function sapPut(fid, result, docs) {
   const row = { check_date: sapDay, file_id: fid, result, docs, done_by: currentUser.name, done_at: new Date().toISOString() };
   const { error } = await db.from('sap_check_items').upsert(row, { onConflict: 'check_date,file_id' });
@@ -7904,6 +7928,7 @@ const SQL_CHECKS = [
   ['sap-check.sql', 'متابعة الساب', ['tbl:sap_checks', 'tbl:sap_check_items', 'fn:sap_files']],
   ['taxpayer-files.sql', 'ملفات الممولين', ['tbl:taxpayer_files', 'tbl:taxpayer_secrets', 'trg:tps_guard']],
   ['status.sql', 'شاشة حالة النظام', ['fn:app_schema_status', 'fn:app_schema_dump']],
+  ['secret-log.sql', 'سجل إظهار ونسخ الباسوردات', ['tbl:secret_views', 'fn:log_secret_view']],
   ['link-ids.sql', 'الربط بالكود جنب الاسم', ['col:tasks.assignee_id', 'col:tasks.client_id', 'col:taxpayer_files.accountant_id', 'trg:tasks_link_ids', 'fn:app_unlinked_names']]];
 const SQL_RAW = 'https://raw.githubusercontent.com/doma20091212-creator/task-manager/main/sql/';
 let sysStatusCache = null;
