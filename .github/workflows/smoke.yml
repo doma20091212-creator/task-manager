@@ -1,0 +1,29 @@
+name: اختبار تلقائي قبل الدمج
+on:
+  pull_request:
+  push:
+    branches: [main]
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: فحص كتابة الكود (JavaScript)
+        run: |
+          python3 - <<'PY'
+          import re
+          s = open('index.html', encoding='utf-8').read()
+          parts = re.findall(r'<script(?![^>]*\bsrc=)[^>]*>(.*?)</script>', s, re.S)
+          open('/tmp/all.js', 'w', encoding='utf-8').write('\n;\n'.join(parts))
+          PY
+          node --check /tmp/all.js
+      - name: تثبيت أداة الاختبار
+        run: |
+          npm i --no-save @playwright/test@1.49.1
+          npx playwright install --with-deps chromium
+      - name: فتح كل الصفحات
+        run: npx playwright test
