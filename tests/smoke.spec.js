@@ -1,0 +1,55 @@
+// اختبار تلقائي: يفتح البرنامج بقاعدة بيانات وهمية ويلف على كل الصفحات.
+// لو أي صفحة وقعت بخطأ JavaScript، الاختبار يفشل والتعديل مايتدمجش.
+const { test, expect } = require('@playwright/test');
+const fs = require('fs');
+const path = require('path');
+
+const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+const nav = html.slice(html.indexOf('function navigateTo('));
+const body = nav.slice(0, nav.indexOf('\n}\n'));
+const VIEWS = [...new Set([...body.matchAll(/case '([a-z0-9-]+)':/g)].map(m => m[1]))];
+const MOCK = fs.readFileSync(path.join(__dirname, 'mock-supabase.js'), 'utf8');
+
+async function openApp(page, role) {
+  const errors = [];
+  page.on('pageerror', e => errors.push(String(e && e.stack || e)));
+  page.on('dialog', d => d.dismiss().catch(() => {}));
+  await page.route('**/*', route => {
+    const url = route.request().url();
+    if (url.includes('@supabase/supabase-js')) return route.fulfill({ contentType: 'application/javascript', body: MOCK });
+    if (url.startsWith('http://127.0.0.1') || url.startsWith('http://localhost')) return route.continue();
+    if (/\.js(\?|$)/.test(url) || url.includes('cdn')) return route.fulfill({ contentType: 'application/javascript', body: 'window.XLSX=window.XLSX||{utils:{book_new(){return{}},json_to_sheet(){return{}},aoa_to_sheet(){return{}},book_append_sheet(){},sheet_to_json(){return[]}},writeFile(){},read(){return{SheetNames:[],Sheets:{}}}};' });
+    if (/\.css(\?|$)/.test(url) || url.includes('fonts.')) return route.fulfill({ contentType: 'text/css', body: '' });
+    return route.fulfill({ status: 200, contentType: 'application/json', body: '{}' });
+  });
+  await page.addInitScript(r => {
+    localStorage.setItem('haa_session_v3', JSON.stringify({ id: r === 'worker' ? 'u-w1' : 'u-gm', token: 'test' }));
+    localStorage.setItem('__mock_role', r);
+  }, role);
+  await page.goto('/index.html');
+  await expect(page.locator('#appShell')).toHaveClass(/active/, { timeout: 15000 });
+  return errors;
+}
+
+for (const role of ['gm', 'worker']) {
+  test(`كل الصفحات بتفتح من غير أخطاء (${role})`, async ({ page }) => {
+    const errors = await openApp(page, role);
+    const failed = [];
+    for (const v of VIEWS) {
+      const before = errors.length;
+      await page.evaluate(view => { try { navigateTo(view); } catch (e) { setTimeout(() => { throw e; }); } }, v);
+      await page.waitForTimeout(250);
+      const txt = (await page.locator('#mainContent').innerText()).trim();
+      if (errors.length > before || !txt) failed.push(`${v}: ${errors.slice(before).join(' | ') || 'الصفحة فاضية'}`);
+    }
+    expect(failed, failed.join('\n')).toEqual([]);
+  });
+}
+
+test('شاشة حالة النظام في الإعدادات (المدير العام)', async ({ page }) => {
+  const errors = await openApp(page, 'gm');
+  await page.evaluate(() => navigateTo('settings'));
+  await page.getByRole('button', { name: /افحص دلوقتي/ }).click();
+  await expect(page.locator('#sysStatusBox table')).toBeVisible();
+  expect(errors).toEqual([]);
+});
