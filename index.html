@@ -1616,7 +1616,7 @@ const SECTIONS = [
   { key: 'home', icon: '🏠', label: 'الرئيسية', pages: [['dashboard', 'الرئيسية']] },
   { key: 'tasks', icon: '📋', label: 'المهام', pages: [['tasks-all', 'كل المهام', 'جميع المهام', '📋'], ['tasks-today', 'اليوم', 'متابعة اليوم', '📅'], ['task-review', 'المراجعة والاعتماد', 'المراجعة والاعتماد', '🔍'], ['completed', 'المنجزات', 'سجل المنجزات', '✅'], ['exam-sessions', 'جلسات الفحص', 'جلسات الفحص', '⚖️'], ['sap-check', 'متابعة الساب', 'متابعة منظومة الساب', '🔁'], ['tax-obligations', 'الالتزامات الضريبية', 'الالتزامات الضريبية', '🧾']] },
   { key: 'clients', icon: '👥', label: 'الممولين', pages: [['clients-data', 'الممولين']] },
-  { key: 'billing', icon: '🧾', label: 'الفواتير والتحصيل', pages: [['invoices', 'الفواتير'], ['receipts', 'التوريدات'], ['client-statement', 'كشف الحساب'], ['accounts-summary', 'إجمالي الحسابات'], ['revenue-plan', 'خطة الإيراد'], ['claims', 'المطالبات'], ['uncollected', 'الفواتير غير المحصلة']] },
+  { key: 'billing', icon: '🧾', label: 'الفواتير والتحصيل', pages: [['invoices', 'الفواتير'], ['receipts', 'التوريدات'], ['client-statement', 'كشف الحساب'], ['accounts-summary', 'إجمالي الحسابات'], ['revenue-plan', 'خطة الإيراد'], ['claims', 'المطالبات'], ['uncollected', 'الفواتير غير المحصلة'], ['service-offers', 'عروض الخدمات']] },
   { key: 'cash', icon: '💰', label: 'الخزنة والمصروفات', pages: [['cash-vouchers', 'أذون الصرف', 'إذن صرف نقدية', '💵'], ['custody', 'العهدة', 'العهدة', '💰'], ['office-expenses', 'مصروفات المكتب', 'مصروفات المكتب', '🧮'], ['financial', 'ملخص الإدارة المالية', 'الإدارة المالية', '📒'], ['chart-accounts', 'دليل الحسابات', 'دليل الحسابات', '📚']] },
   { key: 'hr', icon: '🏢', label: 'الموارد البشرية', pages: [['hr', 'الموارد البشرية']] },
   { key: 'reports', icon: '📑', label: 'التقارير', pages: [['reports', 'التقارير']] },
@@ -1793,6 +1793,7 @@ function navigateTo(view) {
     case 'revenue-plan': pending = renderRevenuePlan(main); break;
     case 'claims': pending = renderClaims(main); break;
     case 'uncollected': pending = renderUncollected(main); break;
+    case 'service-offers': pending = renderServiceOffers(main); break;
     case 'exam-sessions': pending = renderExamSessions(main); break;
     case 'sap-check': pending = renderSapCheck(main); break;
     case 'cash-vouchers': pending = renderCashVouchers(main); break;
@@ -5000,7 +5001,7 @@ const HR_CATALOG = [
     ['export', 'تصدير نسخة من المهام', 'v', 'v', ''],
     ['act-as', 'العمل بصفة موظف', 'v', 'v', '', 'على الموظفين فقط']]]];
 const HR_PAGES = Object.fromEntries(HR_CATALOG.flatMap(g => g[1]).map(p => [p[0], p]));
-const GM_PAGES = { invoices: 'الفواتير', 'client-statement': 'كشف حساب الممولين', 'accounts-summary': 'إجمالي حسابات الممولين', 'revenue-plan': 'خطة الإيراد', receipts: 'أذون التوريد', 'client-fees': 'أتعاب الممولين', claims: 'المطالبات المالية', uncollected: 'الفواتير غير المحصلة' };
+const GM_PAGES = { invoices: 'الفواتير', 'client-statement': 'كشف حساب الممولين', 'accounts-summary': 'إجمالي حسابات الممولين', 'revenue-plan': 'خطة الإيراد', receipts: 'أذون التوريد', 'client-fees': 'أتعاب الممولين', claims: 'المطالبات المالية', uncollected: 'الفواتير غير المحصلة', 'service-offers': 'عروض الخدمات' };
 const HR_TABS = [['hr-employees', '👤 الموظفون'], ['hr-approvals', '📨 طلبات التسجيل'], ['hr-perms', '🔐 الصلاحيات'], ['hr-attendance', '🕘 الحضور والانصراف'], ['hr-payroll', '💵 المرتبات'], ['hr-bonuses', '🏆 مكافآت الإنجاز الفعال']];
 const AUTO_INVOICE_START = '2027-01';
 let hrReady = null, hrTab = '', gmAlerts = { drafts: 0, quality: 0 };
@@ -7683,7 +7684,7 @@ async function changePassword() {
 
 // النسخة الاحتياطية: كل جداول البرنامج اللي المستخدم مسموح له يشوفها، في ملف واحد.
 // tasks و users فاضلين في أول الملف زي الأول، والباقي جوه tables. الجدول اللي مش موجود أو مقفول بيتكتب في errors ومش بيوقف الباقي.
-const BACKUP_TABLES = ['billing_clients', 'billing_services', 'billing_service_types', 'invoices', 'cash_receipts', 'claims', 'professional_fees',
+const BACKUP_TABLES = ['billing_clients', 'billing_services', 'billing_service_types', 'invoices', 'cash_receipts', 'claims', 'service_offers', 'professional_fees',
   'custody_deposits', 'employee_disbursements', 'office_expenses', 'chart_accounts', 'tax_position_entries', 'tax_assignments',
   'hr_attendance_log', 'hr_payslips', 'hr_pay_rates', 'hr_settings', 'achievement_bonuses', 'daily_work_logs', 'procedure_guides', 'notifications', 'taxpayer_lists', 'taxpayer_files', 'taxpayer_secrets'];
 async function backupTable(t) {
@@ -8061,6 +8062,231 @@ function drawClaims() {
         <td><b>${fmtMoney(c.total)}</b></td><td><span class="pill ${CLAIM_STATUS[c.status][1]}">${CLAIM_STATUS[c.status][0]}</span></td><td>${invNo(c)}</td>
         <td style="white-space:nowrap"><button class="btn-ghost btn-sm" onclick="openClaimView('${esc(c.id)}')">👁 عرض</button>${c.status === 'open' ? ` <button class="btn-success btn-sm" onclick="invoiceClaims(['${esc(c.id)}'])">🧾 فوترة</button>` : ''}</td></tr>`).join('')}</tbody></table></div>`
       : '<div class="empty">لا توجد مطالبات مطابقة</div>'}</div>`;
+}
+
+/* ═══════════════════ عروض الخدمات (sql/service-offers.sql) — المدير العام فقط ═══════════════════
+   عرض خدمة جديدة يقدمها المكتب للممول: خطاب رسمي بلوجو المكتب، الأتعاب فيه اختيارية.
+   لما الممول يوافق: الخدمات الدورية (من أتعاب الممولين) بتتضاف لأتعابه، والممول الجديد بيتسجل في دليل الممولين. */
+const SO_STATUS = { draft: ['مسودة', 'p-wait'], sent: ['مُرسل', 'p-work'], accepted: ['مقبول', 'p-done'], rejected: ['مرفوض', 'p-late'], expired: ['منتهي', 'p-late'] };
+const SO_FREQ = { monthly: 'شهري', quarterly: 'ربع سنوي', annual: 'سنوي', once: 'مرة واحدة' };
+const SO_FREQ_DOC = { monthly: 'شهرياً', quarterly: 'كل ربع سنة', annual: 'سنوياً', once: 'مرة واحدة' };
+const SO_INTRO = 'يسعدنا في مكتب حمادة أحمد علي للمحاسبة والمراجعة والضرائب أن نتقدم لسيادتكم بعرض الخدمة الموضحة أدناه، حرصاً منا على تقديم خدمة متكاملة تحافظ على انتظام موقفكم الضريبي والمحاسبي وتوفر عليكم الوقت والجهد.';
+const SO_TERMS = 'هذا العرض صالح حتى التاريخ المذكور أعلاه.\nيبدأ تنفيذ الخدمة بعد موافقتكم الكتابية واستلام المستندات اللازمة.\nلا تشمل الأتعاب الرسوم الحكومية أو أي مصروفات تُسدد للجهات الرسمية.';
+let offersList = [], offersReady = null, offersEl = null, soFilter = { q: '', status: '' }, soDraft = null;
+
+const soStatus = o => (o.status === 'draft' || o.status === 'sent') && o.valid_until && o.valid_until < todayStr() ? 'expired' : o.status;
+async function fetchOffers() {
+  if (!isGM()) return;
+  const r = await fetchAllRows('service_offers', ['offer_date', 'created_at']);
+  offersReady = !r.error; offersList = (r.data || []).slice().sort((a, b) => String(b.created_at || '').localeCompare(String(a.created_at || '')));
+}
+async function renderServiceOffers(el) {
+  if (!isGM()) return;
+  offersEl = el; el.innerHTML = '<div class="empty">جاري التحميل…</div>';
+  await Promise.all([fetchOffers(), billingClients.length ? null : fetchBilling()]);
+  drawServiceOffers();
+}
+function drawServiceOffers() {
+  const f = soFilter, q = f.q.trim().toLowerCase();
+  const list = offersList.filter(o => (!f.status || soStatus(o) === f.status) && (!q || [o.client_name, o.offer_no, ...(o.items || []).map(i => i.title)].some(v => String(v || '').toLowerCase().includes(q))));
+  const count = st => offersList.filter(o => soStatus(o) === st).length;
+  const svc = o => (o.items || []).map(i => esc(i.title)).join('، ') || '—';
+  offersEl.innerHTML = `<div class="section-title"><span class="accent">📨</span> عروض الخدمات
+      <span class="muted" style="font-size:12px">— اعرض على الممول خدمة جديدة يقدمها المكتب، واطبعها أو ابعتها واتساب أو إيميل.</span></div>
+    ${offersReady === false ? `<div class="panel" style="border-right:4px solid var(--red)"><b>جدول عروض الخدمات غير موجود.</b><p class="muted" style="margin-top:6px">شغّل ملف <code>sql/service-offers.sql</code> في Supabase → SQL Editor ثم أعد تحميل الصفحة.</p></div>` : ''}
+    <div class="stats"><div class="stat"><small>مسودات</small><div class="num">${count('draft')}</div></div>
+      <div class="stat"><small>مُرسلة ومستنية الرد</small><div class="num">${count('sent')}</div></div>
+      <div class="stat"><small>مقبولة</small><div class="num" style="color:var(--green)">${count('accepted')}</div></div>
+      <div class="stat"><small>مرفوضة أو منتهية</small><div class="num">${count('rejected') + count('expired')}</div></div></div>
+    <div class="panel"><div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;align-items:center">
+      <input type="text" id="soQ" placeholder="بحث بالممول أو رقم العرض أو الخدمة" value="${esc(f.q)}" oninput="soFilter.q=this.value;drawServiceOffers();const e=document.getElementById('soQ');e.focus();e.setSelectionRange(e.value.length,e.value.length)" style="flex:1;min-width:200px">
+      <select style="width:auto" onchange="soFilter.status=this.value;drawServiceOffers()"><option value="">كل الحالات</option>${Object.entries(SO_STATUS).map(([k, v]) => `<option value="${k}" ${f.status === k ? 'selected' : ''}>${v[0]}</option>`).join('')}</select>
+      ${offersReady !== false ? `<button class="btn-gold btn-sm" style="margin-right:auto" onclick="openOfferForm()">＋ عرض خدمة جديد</button>` : ''}</div>
+    ${list.length ? `<div class="tablewrap"><table><thead><tr><th>رقم العرض</th><th>التاريخ</th><th>الممول</th><th>الخدمات</th><th>صالح حتى</th><th>الحالة</th><th>إجراء</th></tr></thead>
+      <tbody>${list.map(o => { const st = soStatus(o); return `<tr${st === 'rejected' || st === 'expired' ? ' style="opacity:.6"' : ''}>
+        <td><b>${esc(o.offer_no)}</b></td><td>${esc(o.offer_date)}</td><td style="text-align:right">${esc(o.client_name)}${o.client_id ? '' : ' <span class="pill p-wait" style="font-size:10px">ممول جديد</span>'}</td>
+        <td style="text-align:right">${svc(o)}</td><td>${esc(o.valid_until || '—')}</td><td><span class="pill ${SO_STATUS[st][1]}">${SO_STATUS[st][0]}</span></td>
+        <td style="white-space:nowrap"><button class="btn-ghost btn-sm" onclick="openOfferView('${esc(o.id)}')">👁 عرض</button> <button class="btn-primary btn-sm" onclick="previewOffer('${esc(o.id)}')">📄 الخطاب</button></td></tr>`; }).join('')}</tbody></table></div>`
+      : `<div class="empty">${offersList.length ? 'لا توجد عروض مطابقة' : 'لسه مفيش عروض خدمات — اضغط «＋ عرض خدمة جديد»'}</div>`}</div>`;
+}
+
+/* ───────── نموذج العرض (إضافة / تعديل) ───────── */
+const soBlankItem = () => ({ code: '', title: '', scope: '', frequency: 'monthly', amount: '' });
+function openOfferForm(id, copyFrom) {
+  const src = offersList.find(o => o.id === (id || copyFrom));
+  const today = todayStr(), plus = n => { const d = new Date(); d.setDate(d.getDate() + n); return d.toISOString().slice(0, 10); };
+  soDraft = src ? { ...src, items: (src.items || []).map(i => ({ ...soBlankItem(), ...i, amount: i.amount == null ? '' : i.amount })) }
+    : { client_name: '', offer_date: today, valid_until: plus(30), start_date: '', intro: SO_INTRO, items: [soBlankItem()], show_fees: true, notes: SO_TERMS };
+  if (copyFrom) Object.assign(soDraft, { id: undefined, offer_no: undefined, status: 'draft', offer_date: today, valid_until: plus(30), client_id: null });
+  soDraft.editId = id || null;
+  const names = billingClients.filter(c => c.active !== false).map(c => c.name).sort((a, b) => a.localeCompare(b, 'ar'));
+  openVModal('soForm', id ? `✏️ تعديل عرض الخدمة ${esc(src.offer_no)}` : '📨 عرض خدمة جديد', `
+    <div class="form-group"><label>الممول <span class="muted" style="font-weight:400">— اختار من الدليل أو اكتب اسم ممول جديد</span></label>
+      <input id="soClient" list="soClientList" value="${esc(soDraft.client_name)}" oninput="soClientHint()" autocomplete="off"><datalist id="soClientList">${names.map(n => `<option value="${esc(n)}">`).join('')}</datalist>
+      <div id="soClientHint" class="muted" style="font-size:12px;margin-top:4px"></div></div>
+    <div class="grid2" style="gap:10px">
+      <div class="form-group"><label>تاريخ العرض</label><input type="date" id="soDate" value="${esc(soDraft.offer_date || today)}"></div>
+      <div class="form-group"><label>صالح حتى</label><input type="date" id="soValid" value="${esc(soDraft.valid_until || '')}"></div>
+      <div class="form-group"><label>تاريخ البدء المقترح (اختياري)</label><input type="date" id="soStart" value="${esc(soDraft.start_date || '')}"></div>
+      <div class="form-group" style="display:flex;align-items:flex-end"><label style="display:flex;gap:8px;align-items:center;cursor:pointer;margin:0 0 10px"><input type="checkbox" id="soFees" style="width:auto" ${soDraft.show_fees ? 'checked' : ''} onchange="soReadForm();soDrawItems()"> إظهار الأتعاب المقترحة في العرض</label></div>
+    </div>
+    <div class="form-group"><label>المقدمة</label><textarea id="soIntro" rows="3">${esc(soDraft.intro || '')}</textarea></div>
+    <div style="display:flex;align-items:center;gap:8px;margin:6px 0 8px"><b>الخدمات المعروضة</b><button class="btn-ghost btn-sm" style="margin-right:auto" onclick="soReadForm();soDraft.items.push(soBlankItem());soDrawItems()">＋ خدمة</button></div>
+    <div id="soItems"></div>
+    <div class="form-group" style="margin-top:10px"><label>الشروط والملاحظات <span class="muted" style="font-weight:400">— كل سطر بند</span></label><textarea id="soNotes" rows="4">${esc(soDraft.notes || '')}</textarea></div>
+    <div class="actions"><button class="btn-gold" onclick="saveOffer()">💾 حفظ</button><button class="btn-ghost" onclick="saveOffer(true)">💾 حفظ ومعاينة الخطاب</button></div>`, 820);
+  soClientHint(); soDrawItems();
+}
+function soClientHint() {
+  const v = (document.getElementById('soClient') || {}).value || '', h = document.getElementById('soClientHint'); if (!h) return;
+  const c = billingClients.find(x => String(x.name).trim() === v.trim());
+  h.textContent = !v.trim() ? '' : c ? `ممول مسجل${c.legal_entity ? ' — ' + c.legal_entity : ''}` : 'ممول جديد: هيتسجل في دليل الممولين لما يوافق على العرض';
+}
+function soDrawItems() {
+  const fees = soDraft.show_fees, box = document.getElementById('soItems'); if (!box) return;
+  box.innerHTML = soDraft.items.map((it, n) => `<div style="border:1px solid var(--line);border-radius:10px;padding:10px;margin-bottom:8px;background:#faf8f3">
+    <div style="display:flex;gap:8px;align-items:center;margin-bottom:8px"><b class="muted">${n + 1}</b>
+      <select id="soCode${n}" style="flex:1" onchange="soPickCode(${n})"><option value="">خدمة أخرى (اكتب اسمها)</option>${BILLING_SERVICE_COLS.map(s => `<option value="${s.code}" ${it.code === s.code ? 'selected' : ''}>${esc(s.label)}</option>`).join('')}</select>
+      ${soDraft.items.length > 1 ? `<button class="btn-ghost btn-sm" title="حذف الخدمة" onclick="soReadForm();soDraft.items.splice(${n},1);soDrawItems()">🗑</button>` : ''}</div>
+    <div class="form-group" style="margin-bottom:8px"><input id="soTitle${n}" placeholder="اسم الخدمة" value="${esc(it.title)}"></div>
+    <div class="form-group" style="margin-bottom:8px"><textarea id="soScope${n}" rows="3" placeholder="نطاق العمل: المكتب هيعمل إيه بالظبط (كل سطر نقطة)">${esc(it.scope)}</textarea></div>
+    <div class="grid2" style="gap:10px"><div class="form-group" style="margin:0"><label>الدورية</label><select id="soFreq${n}">${Object.entries(SO_FREQ).map(([k, v]) => `<option value="${k}" ${it.frequency === k ? 'selected' : ''}>${v}</option>`).join('')}</select></div>
+      ${fees ? `<div class="form-group" style="margin:0"><label>الأتعاب المقترحة (ج.م) — اختياري</label><input id="soAmt${n}" inputmode="decimal" value="${esc(it.amount)}" placeholder="فاضي = تُحدد بالاتفاق"></div>` : '<div class="muted" style="align-self:end;font-size:12px">الأتعاب مخفية في العرض ده</div>'}</div></div>`).join('');
+}
+function soPickCode(n) {
+  soReadForm(); const it = soDraft.items[n], s = BILLING_SERVICE_COLS.find(x => x.code === it.code);
+  if (s && (!it.title || BILLING_SERVICE_COLS.some(x => x.label === it.title))) it.title = s.label;
+  soDrawItems();
+}
+function soReadForm() {
+  const v = id => (document.getElementById(id) || {}).value;
+  Object.assign(soDraft, { client_name: (v('soClient') || '').trim(), offer_date: v('soDate') || todayStr(), valid_until: v('soValid') || null, start_date: v('soStart') || null,
+    intro: v('soIntro') || '', notes: v('soNotes') || '', show_fees: !!document.getElementById('soFees')?.checked });
+  soDraft.items = soDraft.items.map((it, n) => ({ code: v('soCode' + n) ?? it.code, title: (v('soTitle' + n) ?? it.title).trim(), scope: v('soScope' + n) ?? it.scope,
+    frequency: v('soFreq' + n) || it.frequency, amount: v('soAmt' + n) ?? it.amount }));
+}
+async function saveOffer(preview) {
+  if (!isGM()) return denied();
+  soReadForm(); const d = soDraft;
+  if (!d.client_name) return showToast('اكتب اسم الممول');
+  const items = d.items.filter(i => i.title || i.scope).map(i => ({ code: i.code || '', title: i.title, scope: i.scope, frequency: i.frequency, amount: String(i.amount).trim() === '' ? null : toAmount(i.amount) }));
+  if (!items.length) return showToast('ضيف خدمة واحدة على الأقل');
+  if (items.some(i => !i.title)) return showToast('اكتب اسم كل خدمة');
+  if (d.valid_until && d.valid_until < d.offer_date) return showToast('تاريخ الصلاحية قبل تاريخ العرض');
+  const c = billingClients.find(x => String(x.name).trim() === d.client_name);
+  const row = { client_id: c ? c.id : null, client_name: d.client_name, offer_date: d.offer_date, valid_until: d.valid_until, start_date: d.start_date,
+    intro: d.intro, items, show_fees: d.show_fees, notes: d.notes };
+  const id = d.editId || genId('SO');
+  const r = d.editId ? await db.from('service_offers').update(row).eq('id', id) : await db.from('service_offers').insert({ id, ...row, status: 'draft', created_by: currentUser.name });
+  if (r.error) return showToast('خطأ: ' + r.error.message);
+  document.getElementById('soForm')?.remove();
+  showToast('تم حفظ العرض ✓');
+  await fetchOffers(); if (offersEl && currentView === 'service-offers') drawServiceOffers();
+  if (preview) previewOffer(id);
+}
+
+/* ───────── عرض التفاصيل وتغيير الحالة ───────── */
+function openOfferView(id) {
+  const o = offersList.find(x => x.id === id); if (!o) return;
+  const st = soStatus(o), open = o.status === 'draft' || o.status === 'sent';
+  const rows = (o.items || []).map((it, n) => `<tr><td>${n + 1}</td><td style="text-align:right"><b>${esc(it.title)}</b>${it.scope ? `<div class="muted" style="white-space:pre-line;font-size:12px">${esc(it.scope)}</div>` : ''}</td><td>${SO_FREQ[it.frequency] || '—'}</td><td>${it.amount == null ? '—' : fmtMoney(it.amount)}</td></tr>`);
+  openVModal('soView', `📨 عرض خدمة ${esc(o.offer_no)}`, `${voucherMeta([['رقم العرض', o.offer_no], ['التاريخ', o.offer_date], ['الممول', o.client_name + (o.client_id ? '' : ' (ممول جديد)')], ['صالح حتى', o.valid_until],
+      ['الحالة', SO_STATUS[st][0]], ['الأتعاب في الخطاب', o.show_fees ? 'ظاهرة' : 'مخفية']])}
+    ${vTable(['#', 'الخدمة', 'الدورية', 'الأتعاب المقترحة (ج.م)'], rows, '')}
+    <div class="actions" style="flex-wrap:wrap"><button class="btn-primary" onclick="previewOffer('${esc(o.id)}')">📄 معاينة وطباعة وإرسال</button>
+      ${open ? `<button class="btn-ghost" onclick="document.getElementById('soView').remove();openOfferForm('${esc(o.id)}')">✏️ تعديل</button>` : ''}
+      ${o.status === 'draft' ? `<button class="btn-ghost" onclick="setOfferStatus('${esc(o.id)}','sent')">📤 اتبعت للممول</button>` : ''}
+      ${open ? `<button class="btn-success" onclick="acceptOffer('${esc(o.id)}')">✅ الممول وافق</button><button class="btn-ghost" onclick="setOfferStatus('${esc(o.id)}','rejected')">✖ الممول رفض</button>` : ''}
+      ${o.status === 'rejected' ? `<button class="btn-ghost" onclick="setOfferStatus('${esc(o.id)}','sent')">↩ رجّعه مُرسل</button>` : ''}
+      <button class="btn-ghost" onclick="document.getElementById('soView').remove();openOfferForm(null,'${esc(o.id)}')">⧉ نسخة جديدة</button>
+      ${o.status === 'draft' ? `<button class="btn-ghost" style="color:var(--red)" onclick="deleteOffer('${esc(o.id)}')">🗑 حذف</button>` : ''}</div>`, 760);
+}
+async function setOfferStatus(id, status) {
+  if (!isGM()) return denied();
+  const r = await db.from('service_offers').update({ status, status_at: new Date().toISOString() }).eq('id', id);
+  if (r.error) return showToast('خطأ: ' + r.error.message);
+  showToast(`تم — العرض بقى «${SO_STATUS[status][0]}»`);
+  await fetchOffers(); drawServiceOffers(); openOfferView(id);
+}
+async function deleteOffer(id) {
+  if (!isGM() || !confirm('حذف مسودة العرض نهائياً؟')) return;
+  const r = await db.from('service_offers').delete().eq('id', id);
+  if (r.error) return showToast('خطأ: ' + r.error.message);
+  document.getElementById('soView')?.remove(); showToast('تم حذف المسودة');
+  await fetchOffers(); drawServiceOffers();
+}
+// موافقة الممول: يتسجل في الدليل لو جديد، والخدمات الدورية اللي ليها أتعاب بتتضاف لأتعابه (نفس خانات أتعاب الممولين)
+async function acceptOffer(id) {
+  if (!isGM()) return denied();
+  const o = offersList.find(x => x.id === id); if (!o) return;
+  await fetchBilling();
+  let c = billingClients.find(x => x.id === o.client_id) || billingClients.find(x => String(x.name).trim() === String(o.client_name).trim());
+  const add = (o.items || []).filter(i => BILLING_SERVICE_COLS.some(s => s.code === i.code) && i.frequency !== 'once' && Number(i.amount) > 0);
+  const other = (o.items || []).filter(i => !add.includes(i));
+  const msg = [`تسجيل موافقة ${o.client_name} على العرض ${o.offer_no}.`, !c ? '• الممول هيتسجل في دليل الممولين.' : '',
+    add.length ? `• هيتضاف لأتعابه: ${add.map(i => `${i.title} (${fmtMoney(i.amount)} ج.م ${SO_FREQ[i.frequency]})`).join('، ')}. لو الخدمة موجودة قبل كده هتتعدل للمبلغ الجديد.` : '',
+    other.length ? `• مش هيتضاف للأتعاب الدورية تلقائياً: ${other.map(i => i.title).join('، ')} — تتفوتر بمطالبة أو فاتورة يدوي.` : '', 'تكمّل؟'].filter(Boolean).join('\n');
+  if (!confirm(msg)) return;
+  if (!c) {
+    const cid = genId('BC'), ins = await db.from('billing_clients').insert({ id: cid, name: String(o.client_name).trim(), active: true });
+    if (ins.error) return showToast('خطأ في تسجيل الممول: ' + ins.error.message);
+    c = { id: cid, name: o.client_name };
+  }
+  for (const i of add) {
+    const ex = billingServices.find(s => s.client_id === c.id && s.service_code === i.code);
+    const v = { frequency: i.frequency, amount: Number(i.amount), billing_month: i.code === 'income_return' ? (ex && ex.billing_month) || 4 : null };
+    const r = ex ? await db.from('billing_services').update(v).eq('id', ex.id) : await db.from('billing_services').insert({ id: genId('BS'), client_id: c.id, service_code: i.code, ...v });
+    if (r.error) return showToast('خطأ في إضافة الأتعاب: ' + r.error.message);
+  }
+  const r = await db.from('service_offers').update({ status: 'accepted', status_at: new Date().toISOString(), client_id: c.id }).eq('id', id);
+  if (r.error) return showToast('خطأ: ' + r.error.message);
+  if (add.length) await taxSync([c.id]);
+  await fetchBilling(); await fetchOffers();
+  showToast(add.length ? 'تم تسجيل الموافقة وإضافة الخدمات لأتعاب الممول ✓' : 'تم تسجيل موافقة الممول ✓');
+  drawServiceOffers(); openOfferView(id);
+}
+
+/* ───────── خطاب عرض الخدمة (نفس شكل كشف الحساب الرسمي) ───────── */
+function offerDocHtml(o) {
+  const c = billingClients.find(x => x.id === o.client_id) || billingClients.find(x => x.name === o.client_name);
+  const fees = o.show_fees, items = o.items || [];
+  const reg = [OFFICE_INFO.reg && `رقم القيد بسجل المحاسبين والمراجعين: <b>${esc(OFFICE_INFO.reg)}</b>`, OFFICE_INFO.tax && `رقم التسجيل الضريبي: <b>${esc(OFFICE_INFO.tax)}</b>`].filter(Boolean).join('<br>');
+  const contact = [OFFICE_INFO.address, OFFICE_INFO.phone, OFFICE_INFO.email].filter(Boolean).map(esc).join(' · ');
+  const micro = `<div class="micro">${'HAMADA AHMED ALI · ACCOUNTING · AUDITING · TAXATION · '.repeat(24)}</div>`;
+  const lines = t => String(t || '').split('\n').map(s => s.trim()).filter(Boolean);
+  const scope = t => { const l = lines(t); return l.length ? `<ul style="margin:3px 0 0;padding-right:16px;color:#4A5468;font-size:10px;line-height:1.7">${l.map(s => `<li>${esc(s.replace(/^[-•*]\s*/, ''))}</li>`).join('')}</ul>` : ''; };
+  const fee = i => i.amount == null ? '<span style="font-size:9.5px;color:#6B7385">تُحدد بالاتفاق</span>' : `${stmM(i.amount)}<small>ج.م ${SO_FREQ_DOC[i.frequency] || ''}</small>`;
+  const table = `<table><colgroup><col style="width:6%"><col style="width:${fees ? 56 : 76}%"><col style="width:18%">${fees ? '<col style="width:20%">' : ''}</colgroup>
+    <thead><tr><th>م</th><th class="r">الخدمة ونطاق العمل</th><th>الدورية</th>${fees ? '<th class="a">الأتعاب المقترحة</th>' : ''}</tr></thead>
+    <tbody>${items.map((i, n) => `<tr><td class="m">${n + 1}</td><td class="r"><b style="color:#0A1830;font-size:11.5px">${esc(i.title)}</b>${scope(i.scope)}</td><td>${SO_FREQ[i.frequency] || '—'}</td>${fees ? `<td class="a bal">${fee(i)}</td>` : ''}</tr>`).join('')}</tbody></table>`;
+  const terms = lines(o.notes), title = `عرض خدمة — ${o.client_name}`;
+  return `<div class="stm" data-report-title="${esc(title)}">${STM_CSS}<img class="stmt-wm" src="${LOGO_NAVY_URL}" alt="">
+    <div class="body"><div class="hd"><div class="emb"><div><img src="${LOGO_URL}" alt=""></div></div>
+      <div class="brand"><div class="en">Hamada Ahmed Ali</div><div class="tag">ACCOUNTING · AUDITING · TAXATION</div><div class="ar">مكتب حمادة أحمد علي — محاسبون ومراجعون</div></div>
+      ${reg ? `<div class="reg">${reg}</div>` : ''}</div><div class="goldline"></div>${micro}
+    <div class="pg">
+      <div class="title"><h1>عرض خدمة<span>SERVICE PROPOSAL</span></h1>
+        <dl class="meta"><dt>رقم العرض</dt><dd><bdi>${esc(o.offer_no || '—')}</bdi></dd><dt>التاريخ</dt><dd class="num">${stmDate(o.offer_date)}</dd>${o.valid_until ? `<dt>صالح حتى</dt><dd class="num">${stmDate(o.valid_until)}</dd>` : ''}</dl></div>
+      <div style="margin:13px 0 10px"><div class="lab">مقدَّم إلى السادة</div><div class="who">${esc(o.client_name)}</div>${c && c.legal_entity ? `<div class="ent">${esc(c.legal_entity)}</div>` : ''}</div>
+      <p style="margin:0 0 4px;font-size:11px;color:#26324A">تحية طيبة وبعد،</p>
+      ${o.intro ? `<p style="margin:0 0 6px;font-size:11px;line-height:1.9;color:#26324A;white-space:pre-line">${esc(o.intro)}</p>` : ''}
+      <div class="cl"><b>${items.length > 1 ? 'الخدمات المقترحة' : 'الخدمة المقترحة'}</b><span>${fees ? 'المبالغ بالجنيه المصري' : ''}</span></div>
+      ${table}
+      ${o.start_date ? `<div class="closing"><div class="l"><b>تاريخ البدء المقترح</b><span>يمكن تعديله حسب ما يناسبكم</span></div><div class="v"><span class="num" style="font-size:15px">${stmDate(o.start_date)}</span></div></div>` : ''}
+      ${terms.length ? `<div class="notes"><b>الشروط والملاحظات</b>${terms.map((t, n) => `<p>${n + 1}. ${esc(t)}</p>`).join('')}</div>` : ''}
+      <p style="margin:14px 0 0;font-size:11px;line-height:1.9;color:#26324A">نتطلع لتشريفكم بالتعامل معنا، ويسعدنا الرد على أي استفسار.<br>وتفضلوا بقبول فائق الاحترام والتقدير،،</p>
+      <div class="sign"><div class="s"><b>موافقة الممول</b><i></i>الاسم والتوقيع</div><div class="s"><b>التاريخ</b><i></i>&nbsp;</div>
+        <div class="stamp"><div class="s" style="flex:1"><b>عن المكتب</b><i></i>المدير المسئول</div><div class="c"><div>ختم<br>المكتب</div></div></div></div>
+    </div>
+    ${micro}
+    <div class="ft"><div class="in"><span class="ph">${contact}</span><span>${esc(title)} — ${stmDate(o.offer_date)}</span></div>
+      <div class="conf">هذا العرض مُعد خصيصاً للسادة المذكورين أعلاه.</div></div>
+    </div></div>`;
+}
+function previewOffer(id) {
+  const o = offersList.find(x => x.id === id); if (!o) return;
+  document.getElementById('soView')?.remove();
+  openReportPreview(`عرض خدمة — ${o.client_name}`, offerDocHtml(o), { watermark: true });
 }
 
 /* ═══════════════════ الموقف الضريبي للممول + التسوية الضريبية + مذكرة مقابل التأخير (sql/tax-position.sql) ═══════════════════
