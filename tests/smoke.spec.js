@@ -51,5 +51,9 @@ test('شاشة حالة النظام في الإعدادات (المدير ال�
   await page.evaluate(() => navigateTo('settings'));
   await page.getByRole('button', { name: /افحص دلوقتي/ }).click();
   await expect(page.locator('#sysStatusBox table')).toBeVisible();
+  await page.getByRole('button', { name: /سلة المحذوفات/ }).first().click();
+  await expect(page.locator('#trashBox')).toContainText(/السلة فاضية/);
+  await page.getByRole('button', { name: /سجل التعديلات المالية/ }).click();
+  await expect(page.locator('#trashBox')).toContainText(/مفيش تعديلات/);
   expect(errors).toEqual([]);
 });

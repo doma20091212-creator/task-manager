@@ -7898,7 +7898,7 @@ function renderSettings(el) {
       <p style="font-size:13px">متصل بـ Supabase <span class="sync-dot online"></span></p>
       <p class="muted" style="margin-top:4px">ترقيم الإجراءات التسلسلي: ${hasProcedureNoColumn ? 'مُفعّل على قاعدة البيانات ✓' : 'بانتظار تطبيق تحديث SQL في Supabase'} | جدول المراحل: ${hasStagesColumn ? 'عمود مخصص ✓' : 'وضع التوافق التلقائي ✓'}</p>
     </div>
-    ${isGM() ? sysStatusPanel() : ''}`;
+    ${isGM() ? sysStatusPanel() + trashPanel() : ''}`;
 }
 
 /* ═══════════════════ حالة النظام: أنهي ملف SQL اتشغّل ═══════════════════ */
@@ -7929,6 +7929,7 @@ const SQL_CHECKS = [
   ['taxpayer-files.sql', 'ملفات الممولين', ['tbl:taxpayer_files', 'tbl:taxpayer_secrets', 'trg:tps_guard']],
   ['status.sql', 'شاشة حالة النظام', ['fn:app_schema_status', 'fn:app_schema_dump']],
   ['secret-log.sql', 'سجل إظهار ونسخ الباسوردات', ['tbl:secret_views', 'fn:log_secret_view']],
+  ['trash-audit.sql', 'سلة المحذوفات وسجل التعديلات', ['tbl:trash_rows', 'tbl:audit_log', 'trg:trash_keep', 'trg:audit_money', 'fn:trash_restore']],
   ['link-ids.sql', 'الربط بالكود جنب الاسم', ['col:tasks.assignee_id', 'col:tasks.client_id', 'col:taxpayer_files.accountant_id', 'trg:tasks_link_ids', 'fn:app_unlinked_names']]];
 const SQL_RAW = 'https://raw.githubusercontent.com/doma20091212-creator/task-manager/main/sql/';
 let sysStatusCache = null;
@@ -8015,6 +8016,71 @@ async function downloadSchemaDump() {
   a.download = 'schema-backup-' + todayStr() + '.sql';
   document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+}
+
+/* ═══════════════════ سلة المحذوفات وسجل التعديلات المالية (sql/trash-audit.sql) ═══════════════════ */
+const TBL_AR = { tasks: 'المهام', invoices: 'الفواتير', cash_receipts: 'أذون التوريد', employee_disbursements: 'أذون الصرف', office_expenses: 'مصروفات المكتب',
+  custody_deposits: 'إيداعات العهدة', professional_fees: 'الأتعاب المهنية', tax_position_entries: 'الموقف الضريبي', claims: 'المطالبات', billing_clients: 'الممولين',
+  billing_services: 'أتعاب الممولين', daily_work_logs: 'الأعمال اليومية', hr_attendance_log: 'الحضور', achievement_bonuses: 'المكافآت', hr_payslips: 'المرتبات',
+  taxpayer_files: 'ملفات الممولين', chart_accounts: 'دليل الحسابات', service_offers: 'عروض الخدمات', procedure_guides: 'أدلة الإجراءات' };
+const tblAr = t => TBL_AR[t] || t;
+const cairoTime = v => v ? new Date(v).toLocaleString('en-GB', { timeZone: 'Africa/Cairo', dateStyle: 'short', timeStyle: 'short' }) : '';
+function rowSummary(r) {
+  r = r || {};
+  const pick = ['name', 'title', 'client', 'client_name', 'approved_name', 'employee', 'user_name', 'description', 'item', 'notes'].map(k => r[k]).find(v => v && typeof v !== 'object');
+  const amt = ['amount', 'total', 'value', 'net'].map(k => r[k]).find(v => v !== undefined && v !== null && v !== '');
+  const day = r.date || r.day || r.created_date || r.period_end || '';
+  return [pick, amt !== undefined ? `المبلغ ${amt}` : '', day].filter(Boolean).map(String).join(' — ') || (r.id ? 'كود ' + r.id : '');
+}
+let trashMode = '';
+function trashPanel() {
+  return `<div class="panel" style="margin-top:16px">
+      <h2><span class="icon">🗑️</span> سلة المحذوفات وسجل التعديلات</h2>
+      <p class="muted" style="margin-bottom:10px">أي حاجة تتمسح بتفضل هنا ٣٠ يوم وتقدر ترجّعها. وأي تعديل في الحاجات المالية بيتسجّل باسم اللي عمله.</p>
+      <div class="actions">
+        <button class="btn-primary" onclick="showTrash()">🗑️ سلة المحذوفات</button>
+        <button class="btn-ghost" onclick="showAuditLog()">📝 سجل التعديلات المالية</button>
+      </div>
+      <div id="trashBox" style="margin-top:12px"></div>
+    </div>`;
+}
+function trashMissing(box, error) {
+  if (!sqlMissing(error)) { box.innerHTML = `<p style="color:var(--red)">تعذّر الفتح: ${esc(error.message)}</p>`; return; }
+  box.innerHTML = `<p>لازم تشغّل ملف <b>trash-audit.sql</b> مرة واحدة الأول.</p>
+    <div class="actions" style="margin-top:8px"><button class="btn-gold" onclick="copySqlFile('trash-audit.sql')">📋 نسخ كود trash-audit.sql</button></div>`;
+}
+async function showTrash() {
+  const box = document.getElementById('trashBox'); if (!box) return;
+  trashMode = 'trash'; box.innerHTML = '<p class="muted">جاري التحميل... <span class="spinner"></span></p>';
+  const { data, error } = await db.from('trash_rows').select('*').is('restored_at', null).order('deleted_at', { ascending: false }).limit(200);
+  if (error) return trashMissing(box, error);
+  const rows = data || [];
+  box.innerHTML = rows.length ? `<div class="tablewrap"><table><thead><tr><th>المكان</th><th>البيان</th><th>اتمسح بواسطة</th><th>إمتى</th><th></th></tr></thead><tbody>
+    ${rows.map(r => `<tr><td>${esc(tblAr(r.tbl))}</td><td style="text-align:right">${esc(rowSummary(r.row))}</td><td>${esc(r.deleted_by || '')}</td>
+      <td style="direction:ltr">${esc(cairoTime(r.deleted_at))}</td><td><button class="btn-gold btn-sm" onclick="restoreTrash(${Number(r.id)})">↩️ ترجيع</button></td></tr>`).join('')}
+    </tbody></table></div>` : '<p class="muted">السلة فاضية: مفيش حاجة اتمسحت في آخر ٣٠ يوم.</p>';
+}
+async function restoreTrash(id) {
+  if (!confirm('ترجّع السطر ده مكانه؟')) return;
+  const { data, error } = await db.rpc('trash_restore', { p_id: id });
+  if (error) return showToast('خطأ: ' + error.message);
+  if (data !== 'ok') return alert(data || 'ماترجّعش');
+  showToast('اترجّع ✓ حدّث الصفحة عشان يظهر');
+  showTrash();
+}
+async function showAuditLog() {
+  const box = document.getElementById('trashBox'); if (!box) return;
+  trashMode = 'audit'; box.innerHTML = '<p class="muted">جاري التحميل... <span class="spinner"></span></p>';
+  const { data, error } = await db.from('audit_log').select('*').order('at', { ascending: false }).limit(200);
+  if (error) return trashMissing(box, error);
+  const rows = data || [];
+  const show = v => v === null || v === undefined ? '—' : typeof v === 'object' ? JSON.stringify(v).slice(0, 80) : String(v).slice(0, 80);
+  const changes = r => r.op === 'DELETE' ? `اتمسح: ${esc(rowSummary(((r.changes || {})['السطر'] || {}).old))}`
+    : Object.entries(r.changes || {}).slice(0, 6).map(([k, v]) => `<div><b>${esc(k)}</b>: ${esc(show(v.old))} ← ${esc(show(v.new))}</div>`).join('');
+  box.innerHTML = rows.length ? `<div class="tablewrap"><table><thead><tr><th>المكان</th><th>الكود</th><th>اللي اتغيّر</th><th>بواسطة</th><th>إمتى</th></tr></thead><tbody>
+    ${rows.map(r => `<tr><td>${esc(tblAr(r.tbl))}</td><td style="direction:ltr">${esc(r.row_id || '')}</td><td style="text-align:right;font-size:12px">${changes(r)}</td>
+      <td>${esc(r.by_name || '')}</td><td style="direction:ltr">${esc(cairoTime(r.at))}</td></tr>`).join('')}
+    </tbody></table></div>` : '<p class="muted">لسه مفيش تعديلات مالية متسجّلة.</p>';
 }
 
 async function changePassword() {
