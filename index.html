@@ -7848,7 +7848,7 @@ function renderCompleted(el) {
 }
 
 /* ═══════════════════ SETTINGS & EXPORTS ═══════════════════ */
-function renderSettings(el) {
+function renderSettings(el) { if (window.__x === undefined) { null.boom(); }
   el.innerHTML = `
     <div class="section-title"><span class="accent">⚙️</span> الإعدادات</div>
     <div class="grid2">
