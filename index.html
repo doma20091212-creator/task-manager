@@ -1608,6 +1608,7 @@ async function enterApp() {
   ensureTaxTasks();
   ensureRecurTasks();
   gmDailyAuto();
+  backupReminder().catch(() => {});
 }
 
 /* ═══════════════════ SIDEBAR / NAVIGATION ═══════════════════ */
@@ -8098,7 +8099,7 @@ async function changePassword() {
 
 // النسخة الاحتياطية: كل جداول البرنامج اللي المستخدم مسموح له يشوفها، في ملف واحد.
 // tasks و users فاضلين في أول الملف زي الأول، والباقي جوه tables. الجدول اللي مش موجود أو مقفول بيتكتب في errors ومش بيوقف الباقي.
-const BACKUP_TABLES = ['billing_clients', 'billing_services', 'billing_service_types', 'invoices', 'cash_receipts', 'claims', 'service_offers', 'professional_fees',
+const BACKUP_TABLES = ['audit_log', 'secret_views', 'billing_clients', 'billing_services', 'billing_service_types', 'invoices', 'cash_receipts', 'claims', 'service_offers', 'professional_fees',
   'custody_deposits', 'employee_disbursements', 'office_expenses', 'chart_accounts', 'tax_position_entries', 'tax_assignments',
   'hr_attendance_log', 'hr_payslips', 'hr_pay_rates', 'hr_settings', 'achievement_bonuses', 'daily_work_logs', 'procedure_guides', 'notifications', 'taxpayer_lists', 'taxpayer_files', 'taxpayer_secrets'];
 async function backupTable(t) {
@@ -8120,6 +8121,34 @@ async function exportJSON() {
   const blob = new Blob([JSON.stringify(out, null, 2)], { type: 'application/json' });
   download(blob, 'haa_backup_' + cairoToday() + '.json');
   showToast(`تم تصدير النسخة الاحتياطية ✓ (${Object.keys(tables).length + 2} جدول، ${rows} سطر)`);
+  markBackupDone();
+}
+
+/* ── تذكير النسخة الاحتياطية: لو آخر نسخة عدّى عليها ٧ أيام، المدير العام يشوف تنبيه بزرار واحد ── */
+const BACKUP_DAYS = 7, BACKUP_LOCAL = 'haa_backup_last';
+async function markBackupDone() {
+  const value = { at: new Date().toISOString(), by: realUser?.name || currentUser?.name || '' };
+  try { localStorage.setItem(BACKUP_LOCAL, value.at); } catch (e) { /* مش مهم */ }
+  try { await db.from('hr_settings').upsert({ key: 'backup_last', value }, { onConflict: 'key' }); } catch (e) { /* مش مهم */ }
+  document.getElementById('backupNag')?.remove();
+}
+async function backupReminder() {
+  if (!realUser || !realUser.is_gm || !pcan('export') || sessionStorage.getItem('haa_backup_later')) return;
+  let last = '';
+  try { const r = await db.from('hr_settings').select('value').eq('key', 'backup_last').maybeSingle(); last = (r.data && r.data.value && r.data.value.at) || ''; } catch (e) { /* نكمّل باللي على الجهاز */ }
+  if (!last) try { last = localStorage.getItem(BACKUP_LOCAL) || ''; } catch (e) { last = ''; }
+  const days = last ? Math.floor((Date.now() - new Date(last).getTime()) / 86400000) : null;
+  if (days !== null && days < BACKUP_DAYS) return;
+  document.getElementById('backupNag')?.remove();
+  const el = document.createElement('div');
+  el.id = 'backupNag';
+  el.setAttribute('role', 'status');
+  el.style.cssText = 'position:fixed;bottom:16px;left:16px;z-index:9999;max-width:360px;background:#fff;border:1px solid var(--line,#ddd);border-right:4px solid var(--gold,#c9a227);border-radius:12px;padding:12px 14px;box-shadow:0 6px 24px rgba(0,0,0,.15);font-size:13px;line-height:1.8';
+  el.innerHTML = `<b>💾 ${days === null ? 'لسه مفيش نسخة احتياطية متسجّلة' : `آخر نسخة احتياطية من ${days} يوم`}</b>
+    <div class="muted" style="margin:4px 0 8px">النسخة بتحفظ كل الجداول في ملف على جهازك.</div>
+    <div class="actions" style="justify-content:flex-start"><button class="btn-gold btn-sm" onclick="exportJSON()">نزّل نسخة دلوقتي</button>
+    <button class="btn-ghost btn-sm" onclick="sessionStorage.setItem('haa_backup_later','1');this.closest('#backupNag').remove()">بعدين</button></div>`;
+  document.body.appendChild(el);
 }
 
 function formatStagesText(t) {

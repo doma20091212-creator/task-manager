@@ -10,7 +10,7 @@ const body = nav.slice(0, nav.indexOf('\n}\n'));
 const VIEWS = [...new Set([...body.matchAll(/case '([a-z0-9-]+)':/g)].map(m => m[1]))];
 const MOCK = fs.readFileSync(path.join(__dirname, 'mock-supabase.js'), 'utf8');
 
-async function openApp(page, role) {
+async function openApp(page, role, nag = false) {
   const errors = [];
   page.on('pageerror', e => errors.push(String(e && e.stack || e)));
   page.on('dialog', d => d.dismiss().catch(() => {}));
@@ -22,10 +22,11 @@ async function openApp(page, role) {
     if (/\.css(\?|$)/.test(url) || url.includes('fonts.')) return route.fulfill({ contentType: 'text/css', body: '' });
     return route.fulfill({ status: 200, contentType: 'application/json', body: '{}' });
   });
-  await page.addInitScript(r => {
+  await page.addInitScript(([r, nag]) => {
     localStorage.setItem('haa_session_v3', JSON.stringify({ id: r === 'worker' ? 'u-w1' : 'u-gm', token: 'test' }));
     localStorage.setItem('__mock_role', r);
-  }, role);
+    if (!nag) sessionStorage.setItem('haa_backup_later', '1');
+  }, [role, nag]);
   await page.goto('/index.html');
   await expect(page.locator('#appShell')).toHaveClass(/active/, { timeout: 15000 });
   return errors;
@@ -55,5 +56,13 @@ test('شاشة حالة النظام في الإعدادات (المدير ال�
   await expect(page.locator('#trashBox')).toContainText(/السلة فاضية/);
   await page.getByRole('button', { name: /سجل التعديلات المالية/ }).click();
   await expect(page.locator('#trashBox')).toContainText(/مفيش تعديلات/);
+  expect(errors).toEqual([]);
+});
+
+test('تذكير النسخة الاحتياطية بيظهر للمدير العام', async ({ page }) => {
+  const errors = await openApp(page, 'gm', true);
+  await expect(page.locator('#backupNag')).toBeVisible();
+  await page.getByRole('button', { name: 'بعدين' }).click();
+  await expect(page.locator('#backupNag')).toHaveCount(0);
   expect(errors).toEqual([]);
 });
