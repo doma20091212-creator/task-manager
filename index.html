@@ -7903,7 +7903,8 @@ const SQL_CHECKS = [
   ['service-offers.sql', 'عروض الخدمات', ['tbl:service_offers']],
   ['sap-check.sql', 'متابعة الساب', ['tbl:sap_checks', 'tbl:sap_check_items', 'fn:sap_files']],
   ['taxpayer-files.sql', 'ملفات الممولين', ['tbl:taxpayer_files', 'tbl:taxpayer_secrets', 'trg:tps_guard']],
-  ['status.sql', 'شاشة حالة النظام', ['fn:app_schema_status', 'fn:app_schema_dump']]];
+  ['status.sql', 'شاشة حالة النظام', ['fn:app_schema_status', 'fn:app_schema_dump']],
+  ['link-ids.sql', 'الربط بالكود جنب الاسم', ['col:tasks.assignee_id', 'col:tasks.client_id', 'col:taxpayer_files.accountant_id', 'trg:tasks_link_ids', 'fn:app_unlinked_names']]];
 const SQL_RAW = 'https://raw.githubusercontent.com/doma20091212-creator/task-manager/main/sql/';
 let sysStatusCache = null;
 
@@ -7953,6 +7954,20 @@ async function checkSysStatus() {
       </tr>`).join('')}</tbody>
     </table></div>
     ${noRls.length ? `<p class="muted" style="margin-top:8px">جداول من غير حماية صفوف (RLS): ${noRls.map(esc).join('، ')}</p>` : ''}`;
+  if ((sysStatusCache.fn || []).includes('app_unlinked_names')) showUnlinkedNames();
+}
+
+// الأسماء اللي مش لاقية صاحبها في المهام وملفات الممولين (غلطة كتابة أو اسم اتغيّر)
+async function showUnlinkedNames() {
+  const box = document.getElementById('sysStatusBox');
+  const { data, error } = await db.rpc('app_unlinked_names');
+  if (!box || error) return;
+  const rows = data || [];
+  box.insertAdjacentHTML('beforeend', `<h3 style="margin:16px 0 8px">🔗 الأسماء اللي مش مربوطة</h3>` + (rows.length
+    ? `<p class="muted" style="margin-bottom:8px">الاسم ده مكتوب في السجلات بس مش لاقي موظف أو ممول بنفس الاسم بالظبط. صحّح الاسم في المهمة أو في دليل الحسابات، والربط هيتعمل لوحده.</p>
+       <div class="tablewrap"><table><thead><tr><th>المكان</th><th>الاسم</th><th>عدد السجلات</th></tr></thead>
+       <tbody>${rows.map(r => `<tr><td>${esc(r.kind)}</td><td>${esc(r.name)}</td><td>${esc(r.n)}</td></tr>`).join('')}</tbody></table></div>`
+    : '<p>✅ كل الأسماء مربوطة بأصحابها.</p>'));
 }
 
 async function copySqlFile(file) {
