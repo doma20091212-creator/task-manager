@@ -7872,7 +7872,108 @@ function renderSettings(el) {
       <h2><span class="icon">☁️</span> حالة قاعدة البيانات</h2>
       <p style="font-size:13px">متصل بـ Supabase <span class="sync-dot online"></span></p>
       <p class="muted" style="margin-top:4px">ترقيم الإجراءات التسلسلي: ${hasProcedureNoColumn ? 'مُفعّل على قاعدة البيانات ✓' : 'بانتظار تطبيق تحديث SQL في Supabase'} | جدول المراحل: ${hasStagesColumn ? 'عمود مخصص ✓' : 'وضع التوافق التلقائي ✓'}</p>
+    </div>
+    ${isGM() ? sysStatusPanel() : ''}`;
+}
+
+/* ═══════════════════ حالة النظام: أنهي ملف SQL اتشغّل ═══════════════════ */
+// كل ملف ومعاه حاجات لو موجودة في قاعدة البيانات يبقى اتشغّل. قراءة فقط، مفيش أي تعديل في البيانات.
+const SQL_CHECKS = [
+  ['billing.sql', 'الفواتير والأتعاب', ['tbl:billing_clients', 'tbl:invoices', 'fn:generate_invoices', 'fn:confirm_invoices']],
+  ['custody.sql', 'العهدة والمصروفات', ['tbl:custody_deposits', 'tbl:employee_disbursements', 'tbl:office_expenses', 'tbl:professional_fees']],
+  ['security.sql', 'الدخول والصلاحيات', ['fn:app_login', 'fn:app_is_gm', 'fn:app_can', 'col:app_users.is_gm', 'trg:app_guard_users']],
+  ['protect.sql', 'قفل الجداول على المسجّلين', ['fn:client_rename_refs', 'trg:tasks_guard_quality', 'pol:tasks.must_login']],
+  ['sso.sql', 'الدخول من البوابة', ['tbl:app_sso_codes', 'fn:app_sso_login']],
+  ['portal-staff.sql', 'الموظفين في البوابة', ['fn:app_staff_for_portal']],
+  ['claims.sql', 'المطالبات', ['tbl:claims', 'fn:invoice_claims']],
+  ['rating.sql', 'تقييم المحاسبين', ['col:tasks.quality', 'fn:rating_data', 'fn:rating_save_settings']],
+  ['procedures.sql', 'الإجراءات الجديدة', ['fn:app_procedures']],
+  ['entities.sql', 'الكيان القانوني للمهمة', ['col:tasks.legal_entity']],
+  ['task-weight.sql', 'الوزن اليدوي للمهمة', ['col:tasks.weight']],
+  ['recurring.sql', 'المهام الدورية', ['col:tasks.recur', 'col:tasks.recur_parent', 'col:tasks.recur_last']],
+  ['eisenhower.sql', 'مصفوفة أيزنهاور', ['col:tasks.eisenhower', 'fn:matrix_save']],
+  ['attendance-mission.sql', 'حضور المأمورية', ['col:hr_attendance_log.is_mission', 'col:hr_attendance_log.office_in', 'fn:hr_punch2']],
+  ['tax-position.sql', 'الموقف الضريبي', ['tbl:tax_position_entries', 'col:billing_clients.activity_start', 'fn:tax_pos_settings']],
+  ['tax-other-diffs.sql', 'فروق ضريبية مضافة', ['tbl:tax_position_entries']],
+  ['tax-position-central.sql', 'الموقف حسب الحساب المركزي', ['fn:tax_pos_clients']],
+  ['client-name-en.sql', 'الاسم الإنجليزي للممول', ['col:billing_clients.name_en']],
+  ['report-contacts.sql', 'إيميل وواتساب التقارير', ['col:billing_clients.report_email', 'col:billing_clients.report_whatsapp']],
+  ['report-share.sql', 'روابط التقارير', ['tbl:report_shares', 'fn:report_share_put']],
+  ['service-offers.sql', 'عروض الخدمات', ['tbl:service_offers']],
+  ['sap-check.sql', 'متابعة الساب', ['tbl:sap_checks', 'tbl:sap_check_items', 'fn:sap_files']],
+  ['taxpayer-files.sql', 'ملفات الممولين', ['tbl:taxpayer_files', 'tbl:taxpayer_secrets', 'trg:tps_guard']],
+  ['status.sql', 'شاشة حالة النظام', ['fn:app_schema_status', 'fn:app_schema_dump']]];
+const SQL_RAW = 'https://raw.githubusercontent.com/doma20091212-creator/task-manager/main/sql/';
+let sysStatusCache = null;
+
+function sysStatusPanel() {
+  return `<div class="panel" style="margin-top:16px">
+      <h2><span class="icon">🩺</span> حالة النظام (ملفات SQL)</h2>
+      <p class="muted" style="margin-bottom:10px">بيشوف أنهي ملف SQL اتشغّل في Supabase وأنهي لأ. قراءة فقط، مابيغيّرش أي بيانات.</p>
+      <div class="actions">
+        <button class="btn-primary" onclick="checkSysStatus()">🔍 افحص دلوقتي</button>
+        <button class="btn-ghost" onclick="downloadSchemaDump()" title="ملف فيه تعريف كل الجداول والدوال، من غير أي بيانات">⬇️ تنزيل تعريف قاعدة البيانات</button>
+      </div>
+      <div id="sysStatusBox" style="margin-top:12px"></div>
     </div>`;
+}
+
+async function checkSysStatus() {
+  const box = document.getElementById('sysStatusBox');
+  if (!box) return;
+  box.innerHTML = '<p class="muted">جاري الفحص... <span class="spinner"></span></p>';
+  const { data, error } = await db.rpc('app_schema_status');
+  if (error) {
+    const missing = /app_schema_status|PGRST202|not find|does not exist/i.test((error.code || '') + ' ' + error.message);
+    box.innerHTML = missing
+      ? `<p>لازم تشغّل ملف <b>status.sql</b> مرة واحدة الأول عشان الفحص يشتغل.</p>
+         <div class="actions" style="margin-top:8px"><button class="btn-gold" onclick="copySqlFile('status.sql')">📋 نسخ كود status.sql</button></div>`
+      : `<p style="color:var(--red)">تعذّر الفحص: ${esc(error.message)}</p>`;
+    return;
+  }
+  sysStatusCache = data || {};
+  const have = new Set();
+  ['fn', 'tbl', 'col', 'pol', 'trg'].forEach(k => (sysStatusCache[k] || []).forEach(v => have.add(k + ':' + v)));
+  const rows = SQL_CHECKS.map(([file, label, reqs]) => {
+    const miss = reqs.filter(r => !have.has(r));
+    return { file, label, miss, ok: !miss.length };
+  });
+  const bad = rows.filter(r => !r.ok);
+  const noRls = (sysStatusCache.tbl || []).filter(t => !(sysStatusCache.rls || []).includes(t) && (sysStatusCache.col || []).some(c => c.startsWith(t + '.')));
+  box.innerHTML = `
+    <p style="margin-bottom:8px">${bad.length ? `⚠️ <b>${bad.length}</b> ملف لسه ماتشغّلش أو ناقص، من ${rows.length}.` : `✅ كل الملفات (${rows.length}) متشغّلة.`}</p>
+    <div class="tablewrap"><table>
+      <thead><tr><th>الملف</th><th>الميزة</th><th>الحالة</th><th></th></tr></thead>
+      <tbody>${rows.map(r => `<tr>
+        <td style="direction:ltr;text-align:right">${esc(r.file)}</td>
+        <td>${esc(r.label)}</td>
+        <td>${r.ok ? '✅ متشغّل' : `❌ ناقص<div class="muted" style="font-size:11px;direction:ltr;text-align:right">${r.miss.map(esc).join('، ')}</div>`}</td>
+        <td>${r.ok ? '' : `<button class="btn-ghost" onclick="copySqlFile('${esc(r.file)}')">📋 نسخ الكود</button>`}</td>
+      </tr>`).join('')}</tbody>
+    </table></div>
+    ${noRls.length ? `<p class="muted" style="margin-top:8px">جداول من غير حماية صفوف (RLS): ${noRls.map(esc).join('، ')}</p>` : ''}`;
+}
+
+async function copySqlFile(file) {
+  let text = '';
+  for (const url of ['sql/' + file, SQL_RAW + file]) {
+    try { const r = await fetch(url, { cache: 'no-store' }); if (r.ok) { text = await r.text(); if (text && !/^\s*</.test(text)) break; text = ''; } } catch (e) { /* جرّب المصدر التاني */ }
+  }
+  if (!text) return alert('مقدرتش أجيب الملف. افتحه من مجلد sql في GitHub وانسخه من هناك: ' + file);
+  try { await navigator.clipboard.writeText(text); showToast('اتنسخ كود ' + file + ' ✓ الصقه في Supabase → SQL Editor ودوس Run'); }
+  catch (e) { const w = window.open('', '_blank'); if (w) { w.document.write('<pre dir="ltr" style="white-space:pre-wrap">' + esc(text) + '</pre>'); } }
+}
+
+async function downloadSchemaDump() {
+  const { data, error } = await db.rpc('app_schema_dump');
+  if (error) return alert(/PGRST202|not find|does not exist/i.test((error.code || '') + ' ' + error.message)
+    ? 'لازم تشغّل ملف status.sql الأول (زرار «افحص دلوقتي» بيديك الكود).' : 'تعذّر التنزيل: ' + error.message);
+  const blob = new Blob([data || ''], { type: 'text/plain;charset=utf-8' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'schema-backup-' + todayStr() + '.sql';
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
 }
 
 async function changePassword() {
