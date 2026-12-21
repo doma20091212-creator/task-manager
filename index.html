@@ -1201,7 +1201,8 @@ let currentView = '';
 const SESSION_KEY = 'haa_session_v3';
 
 /* ═══════════════════ HELPERS ═══════════════════ */
-function todayStr() { return new Date().toISOString().slice(0, 10); }
+// تاريخ النهارده بتوقيت القاهرة (مش جرينتش)، عشان اللي يتسجّل بعد 12 بالليل ياخد تاريخ اليوم الصح
+function todayStr() { return new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Cairo' }).format(new Date()); }
 function esc(s) { return String(s ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c])); }
 function genId(prefix) { return prefix + '-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
 
@@ -8421,7 +8422,7 @@ function drawServiceOffers() {
 const soBlankItem = () => ({ code: '', title: '', scope: '', frequency: 'monthly', amount: '' });
 function openOfferForm(id, copyFrom) {
   const src = offersList.find(o => o.id === (id || copyFrom));
-  const today = todayStr(), plus = n => { const d = new Date(); d.setDate(d.getDate() + n); return d.toISOString().slice(0, 10); };
+  const today = todayStr(), plus = n => { const [y, m, dd] = today.split('-').map(Number); return new Date(Date.UTC(y, m - 1, dd + n)).toISOString().slice(0, 10); };
   soDraft = src ? { ...src, items: (src.items || []).map(i => ({ ...soBlankItem(), ...i, amount: i.amount == null ? '' : i.amount })) }
     : { client_name: '', offer_date: today, valid_until: plus(30), start_date: '', intro: SO_INTRO, items: [soBlankItem()], show_fees: true, notes: SO_TERMS };
   if (copyFrom) Object.assign(soDraft, { id: undefined, offer_no: undefined, status: 'draft', offer_date: today, valid_until: plus(30), client_id: null });
