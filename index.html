@@ -5287,7 +5287,7 @@ async function renderAttendance(el) {
     el.innerHTML = head + `<div class="stats" style="margin-top:14px"><div class="stat"><small>حاضر</small><div class="num" style="color:var(--green)">${n('present')}</div></div>${attMis ? `<div class="stat"><small>في مأمورية</small><div class="num" style="color:var(--blue-pill)">${attRows.filter(r => r.is_mission).length}</div></div>` : ''}<div class="stat"><small>متأخر</small><div class="num" style="color:var(--red)">${attRows.filter(r => attCalc(r).late).length}</div></div><div class="stat"><small>غائب</small><div class="num">${n('absent')}</div></div><div class="stat"><small>إجازة / عطلة</small><div class="num">${n('leave') + n('holiday')}</div></div><div class="stat"><small>بدون تسجيل</small><div class="num">${list.filter(u => !by[u.id]).length}</div></div></div>
       <div class="panel">${vTable(['الموظف', 'الحالة', 'الحضور', ...(attMis ? ['🚗 مأمورية (مكان الجهة)', 'وصول المكتب'] : []), 'الانصراف', 'التأخير', 'ساعات العمل', 'ملاحظات', ''], list.map(u => { const r = by[u.id] || {}, c = attCalc(r), off = !ed || hrSelf(u.id) ? 'disabled' : '';
         return `<tr data-emp="${esc(u.id)}"><td><b>${esc(u.name)}</b></td><td><select class="at-s" ${off}><option value="">بدون تسجيل</option>${Object.entries(ATT_STATUS).map(([k, l]) => `<option value="${k}" ${r.status === k ? 'selected' : ''}>${l}</option>`).join('')}</select></td>
-          <td><input type="time" class="at-i" value="${hm(r.check_in)}" ${off}></td>${attMis ? `<td><input class="at-m" value="${esc(r.mission_entity || '')}" placeholder="مكتب" maxlength="200" style="min-width:150px" ${off}></td><td><input type="time" class="at-f" value="${hm(r.office_in)}" ${off}></td>` : ''}<td><input type="time" class="at-o" value="${hm(r.check_out)}" ${off}></td><td class="at-L">${c.late ? `<b style="color:var(--red)">${c.late} د</b>` : '—'}</td><td class="at-H">${c.mins ? dwFmt(c.mins) : '—'}</td><td><input class="at-n" value="${esc(r.notes || '')}" ${off}></td>
+          <td><input type="time" class="at-i" value="${hm(r.check_in)}" ${off}></td>${attMis ? `<td><input class="at-m" value="${esc(r.mission_entity || '')}" placeholder="مكتب" maxlength="200" style="min-width:150px" ${off}>${attGeo(r)}</td><td><input type="time" class="at-f" value="${hm(r.office_in)}" ${off}></td>` : ''}<td><input type="time" class="at-o" value="${hm(r.check_out)}" ${off}></td><td class="at-L">${c.late ? `<b style="color:var(--red)">${c.late} د</b>` : '—'}</td><td class="at-H">${c.mins ? dwFmt(c.mins) : '—'}</td><td><input class="at-n" value="${esc(r.notes || '')}" ${off}></td>
           <td style="white-space:nowrap">${off ? '' : `<button class="btn-success btn-sm" onclick="saveAttendance(this)">حفظ</button>`}${r.id && dl && !hrSelf(u.id) ? ` <button class="btn-danger btn-sm" onclick="deleteAttendance('${esc(r.id)}')">🗑</button>` : ''}</td></tr>`; }), '')}
         <p class="muted" style="margin-top:8px">اليوم اللي مالوش تسجيل مش بيتحسب غياب. الغياب بيتخصم من المرتب لما تختار له "غائب".${attMis ? ' «الحضور» = أول تسجيل في اليوم (وقت المأمورية لو بدأ بمأمورية)، ومنه بيتحسب التأخير. اكتب مكان الجهة عشان اليوم يبقى مأمورية، وامسحه عشان يرجع مكتب.' : ''}</p></div>`;
     return;
@@ -5322,7 +5322,7 @@ function printMissions() {
       <tbody>${Object.entries(by).map(([n, o]) => `<tr><td><b>${esc(n)}</b></td><td>${o.n}</td><td>${o.back}</td><td>${o.n - o.back}</td></tr>`).join('')}</tbody></table></div>
     <div class="tablewrap"><table><colgroup><col style="width:12%"><col style="width:16%"><col style="width:10%"><col style="width:30%"><col style="width:12%"><col style="width:10%"><col style="width:10%"></colgroup>
       <thead><tr><th>التاريخ</th><th>الموظف</th><th>حضور المأمورية</th><th>مكان الجهة</th><th>وصول المكتب</th><th>الانصراف</th><th>التأخير</th></tr></thead>
-      <tbody>${list.map(r => { const c = attCalc(r); return `<tr><td>${esc(String(r.work_date).slice(0, 10))}</td><td>${esc(r.employee_name)}</td><td>${hm(r.check_in) || '—'}</td><td>${esc(r.mission_entity || '—')}</td><td>${r.office_in ? hm(r.office_in) : (r.check_out ? 'ما رجعش' : '—')}</td><td>${hm(r.check_out) || '—'}</td><td>${c.late ? c.late + ' د' : '—'}</td></tr>`; }).join('')}</tbody></table></div>
+      <tbody>${list.map(r => { const c = attCalc(r); return `<tr><td>${esc(String(r.work_date).slice(0, 10))}</td><td>${esc(r.employee_name)}</td><td>${hm(r.check_in) || '—'}</td><td>${esc(r.mission_entity || '—')}${attGeo(r)}</td><td>${r.office_in ? hm(r.office_in) : (r.check_out ? 'ما رجعش' : '—')}</td><td>${hm(r.check_out) || '—'}</td><td>${c.late ? c.late + ' د' : '—'}</td></tr>`; }).join('')}</tbody></table></div>
     <div style="display:flex;justify-content:space-between;margin-top:18px;font-size:11px;color:#555"><span>مواعيد العمل ${hm(workHours.start)} – ${hm(workHours.end)} · سماح ${esc(workHours.grace)} دقيقة · التأخير من أول تسجيل في اليوم</span><span>توقيع المدير: ....................</span></div>`;
   document.body.classList.add('printing-report');
   const cleanup = () => document.body.classList.remove('printing-report');
@@ -5436,12 +5436,30 @@ async function punchMission(btn) {
   if (isActing()) return; btn.disabled = true; const { data, error } = await db.rpc('hr_punch2', { p_kind: 'mission' }); btn.disabled = false;
   if (error) return showToast(error.message);
   showToast(`تم تسجيل حضور المأمورية ${hm(data.check_in)} ✓ اكتب مكان الجهة`); attEditEnt = false; navigateTo('my-attendance');
+  sendMissionGeo('mission');
+}
+// الموقع وقت المأمورية (sql/mission-geo.sql): اختياري، والحضور اتسجّل خلاص قبله، فلو فشل مابيأثرش على حاجة
+function sendMissionGeo(kind) {
+  const put = args => { try { db.rpc('hr_mission_geo', { p_kind: kind, ...args }).then(() => {}, () => {}); } catch (e) { /* مش مهم */ } };
+  if (!navigator.geolocation) return put({ p_err: 'الجهاز مش بيدعم الموقع' });
+  navigator.geolocation.getCurrentPosition(
+    p => put({ p_lat: p.coords.latitude, p_lng: p.coords.longitude, p_acc: p.coords.accuracy }),
+    e => put({ p_err: e && e.code === 1 ? 'رفض يدّي الموقع' : 'الموقع ماوصلش' }),
+    { enableHighAccuracy: true, timeout: 15000, maximumAge: 60000 });
+}
+// 📍 جنب مكان الجهة: لينك على الخريطة لكل موقع اتسجّل، أو سبب إنه ماتسجّلش
+function attGeo(r) {
+  const g = Array.isArray(r && r.mission_geo) ? r.mission_geo : [];
+  return g.map(x => x.lat != null
+    ? ` <a href="https://www.google.com/maps?q=${encodeURIComponent(x.lat + ',' + x.lng)}" target="_blank" rel="noopener" title="${x.kind === 'entity' ? 'عند كتابة الجهة' : 'وقت الحضور'} ${esc(x.at || '')}${x.acc ? ' · دقة ' + esc(x.acc) + ' متر' : ''}">📍${esc(x.at || '')}</a>`
+    : ` <span class="muted" title="${esc(x.at || '')}">📍✖ ${esc(x.err || '')}</span>`).join('');
 }
 async function saveMissionEntity(btn) {
   const v = (document.getElementById('myEnt').value || '').trim(); if (!v) return showToast('اكتب مكان الجهة');
   btn.disabled = true; const { error } = await db.rpc('hr_punch2', { p_kind: 'entity', p_entity: v }); btn.disabled = false;
   if (error) return showToast(error.message);
   showToast('تم حفظ مكان الجهة ✓'); attEditEnt = false; navigateTo('my-attendance');
+  sendMissionGeo('entity');
 }
 async function punchOffice(btn) {
   if (isActing()) return; btn.disabled = true; const { data, error } = await db.rpc('hr_punch2', { p_kind: 'office' }); btn.disabled = false;
@@ -7931,6 +7949,7 @@ const SQL_CHECKS = [
   ['status.sql', 'شاشة حالة النظام', ['fn:app_schema_status', 'fn:app_schema_dump']],
   ['secret-log.sql', 'سجل إظهار ونسخ الباسوردات', ['tbl:secret_views', 'fn:log_secret_view']],
   ['trash-audit.sql', 'سلة المحذوفات وسجل التعديلات', ['tbl:trash_rows', 'tbl:audit_log', 'trg:trash_keep', 'trg:audit_money', 'fn:trash_restore']],
+  ['mission-geo.sql', 'إثبات المأمورية بالموقع', ['col:hr_attendance_log.mission_geo', 'fn:hr_mission_geo']],
   ['link-ids.sql', 'الربط بالكود جنب الاسم', ['col:tasks.assignee_id', 'col:tasks.client_id', 'col:taxpayer_files.accountant_id', 'trg:tasks_link_ids', 'fn:app_unlinked_names']]];
 const SQL_RAW = 'https://raw.githubusercontent.com/doma20091212-creator/task-manager/main/sql/';
 let sysStatusCache = null;
