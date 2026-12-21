@@ -1608,6 +1608,7 @@ async function enterApp() {
   ensureTaxTasks();
   ensureRecurTasks();
   gmDailyAuto();
+  backupReminder().catch(() => {});
 }
 
 /* ═══════════════════ SIDEBAR / NAVIGATION ═══════════════════ */
@@ -1615,7 +1616,8 @@ async function enterApp() {
 // page = [المعرّف، اسم التبويب، الاسم الكامل لو هي الصفحة الوحيدة الظاهرة في القسم، الأيقونة]
 const SECTIONS = [
   { key: 'home', icon: '🏠', label: 'الرئيسية', pages: [['dashboard', 'الرئيسية']] },
-  { key: 'tasks', icon: '📋', label: 'المهام', pages: [['tasks-all', 'كل المهام', 'جميع المهام', '📋'], ['tasks-today', 'اليوم', 'متابعة اليوم', '📅'], ['task-review', 'المراجعة والاعتماد', 'المراجعة والاعتماد', '🔍'], ['completed', 'المنجزات', 'سجل المنجزات', '✅'], ['exam-sessions', 'جلسات الفحص', 'جلسات الفحص', '⚖️'], ['sap-check', 'متابعة الساب', 'متابعة منظومة الساب', '🔁'], ['tax-obligations', 'الالتزامات الضريبية', 'الالتزامات الضريبية', '🧾']] },
+  { key: 'tasks', icon: '📋', label: 'المهام', pages: [['tasks-all', 'كل المهام', 'جميع المهام', '📋'], ['tasks-today', 'اليوم', 'متابعة اليوم', '📅'], ['task-review', 'المراجعة والاعتماد', 'المراجعة والاعتماد', '🔍'], ['completed', 'المنجزات', 'سجل المنجزات', '✅']] },
+  { key: 'tax', icon: '🏛️', label: 'الضرائب', pages: [['tax-obligations', 'الالتزامات الضريبية', 'الالتزامات الضريبية', '🧾'], ['exam-sessions', 'جلسات الفحص', 'جلسات الفحص', '⚖️'], ['sap-check', 'متابعة الساب', 'متابعة منظومة الساب', '🔁'], ['tax-position', 'الموقف الضريبي', 'الموقف الضريبي', '⚖️']] },
   { key: 'clients', icon: '👥', label: 'الممولين', pages: [['clients-data', 'الممولين']] },
   { key: 'billing', icon: '🧾', label: 'الفواتير والتحصيل', pages: [['invoices', 'الفواتير'], ['receipts', 'التوريدات'], ['client-statement', 'كشف الحساب'], ['accounts-summary', 'إجمالي الحسابات'], ['revenue-plan', 'خطة الإيراد'], ['claims', 'المطالبات'], ['uncollected', 'الفواتير غير المحصلة'], ['service-offers', 'عروض الخدمات']] },
   { key: 'cash', icon: '💰', label: 'الخزنة والمصروفات', pages: [['cash-vouchers', 'أذون الصرف', 'إذن صرف نقدية', '💵'], ['custody', 'العهدة', 'العهدة', '💰'], ['office-expenses', 'مصروفات المكتب', 'مصروفات المكتب', '🧮'], ['financial', 'ملخص الإدارة المالية', 'الإدارة المالية', '📒'], ['chart-accounts', 'دليل الحسابات', 'دليل الحسابات', '📚']] },
@@ -1629,7 +1631,7 @@ const SECTIONS = [
   { key: 'settings', icon: '⚙️', label: 'الإعدادات', pages: [['settings', 'الإعدادات', 'الإعدادات', '⚙️'], ['guides', 'دليل الإجراءات', 'دليل الإجراءات', '📘']] },
 ];
 // صفحات مشتركة: بتروح لقسم الإدارة لو المستخدم عنده صفحات تانية فيه، وإلا بتتحط مع صفحاته الشخصية
-const SHARED_PAGES = { 'task-review': ['tasks', 'my-work'], 'exam-sessions': ['tasks', 'my-work'], 'sap-check': ['tasks', 'my-work'], 'cash-vouchers': ['cash', 'my-money'] };
+const SHARED_PAGES = { 'task-review': ['tasks', 'my-work'], 'exam-sessions': ['tax', 'my-work'], 'sap-check': ['tax', 'my-work'], 'cash-vouchers': ['cash', 'my-money'] };
 function navSections() {        // المسموح فقط، والقسم الفاضي بيختفي. الصفحات الشخصية مش للمدير العام
   const allowed = (sec, id) => !(sec.personal && isGM()) && routeAllowed(id);
   const home = id => {
@@ -1800,6 +1802,7 @@ function navigateTo(view) {
     case 'cash-vouchers': pending = renderCashVouchers(main); break;
     case 'receipts': pending = renderReceipts(main); break;
     case 'reports': pending = renderReportsHub(main); break;
+    case 'tax-position': activeReport = 'tax-position'; pending = renderReportsHub(main); break;   // نفس تقرير الموقف الضريبي، من قسم الضرائب
     case 'ratings': pending = renderRatings(main); break;
     case 'daily-report': renderDailyActivityReport(main); break;
     case 'office-expenses': pending = renderOfficeExpenses(main); break;
@@ -5055,7 +5058,7 @@ const can = p => p === 'revenue' ? isGM() : p === 'vouchers' ? pcan('vouchers-ma
 const roleLabel = u => u.is_gm ? 'مدير عام' : u.role === 'admin' ? 'مدير' : 'موظف';
 const ROUTE_ALIAS = { employees: 'hr-employees', approvals: 'hr-approvals' };
 const hrTabs = () => HR_TABS.filter(t => pcan(t[0]));
-const routeAllowed = v => v === 'ratings' ? !!currentUser : v === 'sap-check' ? !!currentUser && (isGM() || (sapReady === true && sapFiles.length > 0)) : v === 'hr' ? hrTabs().length > 0 : v === 'daily-report' ? pcan('reports') : v === 'guides' ? hasGuides !== false && !!currentUser : v === 'tax-obligations' ? hasTax === true && canAssignTax() : v === 'task-review' ? !!hasReview && (pcan('tasks-all') || tasks.some(isReviewer)) : v === 'chart-accounts' ? pcan(v) || tpfMine().length > 0 : pcan(v);
+const routeAllowed = v => v === 'tax-position' ? pcan('reports') : v === 'ratings' ? !!currentUser : v === 'sap-check' ? !!currentUser && (isGM() || (sapReady === true && sapFiles.length > 0)) : v === 'hr' ? hrTabs().length > 0 : v === 'daily-report' ? pcan('reports') : v === 'guides' ? hasGuides !== false && !!currentUser : v === 'tax-obligations' ? hasTax === true && canAssignTax() : v === 'task-review' ? !!hasReview && (pcan('tasks-all') || tasks.some(isReviewer)) : v === 'chart-accounts' ? pcan(v) || tpfMine().length > 0 : pcan(v);
 function homeView() { return pcan('dashboard') ? 'dashboard' : pcan('my-tasks') ? 'my-tasks' : (navList()[0] || { pages: [['settings']] }).pages[0][0]; }
 const ownTask = t => !!t && t.assignee === currentUser.name;
 const canEditTask = t => pcan('tasks-all', 'e') || (ownTask(t) && pcan('my-tasks', 'e'));
@@ -5286,7 +5289,7 @@ async function renderAttendance(el) {
     el.innerHTML = head + `<div class="stats" style="margin-top:14px"><div class="stat"><small>حاضر</small><div class="num" style="color:var(--green)">${n('present')}</div></div>${attMis ? `<div class="stat"><small>في مأمورية</small><div class="num" style="color:var(--blue-pill)">${attRows.filter(r => r.is_mission).length}</div></div>` : ''}<div class="stat"><small>متأخر</small><div class="num" style="color:var(--red)">${attRows.filter(r => attCalc(r).late).length}</div></div><div class="stat"><small>غائب</small><div class="num">${n('absent')}</div></div><div class="stat"><small>إجازة / عطلة</small><div class="num">${n('leave') + n('holiday')}</div></div><div class="stat"><small>بدون تسجيل</small><div class="num">${list.filter(u => !by[u.id]).length}</div></div></div>
       <div class="panel">${vTable(['الموظف', 'الحالة', 'الحضور', ...(attMis ? ['🚗 مأمورية (مكان الجهة)', 'وصول المكتب'] : []), 'الانصراف', 'التأخير', 'ساعات العمل', 'ملاحظات', ''], list.map(u => { const r = by[u.id] || {}, c = attCalc(r), off = !ed || hrSelf(u.id) ? 'disabled' : '';
         return `<tr data-emp="${esc(u.id)}"><td><b>${esc(u.name)}</b></td><td><select class="at-s" ${off}><option value="">بدون تسجيل</option>${Object.entries(ATT_STATUS).map(([k, l]) => `<option value="${k}" ${r.status === k ? 'selected' : ''}>${l}</option>`).join('')}</select></td>
-          <td><input type="time" class="at-i" value="${hm(r.check_in)}" ${off}></td>${attMis ? `<td><input class="at-m" value="${esc(r.mission_entity || '')}" placeholder="مكتب" maxlength="200" style="min-width:150px" ${off}></td><td><input type="time" class="at-f" value="${hm(r.office_in)}" ${off}></td>` : ''}<td><input type="time" class="at-o" value="${hm(r.check_out)}" ${off}></td><td class="at-L">${c.late ? `<b style="color:var(--red)">${c.late} د</b>` : '—'}</td><td class="at-H">${c.mins ? dwFmt(c.mins) : '—'}</td><td><input class="at-n" value="${esc(r.notes || '')}" ${off}></td>
+          <td><input type="time" class="at-i" value="${hm(r.check_in)}" ${off}></td>${attMis ? `<td><input class="at-m" value="${esc(r.mission_entity || '')}" placeholder="مكتب" maxlength="200" style="min-width:150px" ${off}>${attGeo(r)}</td><td><input type="time" class="at-f" value="${hm(r.office_in)}" ${off}></td>` : ''}<td><input type="time" class="at-o" value="${hm(r.check_out)}" ${off}></td><td class="at-L">${c.late ? `<b style="color:var(--red)">${c.late} د</b>` : '—'}</td><td class="at-H">${c.mins ? dwFmt(c.mins) : '—'}</td><td><input class="at-n" value="${esc(r.notes || '')}" ${off}></td>
           <td style="white-space:nowrap">${off ? '' : `<button class="btn-success btn-sm" onclick="saveAttendance(this)">حفظ</button>`}${r.id && dl && !hrSelf(u.id) ? ` <button class="btn-danger btn-sm" onclick="deleteAttendance('${esc(r.id)}')">🗑</button>` : ''}</td></tr>`; }), '')}
         <p class="muted" style="margin-top:8px">اليوم اللي مالوش تسجيل مش بيتحسب غياب. الغياب بيتخصم من المرتب لما تختار له "غائب".${attMis ? ' «الحضور» = أول تسجيل في اليوم (وقت المأمورية لو بدأ بمأمورية)، ومنه بيتحسب التأخير. اكتب مكان الجهة عشان اليوم يبقى مأمورية، وامسحه عشان يرجع مكتب.' : ''}</p></div>`;
     return;
@@ -5321,7 +5324,7 @@ function printMissions() {
       <tbody>${Object.entries(by).map(([n, o]) => `<tr><td><b>${esc(n)}</b></td><td>${o.n}</td><td>${o.back}</td><td>${o.n - o.back}</td></tr>`).join('')}</tbody></table></div>
     <div class="tablewrap"><table><colgroup><col style="width:12%"><col style="width:16%"><col style="width:10%"><col style="width:30%"><col style="width:12%"><col style="width:10%"><col style="width:10%"></colgroup>
       <thead><tr><th>التاريخ</th><th>الموظف</th><th>حضور المأمورية</th><th>مكان الجهة</th><th>وصول المكتب</th><th>الانصراف</th><th>التأخير</th></tr></thead>
-      <tbody>${list.map(r => { const c = attCalc(r); return `<tr><td>${esc(String(r.work_date).slice(0, 10))}</td><td>${esc(r.employee_name)}</td><td>${hm(r.check_in) || '—'}</td><td>${esc(r.mission_entity || '—')}</td><td>${r.office_in ? hm(r.office_in) : (r.check_out ? 'ما رجعش' : '—')}</td><td>${hm(r.check_out) || '—'}</td><td>${c.late ? c.late + ' د' : '—'}</td></tr>`; }).join('')}</tbody></table></div>
+      <tbody>${list.map(r => { const c = attCalc(r); return `<tr><td>${esc(String(r.work_date).slice(0, 10))}</td><td>${esc(r.employee_name)}</td><td>${hm(r.check_in) || '—'}</td><td>${esc(r.mission_entity || '—')}${attGeo(r)}</td><td>${r.office_in ? hm(r.office_in) : (r.check_out ? 'ما رجعش' : '—')}</td><td>${hm(r.check_out) || '—'}</td><td>${c.late ? c.late + ' د' : '—'}</td></tr>`; }).join('')}</tbody></table></div>
     <div style="display:flex;justify-content:space-between;margin-top:18px;font-size:11px;color:#555"><span>مواعيد العمل ${hm(workHours.start)} – ${hm(workHours.end)} · سماح ${esc(workHours.grace)} دقيقة · التأخير من أول تسجيل في اليوم</span><span>توقيع المدير: ....................</span></div>`;
   document.body.classList.add('printing-report');
   const cleanup = () => document.body.classList.remove('printing-report');
@@ -5435,12 +5438,30 @@ async function punchMission(btn) {
   if (isActing()) return; btn.disabled = true; const { data, error } = await db.rpc('hr_punch2', { p_kind: 'mission' }); btn.disabled = false;
   if (error) return showToast(error.message);
   showToast(`تم تسجيل حضور المأمورية ${hm(data.check_in)} ✓ اكتب مكان الجهة`); attEditEnt = false; navigateTo('my-attendance');
+  sendMissionGeo('mission');
+}
+// الموقع وقت المأمورية (sql/mission-geo.sql): اختياري، والحضور اتسجّل خلاص قبله، فلو فشل مابيأثرش على حاجة
+function sendMissionGeo(kind) {
+  const put = args => { try { db.rpc('hr_mission_geo', { p_kind: kind, ...args }).then(() => {}, () => {}); } catch (e) { /* مش مهم */ } };
+  if (!navigator.geolocation) return put({ p_err: 'الجهاز مش بيدعم الموقع' });
+  navigator.geolocation.getCurrentPosition(
+    p => put({ p_lat: p.coords.latitude, p_lng: p.coords.longitude, p_acc: p.coords.accuracy }),
+    e => put({ p_err: e && e.code === 1 ? 'رفض يدّي الموقع' : 'الموقع ماوصلش' }),
+    { enableHighAccuracy: true, timeout: 15000, maximumAge: 60000 });
+}
+// 📍 جنب مكان الجهة: لينك على الخريطة لكل موقع اتسجّل، أو سبب إنه ماتسجّلش
+function attGeo(r) {
+  const g = Array.isArray(r && r.mission_geo) ? r.mission_geo : [];
+  return g.map(x => x.lat != null
+    ? ` <a href="https://www.google.com/maps?q=${encodeURIComponent(x.lat + ',' + x.lng)}" target="_blank" rel="noopener" title="${x.kind === 'entity' ? 'عند كتابة الجهة' : 'وقت الحضور'} ${esc(x.at || '')}${x.acc ? ' · دقة ' + esc(x.acc) + ' متر' : ''}">📍${esc(x.at || '')}</a>`
+    : ` <span class="muted" title="${esc(x.at || '')}">📍✖ ${esc(x.err || '')}</span>`).join('');
 }
 async function saveMissionEntity(btn) {
   const v = (document.getElementById('myEnt').value || '').trim(); if (!v) return showToast('اكتب مكان الجهة');
   btn.disabled = true; const { error } = await db.rpc('hr_punch2', { p_kind: 'entity', p_entity: v }); btn.disabled = false;
   if (error) return showToast(error.message);
   showToast('تم حفظ مكان الجهة ✓'); attEditEnt = false; navigateTo('my-attendance');
+  sendMissionGeo('entity');
 }
 async function punchOffice(btn) {
   if (isActing()) return; btn.disabled = true; const { data, error } = await db.rpc('hr_punch2', { p_kind: 'office' }); btn.disabled = false;
@@ -7898,6 +7919,7 @@ function renderSettings(el) {
       <p style="font-size:13px">متصل بـ Supabase <span class="sync-dot online"></span></p>
       <p class="muted" style="margin-top:4px">ترقيم الإجراءات التسلسلي: ${hasProcedureNoColumn ? 'مُفعّل على قاعدة البيانات ✓' : 'بانتظار تطبيق تحديث SQL في Supabase'} | جدول المراحل: ${hasStagesColumn ? 'عمود مخصص ✓' : 'وضع التوافق التلقائي ✓'}</p>
     </div>
+    ${shareLinksPanel()}
     ${isGM() ? sysStatusPanel() + trashPanel() : ''}`;
 }
 
@@ -7930,6 +7952,8 @@ const SQL_CHECKS = [
   ['status.sql', 'شاشة حالة النظام', ['fn:app_schema_status', 'fn:app_schema_dump']],
   ['secret-log.sql', 'سجل إظهار ونسخ الباسوردات', ['tbl:secret_views', 'fn:log_secret_view']],
   ['trash-audit.sql', 'سلة المحذوفات وسجل التعديلات', ['tbl:trash_rows', 'tbl:audit_log', 'trg:trash_keep', 'trg:audit_money', 'fn:trash_restore']],
+  ['mission-geo.sql', 'إثبات المأمورية بالموقع', ['col:hr_attendance_log.mission_geo', 'fn:hr_mission_geo']],
+  ['report-share-30.sql', 'روابط التقارير ٣٠ يوم وإلغاؤها', ['fn:report_share_list', 'fn:report_share_revoke']],
   ['link-ids.sql', 'الربط بالكود جنب الاسم', ['col:tasks.assignee_id', 'col:tasks.client_id', 'col:taxpayer_files.accountant_id', 'trg:tasks_link_ids', 'fn:app_unlinked_names']]];
 const SQL_RAW = 'https://raw.githubusercontent.com/doma20091212-creator/task-manager/main/sql/';
 let sysStatusCache = null;
@@ -8083,6 +8107,40 @@ async function showAuditLog() {
     </tbody></table></div>` : '<p class="muted">لسه مفيش تعديلات مالية متسجّلة.</p>';
 }
 
+/* ═══════════════════ روابط التقارير المبعوتة: عرض وإلغاء (sql/report-share-30.sql) ═══════════════════ */
+function shareLinksPanel() {
+  return `<div class="panel" style="margin-top:16px">
+      <h2><span class="icon">🔗</span> روابط التقارير المبعوتة</h2>
+      <p class="muted" style="margin-bottom:10px">التقارير اللي اتبعتت برابط على الواتساب أو الميل. الرابط بينتهي بعد ٣٠ يوم، وتقدر تلغيه قبلها لو اتبعت غلط.</p>
+      <button class="btn-ghost" onclick="showShareLinks()">عرض الروابط</button>
+      <div id="shareLinksBox" style="margin-top:12px"></div>
+    </div>`;
+}
+async function showShareLinks() {
+  const box = document.getElementById('shareLinksBox'); if (!box) return;
+  box.innerHTML = '<p class="muted">جاري التحميل... <span class="spinner"></span></p>';
+  const { data, error } = await db.rpc('report_share_list');
+  if (error) {
+    box.innerHTML = sqlMissing(error) || /PGRST202/.test(error.code || '')
+      ? (isGM() ? `<p>لازم تشغّل ملف <b>report-share-30.sql</b> مرة واحدة الأول.</p><div class="actions" style="margin-top:8px"><button class="btn-gold" onclick="copySqlFile('report-share-30.sql')">📋 نسخ الكود</button></div>` : '<p class="muted">الميزة دي لسه مستنية المدير العام يفعّلها.</p>')
+      : `<p style="color:var(--red)">تعذّر التحميل: ${esc(error.message)}</p>`;
+    return;
+  }
+  const rows = data || [];
+  const d = v => v ? String(new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Cairo' }).format(new Date(v))) : '';
+  box.innerHTML = rows.length ? `<div class="tablewrap"><table><thead><tr><th>التقرير</th>${isGM() ? '<th>بعته</th>' : ''}<th>اتبعت</th><th>بينتهي</th><th></th></tr></thead><tbody>
+    ${rows.map(r => `<tr><td style="text-align:right">${esc(r.title || r.file_name || '')}</td>${isGM() ? `<td>${esc(r.created_by || '')}</td>` : ''}<td style="direction:ltr">${esc(d(r.created_at))}</td>
+      <td style="direction:ltr">${esc(d(r.expires_at))}</td><td><button class="btn-danger btn-sm" onclick="revokeShareLink('${esc(r.id)}')">إلغاء الرابط</button></td></tr>`).join('')}
+    </tbody></table></div>` : '<p class="muted">مفيش روابط شغالة دلوقتي.</p>';
+}
+async function revokeShareLink(id) {
+  if (!confirm('تلغي الرابط ده؟ اللي معاه الرابط مش هيقدر يفتح التقرير تاني.')) return;
+  const { data, error } = await db.rpc('report_share_revoke', { p_id: id });
+  if (error) return showToast('خطأ: ' + error.message);
+  showToast(data ? 'الرابط اتلغى ✓' : 'الرابط مش موجود');
+  showShareLinks();
+}
+
 async function changePassword() {
   const old = document.getElementById('oldPass').value;
   const newP = document.getElementById('newPass').value;
@@ -8098,7 +8156,7 @@ async function changePassword() {
 
 // النسخة الاحتياطية: كل جداول البرنامج اللي المستخدم مسموح له يشوفها، في ملف واحد.
 // tasks و users فاضلين في أول الملف زي الأول، والباقي جوه tables. الجدول اللي مش موجود أو مقفول بيتكتب في errors ومش بيوقف الباقي.
-const BACKUP_TABLES = ['billing_clients', 'billing_services', 'billing_service_types', 'invoices', 'cash_receipts', 'claims', 'service_offers', 'professional_fees',
+const BACKUP_TABLES = ['audit_log', 'secret_views', 'billing_clients', 'billing_services', 'billing_service_types', 'invoices', 'cash_receipts', 'claims', 'service_offers', 'professional_fees',
   'custody_deposits', 'employee_disbursements', 'office_expenses', 'chart_accounts', 'tax_position_entries', 'tax_assignments',
   'hr_attendance_log', 'hr_payslips', 'hr_pay_rates', 'hr_settings', 'achievement_bonuses', 'daily_work_logs', 'procedure_guides', 'notifications', 'taxpayer_lists', 'taxpayer_files', 'taxpayer_secrets'];
 async function backupTable(t) {
@@ -8120,6 +8178,34 @@ async function exportJSON() {
   const blob = new Blob([JSON.stringify(out, null, 2)], { type: 'application/json' });
   download(blob, 'haa_backup_' + cairoToday() + '.json');
   showToast(`تم تصدير النسخة الاحتياطية ✓ (${Object.keys(tables).length + 2} جدول، ${rows} سطر)`);
+  markBackupDone();
+}
+
+/* ── تذكير النسخة الاحتياطية: لو آخر نسخة عدّى عليها ٧ أيام، المدير العام يشوف تنبيه بزرار واحد ── */
+const BACKUP_DAYS = 7, BACKUP_LOCAL = 'haa_backup_last';
+async function markBackupDone() {
+  const value = { at: new Date().toISOString(), by: realUser?.name || currentUser?.name || '' };
+  try { localStorage.setItem(BACKUP_LOCAL, value.at); } catch (e) { /* مش مهم */ }
+  try { await db.from('hr_settings').upsert({ key: 'backup_last', value }, { onConflict: 'key' }); } catch (e) { /* مش مهم */ }
+  document.getElementById('backupNag')?.remove();
+}
+async function backupReminder() {
+  if (!realUser || !realUser.is_gm || !pcan('export') || sessionStorage.getItem('haa_backup_later')) return;
+  let last = '';
+  try { const r = await db.from('hr_settings').select('value').eq('key', 'backup_last').maybeSingle(); last = (r.data && r.data.value && r.data.value.at) || ''; } catch (e) { /* نكمّل باللي على الجهاز */ }
+  if (!last) try { last = localStorage.getItem(BACKUP_LOCAL) || ''; } catch (e) { last = ''; }
+  const days = last ? Math.floor((Date.now() - new Date(last).getTime()) / 86400000) : null;
+  if (days !== null && days < BACKUP_DAYS) return;
+  document.getElementById('backupNag')?.remove();
+  const el = document.createElement('div');
+  el.id = 'backupNag';
+  el.setAttribute('role', 'status');
+  el.style.cssText = 'position:fixed;bottom:16px;left:16px;z-index:9999;max-width:360px;background:#fff;border:1px solid var(--line,#ddd);border-right:4px solid var(--gold,#c9a227);border-radius:12px;padding:12px 14px;box-shadow:0 6px 24px rgba(0,0,0,.15);font-size:13px;line-height:1.8';
+  el.innerHTML = `<b>💾 ${days === null ? 'لسه مفيش نسخة احتياطية متسجّلة' : `آخر نسخة احتياطية من ${days} يوم`}</b>
+    <div class="muted" style="margin:4px 0 8px">النسخة بتحفظ كل الجداول في ملف على جهازك.</div>
+    <div class="actions" style="justify-content:flex-start"><button class="btn-gold btn-sm" onclick="exportJSON()">نزّل نسخة دلوقتي</button>
+    <button class="btn-ghost btn-sm" onclick="sessionStorage.setItem('haa_backup_later','1');this.closest('#backupNag').remove()">بعدين</button></div>`;
+  document.body.appendChild(el);
 }
 
 function formatStagesText(t) {
