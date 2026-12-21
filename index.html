@@ -7919,6 +7919,7 @@ function renderSettings(el) {
       <p style="font-size:13px">متصل بـ Supabase <span class="sync-dot online"></span></p>
       <p class="muted" style="margin-top:4px">ترقيم الإجراءات التسلسلي: ${hasProcedureNoColumn ? 'مُفعّل على قاعدة البيانات ✓' : 'بانتظار تطبيق تحديث SQL في Supabase'} | جدول المراحل: ${hasStagesColumn ? 'عمود مخصص ✓' : 'وضع التوافق التلقائي ✓'}</p>
     </div>
+    ${shareLinksPanel()}
     ${isGM() ? sysStatusPanel() + trashPanel() : ''}`;
 }
 
@@ -7952,6 +7953,7 @@ const SQL_CHECKS = [
   ['secret-log.sql', 'سجل إظهار ونسخ الباسوردات', ['tbl:secret_views', 'fn:log_secret_view']],
   ['trash-audit.sql', 'سلة المحذوفات وسجل التعديلات', ['tbl:trash_rows', 'tbl:audit_log', 'trg:trash_keep', 'trg:audit_money', 'fn:trash_restore']],
   ['mission-geo.sql', 'إثبات المأمورية بالموقع', ['col:hr_attendance_log.mission_geo', 'fn:hr_mission_geo']],
+  ['report-share-30.sql', 'روابط التقارير ٣٠ يوم وإلغاؤها', ['fn:report_share_list', 'fn:report_share_revoke']],
   ['link-ids.sql', 'الربط بالكود جنب الاسم', ['col:tasks.assignee_id', 'col:tasks.client_id', 'col:taxpayer_files.accountant_id', 'trg:tasks_link_ids', 'fn:app_unlinked_names']]];
 const SQL_RAW = 'https://raw.githubusercontent.com/doma20091212-creator/task-manager/main/sql/';
 let sysStatusCache = null;
@@ -8103,6 +8105,40 @@ async function showAuditLog() {
     ${rows.map(r => `<tr><td>${esc(tblAr(r.tbl))}</td><td style="direction:ltr">${esc(r.row_id || '')}</td><td style="text-align:right;font-size:12px">${changes(r)}</td>
       <td>${esc(r.by_name || '')}</td><td style="direction:ltr">${esc(cairoTime(r.at))}</td></tr>`).join('')}
     </tbody></table></div>` : '<p class="muted">لسه مفيش تعديلات مالية متسجّلة.</p>';
+}
+
+/* ═══════════════════ روابط التقارير المبعوتة: عرض وإلغاء (sql/report-share-30.sql) ═══════════════════ */
+function shareLinksPanel() {
+  return `<div class="panel" style="margin-top:16px">
+      <h2><span class="icon">🔗</span> روابط التقارير المبعوتة</h2>
+      <p class="muted" style="margin-bottom:10px">التقارير اللي اتبعتت برابط على الواتساب أو الميل. الرابط بينتهي بعد ٣٠ يوم، وتقدر تلغيه قبلها لو اتبعت غلط.</p>
+      <button class="btn-ghost" onclick="showShareLinks()">عرض الروابط</button>
+      <div id="shareLinksBox" style="margin-top:12px"></div>
+    </div>`;
+}
+async function showShareLinks() {
+  const box = document.getElementById('shareLinksBox'); if (!box) return;
+  box.innerHTML = '<p class="muted">جاري التحميل... <span class="spinner"></span></p>';
+  const { data, error } = await db.rpc('report_share_list');
+  if (error) {
+    box.innerHTML = sqlMissing(error) || /PGRST202/.test(error.code || '')
+      ? (isGM() ? `<p>لازم تشغّل ملف <b>report-share-30.sql</b> مرة واحدة الأول.</p><div class="actions" style="margin-top:8px"><button class="btn-gold" onclick="copySqlFile('report-share-30.sql')">📋 نسخ الكود</button></div>` : '<p class="muted">الميزة دي لسه مستنية المدير العام يفعّلها.</p>')
+      : `<p style="color:var(--red)">تعذّر التحميل: ${esc(error.message)}</p>`;
+    return;
+  }
+  const rows = data || [];
+  const d = v => v ? String(new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Cairo' }).format(new Date(v))) : '';
+  box.innerHTML = rows.length ? `<div class="tablewrap"><table><thead><tr><th>التقرير</th>${isGM() ? '<th>بعته</th>' : ''}<th>اتبعت</th><th>بينتهي</th><th></th></tr></thead><tbody>
+    ${rows.map(r => `<tr><td style="text-align:right">${esc(r.title || r.file_name || '')}</td>${isGM() ? `<td>${esc(r.created_by || '')}</td>` : ''}<td style="direction:ltr">${esc(d(r.created_at))}</td>
+      <td style="direction:ltr">${esc(d(r.expires_at))}</td><td><button class="btn-danger btn-sm" onclick="revokeShareLink('${esc(r.id)}')">إلغاء الرابط</button></td></tr>`).join('')}
+    </tbody></table></div>` : '<p class="muted">مفيش روابط شغالة دلوقتي.</p>';
+}
+async function revokeShareLink(id) {
+  if (!confirm('تلغي الرابط ده؟ اللي معاه الرابط مش هيقدر يفتح التقرير تاني.')) return;
+  const { data, error } = await db.rpc('report_share_revoke', { p_id: id });
+  if (error) return showToast('خطأ: ' + error.message);
+  showToast(data ? 'الرابط اتلغى ✓' : 'الرابط مش موجود');
+  showShareLinks();
 }
 
 async function changePassword() {

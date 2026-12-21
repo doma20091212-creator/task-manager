@@ -56,6 +56,8 @@ test('شاشة حالة النظام في الإعدادات (المدير ال�
   await expect(page.locator('#trashBox')).toContainText(/السلة فاضية/);
   await page.getByRole('button', { name: /سجل التعديلات المالية/ }).click();
   await expect(page.locator('#trashBox')).toContainText(/مفيش تعديلات/);
+  await page.getByRole('button', { name: 'عرض الروابط' }).click();
+  await expect(page.locator('#shareLinksBox')).toContainText(/مفيش روابط/);
   expect(errors).toEqual([]);
 });
 
