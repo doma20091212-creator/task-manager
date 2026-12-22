@@ -9128,7 +9128,7 @@ function spDrawItems() {
   const d = spDraft, box = document.getElementById('spItems'), hint = document.getElementById('spHint'); if (!box) return;
   const free = BILLING_SERVICE_COLS.filter(s => !d.items.some(i => i.code === s.code)), ids = d.members.map(m => m.id), n0 = d.items.filter(i => spCode(i.code)).length;
   hint.innerHTML = !d.target ? '' : !ids.length ? '<span style="color:var(--red)">مفيش ممولين نشطين هنا.</span>'
-    : `<div style="padding:8px 12px;border-radius:8px;background:#eef5ee;color:#1d5b34;font-size:13px">${n0 ? `✓ الخدمات دي من خطة الإيراد (${n0}).` : 'مفيش أتعاب مسجلة في خطة الإيراد هنا. ضيف الخدمات وهتتسجل فيها.'} أي تعديل في المبلغ أو الدورية أو الخدمات هيتغيّر في خطة الإيراد بعد الحفظ والتأكيد.</div>`;
+    : `<div style="padding:8px 12px;border-radius:8px;background:#eef5ee;color:#1d5b34;font-size:13px">${d.from ? 'الخدمات منسوخة من ممول تاني.' : n0 ? `✓ الخدمات دي من خطة الإيراد (${n0}).` : 'مفيش أتعاب مسجلة في خطة الإيراد هنا. ضيف الخدمات وهتتسجل فيها.'} أي تعديل في المبلغ أو الدورية أو الخدمات هيتغيّر في خطة الإيراد بعد الحفظ والتأكيد.</div>`;
   document.getElementById('spAdd').innerHTML = ids.length ? `<select style="width:auto" aria-label="إضافة خدمة" onchange="spAddItem(this.value)"><option value="">＋ إضافة خدمة</option>${free.map(s => `<option value="${s.code}">${esc(s.label)}</option>`).join('')}<option value="other">خدمة أخرى (اكتب اسمها)</option></select>` : '';
   const peers = d.central_account ? [] : spMembers(spCentral(billingClients.find(c => c.id === d.client_id))).filter(c => c.id !== d.client_id);
   box.innerHTML = d.items.map((it, n) => {
