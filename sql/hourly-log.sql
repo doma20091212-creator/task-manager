@@ -1,7 +1,9 @@
 -- ═══════════════════ تسجيل الشغل كل ساعة داخل المكتب ═══════════════════
 -- طول ما الموظف مسجّل حضور المكتب: شغل كل ساعة بيتسجّل في آخر 10 دقايق منها بس (مثلاً ساعة 10–11 بتفتح 10:50 وتقفل 11:00).
 -- مفيش أثر رجعي ولا تجميع، والوقت من السيرفر مش من جهاز الموظف. بينطبق على مراحل المهام و«أعمالي اليومية».
---   • المأمورية: التسجيل مفتوح طول المأمورية لنفس اليوم، لحد ما يسجّل وصول المكتب.
+--   • المأمورية: التسجيل مفتوح طول المأمورية لنفس اليوم. من وقت تسجيل حضور المكتب بيبقى ساعة بساعة،
+--     ما عدا أول ساعة: مفتوحة من وقت وصوله لحد آخرها، ومش بتتحسب عليه لو ماسجّلهاش.
+--   • المطلوب تسجيله هو الساعات اللي جوه مواعيد العمل (10 ص – 6 م). قبلها أو بعدها التسجيل متاح بس مش محسوب.
 --   • الانصراف في نص ساعة: ليه 10 دقايق بعد الانصراف يسجّل الساعة الأخيرة.
 --   • المدير العام مستثنى (يقدر يصلّح أي مرحلة).
 -- شغّل الملف كله مرة واحدة في Supabase → SQL Editor بعد attendance-mission.sql. آمن لو اتشغّل أكتر من مرة، ومش بيغيّر أي بيانات قديمة.
@@ -10,6 +12,17 @@
 insert into public.hr_settings(key, value)
 select 'hourly', jsonb_build_object('on', true, 'from', to_char((now() at time zone 'Africa/Cairo')::date + 1, 'YYYY-MM-DD'), 'window', 10, 'grace', 10)
  where not exists (select 1 from public.hr_settings where key = 'hourly');
+
+-- ───── مواعيد العمل من 10 ص لـ 6 م (فترة السماح زي ما هي) ─────
+-- بتأثر على حساب التأخير في الحضور والتقييم. تتغيّر من الحضور ← ⚙ المواعيد، وتشغيل الملف تاني مابيرجّعهاش.
+do $$ begin
+  if not exists (select 1 from public.hr_settings where key = 'work') then
+    insert into public.hr_settings(key, value) values ('work', '{"start":"10:00","end":"18:00","grace":15}');
+  elsif not exists (select 1 from public.hr_settings where key = 'hourly' and value ? 'work_set') then
+    update public.hr_settings set value = value || '{"start":"10:00","end":"18:00"}' where key = 'work';
+  end if;
+  update public.hr_settings set value = value || '{"work_set":true}' where key = 'hourly';
+end $$;
 
 -- ───── حالة التسجيل دلوقتي للمستخدم ─────
 -- mode: off (لسه مابدأش أو متوقف) | exempt | none (مفيش حضور) | mission | office | left
@@ -21,7 +34,9 @@ declare
   w int := coalesce((cfg->>'window')::int, 10); g int := coalesce((cfg->>'grace')::int, 10);
   d text := to_char(p_now, 'YYYY-MM-DD');
   m int := extract(hour from p_now)::int * 60 + extract(minute from p_now)::int;
-  r record; res jsonb; os int; co int; h int; a int; b int; op boolean; nx int; md text;
+  wk jsonb := coalesce((select value::jsonb from hr_settings where key = 'work' limit 1), '{}'::jsonb);
+  ws int := extract(epoch from coalesce(nullif(wk->>'start', ''), '10:00')::time)::int / 60; we int := extract(epoch from coalesce(nullif(wk->>'end', ''), '18:00')::time)::int / 60;
+  fst boolean := false; r record; res jsonb; os int; co int; h int; a int; b int; op boolean; nx int; md text;
 begin
   res := jsonb_build_object('from', cfg->>'from', 'day', d, 'window', w, 'open', false,
                             'sec', m * 60 + floor(extract(second from p_now))::int);
@@ -40,15 +55,15 @@ begin
 
   os := (select extract(hour from t)::int * 60 + extract(minute from t)::int from (select case when r.is_mission then r.office_in else r.ci end as t) x);
   if r.co is null then
-    md := 'office'; h := m / 60 * 60; b := h + 60; op := m >= b - w; nx := case when op then b else b - w end;
+    md := 'office'; h := m / 60 * 60; b := h + 60; fst := r.is_mission and os >= h; op := fst or m >= b - w; nx := case when op then b else b - w end;
   else
     md := 'left'; co := extract(hour from r.co)::int * 60 + extract(minute from r.co)::int;
     -- انصرف على رأس الساعة بالظبط: الساعة الأخيرة هي اللي قبلها
     h := case when co % 60 = 0 and co > os then co - 60 else co / 60 * 60 end;
-    b := co; op := m >= co and m < co + g; nx := co + g;
+    b := co; fst := r.is_mission and os >= h; op := m >= co and m < co + g; nx := co + g;
   end if;
   a := greatest(h, os);
-  return res || jsonb_build_object('mode', md, 'open', op and b > a, 'a', a, 'b', b, 'next', nx, 'required', b - a >= 15,
+  return res || jsonb_build_object('mode', md, 'open', op and b > a, 'a', a, 'b', b, 'next', nx, 'first', fst, 'required', not fst and least(b, we) - greatest(a, ws) >= 15,
     'logged', exists (select 1 from daily_work_logs l where l.employee_id::text = p_uid and left(l.work_date::text, 10) = d
                        and nullif(l.time_from::text, '')::time >= make_time(a / 60, a % 60, 0) and b > a
                        and extract(hour from nullif(l.time_from::text, '')::time) * 60 + extract(minute from nullif(l.time_from::text, '')::time) < b));

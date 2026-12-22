@@ -17,7 +17,7 @@ begin
   if p_to < p_from or p_to - p_from > 400 then raise exception 'الفترة غير صحيحة'; end if;
 
   select value into w from hr_settings where key = 'work';
-  w  := coalesce(w, '{"start":"09:00","end":"17:00","grace":15}'::jsonb);
+  w  := coalesce(w, '{"start":"10:00","end":"18:00","grace":15}'::jsonb);
   st := split_part(w->>'start', ':', 1)::int * 60 + split_part(w->>'start', ':', 2)::int;
   en := split_part(w->>'end', ':', 1)::int * 60 + split_part(w->>'end', ':', 2)::int;
   gr := coalesce(nullif(w->>'grace', '')::int, 0);

@@ -5289,7 +5289,7 @@ async function savePerms() {
 
 /* ── الحضور والانصراف ── */
 const ATT_STATUS = { present: 'حاضر', absent: 'غائب', leave: 'إجازة', holiday: 'عطلة رسمية' };
-let attMode = 'day', attDate = '', attMonth = '', attRows = [], workHours = { start: '09:00', end: '17:00', grace: 15 };
+let attMode = 'day', attDate = '', attMonth = '', attRows = [], workHours = { start: '10:00', end: '18:00', grace: 15 };
 // الحضور على مرحلتين (sql/attendance-mission.sql): attMis = الأعمدة الجديدة موجودة؟
 let attMis = null, attEditEnt = false;
 async function fetchAttMis() { if (attMis !== null) return attMis; const r = await db.from('hr_attendance_log').select('is_mission').limit(1); attMis = !r.error; return attMis; }
@@ -5452,7 +5452,7 @@ async function renderMyAttendance(el) {
       + (mis ? `<p style="margin-top:8px"><button class="btn-ghost btn-sm" onclick="attEditEnt=true;navigateTo('my-attendance')">✏️ تعديل مكان الجهة</button></p>` : '');
   el.innerHTML = `<div class="section-title"><span class="accent">🕘</span> حضوري وانصرافي</div>${hrNotice()}
     <div class="panel" style="text-align:center"><p class="muted">${today} · مواعيد العمل ${hm(workHours.start)} – ${hm(workHours.end)}</p>
-      <p style="margin:12px 0;font-size:16px;line-height:1.9">${st}</p>${mis && open && !t.office_in && !entBox ? `<p class="muted" style="margin:-6px 0 10px">${hwOn() ? 'سجّل شغل المأمورية قبل ما تضغط «تسجيل حضور المكتب»؛ بعدها التسجيل بيبقى كل ساعة.' : 'لما توصل المكتب اضغط «تسجيل حضور المكتب»'}</p>` : ''}
+      <p style="margin:12px 0;font-size:16px;line-height:1.9">${st}</p>${mis && open && !t.office_in && !entBox ? `<p class="muted" style="margin:-6px 0 10px">${hwOn() ? 'لما توصل المكتب اضغط «تسجيل حضور المكتب». أول ساعة بعدها التسجيل مفتوح، وبعد كده ساعة بساعة.' : 'لما توصل المكتب اضغط «تسجيل حضور المكتب»'}</p>` : ''}
       ${act}</div>
     ${myBackfillPanel()}
     <div class="panel" style="margin-top:14px"><div style="display:flex;align-items:center;gap:10px;margin-bottom:12px"><h2 style="margin:0">سجل الشهر</h2><input type="month" value="${attMonth}" style="width:auto;margin-right:auto" onchange="attMonth=this.value;navigateTo('my-attendance')"></div>
@@ -5863,7 +5863,8 @@ function hwDone() {
 }
 function hwMsg() {
   if (hwS.mode === 'none') return '🔒 سجّل حضورك الأول من صفحة «حضوري وانصرافي» عشان تقدر تسجّل الشغل.';
-  if (hwS.mode === 'mission') return '🚗 إنت في مأمورية: سجّل شغل النهارده في أي وقت لحد ما تسجّل حضور المكتب.';
+  if (hwS.mode === 'mission') return '🚗 إنت في مأمورية: سجّل شغل النهارده في أي وقت لحد ما تسجّل حضور المكتب، وبعدها ساعة بساعة.';
+  if (hwS.open && hwS.first && hwS.mode === 'office') return `🟢 أول ساعة بعد المأمورية مفتوحة من دلوقتي لحد <b>${hrsH12(hwS.b)}</b>. بعدها التسجيل في آخر ${hwS.window} دقايق من كل ساعة.`;
   if (hwS.open) return `🟢 متاح دلوقتي تسجّل شغل الساعة <b>${hwRange()}</b> — فاضل <b>${hwLeft()}</b>`;
   if (hwS.mode === 'left') return '🔒 سجّلت الانصراف، والتسجيل قفل.';
   return `🔒 تسجيل شغل الساعة ${hwRange()} بيفتح <b>${hrsH12(hwS.next)}</b> ويقفل ${hrsH12(hwS.b)}. تقدر تكتب من دلوقتي وتحفظ لما يفتح.`;
@@ -6060,8 +6061,9 @@ function hrsDay(u, day) {
     const att = inAtt(a, b), need = Math.min(45, Math.round(len * 0.75));
     const st = !att ? 'o' : mission ? 'm' : cov >= need ? 'g' : (cov > 0 || work) ? 'a' : 'r';
     // التسجيل بالساعة: مطلوب لو قعد في المكتب ربع ساعة أو أكتر من الساعة دي، والساعة قفلت
-    const oa = Math.max(h, os ?? 1440), ob = Math.min(h + 60, co ?? 0), over = day < cairoToday() || now >= (A && A.check_out ? Math.min(h + 60, co) + 10 : h + 60);
-    const req = hwFrom && day >= hwFrom && att && ob - oa >= 15 && over;
+    // جوه مواعيد العمل بس، وأول ساعة بعد المأمورية مش محسوبة
+    const oa = Math.max(h, os ?? 1440, toMin(workHours.start) ?? 0), ob = Math.min(h + 60, co ?? 0, toMin(workHours.end) ?? 1440), first = A && A.is_mission && os >= h && os < h + 60, over = day < cairoToday() || now >= (A && A.check_out ? Math.min(h + 60, co) + 10 : h + 60);
+    const req = hwFrom && day >= hwFrom && att && !first && ob - oa >= 15 && over;
     const reg = items.some(e => (e.hw || e.k === 'out') && Math.min(e.b ?? e.a, ob) > Math.max(e.a, oa));
     slots.push({ h, a, b, len, cov, st, items, att, req, reg });
   }
@@ -6132,7 +6134,7 @@ function hrsCommit(emps, forPrint) {
   const tbl = `<h2 style="margin:0 0 6px">الالتزام بالتسجيل كل ساعة</h2>${vTable(['الموظف', 'ساعات مطلوبة', 'اتسجلت في ميعادها', 'فاتت', 'الالتزام', 'الساعات اللي فاتت'],
     rows.map(r => `<tr><td><b>${esc(r.u.name)}</b></td><td>${r.req}</td><td>${r.reg}</td><td>${r.req - r.reg}</td><td><b style="color:${col(r.pct)}">${r.pct}%</b></td><td>${missTxt(r)}</td></tr>`)
       .concat(rows.length > 1 ? `<tr class="stages-total"><td>الإجمالي</td><td>${T.req}</td><td>${T.reg}</td><td>${T.req - T.reg}</td><td>${Math.round(T.reg * 100 / T.req)}%</td><td></td></tr>` : []), '')}
-    <p class="muted" style="margin:6px 0 0;font-size:12px">كل ساعة في المكتب مطلوب تسجيلها في آخر ${esc(hwS.window || 10)} دقايق منها. الساعة اللي قعد فيها أقل من ربع ساعة ووقت المأمورية مش محسوبين.</p>`;
+    <p class="muted" style="margin:6px 0 0;font-size:12px">كل ساعة في المكتب من ${hrsH12(toMin(workHours.start))} لـ ${hrsH12(toMin(workHours.end))} مطلوب تسجيلها في آخر ${esc(hwS.window || 10)} دقايق منها. وقت المأمورية وأول ساعة بعدها، والساعة اللي قعد فيها أقل من ربع ساعة، مش محسوبين.</p>`;
   return forPrint ? `<div>${tbl}</div>` : `<div class="panel" style="margin-top:14px">${tbl}</div>`;
 }
 
