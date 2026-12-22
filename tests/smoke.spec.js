@@ -109,3 +109,18 @@ test('الحضور إلزامي: كل الصفحات مقفولة لحد ما ي
   expect(await page.evaluate(() => currentView)).toBe('my-tasks');
   expect(errors).toEqual([]);
 });
+
+test('الفحوصات المطلوبة: السنوات من بعد آخر فحص لحد آخر سنة خلصت', async ({ page }) => {
+  const errors = await openApp(page, 'gm');
+  await page.evaluate(() => navigateTo('required-exams'));
+  await expect(page.locator('#mainContent table')).toBeVisible();
+  const r = await page.evaluate(() => Object.fromEntries(rxClientRows(tpClients[0], '2026-12-22').map(x => [x.tax.key, [rxLabel(x.c, x.tax, x.ys), x.stage || 'miss']])));
+  expect(r).toEqual({ income: ['2019 – 2025', 'none'], vat: ['', 'miss'], payroll: ['2021 – 2025', 'docs'] });   // الدمغة «لا ينطبق»، والمرتبات دخلت لها سنين بعد ما كانت جاهزة
+  expect(await page.evaluate(() => tpDate(new Date(new Date(2017, 3, 1).getTime() - 309000)))).toBe('2017-04-01');   // مكتبة الإكسيل بترجّع التاريخ ناقص دقايق
+  await page.evaluate(() => rxOpen('1', 'income', ''));
+  await page.locator('#rxForm button', { hasText: 'وصل إخطار بالفحص' }).click();
+  await page.locator('#rxForm input[type=date]').first().fill('2026-01-10');
+  await page.locator('#rxForm input[type=date]').first().dispatchEvent('change');
+  await expect(page.locator('#rxDue')).toHaveValue('2026-01-25');
+  expect(errors).toEqual([]);
+});

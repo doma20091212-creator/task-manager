@@ -1622,21 +1622,21 @@ async function enterApp() {
 const SECTIONS = [
   { key: 'home', icon: '🏠', label: 'الرئيسية', pages: [['dashboard', 'الرئيسية']] },
   { key: 'tasks', icon: '📋', label: 'المهام', pages: [['tasks-all', 'كل المهام', 'جميع المهام', '📋'], ['tasks-today', 'اليوم', 'متابعة اليوم', '📅'], ['task-review', 'المراجعة والاعتماد', 'المراجعة والاعتماد', '🔍'], ['completed', 'المنجزات', 'سجل المنجزات', '✅']] },
-  { key: 'tax', icon: '🏛️', label: 'الضرائب', pages: [['tax-obligations', 'الالتزامات الضريبية', 'الالتزامات الضريبية', '🧾'], ['exam-sessions', 'مواعيد جلسات لجان ومحاكم', 'مواعيد جلسات لجان ومحاكم', '⚖️'], ['sap-check', 'متابعة الساب', 'متابعة منظومة الساب', '🔁'], ['tax-position', 'الموقف الضريبي', 'الموقف الضريبي', '⚖️']] },
+  { key: 'tax', icon: '🏛️', label: 'الضرائب', pages: [['tax-obligations', 'الالتزامات الضريبية', 'الالتزامات الضريبية', '🧾'], ['exam-sessions', 'مواعيد جلسات لجان ومحاكم', 'مواعيد جلسات لجان ومحاكم', '⚖️'], ['sap-check', 'متابعة الساب', 'متابعة منظومة الساب', '🔁'], ['tax-position', 'الموقف الضريبي', 'الموقف الضريبي', '⚖️'], ['required-exams', 'الفحوصات المطلوبة', 'الفحوصات الضريبية المطلوبة', '📋']] },
   { key: 'clients', icon: '👥', label: 'الممولين', pages: [['clients-data', 'الممولين']] },
   { key: 'billing', icon: '🧾', label: 'الفواتير والتحصيل', pages: [['invoices', 'الفواتير'], ['receipts', 'التوريدات'], ['client-statement', 'كشف الحساب'], ['accounts-summary', 'إجمالي الحسابات'], ['revenue-plan', 'خطة الإيراد'], ['claims', 'المطالبات'], ['uncollected', 'الفواتير غير المحصلة'], ['service-offers', 'عروض الخدمات']] },
   { key: 'cash', icon: '💰', label: 'الخزنة والمصروفات', pages: [['cash-vouchers', 'أذون الصرف', 'إذن صرف نقدية', '💵'], ['custody', 'العهدة', 'العهدة', '💰'], ['office-expenses', 'مصروفات المكتب', 'مصروفات المكتب', '🧮'], ['financial', 'ملخص الإدارة المالية', 'الإدارة المالية', '📒'], ['chart-accounts', 'دليل الحسابات', 'دليل الحسابات', '📚']] },
   { key: 'hr', icon: '🏢', label: 'الموارد البشرية', pages: [['hr', 'الموارد البشرية']] },
   { key: 'reports', icon: '📑', label: 'التقارير', pages: [['reports', 'التقارير']] },
   { key: 'ratings', icon: '⭐', label: 'تقييم المحاسبين', pages: [['ratings', 'تقييم المحاسبين']] },
-  { key: 'my-work', personal: true, icon: '📋', label: 'مهامي', pages: [['my-tasks', 'كل مهامي', 'مهامي', '📋'], ['my-today', 'اليوم', 'متابعة اليوم', '📅'], ['task-review', 'للمراجعة', 'للمراجعة', '🔍'], ['my-completed', 'المنجزات', 'المنجزات', '✅'], ['exam-sessions', 'مواعيد جلسات لجان ومحاكم', 'مواعيد جلسات لجان ومحاكم', '⚖️'], ['sap-check', 'متابعة الساب', 'متابعة منظومة الساب', '🔁']] },
+  { key: 'my-work', personal: true, icon: '📋', label: 'مهامي', pages: [['my-tasks', 'كل مهامي', 'مهامي', '📋'], ['my-today', 'اليوم', 'متابعة اليوم', '📅'], ['task-review', 'للمراجعة', 'للمراجعة', '🔍'], ['my-completed', 'المنجزات', 'المنجزات', '✅'], ['exam-sessions', 'مواعيد جلسات لجان ومحاكم', 'مواعيد جلسات لجان ومحاكم', '⚖️'], ['sap-check', 'متابعة الساب', 'متابعة منظومة الساب', '🔁'], ['required-exams', 'الفحوصات المطلوبة', 'الفحوصات الضريبية المطلوبة', '📋']] },
   { key: 'my-daily', personal: true, icon: '📝', label: 'أعمالي اليومية', pages: [['my-daily', 'أعمالي اليومية']] },
   { key: 'my-money', personal: true, icon: '💰', label: 'العهدة والصرف', pages: [['my-custody', 'عهدتي', 'عهدتي', '💰'], ['cash-vouchers', 'أذون الصرف', 'إذن صرف نقدية', '💵']] },
   { key: 'my-file', personal: true, icon: '👤', label: 'ملفي', pages: [['my-attendance', 'الحضور والانصراف', 'حضوري وانصرافي', '🕘'], ['my-payroll', 'المرتب', 'مرتبي', '💵'], ['my-bonuses', 'المكافآت', 'مكافآتي', '🏆']] },
   { key: 'settings', icon: '⚙️', label: 'الإعدادات', pages: [['settings', 'الإعدادات', 'الإعدادات', '⚙️'], ['guides', 'دليل الإجراءات', 'دليل الإجراءات', '📘']] },
 ];
 // صفحات مشتركة: بتروح لقسم الإدارة لو المستخدم عنده صفحات تانية فيه، وإلا بتتحط مع صفحاته الشخصية
-const SHARED_PAGES = { 'task-review': ['tasks', 'my-work'], 'exam-sessions': ['tax', 'my-work'], 'sap-check': ['tax', 'my-work'], 'cash-vouchers': ['cash', 'my-money'] };
+const SHARED_PAGES = { 'task-review': ['tasks', 'my-work'], 'exam-sessions': ['tax', 'my-work'], 'sap-check': ['tax', 'my-work'], 'required-exams': ['tax', 'my-work'], 'cash-vouchers': ['cash', 'my-money'] };
 function navSections() {        // المسموح فقط، والقسم الفاضي بيختفي. الصفحات الشخصية مش للمدير العام
   const allowed = (sec, id) => !(sec.personal && isGM()) && routeAllowed(id);
   const home = id => {
@@ -1805,6 +1805,7 @@ function navigateTo(view) {
     case 'service-offers': pending = renderServiceOffers(main); break;
     case 'exam-sessions': pending = renderExamSessions(main); break;
     case 'sap-check': pending = renderSapCheck(main); break;
+    case 'required-exams': pending = renderRequiredExams(main); break;
     case 'cash-vouchers': pending = renderCashVouchers(main); break;
     case 'receipts': pending = renderReceipts(main); break;
     case 'reports': pending = renderReportsHub(main); break;
@@ -4867,7 +4868,7 @@ async function attachExam(obj) {
   if ([...EXAM_COMMITTEES, 'court'].includes(d.status) && !d.session_date) { showToast('اكتب تاريخ الجلسة'); return false; }
   if (d.status === 'court' && !d.court) { showToast('اختر المحكمة'); return false; }
   if (!(await examReady())) { showToast('المهمة هتتحفظ لكن بيانات الفحص لأ — شغّل sql/exam.sql في Supabase'); return true; }
-  obj.exam = old && old.exam && old.exam.result ? { ...d, result: old.exam.result } : d;   // نتيجة الفحص (الموقف الضريبي) بتتحفظ من زرارها
+  obj.exam = { ...d, ...(old && old.exam && old.exam.result ? { result: old.exam.result } : {}), ...(old && old.exam && old.exam.notice ? { notice: old.exam.notice } : {}) };   // نتيجة الفحص (الموقف الضريبي) بتتحفظ من زرارها
   if (old && old.title === obj.title && hasGuides) {
     const was = guideKeyOf(old), now = guideKeyOf({ title: obj.title, exam: d });
     if (was !== now && guideTpl(now)) obj.guide = guideSwitch(guideOf(old), now);
@@ -5112,7 +5113,7 @@ const can = p => p === 'revenue' ? isGM() : p === 'vouchers' ? pcan('vouchers-ma
 const roleLabel = u => u.is_gm ? 'مدير عام' : u.role === 'admin' ? 'مدير' : 'موظف';
 const ROUTE_ALIAS = { employees: 'hr-employees', approvals: 'hr-approvals' };
 const hrTabs = () => HR_TABS.filter(t => pcan(t[0]));
-const routeAllowed = v => attLocked() ? v === 'my-attendance' : v === 'tax-position' ? pcan('reports') : v === 'ratings' ? !!currentUser : v === 'sap-check' ? !!currentUser && (isGM() || (sapReady === true && sapFiles.length > 0)) : v === 'hr' ? hrTabs().length > 0 : v === 'daily-report' ? pcan('reports') : v === 'guides' ? hasGuides !== false && !!currentUser : v === 'tax-obligations' ? hasTax === true && canAssignTax() : v === 'task-review' ? !!hasReview && (pcan('tasks-all') || tasks.some(isReviewer)) : v === 'chart-accounts' ? pcan(v) || tpfMine().length > 0 : pcan(v);
+const routeAllowed = v => attLocked() ? v === 'my-attendance' : v === 'tax-position' ? pcan('reports') : v === 'ratings' || v === 'required-exams' ? !!currentUser : v === 'sap-check' ? !!currentUser && (isGM() || (sapReady === true && sapFiles.length > 0)) : v === 'hr' ? hrTabs().length > 0 : v === 'daily-report' ? pcan('reports') : v === 'guides' ? hasGuides !== false && !!currentUser : v === 'tax-obligations' ? hasTax === true && canAssignTax() : v === 'task-review' ? !!hasReview && (pcan('tasks-all') || tasks.some(isReviewer)) : v === 'chart-accounts' ? pcan(v) || tpfMine().length > 0 : pcan(v);
 function homeView() { return attLocked() ? 'my-attendance' : pcan('dashboard') ? 'dashboard' : pcan('my-tasks') ? 'my-tasks' : (navList()[0] || { pages: [['settings']] }).pages[0][0]; }
 const ownTask = t => !!t && t.assignee === currentUser.name;
 const canEditTask = t => pcan('tasks-all', 'e') || (ownTask(t) && pcan('my-tasks', 'e'));
@@ -6387,6 +6388,7 @@ function renderReportsHub(el) {
         ${pcan('tasks-all') ? '<button onclick="openMyTasksReport()">📋 تقرير المهام والمكافآت</button>' : ''}
         ${hasTax === true ? `<button class="${activeReport==='tax'?'active':''}" onclick="selectReport('tax')">🧾 تقارير الالتزامات الضريبية</button>` : ''}
         <button class="${activeReport==='tax-position'?'active':''}" onclick="selectReport('tax-position')">⚖️ الموقف الضريبي للممول</button>
+        <button onclick="navigateTo('required-exams')">📋 الفحوصات الضريبية المطلوبة</button>
         ${pcan('financial') ? `<button class="${activeReport==='procedure-expenses'?'active':''}" onclick="selectReport('procedure-expenses')">مصروفات الإجراءات</button>` : ''}
         ${pcan('office-expenses') ? `<button class="${activeReport==='office-expenses'?'active':''}" onclick="selectReport('office-expenses')">مصروفات المكتب</button>` : ''}
         ${can('revenue') ? `<button class="${activeReport==='client-statement'?'active':''}" onclick="selectReport('client-statement')">كشف حساب الممولين</button>` : ''}
@@ -6823,7 +6825,7 @@ function sapTaskHtml() {
   const rows = list.map((f, i) => {
     const it = sapItem(day, f.id), r = it ? it.result : '', open = sapOpen === f.id;
     const chip = (k, l, on) => `<button class="btn-sm" style="border:1.5px solid ${on ? (k === 'none' ? '#1e8c56' : '#2A5C99') : 'var(--line)'};background:${on ? (k === 'none' ? '#E5F4EC' : '#E8F0FB') : '#fff'};color:${on ? (k === 'none' ? '#187A4C' : '#2A5C99') : 'var(--muted)'};border-radius:99px;font-weight:700;white-space:nowrap" onclick="${k === 'none' ? `sapNone('${esc(f.id)}')` : `sapOpenBox('${esc(f.id)}')`}">${l}</button>`;
-    const sum = it && it.result === 'docs' ? (it.docs || []).map(d => `<div class="muted" style="font-size:11.5px;margin-top:3px">${d.kind === 'assessment' ? `⚖️ نموذج ربط ${esc(d.tax)} ${esc(d.years_from)}${d.years_to && d.years_to !== d.years_from ? '–' + esc(d.years_to) : ''} · آخر مهلة للطعن <b style="color:var(--red)">${esc(d.deadline)}</b>${d.exam_task_id ? ` · <a href="#" onclick="editTask('${esc(d.exam_task_id)}');return false">مهمة الفحص</a>` : ''}` : `📄 ${esc(d.note || 'مستند آخر')}`}</div>`).join('') : '';
+    const sum = it && it.result === 'docs' ? (it.docs || []).map(d => `<div class="muted" style="font-size:11.5px;margin-top:3px">${d.kind === 'assessment' ? `⚖️ نموذج ربط ${esc(d.tax)} ${esc(d.years_from)}${d.years_to && d.years_to !== d.years_from ? '–' + esc(d.years_to) : ''} · آخر مهلة للطعن <b style="color:var(--red)">${esc(d.deadline)}</b>${d.exam_task_id ? ` · <a href="#" onclick="editTask('${esc(d.exam_task_id)}');return false">مهمة الفحص</a>` : ''}` : d.kind === 'notice' ? `📨 ${esc(sapDocTxt(d))}` : `📄 ${esc(d.note || 'مستند آخر')}`}</div>`).join('') : '';
     return `<tr style="${open ? 'background:#fbfaf6' : ''}"><td>${i + 1}</td><td style="text-align:right"><b>${esc(f.name)}</b><div class="muted" style="font-size:11.5px">${esc(f.code || '')}${sapAllMe ? ' · ' + esc(f.accountant || 'بدون محاسب') : ''}</div></td>
       <td style="white-space:nowrap;font-size:12px">${sec(f, 'sap_user', 'يوزر')} ${sec(f, 'sap_pass', 'باسورد')}</td>
       <td><div style="display:flex;gap:6px;justify-content:center">${chip('none', '✅ لا يوجد جديد', r === 'none')}${chip('docs', '📄 يوجد مستندات', r === 'docs' || open)}</div>${open ? '' : sum}</td>
@@ -6843,8 +6845,8 @@ function sapTaskHtml() {
 }
 // ميعاد الجلسة: الجهة (نفس مراحل الفحص) وتاريخها ورقم وعنوان اللجنة، وبيترحّل لصفحة «مواعيد جلسات لجان ومحاكم» عن طريق مهمة الفحص
 const SAP_BODIES = [['internal', 'لجنة داخلية'], ['appeal_committee', 'لجنة طعن'], ['court', 'محكمة'], ['reconsider', 'لجنة إعادة النظر'], ['settle', 'لجنة فض منازعات'], ['dispute', 'لجنة إنهاء منازعات']];
-const SAP_KINDS = [['assessment', 'نموذج ربط'], ['session', '📅 ميعاد جلسة'], ['other', 'مستند آخر']];
-const sapFiled = d => d.kind === 'assessment' || d.kind === 'session';      // مستند بيتسجل على مهمة فحص
+const SAP_KINDS = [['assessment', 'نموذج ربط'], ['notice', '📨 إخطار بالفحص'], ['session', '📅 ميعاد جلسة'], ['other', 'مستند آخر']];
+const sapFiled = d => ['assessment', 'session', 'notice'].includes(d.kind);      // مستند بيتسجل على مهمة فحص
 const sapBody = d => (SAP_BODIES.find(x => x[0] === d.body) || [])[1] || '';
 const sapSesTxt = d => [d.court || sapBody(d), d.committee_no ? (d.body === 'court' ? '' : 'رقم ') + d.committee_no : '', d.committee_address].filter(Boolean).join(' — ');
 function sapBoxHtml(f) {
@@ -6856,8 +6858,8 @@ function sapBoxHtml(f) {
     return `<div style="${i ? 'border-top:1px dashed var(--line);padding-top:12px;margin-top:12px' : ''}">
       <div style="display:flex;gap:6px;margin-bottom:10px;align-items:center">${SAP_KINDS.map(([k, l]) => `<button type="button" class="btn-sm" ${d.exam_task_id ? 'disabled' : ''} style="flex:1;border:1.5px solid ${d.kind === k ? 'var(--navy)' : 'var(--line)'};background:${d.kind === k ? 'var(--navy)' : '#fff'};color:${d.kind === k ? '#fff' : 'var(--muted)'};font-weight:700" onclick="sapSet('${fid}',${i},'kind','${k}')">${l}</button>`).join('')}
         ${d.exam_task_id ? '' : docs.length > 1 ? `<button type="button" class="btn-ghost btn-sm" title="شيل المستند ده" onclick="sapDel('${fid}',${i})">✕</button>` : ''}</div>
-      ${d.exam_task_id ? `<div class="muted" style="font-size:12px;margin-bottom:8px">⚖️ ${d.kind === 'session' ? 'الجلسة دي اتسجلت' : 'النموذج ده اتسجل'} على <a href="#" onclick="editTask('${esc(d.exam_task_id)}');return false">مهمة الفحص</a> — أي تعديل فيه بيتعمل من المهمة نفسها.</div>` : ''}
-      <div class="formgrid">${d.kind === 'session' ? sapSessionFields(d, set, opts, yrs) : ''}${d.kind === 'assessment' ? `
+      ${d.exam_task_id ? `<div class="muted" style="font-size:12px;margin-bottom:8px">⚖️ ${d.kind === 'session' ? 'الجلسة دي اتسجلت' : d.kind === 'notice' ? 'الإخطار ده اتسجل' : 'النموذج ده اتسجل'} على <a href="#" onclick="editTask('${esc(d.exam_task_id)}');return false">مهمة الفحص</a> — أي تعديل فيه بيتعمل من المهمة نفسها.</div>` : ''}
+      <div class="formgrid">${d.kind === 'session' ? sapSessionFields(d, set, opts, yrs) : ''}${d.kind === 'notice' ? sapNoticeFields(d, set, opts, yrs) : ''}${d.kind === 'assessment' ? `
         <div class="form-group"><label>نوع الضريبة *</label><select ${set('tax')} ${d.exam_task_id ? 'disabled' : ''}>${opts(SAP_TAXES.map(x => x[0]), d.tax, 'اختر')}</select></div>
         <div class="form-group"><label>فترة النموذج: من سنة *</label><select ${set('years_from')} ${d.exam_task_id ? 'disabled' : ''}>${opts(yrs, d.years_from, 'من سنة')}</select></div>
         <div class="form-group"><label>إلى سنة *</label><select ${set('years_to')} ${d.exam_task_id ? 'disabled' : ''}>${opts(yrs, d.years_to, 'إلى سنة')}</select></div>
@@ -6866,7 +6868,17 @@ function sapBoxHtml(f) {
         <div class="form-group ${d.kind === 'assessment' ? '' : 'full'}" style="${d.kind === 'assessment' ? 'grid-column:span 2' : ''}"><label>${sapFiled(d) ? 'ملاحظة' : 'المستند إيه؟ *'}</label><input value="${esc(d.note || '')}" oninput="sapSet('${fid}',${i},'note',this.value,1)"></div></div></div>`;
   }).join('')}
     <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:12px"><button class="btn-primary btn-sm" ${sapBusy ? 'disabled' : ''} onclick="sapSave('${fid}')">💾 حفظ</button><button class="btn-ghost btn-sm" onclick="sapAdd('${fid}')">➕ مستند تاني</button><button class="btn-ghost btn-sm" onclick="sapOpen='';drawSap()">إلغاء</button>
-      ${docs.some(d => d.kind === 'session' && !d.exam_task_id) ? '<span style="font-size:12.5px;color:#187A4C;font-weight:700">📅 عند الحفظ الجلسة هتترحّل لوحدها لصفحة «مواعيد جلسات لجان ومحاكم»</span>' : ''}${docs.some(d => d.kind === 'assessment' && !d.exam_task_id) ? '<span style="font-size:12.5px;color:#187A4C;font-weight:700">⚖️ عند الحفظ هتتفتح لوحدها مهمة فحص للممول ده (أو يتسجل على مهمة الفحص المفتوحة لنفس الضريبة والسنين)، والطعن جزء جواها</span>' : ''}</div></div>`;
+      ${docs.some(d => d.kind === 'session' && !d.exam_task_id) ? '<span style="font-size:12.5px;color:#187A4C;font-weight:700">📅 عند الحفظ الجلسة هتترحّل لوحدها لصفحة «مواعيد جلسات لجان ومحاكم»</span>' : ''}${docs.some(d => d.kind === 'notice' && !d.exam_task_id) ? '<span style="font-size:12.5px;color:#187A4C;font-weight:700">📨 عند الحفظ هتتفتح مهمة فحص، والإخطار هيظهر في «الفحوصات المطلوبة»</span>' : ''}${docs.some(d => d.kind === 'assessment' && !d.exam_task_id) ? '<span style="font-size:12.5px;color:#187A4C;font-weight:700">⚖️ عند الحفظ هتتفتح لوحدها مهمة فحص للممول ده (أو يتسجل على مهمة الفحص المفتوحة لنفس الضريبة والسنين)، والطعن جزء جواها</span>' : ''}</div></div>`;
+}
+function sapNoticeFields(d, set, opts, yrs) {
+  const off = d.exam_task_id ? 'disabled' : '', due = d.notice_date ? examAddDays(d.notice_date, 15) : '';
+  return `<div class="form-group"><label>نوع الضريبة *</label><select ${set('tax')} ${off}>${opts(SAP_TAXES.map(x => x[0]), d.tax, 'اختر')}</select></div>
+        <div class="form-group"><label>سنوات الفحص: من سنة *</label><select ${set('years_from')} ${off}>${opts(yrs, d.years_from, 'من سنة')}</select></div>
+        <div class="form-group"><label>إلى سنة *</label><select ${set('years_to')} ${off}>${opts(yrs, d.years_to, 'إلى سنة')}</select></div>
+        <div class="form-group"><label>تاريخ استلام الإخطار *</label><input type="date" value="${esc(d.notice_date || '')}" ${set('notice_date')} ${off}></div>
+        <div class="form-group"><label>رقم الإخطار</label><input value="${esc(d.notice_no || '')}" ${set('notice_no')} ${off}></div>
+        <div class="form-group"><label>تاريخ الفحص المحدد</label><input type="date" value="${esc(d.exam_date || '')}" ${set('exam_date')} ${off}></div>
+        <div class="form-group full"><label>آخر ميعاد للمستندات (تلقائي: + ١٥ يوم)</label><div class="dep-box" style="background:#FAECEB;color:#B23B31;font-weight:800;margin:0">${due ? `${esc(due)} · ${examLeft(due)}` : 'اكتب تاريخ الاستلام'}</div></div>`;
 }
 function sapSessionFields(d, set, opts, yrs) {
   const off = d.exam_task_id ? 'disabled' : '', court = d.body === 'court';
@@ -6938,8 +6950,8 @@ async function sapExamTask(f, d) {
   }
   return sapNewExam(f, d, note, deadline, { status: 'assessed_open', assess_date: d.form_date, appeal_deadline: deadline, appeal_step: 'received' });
 }
-async function sapNewExam(f, d, note, due, exam) {
-  const client = f.task_name || f.name, title = (SAP_TAXES.find(x => x[0] === d.tax) || [])[1];
+async function sapNewExam(f, d, note, due, exam, src = 'متابعة الساب') {
+  const client = f.task_name || f.name, title = (SAP_TAXES.find(x => x[0] === d.tax) || [])[1] || 'فحص ' + d.tax;
   const assignee = f.accountant && getApprovedWorkers().some(u => u.name === f.accountant) ? f.accountant : currentUser.name;
   const prev = tasks.filter(t => t.client === client && t.reviewer && t.reviewer !== assignee).sort((a, b) => String(b.created_date || '').localeCompare(String(a.created_date || '')))[0];
   const obj = { id: genId('T'), client, category: 'الفحوصات', title, assignee, created_date: todayStr(), due_date: due, priority: 'عالية', status: 'جديد', completed_date: null,
@@ -6950,10 +6962,10 @@ async function sapNewExam(f, d, note, due, exam) {
   const { data, error } = await db.from('tasks').insert(obj).select();
   if (error) { showToast('خطأ في فتح مهمة الفحص: ' + error.message); return null; }
   const s = data && data[0];
-  await logActivity('add', 'مهمة فحص من متابعة الساب', `${(s && s.procedure_no) || obj.id} — ${client} | ${title}: ${note}`, obj.id);
+  await logActivity('add', 'مهمة فحص من ' + src, `${(s && s.procedure_no) || obj.id} — ${client} | ${title}: ${note}`, obj.id);
   return obj.id;
 }
-const SAP_SES_KEYS = ['body', 'session_date', 'court', 'committee_no', 'committee_address'];
+const SAP_SES_KEYS = ['body', 'session_date', 'court', 'committee_no', 'committee_address'], SAP_NOT_KEYS = ['notice_date', 'notice_no', 'exam_date'];
 async function sapSave(fid) {
   if (sapBusy) return;
   const f = sapFiles.find(x => x.id === fid), docs = (sapDraft[fid] || []).map(d => ({ ...d, note: String(d.note || '').trim() }));
@@ -6965,7 +6977,16 @@ async function sapSave(fid) {
       if (d.years_to < d.years_from) return showToast('«إلى سنة» لازم تكون بعد «من سنة»');
       if (!d.form_date) return showToast('اكتب تاريخ النموذج');
       d.deadline = examAddDays(d.form_date, 30);
-      SAP_SES_KEYS.forEach(k => delete d[k]);
+      [...SAP_SES_KEYS, ...SAP_NOT_KEYS].forEach(k => delete d[k]);
+    } else if (d.kind === 'notice') {
+      if (!d.tax) return showToast('اختر نوع الضريبة');
+      if (!d.years_from || !d.years_to) return showToast('اختر سنوات الفحص: من سنة وإلى سنة');
+      if (d.years_to < d.years_from) return showToast('«إلى سنة» لازم تكون بعد «من سنة»');
+      if (!d.notice_date) return showToast('اكتب تاريخ استلام الإخطار');
+      if (d.notice_date > cairoToday()) return showToast('تاريخ استلام الإخطار لسه ما جاش');
+      if (d.exam_date && d.exam_date < d.notice_date) return showToast('تاريخ الفحص لازم يكون بعد استلام الإخطار');
+      d.notice_no = String(d.notice_no || '').trim();
+      ['form_date', 'deadline', ...SAP_SES_KEYS].forEach(k => delete d[k]);
     } else if (d.kind === 'session') {
       ['court', 'committee_no', 'committee_address'].forEach(k => { d[k] = String(d[k] || '').trim(); }); if (d.body !== 'court') delete d.court;
       if (!d.body) return showToast('اختر الجهة');
@@ -6974,17 +6995,17 @@ async function sapSave(fid) {
       if (!d.tax) return showToast('اختر نوع الضريبة');
       if (!d.years_from || !d.years_to) return showToast('اختر سنوات النزاع: من سنة وإلى سنة');
       if (d.years_to < d.years_from) return showToast('«إلى سنة» لازم تكون بعد «من سنة»');
-      ['form_date', 'deadline'].forEach(k => delete d[k]);
+      ['form_date', 'deadline', ...SAP_NOT_KEYS].forEach(k => delete d[k]);
     } else {
       if (!d.note) return showToast('اكتب المستند إيه');
-      ['tax', 'years_from', 'years_to', 'form_date', 'deadline', ...SAP_SES_KEYS].forEach(k => delete d[k]);
+      ['tax', 'years_from', 'years_to', 'form_date', 'deadline', ...SAP_SES_KEYS, ...SAP_NOT_KEYS].forEach(k => delete d[k]);
     }
   }
   sapBusy = true; drawSap(); let made = 0;
   try {
     if (docs.some(d => sapFiled(d) && !d.exam_task_id) && !(await examReady())) return showToast('شغّل sql/exam.sql في Supabase الأول عشان مهمة الفحص تتفتح');
-    for (const d of docs) if (sapFiled(d) && !d.exam_task_id) { const id = await (d.kind === 'session' ? sapSessionTask : sapExamTask)(f, d); if (!id) return; d.exam_task_id = id; made++; }
-    if (await sapPut(fid, 'docs', docs)) { sapOpen = ''; delete sapDraft[fid]; showToast(made ? docs.some(d => d.kind === 'session') ? 'اتحفظ ✓ — والجلسة اترحّلت لمواعيد الجلسات 📅' : 'اتحفظ ✓ — واتسجل نموذج الربط على مهمة الفحص ⚖️' : 'اتحفظ ✓'); }
+    for (const d of docs) if (sapFiled(d) && !d.exam_task_id) { const id = await (d.kind === 'session' ? sapSessionTask : d.kind === 'notice' ? examNoticeTask : sapExamTask)(f, d, 'متابعة منظومة الساب ' + sapDayName(sapDay)); if (!id) return; d.exam_task_id = id; made++; }
+    if (await sapPut(fid, 'docs', docs)) { sapOpen = ''; delete sapDraft[fid]; showToast(made ? docs.some(d => d.kind === 'session') ? 'اتحفظ ✓ — والجلسة اترحّلت لمواعيد الجلسات 📅' : docs.every(d => d.kind !== 'assessment') ? 'اتحفظ ✓ — والإخطار اتسجل على مهمة الفحص 📨' : 'اتحفظ ✓ — واتسجل نموذج الربط على مهمة الفحص ⚖️' : 'اتحفظ ✓'); }
   } finally {
     sapBusy = false;
     if (made) { await fetchTasks(); buildSidebar(); }
@@ -7011,7 +7032,8 @@ const sapOpenForms = r => r.forms.filter(o => !(o.t && o.t.exam && ['appealed', 
 const sapAtStage = o => o.t && o.t.exam && [...EXAM_COMMITTEES, 'court'].includes(o.t.exam.status) ? 'في ' + (EXAM_STATUSES.find(x => x[0] === o.t.exam.status) || [])[2] : '';
 const sapAppealTxt = o => o.t && o.t.exam && o.t.exam.status === 'appealed' ? 'تم الطعن' + (o.t.exam.appeal_date ? ' ' + o.t.exam.appeal_date : '') : o.t && !isOpen(o.t) ? 'المهمة اتقفلت' : sapAtStage(o) || 'لم يُطعن';
 const sapYears = d => d.years_from + (d.years_to !== d.years_from ? ' – ' + d.years_to : '');
-const sapDocTxt = d => d.kind === 'session' ? `ميعاد جلسة ${d.session_date}: ${sapSesTxt(d)} — ${d.tax} ${sapYears(d)}${d.note ? ' — ' + d.note : ''}` : d.kind === 'assessment' ? `نموذج ربط ${d.tax} ${sapYears(d)} (${d.form_date})${d.note ? ' — ' + d.note : ''}` : d.note;
+const sapNoticeTxt = d => `${d.tax} عن ${sapYears(d)}${d.notice_no ? '، إخطار رقم ' + d.notice_no : ''}، استلمناه ${d.notice_date}${d.note ? ' — ' + d.note : ''}`;
+const sapDocTxt = d => d.kind === 'notice' ? `إخطار بالفحص ${sapNoticeTxt(d)}${d.exam_date ? ' — ميعاد الفحص ' + d.exam_date : ''}` : d.kind === 'session' ? `ميعاد جلسة ${d.session_date}: ${sapSesTxt(d)} — ${d.tax} ${sapYears(d)}${d.note ? ' — ' + d.note : ''}` : d.kind === 'assessment' ? `نموذج ربط ${d.tax} ${sapYears(d)} (${d.form_date})${d.note ? ' — ' + d.note : ''}` : d.note;
 
 /* إصدار التقرير (PDF / Excel / واتساب) من التبويبين: من «المهمة» بيطلع تقرير يوم المتابعة المفتوح، ومن «التقرير» بيطلع بالفلاتر المختارة */
 const sapScope = () => sapTab === 'task' ? { from: sapDay, to: sapDay, acc: sapF.acc, client: '' } : sapRepF;
@@ -7049,9 +7071,9 @@ const sapDocs = r => r.days.flatMap(day => r.files.flatMap(x => ((sapItem(day, x
 function sapDocsHtml(r) {
   const list = sapDocs(r), right = 'style="text-align:right"', chip = (t, st) => `<span style="display:inline-block;border-radius:6px;padding:1px 6px;font-weight:700;${st}">${t}</span>`;
   if (!list.length) return '<div class="empty">مفيش مستندات واردة في الفترة دي</div>';
-  return vTable(['م', 'اليوم', 'الممول', 'المحاسب', 'نوع المستند', 'التفاصيل', 'ميعاد الجلسة / آخر مهلة للطعن'], list.map((o, i) => { const a = o.d.kind === 'assessment', ses = o.d.kind === 'session';
-    return `<tr><td>${i + 1}</td><td>${sapDayName(o.day)}</td><td ${right}><b>${esc(o.x.name)}</b></td><td>${esc(o.x.accountant || 'بدون محاسب')}</td><td>${a ? chip('نموذج ربط', SAP_CELL.miss[1]) : ses ? chip('ميعاد جلسة', 'background:#FBF3DC;color:#8A6D1D') : chip('مستند آخر', SAP_CELL.docs[1])}</td>
-      <td ${right}>${a ? `${esc(o.d.tax)} عن ${esc(sapYears(o.d))} بتاريخ <span style="white-space:nowrap">${esc(o.d.form_date)}</span>${o.d.note ? '<br>' + esc(o.d.note) : ''}` : ses ? `<b>${esc(sapSesTxt(o.d))}</b><br>${esc(o.d.tax)} عن ${esc(sapYears(o.d))}${o.d.note ? '<br>' + esc(o.d.note) : ''}` : esc(o.d.note)}</td><td>${ses ? `<b>${esc(o.d.session_date)}</b><br>${examLeft(o.d.session_date)}` : a ? `<b>${esc(o.d.deadline)}</b><br>${sapAppealTxt(o) === 'لم يُطعن' ? examLeft(o.d.deadline) : esc(sapAppealTxt(o))}` : '—'}</td></tr>`; }), '');
+  return vTable(['م', 'اليوم', 'الممول', 'المحاسب', 'نوع المستند', 'التفاصيل', 'ميعاد الجلسة أو الفحص / آخر مهلة للطعن'], list.map((o, i) => { const a = o.d.kind === 'assessment', ses = o.d.kind === 'session';
+    return `<tr><td>${i + 1}</td><td>${sapDayName(o.day)}</td><td ${right}><b>${esc(o.x.name)}</b></td><td>${esc(o.x.accountant || 'بدون محاسب')}</td><td>${a ? chip('نموذج ربط', SAP_CELL.miss[1]) : ses ? chip('ميعاد جلسة', 'background:#FBF3DC;color:#8A6D1D') : o.d.kind === 'notice' ? chip('إخطار بالفحص', SAP_CELL.miss[1]) : chip('مستند آخر', SAP_CELL.docs[1])}</td>
+      <td ${right}>${a ? `${esc(o.d.tax)} عن ${esc(sapYears(o.d))} بتاريخ <span style="white-space:nowrap">${esc(o.d.form_date)}</span>${o.d.note ? '<br>' + esc(o.d.note) : ''}` : ses ? `<b>${esc(sapSesTxt(o.d))}</b><br>${esc(o.d.tax)} عن ${esc(sapYears(o.d))}${o.d.note ? '<br>' + esc(o.d.note) : ''}` : o.d.kind === 'notice' ? esc(sapNoticeTxt(o.d)) : esc(o.d.note)}</td><td>${ses ? `<b>${esc(o.d.session_date)}</b><br>${examLeft(o.d.session_date)}` : a ? `<b>${esc(o.d.deadline)}</b><br>${sapAppealTxt(o) === 'لم يُطعن' ? examLeft(o.d.deadline) : esc(sapAppealTxt(o))}` : o.d.kind === 'notice' && o.d.exam_date ? `<b>${esc(o.d.exam_date)}</b><br>ميعاد الفحص` : '—'}</td></tr>`; }), '');
 }
 function sapSummaryHtml(r) {
   const { rows, total } = sapSummary(r), col = p => p >= 98 ? '#187A4C' : p >= 90 ? '#B8892B' : '#B23B31';
@@ -7111,7 +7133,7 @@ function sapExport() {
   const sm = sapSummary(r), smRow = (x, i) => [i, x.a, x.n, x.done, x.left, x.p, x.docs];
   add('ملخص التقرير', [['م', 'المحاسب', 'ملفات المتابعة', 'تم متابعته', 'لم يتم متابعته', 'نسبة الإنجاز %', 'مستندات واردة'], ...sm.rows.map((x, i) => smRow(x, i + 1)), smRow(sm.total, '')]);
   add('المستندات الواردة', [['م', 'اليوم', 'الممول', 'المحاسب', 'نوع المستند', 'التفاصيل', 'آخر مهلة للطعن', 'الطعن', 'ميعاد الجلسة', 'الجهة', 'رقم اللجنة', 'عنوان اللجنة'], ...sapDocs(r).map((o, i) => { const a = o.d.kind === 'assessment';
-    return [i + 1, sapDayName(o.day), o.x.name, o.x.accountant || 'بدون محاسب', a ? 'نموذج ربط' : o.d.kind === 'session' ? 'ميعاد جلسة' : 'مستند آخر', a ? `${o.d.tax} عن ${sapYears(o.d)} بتاريخ ${o.d.form_date}${o.d.note ? ' — ' + o.d.note : ''}` : o.d.kind === 'session' ? `${o.d.tax} عن ${sapYears(o.d)}${o.d.note ? ' — ' + o.d.note : ''}` : o.d.note, a ? o.d.deadline : '', a ? sapAppealTxt(o) : '', o.d.session_date || '', o.d.kind === 'session' ? o.d.court || sapBody(o.d) : '', o.d.committee_no || '', o.d.committee_address || '']; })]);
+    return [i + 1, sapDayName(o.day), o.x.name, o.x.accountant || 'بدون محاسب', a ? 'نموذج ربط' : o.d.kind === 'session' ? 'ميعاد جلسة' : o.d.kind === 'notice' ? 'إخطار بالفحص' : 'مستند آخر', a ? `${o.d.tax} عن ${sapYears(o.d)} بتاريخ ${o.d.form_date}${o.d.note ? ' — ' + o.d.note : ''}` : o.d.kind === 'session' ? `${o.d.tax} عن ${sapYears(o.d)}${o.d.note ? ' — ' + o.d.note : ''}` : o.d.kind === 'notice' ? sapDocTxt(o.d) : o.d.note, a ? o.d.deadline : '', a ? sapAppealTxt(o) : '', o.d.session_date || '', o.d.kind === 'session' ? o.d.court || sapBody(o.d) : '', o.d.committee_no || '', o.d.committee_address || '']; })]);
   add('المتابعة', [['الممول', 'الكود', 'المحاسب', ...r.days.map(sapDayName)], ...r.files.map(x => [x.name, x.code || '', x.accountant || 'بدون محاسب', ...r.days.map(d => { const c = r.cell(d, x), it = sapItem(d, x.id);
     return c === 'docs' ? (it.docs || []).map(sapDocTxt).join(' | ') : SAP_CELL[c][2]; })])]);
   add('نماذج الربط', [['الممول', 'المحاسب', 'الضريبة', 'من سنة', 'إلى سنة', 'تاريخ النموذج', 'آخر مهلة للطعن', 'الباقي', 'مهمة الفحص', 'الطعن', 'ملاحظة'],
@@ -8296,6 +8318,7 @@ const SQL_CHECKS = [
   ['hourly-log.sql', 'تسجيل الشغل كل ساعة', ['fn:hw_state', 'fn:stage_add', 'trg:tasks_guard_stages', 'trg:daily_guard_hour']],
   ['mission-geo.sql', 'إثبات المأمورية بالموقع', ['col:hr_attendance_log.mission_geo', 'fn:hr_mission_geo']],
   ['report-share-30.sql', 'روابط التقارير ٣٠ يوم وإلغاؤها', ['fn:report_share_list', 'fn:report_share_revoke']],
+  ['required-exams.sql', 'الفحوصات الضريبية المطلوبة', ['tbl:exam_prep', 'fn:exam_prep_mine', 'trg:exam_prep_guard']],
   ['link-ids.sql', 'الربط بالكود جنب الاسم', ['col:tasks.assignee_id', 'col:tasks.client_id', 'col:taxpayer_files.accountant_id', 'trg:tasks_link_ids', 'fn:app_unlinked_names']]];
 const SQL_RAW = 'https://raw.githubusercontent.com/doma20091212-creator/task-manager/main/sql/';
 let sysStatusCache = null;
@@ -9923,7 +9946,7 @@ async function tpSaveClient(cid) {
   const v = tpClientRead(); if (!v) return;
   const { error } = await db.from('billing_clients').update({ ...v, legal_entity: document.getElementById('tpcEnt').value }).eq('id', cid);
   if (error) return showToast('خطأ: ' + error.message);
-  document.getElementById('tpCForm')?.remove(); showToast('تم الحفظ ✓'); tpReady = null; renderTaxPosition(document.getElementById('reportBody'));
+  document.getElementById('tpCForm')?.remove(); showToast('تم الحفظ ✓'); tpReady = null; if (currentView === 'required-exams') return renderRequiredExams(rxEl); renderTaxPosition(document.getElementById('reportBody'));
 }
 
 /* ── الإعدادات (المدير العام): نسب البنك المركزي، قفل التعديل اليدوي، أنواع ضرايب إضافية ── */
@@ -9977,8 +10000,8 @@ function tpExcel(onlyKey) {
 /* ── استيراد شيت الداتا (tax-position-data.xlsx) ── */
 let tpImp = null;
 const tpYear = s => { const n = (String(s ?? '').match(/\d{4}/g) || []).map(Number); return n.length ? Math.max(...n) : null; };
-const tpDate = v => { if (!v) return ''; if (v instanceof Date) return new Date(v.getTime() - v.getTimezoneOffset() * 60000).toISOString().slice(0, 10); const s = String(v).trim().replace(/\//g, '-'); const m = /^(\d{4})-(\d{1,2})-(\d{1,2})/.exec(s) || /^(\d{1,2})-(\d{1,2})-(\d{4})/.exec(s); if (!m) return ''; return m[1].length === 4 ? `${m[1]}-${m[2].padStart(2, '0')}-${m[3].padStart(2, '0')}` : `${m[3]}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}`; };
-const tpDM = v => { if (v instanceof Date) return `${String(v.getDate()).padStart(2, '0')}/${String(v.getMonth() + 1).padStart(2, '0')}`; return String(v ?? '').trim(); };
+const tpDate = v => { if (!v) return ''; if (v instanceof Date) return new Date(v.getTime() + 432e5 - v.getTimezoneOffset() * 60000).toISOString().slice(0, 10); /* + ١٢ ساعة: مكتبة الإكسيل بترجّع التاريخ ناقص دقايق عن نص الليل فكان بينقص يوم */ const s = String(v).trim().replace(/\//g, '-'); const m = /^(\d{4})-(\d{1,2})-(\d{1,2})/.exec(s) || /^(\d{1,2})-(\d{1,2})-(\d{4})/.exec(s); if (!m) return ''; return m[1].length === 4 ? `${m[1]}-${m[2].padStart(2, '0')}-${m[3].padStart(2, '0')}` : `${m[3]}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}`; };
+const tpDM = v => { if (v instanceof Date) v = new Date(v.getTime() + 432e5); if (v instanceof Date) return `${String(v.getDate()).padStart(2, '0')}/${String(v.getMonth() + 1).padStart(2, '0')}`; return String(v ?? '').trim(); };
 // اسم الممول في الشيت ممكن يتكتب مختلف شوية عن الموقع: بنقارن من غير مسافات و«شركة» والهمزات والتاء المربوطة
 const tpNorm = s => String(s ?? '').trim().replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').replace(/^(شركه|مؤسسه|مكتب)\s+/, '').replace(/[\s\-_.،,()\/"'«»]/g, '').toLowerCase();
 let tpImpWb = null, tpImpMap = {};
@@ -10049,6 +10072,226 @@ async function tpImportGo() {
   tpImp = null; document.getElementById('tpImpForm')?.remove(); showToast('تم الاستيراد ✓');
   await logActivity('tax_position', 'استيراد الموقف الضريبي', `${o.clients.length} ممول، ${o.tasks.length} فحص، ${o.entries.length} حركة`);
   await fetchTasks(); tpReady = null; renderTaxPosition(document.getElementById('reportBody'));
+}
+
+/* ═══════════════════ الفحوصات الضريبية المطلوبة (sql/required-exams.sql) ═══════════════════
+   السنوات المطلوبة لكل ممول وكل ضريبة = من السنة اللي بعد آخر فحص لحد آخر فترة ضريبية خلصت، من غير اللي سقط بالتقادم واللي ليه مهمة فحص مفتوحة.
+   بداية النشاط والتسجيل والفترة من بيانات الممولين. آخر فحص = مهام الفحص المقفولة، أو «آخر سنة اتفحصت» المكتوبة (الأحدث فيهم).
+   مرحلة التجهيز في جدول exam_prep. الإخطار متسجل على مهمة الفحص نفسها (tasks.exam.notice). */
+const RX_STAGES = [['none', 'لم يبدأ التجهيز', '#6b6b6b', '#f0eee9'], ['docs', 'تجهيز مستندات', '#9a5f08', '#FFF4DC'], ['ready', 'المستندات جاهزة', '#187A4C', '#E5F4EC'], ['notice', 'وصل إخطار بالفحص', '#b03a2e', '#FAECEB'], ['running', 'جاري الفحص', '#2A5C99', '#E8F0FB']];
+const rxStage = k => RX_STAGES.find(x => x[0] === k);
+const RX_NONE = 'لم يُفحص', RX_NA = 'لا ينطبق';
+let rxReady = null, rxPrep = [], rxF = { client: '', tax: '', stage: '', acc: '' }, rxEl = null, rxDlg = null, rxBusy = false;
+const rxId = (c, tax) => c.id + '|' + tax.key;
+const rxPrepOf = (c, tax) => rxPrep.find(p => p.id === rxId(c, tax)) || { stage: 'none', last_exam: '', note: '' };
+const rxAcc = c => tpfTrim((tpfByClient(c.id) || {}).accountant);
+const rxMine = () => tpClients.filter(c => {
+  const f = tpfByClient(c.id); if (f && f.file_status && f.file_status !== 'مستمر') return false;
+  return isGM() || tpfSame(rxAcc(c), currentUser.name) || tasks.some(t => t.client === c.name && (t.assignee === currentUser.name || t.reviewer === currentUser.name));
+});
+async function rxLoad() {
+  await tpLoad(); if (tpReady !== true) { rxReady = false; return; }
+  const r = await pageAll(() => db.from('exam_prep').select('*').order('id'));
+  if (r.error) { rxReady = sqlMissing(r.error) ? false : null; rxPrep = []; if (rxReady === null) showToast('خطأ: ' + r.error.message); return; }
+  rxReady = true; rxPrep = r.data || [];
+}
+// سنين متتالية تتكتب «2020 – 2022»، والمتقطعة بفاصلة بينهم
+function rxLabel(c, tax, ys) {
+  const g = []; ys.forEach(y => { const l = g[g.length - 1]; if (l && y === l[1] + 1) l[1] = y; else g.push([y, y]); });
+  return g.map(([a, b]) => a === b ? tpLabel(c, tax, a) : `${tpLabel(c, tax, a)} – ${tpLabel(c, tax, b)}`).join('، ');
+}
+const rxRange = (a, b) => { const o = []; for (let y = a; y <= b && o.length < 80; y++) o.push(y); return o; };
+function rxClientRows(c, today = cairoToday()) {
+  const out = [];
+  tpTaxes().filter(x => !x.dyn).forEach(tax => {
+    const p = rxPrepOf(c, tax); if (p.last_exam === 'na') return;
+    const ex = tpExams(c, tax).map(t => ({ t, r: tpExamYears(t) })).filter(x => x.r), closed = ex.filter(x => !isOpen(x.t)), open = ex.filter(x => isOpen(x.t));
+    const typed = +p.last_exam || 0, last = Math.max(typed, ...closed.map(x => x.r[1]), 0), sd = tpStartDate(c, tax), first = sd ? tpPeriodOf(c, tax, sd) : 0;
+    let end = tpPeriodOf(c, tax, today); if (tpEnd(c, tax, end) > today) end--;   // آخر فترة خلصت
+    const base = { c, tax, p, last, lastTxt: last ? tpLabel(c, tax, last) : p.last_exam === 'none' ? RX_NONE + ' قبل كده' : closed.length || sd ? RX_NONE + ' قبل كده' : '—', sd };
+    // سنين قبل آخر فحص مالهاش فحص متسجل: للتنبيه بس، مش داخلة في المطلوب
+    const skip = y => ex.some(x => y >= x.r[0] && y <= x.r[1]) || tpEnt(c, tax, y, 'prescribed').length > 0, lo = first || Math.min(...closed.map(x => x.r[0]), last);
+    base.gaps = last ? rxRange(Math.max(lo, typed + 1), last).filter(y => !skip(y)) : [];
+    open.sort((a, b) => a.r[0] - b.r[0]).forEach(x => { const e = x.t.exam;
+      out.push({ ...base, kind: 'exam', t: x.t, ys: rxRange(x.r[0], x.r[1]), notice: e.notice || null, stage: e.status === 'docs' && !(e.notice && e.notice.started) ? 'notice' : 'running' }); });
+    const from = Math.max(last ? last + 1 : 0, first);
+    if (!from) return out.push({ ...base, kind: 'miss', ys: [], stage: '' });
+    const ys = rxRange(from, end).filter(y => !skip(y));
+    if (ys.length) out.push({ ...base, kind: 'req', ys, stage: p.stage === 'ready' && p.stage_to && ys[ys.length - 1] > p.stage_to ? 'docs' : p.stage || 'none' });
+  });
+  return out;
+}
+function rxRows(all = false) {
+  const rows = rxMine().filter(c => all || ((!rxF.client || c.id === rxF.client) && (!rxF.acc || (rxAcc(c) || 'بدون محاسب') === rxF.acc))).flatMap(c => rxClientRows(c));
+  return all ? rows : rows.filter(r => (!rxF.tax || r.tax.key === rxF.tax) && (!rxF.stage || (rxF.stage === 'miss' ? r.kind === 'miss' : r.stage === rxF.stage)));
+}
+const RX_HEAD = ['م', 'الكود', 'الممول', 'الكيان', 'بداية النشاط', 'التسجيل في ق.م', 'الضريبة', 'آخر سنة اتفحصت', 'السنوات المطلوب فحصها', 'عددها', 'المرحلة', 'رقم الإخطار', 'استلام الإخطار', 'ميعاد الفحص', 'آخر ميعاد للمستندات', 'المحاسب', 'ملاحظات'];
+const rxNote = r => [r.kind === 'miss' ? `محتاج ${r.tax.start === 'vat' ? 'تاريخ التسجيل في القيمة المضافة' : 'تاريخ بداية النشاط'} أو آخر سنة اتفحصت` : r.kind === 'exam' ? (r.notice || {}).note : r.p.note, r.kind !== 'exam' && r.gaps.length ? `سنين قبل آخر فحص مالهاش فحص متسجل: ${rxLabel(r.c, r.tax, r.gaps)}` : ''].filter(Boolean).join(' — ');
+const rxCells = (r, i) => { const n = r.notice || {}; return [i + 1, (tpfByClient(r.c.id) || {}).code || '', r.c.name, (tpfByClient(r.c.id) || {}).legal_entity || r.c.legal_entity || '', r.c.activity_start || '', r.c.vat_reg_date || '', r.tax.label, r.lastTxt, rxLabel(r.c, r.tax, r.ys), r.ys.length || '',
+  r.stage ? rxStage(r.stage)[1] : 'ناقص بيانات', n.no || '', n.date || '', n.exam_date || '', n.docs_due || '', rxAcc(r.c) || 'بدون محاسب', rxNote(r)]; };
+const rxChip = k => { const s = rxStage(k); return s ? `<span class="rx-chip" style="display:inline-block;background:${s[3]};color:${s[2]};border-radius:99px;padding:3px 10px;font-weight:700;white-space:nowrap">${s[1]}</span>` : '<span style="color:#b03a2e;font-weight:700">ناقص بيانات</span>'; };
+function rxTable(rows, live) {
+  const body = rows.map((r, i) => { const v = rxCells(r, i), wait = r.stage === 'notice';
+    const td = v.map((x, k) => k === 10 ? `<td>${live ? `<button type="button" title="تعديل المرحلة" style="background:none;border:0;padding:0;cursor:pointer;white-space:nowrap" onclick="rxOpen('${esc(r.c.id)}','${esc(r.tax.key)}','${r.t ? esc(r.t.id) : ''}')">${rxChip(r.stage)} ✏️</button>` : rxChip(r.stage)}</td>` : k === 2 ? `<td style="text-align:right;${live ? 'min-width:180px' : ''}"><b>${esc(x)}</b></td>` : k === 8 ? `<td><b>${esc(x || '—')}</b></td>`
+      : k === 16 ? `<td style="text-align:right;${live ? 'min-width:170px;' : ''}font-size:11.5px">${esc(x || '—')}</td>`
+      : (k === 13 || k === 14) && x ? `<td style="white-space:nowrap">${esc(x)}${wait ? `<br><b style="color:${examDays(x) <= 7 ? '#b03a2e' : '#9a5f08'};font-size:11.5px">${examLeft(x)}</b>` : ''}</td>` : `<td${(live ? [1, 4, 5, 6, 12] : [4, 5, 12]).includes(k) ? ' style="white-space:nowrap"' : live && k === 3 ? ' style="min-width:110px"' : ''}>${esc(x === '' ? '—' : x)}</td>`).join('');
+    return `<tr>${td}</tr>`; });
+  return vTable(RX_HEAD, body, 'مفيش فحوصات مطلوبة بالفلاتر دي');
+}
+async function renderRequiredExams(el) {
+  rxEl = el; el.innerHTML = '<div class="empty">جاري التحميل…</div>';
+  await rxLoad(); if (rxEl === el && currentView === 'required-exams') rxDraw();
+}
+function rxDraw() {
+  const el = rxEl; if (!el) return;
+  const title = '<div class="section-title"><span class="accent">📋</span> الفحوصات الضريبية المطلوبة</div>';
+  if (rxReady !== true) { el.innerHTML = title + `<div class="panel" style="border-right:4px solid var(--red)"><b>${tpReady !== true ? 'شغّل ملف sql/tax-position.sql في Supabase الأول' : rxReady === false ? 'شغّل ملف sql/required-exams.sql في Supabase الأول' : 'تعذر تحميل البيانات'}</b>، وبعدها اعمل تحديث للصفحة.</div>`; return; }
+  const mine = rxMine().sort((a, b) => a.name.localeCompare(b.name, 'ar')), all = rxRows(true), rows = rxRows(), accs = [...new Set(mine.map(c => rxAcc(c) || 'بدون محاسب'))].sort((a, b) => a.localeCompare(b, 'ar'));
+  const opt = (v, l, cur) => `<option value="${esc(v)}" ${String(cur) === String(v) ? 'selected' : ''}>${esc(l)}</option>`, sel = (l, k, o) => `<div class="form-group"><label>${l}</label><select onchange="rxF.${k}=this.value;rxDraw()">${o}</select></div>`;
+  const miss = all.filter(r => r.kind === 'miss').length;
+  el.innerHTML = title + `<div class="panel"><div class="filters">${sel('الممول', 'client', opt('', 'كل الممولين', rxF.client) + mine.map(c => opt(c.id, c.name, rxF.client)).join(''))}
+      ${sel('نوع الضريبة', 'tax', opt('', 'كل الضرايب', rxF.tax) + tpTaxes().filter(x => !x.dyn).map(x => opt(x.key, x.label, rxF.tax)).join(''))}
+      ${sel('المرحلة', 'stage', opt('', 'كل المراحل', rxF.stage) + RX_STAGES.map(x => opt(x[0], x[1], rxF.stage)).join('') + opt('miss', 'ناقص بيانات', rxF.stage))}
+      ${isGM() ? sel('المحاسب', 'acc', opt('', 'كل المحاسبين', rxF.acc) + accs.map(a => opt(a, a, rxF.acc)).join('')) : ''}</div>
+    <div class="actions"><button class="btn-gold" onclick="rxPreview()">👁 معاينة وطباعة / PDF</button><button class="btn-success" onclick="rxExcel()">⬇ Excel</button>
+      ${isGM() ? '<button class="btn-ghost" onclick="rxSheet()">⬇ شيت البيانات</button><button class="btn-ghost" onclick="document.getElementById(\'rxImpFile\').click()">⬆ استيراد شيت البيانات</button><input type="file" id="rxImpFile" accept=".xlsx,.xls" style="display:none" onchange="rxImport(this.files[0]);this.value=\'\'">' : ''}</div></div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-bottom:16px">${RX_STAGES.map(s => `<button type="button" onclick="rxF.stage=rxF.stage==='${s[0]}'?'':'${s[0]}';rxDraw()" style="background:${s[3]};color:${s[2]};border:2px solid ${rxF.stage === s[0] ? s[2] : 'transparent'};border-radius:12px;padding:10px;text-align:center"><span style="display:block;font-size:24px;font-weight:800">${all.filter(r => r.stage === s[0]).length}</span><span style="font-weight:700;font-size:13px">${s[1]}</span></button>`).join('')}</div>
+    ${miss ? `<div class="panel" style="border-right:4px solid var(--gold);padding:12px 16px"><b>فيه ${miss} سطر ناقص بيانات</b> <span class="muted">سنواتهم مش هتتحسب غير لما يتكتب بداية النشاط أو التسجيل في بيانات الممول، أو آخر سنة اتفحصت.</span></div>` : ''}
+    <div class="panel">${rxTable(rows, true)}</div>`;
+}
+function rxPreview() {
+  const rows = rxRows(); if (!rows.length) return showToast('مفيش فحوصات بالفلاتر دي');
+  const c = rxF.client && tpClients.find(x => x.id === rxF.client), title = `الفحوصات الضريبية المطلوبة${c ? ' — ' + c.name : rxF.acc ? ' — ' + rxF.acc : isGM() ? '' : ' — ' + currentUser.name}`;
+  const cols = `<colgroup>${[2.2,4.8,11,5.8,5.9,5.9,5.2,5.4,8,2.9,6.6,4,5.9,5.9,5.9,5.5,9.1].map(w => `<col style="width:${w}%">`).join('')}</colgroup>`, table = rxTable(rows, false).replace('<table>', '<table class="rx-pdf">' + cols).replace(/<div class="tablewrap">(<table[\s\S]*?<\/table>)<\/div>/, '$1');
+  const rlm = h => h.replace(/([\u0600-\u06FF])([:.)،]+)(?=[\s<])/g, '$1$2\u200F').replace(/\((?=[\u0600-\u06FF])/g, '\u200F(');   // محرك الـ PDF بيقلب مكان النقطتين والأقواس اللي لازقة في كلمة عربي
+  openReportPreview(title, `<style>.mrep .rx-pdf{table-layout:fixed;width:100%;font-size:10px}.mrep .rx-pdf th{padding:5px 2px;font-size:9.5px;white-space:normal;text-align:center;line-height:1.5}.mrep .rx-pdf td{padding:4px 2px;font-size:10px!important;line-height:1.6;overflow-wrap:anywhere;vertical-align:middle}.mrep .rx-pdf .rx-chip{padding:2px 5px!important;border-radius:6px!important;white-space:normal!important}</style>`
+    + rlm(`<div class="pdf-header" data-report-title="${esc(title)}"><div><h1>Hamada Ahmed Ali — الفحوصات الضريبية المطلوبة</h1><div class="sub">ACCOUNTING, AUDITING AND TAXATION</div></div><div class="meta">تاريخ التقرير: ${cairoToday()}</div></div>`
+    + voucherMeta([['الممول', c ? c.name : 'كل الممولين'], ['المحاسب', rxF.acc || (isGM() ? 'كل المحاسبين' : currentUser.name)], ['نوع الضريبة', rxF.tax ? tpTax(rxF.tax).label : 'كل الضرايب'], ['المراحل', RX_STAGES.map(s => `${s[1]} ${rows.filter(r => r.stage === s[0]).length}`).join(' · ')]]) + table), { wide: true });
+}
+function rxExcel() { const rows = rxRows(); if (!rows.length) return showToast('مفيش فحوصات بالفلاتر دي'); exportRowsExcel('الفحوصات_الضريبية_المطلوبة', RX_HEAD, rows.map(rxCells)); }
+
+/* ── مرحلة الفحص: التجهيز على السنوات المطلوبة، أو إخطار بيفتح مهمة فحص ── */
+function rxOpen(cid, key, tid) {
+  const c = rxMine().find(x => x.id === cid), r = c && rxClientRows(c).find(x => x.tax.key === key && (tid ? x.t && x.t.id === tid : !x.t)); if (!r) return showToast('السطر ده اتغيّر — حدّث الصفحة');
+  const n = r.notice || {};
+  rxDlg = { cid, key, tid, stage: r.stage || 'none', last: r.p.last_exam || '', note: r.kind === 'exam' ? n.note || '' : r.p.note || '', date: n.date || '', no: n.no || '', exam_date: n.exam_date || '', docs_due: n.docs_due || '', from: String(r.ys[0] || ''), to: String(r.ys[r.ys.length - 1] || ''), r };
+  rxDlgDraw();
+}
+function rxSet(k, v) { if (!rxDlg) return; if (k === 'date' && (!rxDlg.docs_due || rxDlg.docs_due === examAddDays(rxDlg.date, 15))) { rxDlg.docs_due = examAddDays(v, 15); const d = document.getElementById('rxDue'); if (d) d.value = rxDlg.docs_due; } rxDlg[k] = v; if (k === 'stage') rxDlgDraw(); }
+function rxDlgDraw() {
+  const d = rxDlg, r = d.r, exam = r.kind === 'exam', ed = !exam || canEditTask(r.t) || isReviewer(r.t) || isGM(), ap = isActing() || !ed;
+  const inp = (l, k, type = 'text', id = '') => `<div class="form-group"><label>${l}</label><input type="${type}" ${id ? `id="${id}"` : ''} value="${esc(d[k])}" ${ap ? 'disabled' : ''} onchange="rxSet('${k}',this.value)"></div>`;
+  const yr = (l, k) => `<div class="form-group"><label>${l}</label><select onchange="rxSet('${k}',this.value)">${r.ys.map(y => `<option value="${y}" ${String(y) === d[k] ? 'selected' : ''}>${esc(tpLabel(r.c, r.tax, y))}</option>`).join('')}</select></div>`;
+  const steps = r.kind === 'miss' ? '' : `<div style="display:flex;gap:6px;flex-wrap:wrap;margin:14px 0">${(exam ? RX_STAGES.slice(3) : RX_STAGES.slice(0, 4)).map(s => `<button type="button" class="btn-sm" ${ap || (exam && (r.t.exam.status !== 'docs')) ? 'disabled' : ''} style="flex:1;min-width:120px;border:2px solid ${d.stage === s[0] ? s[2] : 'transparent'};background:${s[3]};color:${s[2]};font-weight:700" onclick="rxSet('stage','${s[0]}')">${d.stage === s[0] ? '✓ ' : ''}${s[1]}</button>`).join('')}</div>`;
+  const showN = exam || d.stage === 'notice', lastOpts = [['', 'من مهام الفحص المتسجلة'], ['none', RX_NONE + ' قبل كده'], ['na', RX_NA + ' (الممول مش خاضع ليها)'], ...rxRange(2000, +cairoToday().slice(0, 4)).reverse().map(y => [String(y), tpLabel(r.c, r.tax, y)])];
+  openVModal('rxForm', '✏️ مرحلة الفحص', `<div class="dep-box" style="display:block;background:#f3f0ea"><b>${esc(r.c.name)} — ${esc(r.tax.label)}</b><div class="muted">${exam ? 'سنوات الفحص' : 'السنوات المطلوبة'}: ${esc(rxLabel(r.c, r.tax, r.ys) || '—')} · آخر سنة اتفحصت: ${esc(r.lastTxt)}</div></div>${steps}
+    <div class="formgrid" style="margin-top:10px">${showN ? inp('تاريخ استلام الإخطار *', 'date', 'date') + inp('رقم الإخطار', 'no') + (exam ? '' : yr('السنوات في الإخطار: من *', 'from') + yr('إلى *', 'to')) + inp('تاريخ الفحص المحدد', 'exam_date', 'date') + inp('آخر ميعاد للمستندات (تلقائي ١٥ يوم من الاستلام)', 'docs_due', 'date', 'rxDue') : ''}
+      ${isGM() && !exam ? `<div class="form-group"><label>آخر سنة اتفحصت</label><select onchange="rxSet('last',this.value)">${lastOpts.map(([v, l]) => `<option value="${v}" ${v === d.last ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select></div>` : ''}
+      <div class="form-group full"><label>ملاحظات (المستندات الناقصة مثلاً)</label><input value="${esc(d.note)}" maxlength="500" ${ap ? 'disabled' : ''} onchange="rxSet('note',this.value)"></div></div>
+    ${!exam && d.stage === 'notice' ? '<p style="color:#187A4C;font-weight:700;font-size:13px;margin:10px 0">⚖️ عند الحفظ هتتفتح مهمة فحص للسنين اللي في الإخطار، وباقي السنين تفضل في المطلوب</p>' : ''}
+    <div class="actions" style="margin-top:12px">${ap ? '' : '<button class="btn-success" onclick="rxSave()">✓ حفظ</button>'}${exam && pcan('tasks-all', 'e') ? `<button class="btn-ghost" onclick="document.getElementById('rxForm').remove();editTask('${esc(r.t.id)}')">⚖️ مهمة الفحص</button>` : ''}${isGM() ? `<button class="btn-ghost" onclick="document.getElementById('rxForm').remove();tpClientForm('${esc(r.c.id)}')">📅 تواريخ الممول والفترة</button>` : ''}<button class="btn-ghost" onclick="document.getElementById('rxForm').remove()">إغلاق</button></div>`, 760);
+}
+async function rxSave() {
+  const d = rxDlg; if (!d || rxBusy) return; const { r } = d, note = d.note.trim().slice(0, 500), isN = d.stage === 'notice' || r.kind === 'exam';
+  const wants = d.date || d.no.trim() || d.exam_date || note || d.stage === 'notice';
+  if (isN && !d.date && (r.kind !== 'exam' || wants)) return showToast('اكتب تاريخ استلام الإخطار');
+  if (isN && d.date > cairoToday()) return showToast('تاريخ استلام الإخطار لسه ما جاش');
+  if (isN && d.exam_date && d.exam_date < d.date) return showToast('تاريخ الفحص لازم يكون بعد استلام الإخطار');
+  if (r.kind === 'req' && isN && +d.to < +d.from) return showToast('«إلى» لازم تكون بعد «من»');
+  rxBusy = true;
+  try {
+    if (r.kind === 'exam') {
+      const t = tasks.find(x => x.id === r.t.id); if (!t) return showToast('مهمة الفحص مش موجودة — حدّث الصفحة');
+      const notice = { ...(t.exam.notice || {}), date: d.date, no: d.no.trim(), exam_date: d.exam_date, docs_due: d.docs_due || examAddDays(d.date, 15), note };
+      if (t.exam.status === 'docs') { if (d.stage === 'running') notice.started = notice.started || cairoToday(); else delete notice.started; }
+      const { error } = await db.from('tasks').update({ exam: { ...t.exam, notice }, updated_date: todayStr() }).eq('id', t.id); if (error) return showToast('خطأ: ' + error.message);
+      await logActivity('exam', 'مرحلة الفحص', `${getProcedureNo(t)} — ${t.client} | ${rxStage(d.stage)[1]}`, t.id);
+    } else {
+      const lastChanged = isGM() && d.last !== (r.p.last_exam || '');
+      if (d.stage === 'notice') {
+        if (!(await examReady())) return showToast('شغّل sql/exam.sql في Supabase الأول عشان مهمة الفحص تتفتح');
+        const id = await examNoticeTask({ name: r.c.name, accountant: rxAcc(r.c) }, { tax: r.tax.exam, years_from: d.from, years_to: d.to, notice_date: d.date, notice_no: d.no.trim(), exam_date: d.exam_date, docs_due: d.docs_due, note }, 'تقرير الفحوصات المطلوبة'); if (!id) return;
+      }
+      if (d.stage !== 'notice' || lastChanged) {
+        const row = { id: rxId(r.c, r.tax), client_id: String(r.c.id), client_name: r.c.name, tax: r.tax.key, updated_by: currentUser.name, ...(d.stage === 'notice' ? {} : { stage: d.stage || 'none', stage_to: r.ys[r.ys.length - 1] || null, note }), ...(lastChanged ? { last_exam: d.last } : {}) };
+        const { error } = await db.from('exam_prep').upsert(row, { onConflict: 'id' }); if (error) return showToast('خطأ: ' + error.message);
+        await logActivity('exam', 'مرحلة تجهيز الفحص', `${r.c.name} — ${r.tax.label} ${rxLabel(r.c, r.tax, r.ys)} | ${rxStage(d.stage || 'none')[1]}${lastChanged ? ' | آخر سنة اتفحصت: ' + ({ '': 'من المهام', none: RX_NONE, na: RX_NA }[d.last] || d.last) : ''}`);
+      }
+    }
+    document.getElementById('rxForm')?.remove(); rxDlg = null; showToast(r.kind !== 'exam' && d.stage === 'notice' ? 'اتحفظ ✓ — واتفتحت مهمة الفحص ⚖️' : 'اتحفظ ✓');
+    await fetchTasks(); buildSidebar(); await rxLoad(); if (currentView === 'required-exams') rxDraw();
+  } finally { rxBusy = false; }
+}
+// إخطار بالفحص (من التقرير أو من متابعة الساب): على مهمة الفحص المفتوحة لنفس السنين، وإلا مهمة جديدة بحالة «تم استلام نموذج تجهيز المستندات»
+async function examNoticeTask(f, d, src) {
+  const client = f.task_name || f.name, notice = { date: d.notice_date, no: d.notice_no || '', exam_date: d.exam_date || '', docs_due: d.docs_due || examAddDays(d.notice_date, 15), note: d.note || '' };
+  const due = notice.exam_date && notice.exam_date < notice.docs_due ? notice.exam_date : notice.docs_due, ex = sapFindExam(client, d);
+  const note = `إخطار بالفحص${notice.no ? ' رقم ' + notice.no : ''} — ${d.tax} عن ${sapYears(d)}، استلمناه ${notice.date}${notice.exam_date ? '، ميعاد الفحص ' + notice.exam_date : ''} (من ${src})${d.note ? ': ' + d.note : ''}`;
+  if (ex) {
+    const { error } = await db.from('tasks').update({ exam: { ...ex.exam, status: ['', 'optional', undefined].includes(ex.exam.status) ? 'docs' : ex.exam.status, notice }, updated_date: todayStr(), notes: [getCleanNotes(ex), note].filter(Boolean).join('\n') }).eq('id', ex.id);
+    if (error) { showToast('خطأ في تحديث مهمة الفحص: ' + error.message); return null; }
+    await logActivity('edit', 'إخطار بالفحص', `${getProcedureNo(ex)} — ${client} | ${ex.title}: ${note}`, ex.id);
+    return ex.id;
+  }
+  const over = tasks.find(t => { const y = t.client === client && isOpen(t) && t.exam && examTypeOf(t.exam) === d.tax && tpExamYears(t); return y && +d.years_from <= y[1] && +d.years_to >= y[0]; });
+  if (over) { showToast(`فيه مهمة فحص مفتوحة (${getProcedureNo(over)}) على سنين منها ${examYears(over.exam)}. سجّل الإخطار بنفس سنينها أو عدّلها الأول`); return null; }
+  return sapNewExam(f, d, note, due, { status: 'docs', notice }, src);
+}
+
+/* ── شيت البيانات: بداية النشاط والتسجيل والفترة وآخر سنة اتفحصت. الخانة الفاضية مش بتمسح حاجة متسجلة ── */
+const RX_SHEET = ['الكود', 'اسم الممول', 'المحاسب المسؤول', 'تاريخ بداية النشاط', 'تاريخ التسجيل في القيمة المضافة', 'الفترة الضريبية', 'نهاية الفترة المتداخلة (يوم/شهر)'];
+const RX_LAST = { income: 'الدخل', vat: 'القيمة المضافة', payroll: 'المرتبات', stamp: 'الدمغة' };
+function rxSheet() {
+  if (typeof XLSX === 'undefined') return showToast('تعذر تحميل مكتبة Excel');
+  const keys = Object.keys(RX_LAST), rows = rxMine().sort((a, b) => a.name.localeCompare(b.name, 'ar')).map(c => { const fis = c.tax_period === 'fiscal';
+    return [(tpfByClient(c.id) || {}).code || '', c.name, rxAcc(c), c.activity_start || '', c.vat_reg_date || '', fis ? 'متداخلة' : 'مطابقة', fis ? c.period_end : '', ...keys.map(k => { const tax = tpTax(k), p = rxPrepOf(c, tax), done = tpExams(c, tax).filter(t => !isOpen(t)).map(tpExamYears).filter(Boolean).map(x => x[1]);
+      return p.last_exam === 'na' ? RX_NA : Math.max(+p.last_exam || 0, ...done, 0) || (p.last_exam === 'none' ? RX_NONE : ''); })]; });
+  const ws = XLSX.utils.aoa_to_sheet([['اكتب التاريخ سنة-شهر-يوم (2019-04-01)، وآخر سنة اتفحصت لكل ضريبة، أو «لم يُفحص»، أو «لا ينطبق». الفترة المتداخلة: اكتب سنة نهايتها. الخانة الفاضية مش بتمسح حاجة.'], [...RX_SHEET, ...keys.map(k => 'آخر سنة اتفحصت: ' + RX_LAST[k])], ...rows]);
+  ws['!cols'] = [11, 44, 20, 16, 18, 14, 18, 16, 16, 16, 16].map(wch => ({ wch })); ws['!views'] = [{ rightToLeft: true }];
+  const wb = XLSX.utils.book_new(); wb.Workbook = { Views: [{ RTL: true }] }; XLSX.utils.book_append_sheet(wb, ws, 'الفحوصات'); XLSX.writeFile(wb, `بيانات_الفحوصات_المطلوبة_${todayStr()}.xlsx`);
+}
+let rxImp = null;
+async function rxImport(file) {
+  if (!file || !isGM()) return;
+  if (typeof XLSX === 'undefined') return showToast('تعذر تحميل مكتبة Excel');
+  const wb = XLSX.read(await file.arrayBuffer(), { cellDates: true }), aoa = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, defval: '' });
+  rxImpShow(aoa);
+}
+function rxImpShow(aoa) {
+  const hi = aoa.findIndex(r => r.some(x => String(x).trim() === 'اسم الممول')); if (hi < 0) return showToast('الشيت ده مش شيت بيانات الفحوصات (مفيش عمود «اسم الممول»)');
+  const col = h => aoa[hi].findIndex(x => String(x).trim() === h), at = (r, h) => { const i = col(h); return i < 0 ? '' : r[i]; }, out = { clients: [], prep: [], bad: [] }; tpImpMap = {};
+  aoa.slice(hi + 1).forEach(r => {
+    const name = String(at(r, 'اسم الممول') ?? '').trim(); if (!name) return;
+    const c = tpFindClient(name); if (!c) return out.bad.push(`ممول مش موجود: ${name}`);
+    const row = {}; [['activity_start', RX_SHEET[3]], ['vat_reg_date', RX_SHEET[4]]].forEach(([k, h]) => { const v = at(r, h); if (v === '' || v === null) return; const x = tpDate(v); if (!/^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/.test(x)) out.bad.push(`${name}: ${h} مش مفهوم (${v})`); else if (x !== c[k]) row[k] = x; });
+    const per = String(at(r, RX_SHEET[5])).trim(), pe = tpDM(at(r, RX_SHEET[6]));
+    if (per === 'متداخلة') { const m = /^(\d{1,2})\/(\d{1,2})$/.exec(pe), ok = m && +m[2] >= 1 && +m[2] <= 12 && +m[1] >= 1 && +m[1] <= new Date(Date.UTC(2023, +m[2], 0)).getUTCDate();
+      if (!ok) out.bad.push(`${name}: اكتب نهاية الفترة المتداخلة يوم/شهر`);
+      else { const e = `${m[1].padStart(2, '0')}/${m[2].padStart(2, '0')}`, s = examAddDays(`2023-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}`, 1); if (c.tax_period !== 'fiscal' || c.period_end !== e) Object.assign(row, { tax_period: 'fiscal', period_end: e, period_start: `${s.slice(8)}/${s.slice(5, 7)}` }); } }
+    else if (per === 'مطابقة' && c.tax_period === 'fiscal') out.bad.push(`${name}: متسجل «متداخلة» وفي الشيت «مطابقة»، فسبته متداخلة. لو عايز تغيّره غيّره من بيانات الممول`);
+    if (Object.keys(row).length) out.clients.push({ id: c.id, name: c.name, row });
+    Object.entries(RX_LAST).forEach(([k, l]) => { const v = examNorm(at(r, 'آخر سنة اتفحصت: ' + l)).trim(); if (!v) return;
+      const tax = tpTax(k), y = tpYear(v), n = tpNorm(v).replace(/[\u064B-\u0652]/g, ''), last = n === tpNorm('لم يفحص') ? 'none' : n === tpNorm(RX_NA) ? 'na' : y && y >= 1990 && y <= +cairoToday().slice(0, 4) ? String(y) : null;
+      if (last === null) return out.bad.push(`${name}: آخر سنة اتفحصت (${l}) مش مفهومة (${v})`);
+      const old = rxPrepOf(c, tax), done = Math.max(0, ...tpExams(c, tax).filter(t => !isOpen(t)).map(tpExamYears).filter(Boolean).map(x => x[1]));
+      if (old.last_exam === last || (+last && +last === done) || (last === 'none' && done)) return;      // متسجل بالفعل من المهام
+      out.prep.push({ id: rxId(c, tax), client_id: String(c.id), client_name: c.name, tax: k, last_exam: last, updated_by: currentUser.name }); });
+  });
+  rxImp = out; const n = out.clients.length + out.prep.length;
+  openVModal('rxImpForm', '⬆ استيراد شيت البيانات', `<ul style="margin:0 18px;line-height:1.9"><li>ممولين هتتحدث تواريخهم أو فترتهم: <b>${out.clients.length}</b></li><li>آخر سنة اتفحصت (ممول × ضريبة): <b>${out.prep.length}</b></li></ul>
+    ${out.clients.length ? `<div style="max-height:180px;overflow:auto;font-size:12px;margin-top:8px">${out.clients.map(x => `<b>${esc(x.name)}</b>: ${esc([x.row.activity_start && 'بداية النشاط ' + x.row.activity_start, x.row.vat_reg_date && 'التسجيل ' + x.row.vat_reg_date, x.row.period_end && 'فترة متداخلة تنتهي ' + x.row.period_end].filter(Boolean).join('، '))}`).join('<br>')}</div>` : ''}
+    ${out.bad.length ? `<div style="color:var(--red);margin-top:8px"><b>محتاج مراجعة (${out.bad.length}) ومش هيدخل:</b><div style="max-height:150px;overflow:auto;font-size:12px">${out.bad.map(esc).join('<br>')}</div></div>` : ''}
+    <div class="actions">${n ? '<button class="btn-success" onclick="rxImportGo()">✓ تأكيد الاستيراد</button>' : '<span class="muted">مفيش جديد في الشيت</span>'}</div>`, 640);
+}
+async function rxImportGo() {
+  const o = rxImp; if (!o || rxBusy) return; rxBusy = true;
+  try {
+    for (const c of o.clients) { const { error } = await db.from('billing_clients').update(c.row).eq('id', c.id); if (error) return showToast(`خطأ في ${c.name}: ${error.message}`); }
+    for (let i = 0; i < o.prep.length; i += 200) { const { error } = await db.from('exam_prep').upsert(o.prep.slice(i, i + 200), { onConflict: 'id' }); if (error) return showToast('خطأ: ' + error.message); }
+    rxImp = null; document.getElementById('rxImpForm')?.remove(); showToast('تم الاستيراد ✓');
+    await logActivity('exam', 'استيراد بيانات الفحوصات المطلوبة', `${o.clients.length} ممول، ${o.prep.length} آخر سنة اتفحصت`);
+    await rxLoad(); if (currentView === 'required-exams') rxDraw();
+  } finally { rxBusy = false; }
 }
 
 /* ═══════════════════ AUTO-LOGIN ON LOAD ═══════════════════ */

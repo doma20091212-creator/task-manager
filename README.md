@@ -11,6 +11,7 @@ npx serve .
 تسجيل الشغل كل ساعة داخل المكتب: `hourly-log.sql` (بعد `attendance-mission.sql`)، وبيبدأ من اليوم اللي بعد التشغيل.
 الحضور إلزامي قبل استخدام البرنامج: `att-required.sql`.
 تقييم المحاسبين: `rating.sql` ثم `procedures.sql` ثم `entities.sql` ثم `task-weight.sql` (الوزن اليدوي للمهمة).
+الفحوصات الضريبية المطلوبة: `required-exams.sql` (بعد `tax-position.sql` و `taxpayer-files.sql`).
 حماية البيانات: `protect.sql` (بعد `security.sql`) بيقفل كل الجداول على اللي مسجّل دخول، ويخلي درجة الجودة للمدير العام بس، ويضيف دالة تغيير اسم الممول في كل السجلات.
 
 ## الملفات
