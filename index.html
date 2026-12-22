@@ -4408,7 +4408,7 @@ async function openReportExport(who) {
   const r = reportStash; if (!r) return;
   const tok = {}; repShare = { tok, file: null, client: null, to: null, who: who || '' };
   await rcEnsureClients(); if (repShare?.tok !== tok) return;
-  const tg = who ? rcTargets(r) : null, c = who ? tg[who === 'u' ? 'u' : 'c'] : rcGuess(r.title, r.html), u = who === 'cu' ? tg.u : null, people = rcPeople();
+  const tg = who ? rcTargets(r) : null, to = (r.opts || {}).to, c = who ? tg[who === 'u' ? 'u' : 'c'] : to !== undefined ? rcPeople().find(x => x.kind === 'u' && x.name === to.trim()) || null : rcGuess(r.title, r.html), u = who === 'cu' ? tg.u : null, people = rcPeople();
   const phone = localStorage.getItem('rpx_phone') || '', mail = localStorage.getItem('rpx_mail') || '';
   openVModal('rpExport', who === 'c' ? '🟢 إرسال التقرير واتساب للممول' : who === 'u' ? '🟢 إرسال التقرير واتساب للموظف' : who === 'cu' ? '🟢 إرسال التقرير واتساب للممول والموظف' : '📤 إرسال التقرير', `<p class="muted" style="margin-bottom:10px">${esc(r.title)}</p>
     ${people.length ? `<div class="form-group"><label>${who === 'u' ? 'الموظف' : who ? 'الممول' : 'مبعوت لـ (ممول أو موظف)'}</label><input id="rpxClient" list="rpxClients" autocomplete="off" placeholder="اختار الاسم عشان بياناته تتملي" value="${esc(c ? c.name : '')}" oninput="rcPick(this.value)"><datalist id="rpxClients">${people.filter(x => who === 'u' ? x.kind === 'u' : who ? x.kind === 'c' : true).map(x => `<option value="${esc(x.name)}">${x.kind === 'u' ? 'موظف' : 'ممول'}</option>`).join('')}</datalist></div>` : ''}
@@ -4416,6 +4416,7 @@ async function openReportExport(who) {
     <div class="form-group"><label>الإيميل</label><input id="rpxMail" dir="ltr" placeholder="name@example.com" value="${esc(mail)}"></div>
     ${who === 'cu' ? `<div style="border-top:1px dashed var(--line);margin:8px 0;padding-top:8px"><div class="form-group"><label>الموظف</label><input id="rpxEmp" list="rpxEmps" autocomplete="off" placeholder="اختار الموظف" value="${esc(u ? u.name : '')}" oninput="rcPickEmp(this.value)"><datalist id="rpxEmps">${people.filter(x => x.kind === 'u').map(x => `<option value="${esc(x.name)}">`).join('')}</datalist></div>
     <div class="form-group"><label>واتساب الموظف</label><input id="rpxPhone2" dir="ltr" inputmode="tel" placeholder="01xxxxxxxxx" value="${esc(u ? u.phone : '')}"></div></div>` : ''}
+    ${!who && to !== undefined ? '<p class="muted" style="margin:2px 0 8px">عايز تبعته على جروب أو لحد تاني؟ امسح الرقم، والواتساب هيفتح تختار المحادثة بنفسك.</p>' : ''}
     <label id="rpxSaveRow" style="display:none;gap:6px;align-items:center;margin:2px 0 8px;font-size:13px"><input type="checkbox" id="rpxSave" checked style="width:auto"> احفظ أي تعديل في ملف الممول</label>
     <p class="muted" id="rpxStat" style="margin:6px 0 10px">⏳ جاري تجهيز ملف الـ PDF…</p>
     <div class="actions"><button class="btn-success" id="rpxWa" disabled onclick="reportShareTo('wa')">🟢 تأكيد الإرسال واتساب</button><button class="btn-primary" id="rpxEm" disabled onclick="reportShareTo('mail')">✉ تأكيد الإرسال ميل</button><button class="btn-ghost" id="rpxSys" disabled style="display:none" onclick="reportShareTo('sys')">📤 مشاركة…</button></div>`, 480);
@@ -6803,13 +6804,13 @@ const sapDocTxt = d => d.kind === 'session' ? `ميعاد جلسة ${d.session_d
 /* إصدار التقرير (PDF / Excel / واتساب) من التبويبين: من «المهمة» بيطلع تقرير يوم المتابعة المفتوح، ومن «التقرير» بيطلع بالفلاتر المختارة */
 const sapScope = () => sapTab === 'task' ? { from: sapDay, to: sapDay, acc: sapF.acc, client: '' } : sapRepF;
 function sapScopeTxt(f) {
-  const x = f.client && sapFiles.find(y => y.id === f.client), who = x ? x.name : f.acc || '';
+  const x = f.client && sapFiles.find(y => y.id === f.client), who = x ? x.name : f.acc || (sapAllMe ? '' : currentUser.name);   // تقرير المحاسب بيطلع باسمه
   const per = f.from && f.from === f.to ? sapDayName(f.from) : f.from || f.to ? `${f.from ? 'من ' + f.from : 'من البداية'} ${f.to ? 'إلى ' + f.to : 'حتى اليوم'}` : 'كل أيام المتابعة';
   return { who, per };
 }
 function sapIssueBar() {
   const { who, per } = sapScopeTxt(sapScope());
-  return `<div class="panel" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:12px 16px"><b>📋 إصدار التقرير</b><span class="muted" style="flex:1;min-width:160px">${esc(per)}${who ? ' · ' + esc(who) : ''}</span>
+  return `<div class="panel" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:12px 16px"><b>📋 ${sapAllMe ? 'إصدار التقرير' : 'إصدار تقريري'}</b><span class="muted" style="flex:1;min-width:160px">${esc(per)}${who ? ' · ' + esc(who) : ''}</span>
     <button class="btn-ghost btn-sm" onclick="sapIssue('preview')">👁 معاينة</button><button class="btn-primary btn-sm" id="sapPdfBtn" onclick="sapIssue('pdf')">📄 PDF</button><button class="btn-gold btn-sm" onclick="sapExport()">📊 Excel</button><button class="btn-success btn-sm" onclick="sapIssue('wa')">🟢 واتساب</button></div>`;
 }
 function sapIssue(kind) {
@@ -6817,7 +6818,9 @@ function sapIssue(kind) {
   if (!r.days.length || !r.files.length) return showToast('مفيش متابعات بالفلاتر دي');
   const title = `تقرير متابعة منظومة الساب${who ? ' — ' + who : ''}${f.from && f.from === f.to ? ' — ' + sapDayName(f.from).replace(/\//g, '-') : ''}`;
   const html = sapPdfHtml(r, f, title, per), heads = html.match(/<thead>[\s\S]*?<\/thead>/g) || [];
-  reportStash = { title, html, opts: { wide: heads.some(h => (h.match(/<th[\s>]/g) || []).length > 7) } };   // الورقة بالعرض لو فيه أي جدول أعمدته كتير
+  // تقرير المحاسب بيروح للمدير العام (لو رقمه متسجل)، ويقدر يغيّره أو يسيبه فاضي ويختار جروب
+  const gmTo = !sapAllMe && !f.client && users.find(u => u.is_gm && u.status === 'approved' && u.phone);
+  reportStash = { title, html, opts: { ...(!sapAllMe && !f.client ? { to: gmTo ? gmTo.name : '' } : {}), wide: heads.some(h => (h.match(/<th[\s>]/g) || []).length > 7) } };   // الورقة بالعرض لو فيه أي جدول أعمدته كتير
   return kind === 'wa' ? openReportExport() : reportChoose(kind, 'sapPdfBtn');
 }
 // جدول المتابعة في الـ PDF بياخد آخر ١٠ أيام بس عشان عرض الورقة، ونسبة الإنجاز لكل الفترة، والجدول كامل في الـ Excel
