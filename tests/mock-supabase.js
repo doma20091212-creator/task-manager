@@ -32,6 +32,7 @@
   }
   function rpcResult(name) {
     if (name === 'app_me') return { data: who(), error: null };
+    if (name === 'hw_state') return { data: JSON.parse(localStorage.getItem('__mock_hw') || 'null'), error: null };
     if (name === 'app_schema_status') return { data: STATUS, error: null };
     if (name === 'app_schema_dump') return { data: '-- test', error: null };
     return { data: null, error: null };
