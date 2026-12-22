@@ -2604,7 +2604,7 @@ function openBillingClientForm(id = '') {
     ${planCopyHtml(id)}
     <div class="tablewrap" style="${can('revenue') ? '' : 'display:none'}"><table><thead><tr><th>الخدمة</th><th>الدورية</th><th>القيمة</th></tr></thead><tbody>
     ${BILLING_SERVICE_COLS.map(sc => { const s = sv[sc.code] || { frequency: 'none', amount: '' }, annual = sc.code === 'income_return'; return `<tr><td style="text-align:right">${sc.label}</td>
-      <td><select id="bs_f_${sc.code}">${opt('none', s.frequency, 'غير مسجل / لا يوجد')}${annual ? opt('annual', s.frequency, 'سنوي') : opt('monthly', s.frequency, 'شهري') + opt('quarterly', s.frequency, 'ربع سنوي')}</select>
+      <td><select id="bs_f_${sc.code}" onchange="spPrefill('${sc.code}','${id}')">${opt('none', s.frequency, 'غير مسجل / لا يوجد')}${annual ? opt('annual', s.frequency, 'سنوي') : opt('monthly', s.frequency, 'شهري') + opt('quarterly', s.frequency, 'ربع سنوي')}</select>
       ${annual ? `<input type="number" min="1" max="12" id="bs_m_${sc.code}" value="${s.billing_month || 4}" title="شهر الاستحقاق (3 أفراد / 4 شركات)" style="width:70px;margin-top:4px">` : ''}</td>
       <td><input type="number" min="0" step="0.01" class="money" id="bs_a_${sc.code}" value="${esc(s.amount)}"></td></tr>`; }).join('')}
     </tbody></table></div>
@@ -2677,6 +2677,7 @@ async function saveBillingClient(id) {
     return f !== 'none' && a ? { id: genId('BS'), client_id: cid, service_code: sc.code, frequency: f, amount: a,
       billing_month: sc.code === 'income_return' ? (parseInt(document.getElementById('bs_m_' + sc.code).value) || 4) : null } : null;
   }).filter(Boolean);
+  const before = billingServices.filter(s => s.client_id === cid).map(s => ({ ...s }));
   const del = noFees ? { error: null } : await db.from('billing_services').delete().eq('client_id', cid);
   if (del.error) return showToast('خطأ: ' + del.error.message);
   if (rows.length) { const ins = await db.from('billing_services').insert(rows); if (ins.error) return showToast('خطأ: ' + ins.error.message); }
@@ -2685,6 +2686,7 @@ async function saveBillingClient(id) {
   await taxSync([cid]);
   await fetchBilling();
   navigateTo(currentView === 'chart-accounts' ? 'chart-accounts' : 'clients-data');
+  if (!noFees) spOfferPeers(cid, before);
 }
 
 // بينقل اسم الممول الجديد لكل السجلات اللي متسجّلة بالاسم القديم (sql/protect.sql). لو الدالة لسه مش موجودة بنغيّر اللي نقدر عليه من هنا
@@ -4977,6 +4979,7 @@ function drawRevenuePlan() {
       <div class="stat"><small>المحصّل</small><div class="num" style="color:var(--green)">${fmtMoney(recv)}</div></div>
       <div class="stat"><small>متوسط شهري مخطط</small><div class="num">${fmtMoney(grand / 12)}</div></div>
       <div class="stat"><small>أعلى شهر مخطط</small><div class="num">${grand ? MONTHS_AR[peak] : '—'}</div></div></div>
+    ${spMismatchPanel()}
     <div class="panel"><h2>مقارنة الخطة بالفعلي — ${{ monthly: 'شهري', quarterly: 'ربع سنوي', annual: 'سنوي' }[planState.view]}</h2>${t.cmp}</div>
     <div class="panel"><h2>تفصيل الخطة حسب ${{ service: 'الخدمة', client: 'الممول', central: 'الحساب المركزي' }[planState.group]}</h2>${t.det}</div>`;
 }
@@ -7947,6 +7950,7 @@ const SQL_CHECKS = [
   ['report-contacts.sql', 'إيميل وواتساب التقارير', ['col:billing_clients.report_email', 'col:billing_clients.report_whatsapp']],
   ['report-share.sql', 'روابط التقارير', ['tbl:report_shares', 'fn:report_share_put']],
   ['service-offers.sql', 'عروض الخدمات', ['tbl:service_offers']],
+  ['service-plan.sql', 'خطة الخدمات', ['col:service_offers.plan_year', 'col:billing_service_types.description']],
   ['sap-check.sql', 'متابعة الساب', ['tbl:sap_checks', 'tbl:sap_check_items', 'fn:sap_files']],
   ['taxpayer-files.sql', 'ملفات الممولين', ['tbl:taxpayer_files', 'tbl:taxpayer_secrets', 'trg:tps_guard']],
   ['status.sql', 'شاشة حالة النظام', ['fn:app_schema_status', 'fn:app_schema_dump']],
@@ -8570,7 +8574,7 @@ function drawClaims() {
 const SO_STATUS = { draft: ['مسودة', 'p-wait'], sent: ['مُرسل', 'p-work'], accepted: ['مقبول', 'p-done'], rejected: ['مرفوض', 'p-late'], expired: ['منتهي', 'p-late'] };
 const SO_FREQ = { monthly: 'شهري', quarterly: 'ربع سنوي', annual: 'سنوي', once: 'مرة واحدة' };
 const SO_FREQ_DOC = { monthly: 'شهرياً', quarterly: 'كل ربع سنة', annual: 'سنوياً', once: 'مرة واحدة' };
-const SO_INTRO = 'يسعدنا في مكتب حمادة أحمد علي للمحاسبة والمراجعة والضرائب أن نتقدم لسيادتكم بعرض الخدمة الموضحة أدناه، حرصاً منا على تقديم خدمة متكاملة تحافظ على انتظام موقفكم الضريبي والمحاسبي وتوفر عليكم الوقت والجهد.';
+const SO_INTRO = 'يسعدنا في مكتب الأستاذ/ حمادة أحمد علي للمحاسبة والمراجعة والضرائب أن نتقدم لسيادتكم بعرض الخدمة الموضحة أدناه، حرصاً منا على تقديم خدمة متكاملة تحافظ على انتظام موقفكم الضريبي والمحاسبي وتوفر عليكم الوقت والجهد.';
 const SO_TERMS = 'هذا العرض صالح حتى التاريخ المذكور أعلاه.\nيبدأ تنفيذ الخدمة بعد موافقتكم الكتابية واستلام المستندات اللازمة.\nلا تشمل الأتعاب الرسوم الحكومية أو أي مصروفات تُسدد للجهات الرسمية.';
 let offersList = [], offersReady = null, offersEl = null, soFilter = { q: '', status: '' }, soDraft = null;
 
@@ -8583,7 +8587,7 @@ async function fetchOffers() {
 async function renderServiceOffers(el) {
   if (!isGM()) return;
   offersEl = el; el.innerHTML = '<div class="empty">جاري التحميل…</div>';
-  await Promise.all([fetchOffers(), billingClients.length ? null : fetchBilling()]);
+  await Promise.all([fetchOffers(), fetchBilling()]);
   drawServiceOffers();
 }
 function drawServiceOffers() {
@@ -8592,7 +8596,7 @@ function drawServiceOffers() {
   const count = st => offersList.filter(o => soStatus(o) === st).length;
   const svc = o => (o.items || []).map(i => esc(i.title)).join('، ') || '—';
   offersEl.innerHTML = `<div class="section-title"><span class="accent">📨</span> عروض الخدمات
-      <span class="muted" style="font-size:12px">— اعرض على الممول خدمة جديدة يقدمها المكتب، واطبعها أو ابعتها واتساب أو إيميل.</span></div>
+      <span class="muted" style="font-size:12px">— طلّع خطة خدمات الممول من خطة الإيراد، أو اعرض عليه خدمة جديدة، واطبعها أو ابعتها واتساب أو إيميل.</span></div>
     ${offersReady === false ? `<div class="panel" style="border-right:4px solid var(--red)"><b>جدول عروض الخدمات غير موجود.</b><p class="muted" style="margin-top:6px">شغّل ملف <code>sql/service-offers.sql</code> في Supabase → SQL Editor ثم أعد تحميل الصفحة.</p></div>` : ''}
     <div class="stats"><div class="stat"><small>مسودات</small><div class="num">${count('draft')}</div></div>
       <div class="stat"><small>مُرسلة ومستنية الرد</small><div class="num">${count('sent')}</div></div>
@@ -8601,13 +8605,267 @@ function drawServiceOffers() {
     <div class="panel"><div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;align-items:center">
       <input type="text" id="soQ" placeholder="بحث بالممول أو رقم العرض أو الخدمة" value="${esc(f.q)}" oninput="soFilter.q=this.value;drawServiceOffers();const e=document.getElementById('soQ');e.focus();e.setSelectionRange(e.value.length,e.value.length)" style="flex:1;min-width:200px">
       <select style="width:auto" onchange="soFilter.status=this.value;drawServiceOffers()"><option value="">كل الحالات</option>${Object.entries(SO_STATUS).map(([k, v]) => `<option value="${k}" ${f.status === k ? 'selected' : ''}>${v[0]}</option>`).join('')}</select>
-      ${offersReady !== false ? `<button class="btn-gold btn-sm" style="margin-right:auto" onclick="openOfferForm()">＋ عرض خدمة جديد</button>` : ''}</div>
+      ${offersReady !== false ? `<button class="btn-gold btn-sm" style="margin-right:auto" onclick="openPlanForm()">＋ خطة خدمات ${arNum(spYear())}</button><button class="btn-ghost btn-sm" onclick="openOfferForm()">＋ عرض خدمة جديدة</button>` : ''}</div>
     ${list.length ? `<div class="tablewrap"><table><thead><tr><th>رقم العرض</th><th>التاريخ</th><th>الممول</th><th>الخدمات</th><th>صالح حتى</th><th>الحالة</th><th>إجراء</th></tr></thead>
       <tbody>${list.map(o => { const st = soStatus(o); return `<tr${st === 'rejected' || st === 'expired' ? ' style="opacity:.6"' : ''}>
-        <td><b>${esc(o.offer_no)}</b></td><td>${esc(o.offer_date)}</td><td style="text-align:right">${esc(o.client_name)}${o.client_id ? '' : ' <span class="pill p-wait" style="font-size:10px">ممول جديد</span>'}</td>
+        <td><b>${esc(o.offer_no)}</b>${o.plan_year ? `<div class="muted" style="font-size:11px">خطة ${arNum(o.plan_year)}</div>` : ''}${spStale(o) ? '<div style="font-size:11px;color:#a15c00">⚠ خطة الإيراد اتغيّرت بعدها</div>' : ''}</td><td>${esc(o.offer_date)}</td><td style="text-align:right">${esc(o.client_name)}${o.central_account ? ' <span class="pill p-work" style="font-size:10px">حساب مركزي</span>' : o.client_id ? '' : ' <span class="pill p-wait" style="font-size:10px">ممول جديد</span>'}</td>
         <td style="text-align:right">${svc(o)}</td><td>${esc(o.valid_until || '—')}</td><td><span class="pill ${SO_STATUS[st][1]}">${SO_STATUS[st][0]}</span></td>
         <td style="white-space:nowrap"><button class="btn-ghost btn-sm" onclick="openOfferView('${esc(o.id)}')">👁 عرض</button> <button class="btn-primary btn-sm" onclick="previewOffer('${esc(o.id)}')">📄 الخطاب</button></td></tr>`; }).join('')}</tbody></table></div>`
       : `<div class="empty">${offersList.length ? 'لا توجد عروض مطابقة' : 'لسه مفيش عروض خدمات — اضغط «＋ عرض خدمة جديد»'}</div>`}</div>`;
+}
+
+/* ═══════════════════ خطة الخدمات (sql/service-plan.sql) — مربوطة بخطة الإيراد في الاتجاهين ═══════════════════
+   بتتملي من أتعاب الممول (billing_services)، ولما تتعدّل وتتحفظ الأتعاب نفسها بتتغيّر، فخطة الإيراد والفواتير بيمشوا عليها.
+   الحساب المركزي معاملة واحدة: نفس الخدمة بنفس المبلغ لكل ممول تحته بياخد الخدمة. مفيش مبلغ بيتغيّر غير بعد تأكيد بالأسامي. */
+const SP_DESC = {
+  income_return: 'مراجعة حسابات السنة وتجهيز بيانات الإقرار\nإعداد الإقرار السنوي وتقديمه على المنظومة',
+  vat_return: 'مراجعة فواتير المبيعات والمشتريات\nإعداد الإقرار الشهري وتقديمه على المنظومة\nتسليمكم صورة من الإقرار بعد التقديم',
+  payroll_return: 'مراجعة كشوف المرتبات وحساب الضريبة المستحقة\nإعداد الإقرار وتقديمه على المنظومة',
+  e_invoice: 'إصدار الفواتير الإلكترونية حسب بياناتكم\nمتابعة الفواتير المرفوضة وتصحيحها',
+  system_follow: 'متابعة حسابكم على منظومة الضرائب\nإبلاغكم بأي إخطار أو مطلوب جديد',
+  archiving: 'ترتيب المستندات وحفظها إلكترونياً\nتجهيز أي مستند عند الطلب\nحساب للممول على البورتال لتصفح الملف الخاص به بنفسه\nإرسال المستندات من حساب الممول نفسه' };
+const SP_INTRO = y => `يسعدنا في مكتب الأستاذ/ حمادة أحمد علي للمحاسبة والمراجعة والضرائب أن نتقدم لسيادتكم بخطة خدمات عام ${arNum(y)} الموضحة أدناه، حرصاً منا على تقديم خدمة متكاملة تحافظ على انتظام موقفكم الضريبي والمحاسبي وتوفر عليكم الوقت والجهد.`;
+const SP_TIMES = { monthly: 12, quarterly: 4, annual: 1, once: 1 };
+const arNum = n => String(n).replace(/\d/g, d => '٠١٢٣٤٥٦٧٨٩'[d]);
+const spYear = () => Math.max(2027, Number(todayStr().slice(0, 4)));
+const spCode = code => BILLING_SERVICE_COLS.some(s => s.code === code);
+const spCentral = c => String((c && c.central_account) || '').trim();
+const spMembers = z => z ? billingClients.filter(c => c.active !== false && spCentral(c) === z) : [];
+const spLive = (cid, code) => billingServices.find(s => s.client_id === cid && s.service_code === code && s.frequency !== 'none' && Number(s.amount) > 0);
+const spSame = (a, b) => !!a && !!b && a.frequency === b.frequency && Number(a.amount) === Number(b.amount);
+const spMoney = v => v ? `${fmtMoney(v.amount)} ج.م ${FREQ_LABEL[v.frequency] || ''}` : '—';
+let spDescs = {}, spDraft = null, spPending = null;
+
+// كل المبالغ المسجلة لخدمة عند مجموعة ممولين، الأكثر تكراراً الأول
+function spPrices(ids, code) {
+  const m = new Map();
+  ids.forEach(id => { const s = spLive(id, code); if (!s) return; const k = s.frequency + '|' + Number(s.amount), v = m.get(k) || { frequency: s.frequency, amount: Number(s.amount), ids: [] }; v.ids.push(id); m.set(k, v); });
+  return [...m.values()].sort((a, b) => b.ids.length - a.ids.length);
+}
+async function spLoadDescs() {
+  const r = await db.from('billing_service_types').select('*');
+  spDescs = {}; (r.data || []).forEach(t => { if (t.description) spDescs[t.code] = t.description; });
+}
+const spDesc = code => spDescs[code] || SP_DESC[code] || '';
+
+/* ───────── النموذج ───────── */
+async function openPlanForm(id) {
+  if (!isGM()) return denied();
+  await Promise.all([fetchBilling(), spLoadDescs()]);
+  const o = offersList.find(x => x.id === id), today = todayStr(), year = o ? o.plan_year : spYear();
+  const plus = n => { const [y, m, dd] = today.split('-').map(Number); return new Date(Date.UTC(y, m - 1, dd + n)).toISOString().slice(0, 10); };
+  spDraft = o ? { ...o, editId: o.id, saved: o.items || [], items: [], target: (o.central_account ? 'z:' : 'c:') + (o.central_account || o.client_id) }
+    : { editId: null, plan_year: year, target: '', offer_date: today, valid_until: plus(30), show_fees: true, intro: SP_INTRO(year), notes: SO_TERMS, members: [], items: [], saved: [] };
+  const act = billingClients.filter(c => c.active !== false).sort((a, b) => a.name.localeCompare(b.name, 'ar'));
+  const zs = [...new Set(act.map(spCentral).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'ar'));
+  const op = (v, l) => `<option value="${esc(v)}" ${spDraft.target === v ? 'selected' : ''}>${esc(l)}</option>`;
+  openVModal('spForm', `${o ? '✏️ تعديل ' : '📨 '}خطة خدمات ${arNum(year)}${o ? ' — ' + esc(o.offer_no) : ''}`, `
+    <div class="form-group"><label for="spTarget">الممول أو الحساب المركزي</label><select id="spTarget" ${o ? 'disabled' : ''} onchange="spPickTarget()"><option value="">اختار…</option>
+      <optgroup label="حساب مركزي (كل ممولينه في خطاب واحد)">${zs.map(z => op('z:' + z, `${z} (${spMembers(z).length})`)).join('')}</optgroup><optgroup label="ممول واحد">${act.map(c => op('c:' + c.id, c.name)).join('')}</optgroup></select>
+      <div id="spHint" style="margin-top:6px"></div></div>
+    <div class="grid2" style="gap:10px">
+      <div class="form-group"><label>التاريخ</label><input type="date" id="spDate" value="${esc(spDraft.offer_date || today)}"></div>
+      <div class="form-group"><label>صالح حتى</label><input type="date" id="spValid" value="${esc(spDraft.valid_until || '')}"></div></div>
+    <div class="form-group"><label style="display:flex;gap:8px;align-items:center;cursor:pointer"><input type="checkbox" id="spFees" style="width:auto" ${spDraft.show_fees ? 'checked' : ''}> إظهار الأتعاب في الخطاب</label></div>
+    <div class="form-group"><label>المقدمة</label><textarea id="spIntro" rows="3">${esc(spDraft.intro || '')}</textarea></div>
+    <div style="display:flex;align-items:center;gap:8px;margin:6px 0 8px"><b>الخدمات المقدمة</b><span id="spAdd" style="margin-right:auto"></span></div>
+    <div id="spItems"></div>
+    <div class="form-group" style="margin-top:10px"><label>الشروط والملاحظات <span class="muted" style="font-weight:400">— كل سطر بند</span></label><textarea id="spNotes" rows="4">${esc(spDraft.notes || '')}</textarea></div>
+    <div class="actions"><button class="btn-gold" onclick="savePlanForm()">💾 حفظ</button><button class="btn-ghost" onclick="savePlanForm(true)">💾 حفظ ومعاينة الخطاب</button></div>`, 820);
+  if (o) spFill(); else spDrawItems();
+}
+function spPickTarget() {
+  spDraft.target = document.getElementById('spTarget').value; spDraft.saved = []; spFill();
+}
+// بيملا الخدمات من خطة الإيراد الحالية. الاسم والشرح المكتوبين قبل كده في نفس الخطاب بيفضلوا زي ما هم
+function spFill() {
+  const d = spDraft, z = d.target.startsWith('z:') ? d.target.slice(2) : '', c = z ? null : billingClients.find(x => 'c:' + x.id === d.target);
+  d.central_account = z || null; d.client_id = c ? c.id : null; d.client_name = z || (c ? c.name : d.editId ? d.client_name : '');
+  d.members = (z ? spMembers(z) : c ? [c] : []).map(m => ({ id: m.id, name: m.name }));
+  const ids = d.members.map(m => m.id);
+  d.items = BILLING_SERVICE_COLS.map(s => {
+    const p = spPrices(ids, s.code), old = d.saved.find(i => i.code === s.code); if (!p.length) return null;
+    const has = ids.filter(i => spLive(i, s.code));
+    return { code: s.code, title: old ? old.title : s.label, scope: old ? old.scope : spDesc(s.code), suggested: old ? !!old.suggested : s.code === 'archiving',
+      frequency: p[0].frequency, amount: p[0].amount, base: { frequency: p[0].frequency, amount: p[0].amount }, clients: has };
+  }).filter(Boolean).concat(d.saved.filter(i => !spCode(i.code)).map(i => ({ ...i, amount: i.amount == null ? '' : i.amount, clients: (i.clients || ids).filter(x => ids.includes(x)) })));
+  spDrawItems();
+}
+function spFreqs(it) {
+  const f = !spCode(it.code) ? ['monthly', 'quarterly', 'annual', 'once'] : it.code === 'income_return' ? ['annual'] : ['monthly', 'quarterly'];
+  if (spCode(it.code) && it.frequency && !f.includes(it.frequency)) f.push(it.frequency);   // دورية مستوردة من Excel
+  return f.map(k => `<option value="${k}" ${it.frequency === k ? 'selected' : ''}>${SO_FREQ[k]}</option>`).join('');
+}
+function spDrawItems() {
+  const d = spDraft, box = document.getElementById('spItems'), hint = document.getElementById('spHint'); if (!box) return;
+  const free = BILLING_SERVICE_COLS.filter(s => !d.items.some(i => i.code === s.code)), ids = d.members.map(m => m.id), n0 = d.items.filter(i => spCode(i.code)).length;
+  hint.innerHTML = !d.target ? '' : !ids.length ? '<span style="color:var(--red)">مفيش ممولين نشطين هنا.</span>'
+    : `<div style="padding:8px 12px;border-radius:8px;background:#eef5ee;color:#1d5b34;font-size:13px">${n0 ? `✓ الخدمات دي من خطة الإيراد (${n0}).` : 'مفيش أتعاب مسجلة في خطة الإيراد هنا. ضيف الخدمات وهتتسجل فيها.'} أي تعديل في المبلغ أو الدورية أو الخدمات هيتغيّر في خطة الإيراد بعد الحفظ والتأكيد.</div>`;
+  document.getElementById('spAdd').innerHTML = ids.length ? `<select style="width:auto" aria-label="إضافة خدمة" onchange="spAddItem(this.value)"><option value="">＋ إضافة خدمة</option>${free.map(s => `<option value="${s.code}">${esc(s.label)}</option>`).join('')}<option value="other">خدمة أخرى (اكتب اسمها)</option></select>` : '';
+  const peers = d.central_account ? [] : spMembers(spCentral(billingClients.find(c => c.id === d.client_id))).filter(c => c.id !== d.client_id);
+  box.innerHTML = d.items.map((it, n) => {
+    const plan = spCode(it.code), prices = plan ? spPrices([...ids, ...peers.map(c => c.id)], it.code) : [];
+    const names = v => v.ids.map(i => (billingClients.find(c => c.id === i) || {}).name || '').join('، ');
+    return `<div style="border:1px solid var(--line);border-radius:10px;padding:10px;margin-bottom:8px;background:#faf8f3">
+      <div style="display:flex;gap:8px;align-items:center;margin-bottom:8px"><b class="muted">${n + 1}</b><input id="spTitle${n}" aria-label="اسم الخدمة" placeholder="اسم الخدمة" value="${esc(it.title)}" style="flex:1">
+        <button class="btn-ghost btn-sm" title="حذف الخدمة" onclick="spReadForm();spDraft.items.splice(${n},1);spDrawItems()">🗑</button></div>
+      <label style="display:flex;gap:8px;align-items:center;margin-bottom:8px;cursor:pointer"><input type="checkbox" id="spSug${n}" style="width:auto" ${it.suggested ? 'checked' : ''}> اكتب «مقترح» جنب الخدمة في الخطاب</label>
+      <div class="form-group" style="margin-bottom:8px"><label for="spScope${n}">شرح الخدمة <span class="muted" style="font-weight:400">— كل سطر نقطة</span></label><textarea id="spScope${n}" style="height:${Math.max(3, String(it.scope || '').split('\n').length) * 28 + 26}px">${esc(it.scope)}</textarea>
+        ${plan ? `<button class="btn-ghost btn-sm" style="margin-top:4px" onclick="spSaveDesc(${n})">📌 احفظه كشرح أساسي</button>` : ''}</div>
+      <div class="grid2" style="gap:10px"><div class="form-group" style="margin:0"><label for="spFreq${n}">الدورية</label><select id="spFreq${n}">${spFreqs(it)}</select></div>
+        <div class="form-group" style="margin:0"><label for="spAmt${n}">الأتعاب (ج.م)${d.central_account ? ' لكل ممول' : ''}</label><input id="spAmt${n}" inputmode="decimal" value="${esc(it.amount)}" ${plan ? '' : 'placeholder="فاضي = تُحدد بالاتفاق"'}>
+          <div class="muted" style="font-size:12px;margin-top:4px">${!plan ? 'مش من خطة الإيراد: تتفوتر بمطالبة أو فاتورة يدوي' : it.base ? 'في الخطة: ' + spMoney(it.base) : 'خدمة جديدة: هتتضاف للخطة'}</div></div></div>
+      ${prices.length > 1 ? `<div style="margin-top:8px;font-size:12px;color:#a15c00">⚠ مبالغ مختلفة في نفس الحساب المركزي: ${prices.map(p => `${spMoney(p)} (${esc(names(p))})`).join(' — ')}.${d.central_account ? ' بعد الحفظ والتأكيد هيبقوا كلهم على المبلغ اللي فوق.' : ''}</div>` : ''}
+      ${d.central_account ? `<div style="margin-top:8px;font-size:13px"><span class="muted">بياخدوا الخدمة:</span> ${d.members.map(m => `<label style="display:inline-flex;gap:5px;align-items:center;margin:2px 0 2px 12px;cursor:pointer"><input type="checkbox" class="spM${n}" value="${esc(m.id)}" style="width:auto" ${it.clients.includes(m.id) ? 'checked' : ''}> ${esc(m.name)}</label>`).join('')}</div>` : ''}</div>`;
+  }).join('') || (d.target ? '<div class="empty">ضيف خدمة من «＋ إضافة خدمة»</div>' : '<div class="empty">اختار الممول أو الحساب المركزي وهتنزل خدماته</div>');
+}
+function spReadForm() {
+  const d = spDraft, v = id => (document.getElementById(id) || {}).value;
+  Object.assign(d, { offer_date: v('spDate') || todayStr(), valid_until: v('spValid') || null, intro: v('spIntro') || '', notes: v('spNotes') || '', show_fees: !!document.getElementById('spFees')?.checked });
+  d.items.forEach((it, n) => {
+    if (!document.getElementById('spTitle' + n)) return;
+    Object.assign(it, { title: v('spTitle' + n).trim(), scope: v('spScope' + n), frequency: v('spFreq' + n), amount: v('spAmt' + n), suggested: document.getElementById('spSug' + n).checked });
+    if (d.central_account) it.clients = [...document.querySelectorAll('.spM' + n + ':checked')].map(x => billingClients.find(c => String(c.id) === x.value)?.id).filter(x => x != null);
+  });
+}
+function spAddItem(code) {
+  if (!code) return;
+  spReadForm(); const d = spDraft, ids = d.members.map(m => m.id), s = BILLING_SERVICE_COLS.find(x => x.code === code);
+  // لو الحساب المركزي ليه مبلغ للخدمة دي، بينزل هو
+  const p = s ? spPrices(spMembers(d.central_account || spCentral(billingClients.find(c => c.id === d.client_id))).map(c => c.id), code)[0] : null;
+  d.items.push({ code: s ? code : '', title: s ? s.label : '', scope: s ? spDesc(code) : '', suggested: code === 'archiving', frequency: p ? p.frequency : code === 'income_return' ? 'annual' : 'monthly', amount: p ? p.amount : '', base: null, clients: ids.slice() });
+  spDrawItems();
+}
+async function spSaveDesc(n) {
+  spReadForm(); const it = spDraft.items[n];
+  const r = await db.from('billing_service_types').update({ description: it.scope.trim() || null }).eq('code', it.code);
+  if (r.error) return showToast('تعذر الحفظ: شغّل ملف sql/service-plan.sql الأول');
+  if (it.scope.trim()) spDescs[it.code] = it.scope.trim(); else delete spDescs[it.code];
+  showToast('اتحفظ — هينزل مع الخدمة في كل الخطط الجاية ✓');
+}
+
+/* ───────── التغييرات اللي هتحصل في خطة الإيراد ───────── */
+function spChanges(d) {
+  const out = [], ids = d.members.map(m => m.id), nm = id => (billingClients.find(c => c.id === id) || {}).name || '';
+  const push = (id, code, to) => { const from = spLive(id, code); if (to ? !spSame(from, to) : from) out.push({ client_id: id, name: nm(id), code, from: from ? { frequency: from.frequency, amount: Number(from.amount) } : null, to }); };
+  BILLING_SERVICE_COLS.forEach(({ code }) => {
+    const it = d.items.find(i => i.code === code), to = it && { frequency: it.frequency, amount: toAmount(it.amount) };
+    ids.forEach(id => push(id, code, it && it.clients.includes(id) ? to : null));
+    // ممول واحد: المبلغ اللي اتغيّر بيسري على باقي ممولين نفس الحساب المركزي اللي بياخدوا الخدمة
+    if (it && !d.central_account && !spSame(it.base, to)) spMembers(spCentral(billingClients.find(c => c.id === d.client_id))).forEach(c => { if (!ids.includes(c.id) && spLive(c.id, code)) push(c.id, code, to); });
+  });
+  return out;
+}
+async function spApply(changes) {
+  for (const x of changes) {
+    const ex = billingServices.find(s => s.client_id === x.client_id && s.service_code === x.code);
+    let r;
+    if (!x.to) r = ex ? await db.from('billing_services').delete().eq('id', ex.id) : {};
+    else {
+      const c = billingClients.find(z => z.id === x.client_id), v = { ...x.to, billing_month: x.code === 'income_return' ? (ex && ex.billing_month) || (c && c.legal_entity === 'الفردي' ? 3 : 4) : ex ? ex.billing_month : null };
+      r = ex ? await db.from('billing_services').update(v).eq('id', ex.id) : await db.from('billing_services').insert({ id: genId('BS'), client_id: x.client_id, service_code: x.code, ...v });
+    }
+    if (r.error) { await fetchBilling(); showToast(`خطأ في تعديل خطة الإيراد عند ${x.name}: ${r.error.message}`); return false; }
+  }
+  await logActivity('revenue', 'تعديل خطة الإيراد من خطة الخدمات', changes.map(x => `${x.name}: ${planSvcLabel(x.code)} ${x.from ? spMoney(x.from) : 'جديدة'} ← ${x.to ? spMoney(x.to) : 'اتشالت'}`).join(' | '));
+  await taxSync([...new Set(changes.map(x => x.client_id))]);
+  await fetchBilling();
+  return true;
+}
+// قايمة بالأسامي والقديم والجديد قبل أي تغيير. cb بتتنفذ بعد التأكيد بس
+function spConfirm(changes, cb, note = '', skipLabel = 'رجوع') {
+  spPending = cb;
+  const yr = v => v ? v.amount * (SP_TIMES[v.frequency] || 0) : 0, diff = changes.reduce((a, x) => a + yr(x.to) - yr(x.from), 0), ids = new Set(changes.map(x => x.client_id));
+  const drafts = draftInvoices.filter(i => i.auto && ids.has(i.client_id) && (i.period_key || '') >= AUTO_INVOICE_START).length;
+  openVModal('spConfirmBox', '📈 تأكيد التغيير في خطة الإيراد', `${note ? `<p style="margin-bottom:10px">${note}</p>` : ''}
+    ${vTable(['الممول', 'الخدمة', 'القديم', 'الجديد'], changes.map(x => `<tr><td style="text-align:right">${esc(x.name)}</td><td style="text-align:right">${esc(planSvcLabel(x.code))}</td><td>${x.from ? spMoney(x.from) : 'مش مسجلة'}</td><td><b${x.to ? '' : ' style="color:var(--red)"'}>${x.to ? spMoney(x.to) : 'هتتشال من الخطة'}</b></td></tr>`), '')}
+    <p style="margin:10px 0"><b>الفرق في الإيراد المخطط سنوياً: <bdi dir="ltr">${diff > 0 ? '+' : ''}${fmtMoney(diff)}</bdi> ج.م</b></p>
+    ${drafts ? `<p style="color:#a15c00;margin-bottom:10px">⚠ فيه ${drafts} مسودة فاتورة متجهزة بالمبالغ القديمة ومش هتتغيّر لوحدها. راجعها في صفحة الفواتير قبل التأكيد.</p>` : ''}
+    <div class="actions"><button class="btn-gold" id="spOk" onclick="spConfirmed()">✓ تأكيد التغيير</button><button class="btn-ghost" onclick="document.getElementById('spConfirmBox').remove()">${skipLabel}</button></div>`, 760);
+  const box = document.getElementById('spConfirmBox'); box.style.zIndex = '9998'; document.body.appendChild(box);   // بره الصفحة عشان إعادة رسمها ماتقفلوش
+}
+async function spConfirmed() {
+  const f = spPending, b = document.getElementById('spOk'); if (!f || (b && b.disabled)) return;
+  if (b) b.disabled = true; spPending = null;
+  document.getElementById('spConfirmBox')?.remove(); await f();
+}
+
+async function savePlanForm(preview) {
+  if (!isGM()) return denied();
+  spReadForm(); const d = spDraft;
+  if (!d.members.length) return showToast('اختار الممول أو الحساب المركزي');
+  if (!d.items.length) return showToast('ضيف خدمة واحدة على الأقل');
+  if (d.items.some(i => !i.title)) return showToast('اكتب اسم كل خدمة');
+  const noAmt = d.items.find(i => spCode(i.code) && !toAmount(i.amount)); if (noAmt) return showToast(`اكتب أتعاب «${noAmt.title}»، أو احذفها من الخطة`);
+  const noOne = d.items.find(i => !i.clients.length); if (noOne) return showToast(`علّم على الممولين اللي بياخدوا «${noOne.title}»، أو احذفها`);
+  if (d.valid_until && d.valid_until < d.offer_date) return showToast('تاريخ الصلاحية قبل تاريخ الخطة');
+  const changes = spChanges(d), go = () => spStore(d, changes, preview);
+  if (changes.length) spConfirm(changes, go); else await go();
+}
+async function spStore(d, changes, preview) {
+  const items = d.items.map(i => ({ code: i.code || '', title: i.title, scope: i.scope, frequency: i.frequency, amount: String(i.amount).trim() === '' ? null : toAmount(i.amount), suggested: !!i.suggested, clients: i.clients }));
+  const row = { plan_year: d.plan_year, central_account: d.central_account, members: d.members, client_id: d.client_id, client_name: d.client_name, offer_date: d.offer_date, valid_until: d.valid_until, start_date: null,
+    intro: d.intro, items, show_fees: d.show_fees, notes: d.notes }, id = d.editId || genId('SO');
+  const r = d.editId ? await db.from('service_offers').update(row).eq('id', id) : await db.from('service_offers').insert({ id, ...row, status: 'draft', created_by: currentUser.name });
+  if (r.error) return showToast(/plan_year|central_account|members/.test(r.error.message) ? 'شغّل ملف sql/service-plan.sql في Supabase الأول. مفيش حاجة اتغيّرت.' : 'خطأ: ' + r.error.message);
+  d.editId = id;   // لو تعديل الأتعاب وقف في النص، الحفظ تاني بيكمّل على نفس الخطة
+  if (changes.length && !await spApply(changes)) return;
+  document.getElementById('spForm')?.remove();
+  showToast(changes.length ? 'اتحفظت خطة الخدمات واتعدّلت خطة الإيراد ✓' : 'تم حفظ خطة الخدمات ✓');
+  await fetchOffers(); if (offersEl && currentView === 'service-offers') drawServiceOffers();
+  if (preview) previewOffer(id);
+}
+// الخطاب المفتوح لو خطة الإيراد اتغيّرت بعده من مكان تاني
+function spStale(o) {
+  if (!o.plan_year || !(o.status === 'draft' || o.status === 'sent')) return false;
+  const ids = (o.members || []).map(m => m.id);
+  if (o.central_account && spMembers(o.central_account).some(c => !ids.includes(c.id))) return true;
+  return BILLING_SERVICE_COLS.some(({ code }) => { const it = (o.items || []).find(i => i.code === code); return ids.some(id => { const s = spLive(id, code), want = it && (it.clients || []).includes(id); return want ? !spSame(s, it) : !!s; }); });
+}
+
+/* ───────── الحساب المركزي معاملة واحدة ───────── */
+function spMismatches() {
+  const out = [];
+  [...new Set(billingClients.map(spCentral).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'ar')).forEach(z => { const ids = spMembers(z).map(c => c.id);
+    BILLING_SERVICE_COLS.forEach(s => { const p = spPrices(ids, s.code); if (p.length > 1) out.push({ central: z, code: s.code, prices: p }); }); });
+  return out;
+}
+let spMis = [];
+function spMismatchPanel() {
+  spMis = spMismatches(); if (!spMis.length) return '';
+  const names = p => p.ids.map(i => esc((billingClients.find(c => c.id === i) || {}).name || '')).join('، ');
+  return `<div class="panel" style="border-right:4px solid var(--gold)"><h2>⚖ مبالغ مختلفة داخل نفس الحساب المركزي (${spMis.length})</h2><p class="muted" style="margin-bottom:8px">اختار المبلغ الموحد لكل خدمة. مفيش حاجة بتتغيّر غير بعد تأكيدك.</p>
+    ${vTable(['الحساب المركزي', 'الخدمة', 'المبالغ الحالية', 'إجراء'], spMis.map((x, n) => `<tr><td style="text-align:right">${esc(x.central)}</td><td style="text-align:right">${esc(planSvcLabel(x.code))}</td><td style="text-align:right">${x.prices.map(p => `<div><b>${spMoney(p)}</b> <span class="muted">${names(p)}</span></div>`).join('')}</td><td><button class="btn-gold btn-sm" onclick="openUnify(${n})">توحيد</button></td></tr>`), '')}</div>`;
+}
+function openUnify(n) {
+  const x = spMis[n]; if (!x) return;
+  openVModal('spUnify', `⚖ توحيد ${esc(planSvcLabel(x.code))} — ${esc(x.central)}`, `<div class="form-group"><label>اختار من المبالغ الحالية</label>${x.prices.map((p, i) => `<label style="display:flex;gap:8px;align-items:center;margin:6px 0;cursor:pointer"><input type="radio" name="spU" style="width:auto" value="${i}" ${i ? '' : 'checked'} onchange="spUnifyPick(${n},${i})"> ${spMoney(p)} (${p.ids.length} ممول)</label>`).join('')}</div>
+    <div class="grid2" style="gap:10px"><div class="form-group"><label for="spUF">الدورية</label><select id="spUF">${spFreqs({ code: x.code, frequency: x.prices[0].frequency })}</select></div>
+      <div class="form-group"><label for="spUA">المبلغ الموحد (ج.م)</label><input id="spUA" inputmode="decimal" value="${x.prices[0].amount}"></div></div>
+    <div class="actions"><button class="btn-gold" onclick="saveUnify(${n})">متابعة</button></div>`, 520);
+}
+function spUnifyPick(n, i) {
+  const p = spMis[n].prices[i]; document.getElementById('spUF').innerHTML = spFreqs({ code: spMis[n].code, frequency: p.frequency }); document.getElementById('spUA').value = p.amount;
+}
+function saveUnify(n) {
+  if (!can('revenue')) return denied();
+  const x = spMis[n], to = { frequency: document.getElementById('spUF').value, amount: toAmount(document.getElementById('spUA').value) };
+  if (!to.amount) return showToast('اكتب المبلغ الموحد');
+  spConfirm(spUniform(x.central, x.code, to), async () => { if (await spApply(spUniform(x.central, x.code, to))) { document.getElementById('spUnify')?.remove(); showToast('اتوحّد المبلغ ✓'); if (currentView === 'revenue-plan') drawRevenuePlan(); } });
+}
+const spUniform = (z, code, to) => spMembers(z).map(c => { const s = spLive(c.id, code); return s && !spSame(s, to) ? { client_id: c.id, name: c.name, code, from: { frequency: s.frequency, amount: Number(s.amount) }, to } : null; }).filter(Boolean);
+// بعد حفظ أتعاب ممول من بياناته: لو مبلغ اتغيّر، نعرض تطبيقه على باقي الحساب المركزي
+function spOfferPeers(cid, before) {
+  const c = billingClients.find(x => x.id === cid), z = spCentral(c); if (!z || c.active === false) return;
+  const ch = BILLING_SERVICE_COLS.flatMap(({ code }) => { const s = spLive(cid, code), was = before.find(b => b.service_code === code); return !s || spSame(was, s) ? [] : spUniform(z, code, { frequency: s.frequency, amount: Number(s.amount) }); });
+  if (ch.length) spConfirm(ch, async () => { if (await spApply(ch)) { showToast('اتطبّق على باقي الحساب المركزي ✓'); navigateTo(currentView); } }, `اتحفظت أتعاب «${esc(c.name)}». الحساب المركزي «${esc(z)}» معاملة واحدة، فنطبّق نفس المبلغ على باقي ممولينه؟`, 'لأ، سيبهم زي ما هم');
+}
+// خدمة جديدة في بيانات الممول والمبلغ فاضي: بينزل مبلغ الحساب المركزي
+function spPrefill(code, id) {
+  const a = document.getElementById('bs_a_' + code), f = document.getElementById('bs_f_' + code), z = centralValue();
+  if (!a || a.value || f.value === 'none' || !z) return;
+  const p = spPrices(spMembers(z).filter(c => c.id !== id).map(c => c.id), code)[0];
+  if (p) { a.value = p.amount; if ([...f.options].some(o => o.value === p.frequency)) f.value = p.frequency; showToast(`نزل مبلغ الحساب المركزي: ${spMoney(p)}`); }
 }
 
 /* ───────── نموذج العرض (إضافة / تعديل) ───────── */
@@ -8690,15 +8948,15 @@ function openOfferView(id) {
   const o = offersList.find(x => x.id === id); if (!o) return;
   const st = soStatus(o), open = o.status === 'draft' || o.status === 'sent';
   const rows = (o.items || []).map((it, n) => `<tr><td>${n + 1}</td><td style="text-align:right"><b>${esc(it.title)}</b>${it.scope ? `<div class="muted" style="white-space:pre-line;font-size:12px">${esc(it.scope)}</div>` : ''}</td><td>${SO_FREQ[it.frequency] || '—'}</td><td>${it.amount == null ? '—' : fmtMoney(it.amount)}</td></tr>`);
-  openVModal('soView', `📨 عرض خدمة ${esc(o.offer_no)}`, `${voucherMeta([['رقم العرض', o.offer_no], ['التاريخ', o.offer_date], ['الممول', o.client_name + (o.client_id ? '' : ' (ممول جديد)')], ['صالح حتى', o.valid_until],
+  openVModal('soView', `📨 ${o.plan_year ? 'خطة خدمات ' + arNum(o.plan_year) : 'عرض خدمة'} — ${esc(o.offer_no)}`, `${spStale(o) ? '<div style="padding:8px 12px;border-radius:8px;background:#fdf3e0;color:#8a5200;margin-bottom:8px">⚠ خطة الإيراد اتغيّرت بعد الخطاب ده. اضغط «تعديل» ثم «حفظ» عشان الخطاب ياخد المبالغ الجديدة.</div>' : ''}${voucherMeta([['رقم العرض', o.offer_no], ['التاريخ', o.offer_date], [o.central_account ? 'الحساب المركزي' : 'الممول', o.client_name + (o.client_id || o.central_account ? '' : ' (ممول جديد)')], ['صالح حتى', o.valid_until],
       ['الحالة', SO_STATUS[st][0]], ['الأتعاب في الخطاب', o.show_fees ? 'ظاهرة' : 'مخفية']])}
     ${vTable(['#', 'الخدمة', 'الدورية', 'الأتعاب المقترحة (ج.م)'], rows, '')}
     <div class="actions" style="flex-wrap:wrap"><button class="btn-primary" onclick="previewOffer('${esc(o.id)}')">📄 معاينة وطباعة وإرسال</button>
-      ${open ? `<button class="btn-ghost" onclick="document.getElementById('soView').remove();openOfferForm('${esc(o.id)}')">✏️ تعديل</button>` : ''}
+      ${open ? `<button class="btn-ghost" onclick="document.getElementById('soView').remove();${o.plan_year ? 'openPlanForm' : 'openOfferForm'}('${esc(o.id)}')">✏️ تعديل</button>` : ''}
       ${o.status === 'draft' ? `<button class="btn-ghost" onclick="setOfferStatus('${esc(o.id)}','sent')">📤 اتبعت للممول</button>` : ''}
       ${open ? `<button class="btn-success" onclick="acceptOffer('${esc(o.id)}')">✅ الممول وافق</button><button class="btn-ghost" onclick="setOfferStatus('${esc(o.id)}','rejected')">✖ الممول رفض</button>` : ''}
       ${o.status === 'rejected' ? `<button class="btn-ghost" onclick="setOfferStatus('${esc(o.id)}','sent')">↩ رجّعه مُرسل</button>` : ''}
-      <button class="btn-ghost" onclick="document.getElementById('soView').remove();openOfferForm(null,'${esc(o.id)}')">⧉ نسخة جديدة</button>
+      ${o.plan_year ? '' : `<button class="btn-ghost" onclick="document.getElementById('soView').remove();openOfferForm(null,'${esc(o.id)}')">⧉ نسخة جديدة</button>`}
       ${o.status === 'draft' ? `<button class="btn-ghost" style="color:var(--red)" onclick="deleteOffer('${esc(o.id)}')">🗑 حذف</button>` : ''}</div>`, 760);
 }
 async function setOfferStatus(id, status) {
@@ -8719,6 +8977,7 @@ async function deleteOffer(id) {
 async function acceptOffer(id) {
   if (!isGM()) return denied();
   const o = offersList.find(x => x.id === id); if (!o) return;
+  if (o.plan_year) return setOfferStatus(id, 'accepted');   // خطة الخدمات: الأتعاب اتسجلت في خطة الإيراد وقت الحفظ
   await fetchBilling();
   let c = billingClients.find(x => x.id === o.client_id) || billingClients.find(x => String(x.name).trim() === String(o.client_name).trim());
   const add = (o.items || []).filter(i => BILLING_SERVICE_COLS.some(s => s.code === i.code) && i.frequency !== 'once' && Number(i.amount) > 0);
@@ -8747,31 +9006,37 @@ async function acceptOffer(id) {
 }
 
 /* ───────── خطاب عرض الخدمة (نفس شكل كشف الحساب الرسمي) ───────── */
+const offerTitle = o => `${o.plan_year ? 'خطة خدمات ' + arNum(o.plan_year) : 'عرض خدمة'} — ${o.client_name}`;
 function offerDocHtml(o) {
   const c = billingClients.find(x => x.id === o.client_id) || billingClients.find(x => x.name === o.client_name);
-  const fees = o.show_fees, items = o.items || [];
+  const fees = o.show_fees, items = o.items || [], py = o.plan_year, mem = o.central_account ? o.members || [] : [];
   const reg = [OFFICE_INFO.reg && `رقم القيد بسجل المحاسبين والمراجعين: <b>${esc(OFFICE_INFO.reg)}</b>`, OFFICE_INFO.tax && `رقم التسجيل الضريبي: <b>${esc(OFFICE_INFO.tax)}</b>`].filter(Boolean).join('<br>');
   const contact = [OFFICE_INFO.address, OFFICE_INFO.phone, OFFICE_INFO.email].filter(Boolean).map(esc).join(' · ');
   const micro = `<div class="micro">${'HAMADA AHMED ALI · ACCOUNTING · AUDITING · TAXATION · '.repeat(24)}</div>`;
   const lines = t => String(t || '').split('\n').map(s => s.trim()).filter(Boolean);
   const scope = t => { const l = lines(t); return l.length ? `<ul style="margin:3px 0 0;padding-right:16px;color:#4A5468;font-size:10px;line-height:1.7">${l.map(s => `<li>${esc(s.replace(/^[-•*]\s*/, ''))}</li>`).join('')}</ul>` : ''; };
-  const fee = i => i.amount == null ? '<span style="font-size:9.5px;color:#6B7385">تُحدد بالاتفاق</span>' : `${stmM(i.amount)}<small>ج.م ${SO_FREQ_DOC[i.frequency] || ''}</small>`;
+  const fee = i => i.amount == null ? '<span style="font-size:9.5px;color:#6B7385">تُحدد بالاتفاق</span>' : `${stmM(i.amount)}<small>ج.م ${SO_FREQ_DOC[i.frequency] || ''}${mem.length ? ' لكل ممول' : ''}</small>`;
+  const yearly = m => items.reduce((a, i) => a + ((i.clients || []).includes(m.id) ? (Number(i.amount) || 0) * (SP_TIMES[i.frequency] || 0) : 0), 0);
+  const members = mem.length ? `<div class="cl"><b>الخدمات لكل ممول</b><span>${mem.length} ممول</span></div><table><colgroup><col style="width:6%"><col style="width:32%"><col style="width:${fees ? 42 : 62}%">${fees ? '<col style="width:20%">' : ''}</colgroup>
+    <thead><tr><th>م</th><th class="r">الممول</th><th class="r">الخدمات</th>${fees ? '<th class="a">الإجمالي السنوي</th>' : ''}</tr></thead>
+    <tbody>${mem.map((m, n) => `<tr><td class="m">${n + 1}</td><td class="r"><b>${esc(m.name)}</b></td><td class="r">${items.filter(i => (i.clients || []).includes(m.id)).map(i => esc(i.title)).join('، ') || '—'}</td>${fees ? `<td class="a bal">${stmM(yearly(m))}</td>` : ''}</tr>`).join('')}
+    ${fees ? `<tr class="tot"><td></td><td class="r">الإجمالي</td><td></td><td class="a">${stmM(mem.reduce((a, m) => a + yearly(m), 0))}</td></tr>` : ''}</tbody></table>` : '';
   const table = `<table><colgroup><col style="width:6%"><col style="width:${fees ? 56 : 76}%"><col style="width:18%">${fees ? '<col style="width:20%">' : ''}</colgroup>
     <thead><tr><th>م</th><th class="r">الخدمة ونطاق العمل</th><th>الدورية</th>${fees ? '<th class="a">الأتعاب المقترحة</th>' : ''}</tr></thead>
-    <tbody>${items.map((i, n) => `<tr><td class="m">${n + 1}</td><td class="r"><b style="color:#0A1830;font-size:11.5px">${esc(i.title)}</b>${scope(i.scope)}</td><td>${SO_FREQ[i.frequency] || '—'}</td>${fees ? `<td class="a bal">${fee(i)}</td>` : ''}</tr>`).join('')}</tbody></table>`;
-  const terms = lines(o.notes), title = `عرض خدمة — ${o.client_name}`;
+    <tbody>${items.map((i, n) => `<tr><td class="m">${n + 1}</td><td class="r"><b style="color:#0A1830;font-size:11.5px">${esc(i.title)}</b>${i.suggested ? ' <span style="display:inline-block;margin-right:6px;padding:0 8px;border:1px solid #B08A32;border-radius:9px;color:#8a6a1f;font-size:9px;font-weight:700;line-height:1.8">مقترح</span>' : ''}${scope(i.scope)}</td><td>${SO_FREQ[i.frequency] || '—'}</td>${fees ? `<td class="a bal">${fee(i)}</td>` : ''}</tr>`).join('')}</tbody></table>`;
+  const terms = lines(o.notes), title = offerTitle(o);
   return `<div class="stm" data-report-title="${esc(title)}">${STM_CSS}<img class="stmt-wm" src="${LOGO_NAVY_URL}" alt="">
     <div class="body"><div class="hd"><div class="emb"><div><img src="${LOGO_URL}" alt=""></div></div>
       <div class="brand"><div class="en">Hamada Ahmed Ali</div><div class="tag">ACCOUNTING · AUDITING · TAXATION</div><div class="ar">مكتب حمادة أحمد علي — محاسبون ومراجعون</div></div>
       ${reg ? `<div class="reg">${reg}</div>` : ''}</div><div class="goldline"></div>${micro}
     <div class="pg">
-      <div class="title"><h1>عرض خدمة<span>SERVICE PROPOSAL</span></h1>
+      <div class="title"><h1>${py ? 'خطة خدمات ' + arNum(py) : 'عرض خدمة'}<span class="en">${py ? 'SERVICE PLAN ' + py : 'SERVICE PROPOSAL'}</span></h1>
         <dl class="meta"><dt>رقم العرض</dt><dd><bdi>${esc(o.offer_no || '—')}</bdi></dd><dt>التاريخ</dt><dd class="num">${stmDate(o.offer_date)}</dd>${o.valid_until ? `<dt>صالح حتى</dt><dd class="num">${stmDate(o.valid_until)}</dd>` : ''}</dl></div>
       <div style="margin:13px 0 10px"><div class="lab">مقدَّم إلى السادة</div><div class="who">${esc(o.client_name)}</div>${c && c.legal_entity ? `<div class="ent">${esc(c.legal_entity)}</div>` : ''}</div>
       <p style="margin:0 0 4px;font-size:11px;color:#26324A">تحية طيبة وبعد،</p>
       ${o.intro ? `<p style="margin:0 0 6px;font-size:11px;line-height:1.9;color:#26324A;white-space:pre-line">${esc(o.intro)}</p>` : ''}
-      <div class="cl"><b>${items.length > 1 ? 'الخدمات المقترحة' : 'الخدمة المقترحة'}</b><span>${fees ? 'المبالغ بالجنيه المصري' : ''}</span></div>
-      ${table}
+      <div class="cl"><b>${py ? 'الخدمات المقدمة' : items.length > 1 ? 'الخدمات المقترحة' : 'الخدمة المقترحة'}</b><span>${fees ? 'المبالغ بالجنيه المصري' : ''}</span></div>
+      ${table}${members}
       ${o.start_date ? `<div class="closing"><div class="l"><b>تاريخ البدء المقترح</b><span>يمكن تعديله حسب ما يناسبكم</span></div><div class="v"><span class="num" style="font-size:15px">${stmDate(o.start_date)}</span></div></div>` : ''}
       ${terms.length ? `<div class="notes"><b>الشروط والملاحظات</b>${terms.map((t, n) => `<p>${n + 1}. ${esc(t)}</p>`).join('')}</div>` : ''}
       <p style="margin:14px 0 0;font-size:11px;line-height:1.9;color:#26324A">نتطلع لتشريفكم بالتعامل معنا، ويسعدنا الرد على أي استفسار.<br>وتفضلوا بقبول فائق الاحترام والتقدير،،</p>
@@ -8786,7 +9051,7 @@ function offerDocHtml(o) {
 function previewOffer(id) {
   const o = offersList.find(x => x.id === id); if (!o) return;
   document.getElementById('soView')?.remove();
-  openReportPreview(`عرض خدمة — ${o.client_name}`, offerDocHtml(o), { watermark: true });
+  openReportPreview(offerTitle(o), offerDocHtml(o), { watermark: true });
 }
 
 /* ═══════════════════ الموقف الضريبي للممول + التسوية الضريبية + مذكرة مقابل التأخير (sql/tax-position.sql) ═══════════════════
