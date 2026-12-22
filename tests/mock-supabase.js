@@ -11,7 +11,7 @@
       { id: 't-2', name: 'فحص ضريبي', client: 'ممول تجريبي', assignee: WORKER.name, reviewer: GM.name, status: 'مكتمل', category: 'الفحوصات', due: today, created_at: today, completed_at: today, stages: [] }],
     billing_clients: [{ id: 1, name: 'ممول تجريبي', code: 'C-1', central_account: 'مركزي', fees: [] }],
     chart_accounts: [{ id: 1, code: '1', name: 'ممول تجريبي', type: 'client' }],
-    exam_prep: [{ id: '1|payroll', client_id: '1', client_name: 'ممول تجريبي', tax: 'payroll', stage: 'ready', stage_to: 2020, last_exam: '2020', note: '' },
+    exam_prep: [{ id: '1|payroll', client_id: '1', client_name: 'ممول تجريبي', tax: 'payroll', stage: 'ready', stage_to: 2024, last_exam: '2020', note: '' },
       { id: '1|stamp', client_id: '1', client_name: 'ممول تجريبي', tax: 'stamp', stage: 'none', last_exam: 'na', note: '' }],
     hr_settings: []
   };

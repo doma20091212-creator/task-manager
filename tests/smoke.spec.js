@@ -124,3 +124,21 @@ test('الفحوصات المطلوبة: السنوات من بعد آخر فح�
   await expect(page.locator('#rxDue')).toHaveValue('2026-01-25');
   expect(errors).toEqual([]);
 });
+
+test('دورة الفحص: المهمة ما تتقفلش من غير ورقة عمل وتقرير فحص معتمد من المراجع', async ({ page }) => {
+  const errors = await openApp(page, 'gm');
+  const r = await page.evaluate(() => {
+    hasReview = true;
+    const t = { id: 'x-1', title: 'فحص ضريبة الدخل', client: tasks[0].client, assignee: 'أ', reviewer: 'ب', status: ST_FIN, review_log: [], exam: { tax: 'ضريبة الدخل', years_from: '2020', years_to: '2020' } }, out = [];
+    out.push(ecBlock(t, 'final')); t.exam.ws = { done: '2026-01-01' };
+    out.push(ecBlock(t, 'final')); t.exam.report = { at: '2026-01-01' };
+    out.push(ecBlock(t, 'final')); t.review_log = [{ by: 'أ', action: 'submit' }, { by: 'ب', action: 'approve' }];
+    out.push(ecBlock(t, 'final')); t.review_log.push({ by: 'أ', action: 'submit' });
+    out.push(ecBlock(t, 'final'), ecNeeds(t), ecNeeds({ ...t, title: TAX_POS_PROC }), ecNeeds({ ...t, status: 'مكتمل' }));
+    return out;
+  });
+  expect(r).toEqual(['ورقة عمل الفحص لسه ما كملتش', 'تقرير الفحص لسه ما اتكتبش', 'تقرير الفحص لسه ما اعتمدوش المراجع: ب', '', 'تقرير الفحص لسه ما اعتمدوش المراجع: ب', true, false, false]);
+  await page.evaluate(() => { navigateTo('required-exams'); rxTab = 'cycle'; });
+  await expect(page.locator('#mainContent')).toContainText('اعرض اللي خلص كمان');
+  expect(errors).toEqual([]);
+});
