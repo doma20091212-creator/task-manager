@@ -32,6 +32,8 @@
   }
   function rpcResult(name) {
     if (name === 'app_me') return { data: who(), error: null };
+    if (name === 'att_gate') return { data: JSON.parse(localStorage.getItem('__mock_gate') || 'null'), error: null };
+    if (name === 'hr_punch') { localStorage.setItem('__mock_gate', '{"req":true,"ok":true}'); return { data: { check_in: '10:00' }, error: null }; }
     if (name === 'hw_state') return { data: JSON.parse(localStorage.getItem('__mock_hw') || 'null'), error: null };
     if (name === 'app_schema_status') return { data: STATUS, error: null };
     if (name === 'app_schema_dump') return { data: '-- test', error: null };

@@ -1599,20 +1599,19 @@ async function enterApp() {
   document.getElementById('signupPage').style.display = 'none';
   document.getElementById('appShell').classList.add('active');
 
-  realUser = currentUser;
+  realUser = currentUser; attGate = null;
   updateUserPill();
 
   await Promise.all([fetchAll(), loadMyPerms()]);
   if (!currentUser) return;
   await sapLoad().catch(e => console.error('sap:', e));
-  await hwLoad().catch(e => console.error('hourly:', e));
+  await Promise.all([hwLoad().catch(e => console.error('hourly:', e)), attLoad().catch(e => console.error('attendance:', e))]);
   hrTab = ''; gmAlerts = { drafts: 0, quality: 0 };
   buildSidebar();
   setupRealtime();
   navigateTo(homeView());
   refreshGmAlerts(true);
-  ensureTaxTasks();
-  ensureRecurTasks();
+  if (!attLocked()) { ensureTaxTasks(); ensureRecurTasks(); }
   gmDailyAuto();
   backupReminder().catch(() => {});
 }
@@ -1775,6 +1774,7 @@ function navigateTo(view) {
   const main = document.getElementById('mainContent');
   let pending = null;
   refreshMyPerms();
+  if (attLocked() && view !== 'my-attendance') { showToast('سجّل حضورك الأول'); return navigateTo('my-attendance'); }
   if (!routeAllowed(view)) { main.innerHTML = '<div class="empty">🔒 غير مصرّح لك بفتح هذه الصفحة</div>'; return; }
 
   switch (view) {
@@ -1869,6 +1869,7 @@ function stagesBtn(t) {
 
 let stagesHad = new Set();   // المراحل اللي كانت موجودة لما الشاشة اتفتحت
 function openStagesModal(id) {
+  if (attLocked()) return navigateTo('my-tasks');
   const t = tasks.find(x => x.id === id);
   if (!t) return;
   activeStagesTaskId = id;
@@ -5078,9 +5079,31 @@ let hrReady = null, hrTab = '', gmAlerts = { drafts: 0, quality: 0 };
 function isGM() { return !!currentUser && !!currentUser.is_gm; }
 function isAdmin() { return !!currentUser && currentUser.role === 'admin'; }
 function defaultActs(u) { const i = u && u.role === 'admin' ? 3 : 4; return Object.fromEntries(Object.values(HR_PAGES).map(p => [p[0], p[i]])); }
+/* ── الحضور إلزامي قبل استخدام البرنامج (sql/att-required.sql). السيرفر كمان بيرفض الحفظ من غير حضور ── */
+let attGate = null, attGateAt = 0;
+const attLocked = () => !!attGate && !!currentUser && attGate.uid === currentUser.id && attGate.req && !attGate.ok && !currentUser.is_gm;
+async function attLoad() {          // بيرجّع true لو حالة القفل اتغيّرت
+  if (!currentUser || isActing()) return false;
+  const uid = currentUser.id, was = attLocked(); attGateAt = Date.now();
+  const r = await db.rpc('att_gate');
+  if (r.error) { if (sqlMissing(r.error)) attGate = null; } else if (currentUser && currentUser.id === uid) attGate = r.data ? { ...r.data, uid } : null;
+  return was !== attLocked();
+}
+async function attRefresh() {
+  if (!await attLoad()) return;
+  if (attLocked()) { document.querySelectorAll('.modal.show').forEach(m => m.classList.remove('show')); buildSidebar(); return navigateTo('my-attendance'); }
+  await fetchAll(); if (!currentUser) return;
+  buildSidebar(); ensureTaxTasks(); ensureRecurTasks(); showToast('البرنامج اتفتح ✓'); navigateTo(currentView);
+}
+setInterval(() => {
+  if (currentUser && !currentUser.is_gm && attGate && document.visibilityState === 'visible' && Date.now() - attGateAt > (attLocked() ? 30e3 : 300e3)) attRefresh().catch(() => {});
+}, 5000);
+const attLockBox = () => !attLocked() ? '' : `<div class="panel" style="border-right:4px solid var(--gold);margin-bottom:14px"><h2 style="margin:0 0 6px">🔒 سجّل حضورك الأول</h2>
+  <p style="margin:0;line-height:1.9">${attGate.status ? `اليوم متسجّل «${esc(ATT_STATUS[attGate.status] || attGate.status)}»، فالبرنامج مقفول النهارده. لو إنت شغال كلّم المدير يعدّل الحضور.` : 'مش هتقدر تفتح أي صفحة أو تحفظ أي شغل غير بعد ما تسجّل حضور المكتب أو المأمورية.'}</p></div>`;
 function pcan(page, act = 'v') {
   if (!currentUser) return false;
   if (isGM()) return true;
+  if (attLocked()) return page === 'my-attendance';
   if (GM_PAGES[page]) return false;
   return ((currentUser.acts || defaultActs(currentUser))[page] || '').includes(act);
 }
@@ -5089,8 +5112,8 @@ const can = p => p === 'revenue' ? isGM() : p === 'vouchers' ? pcan('vouchers-ma
 const roleLabel = u => u.is_gm ? 'مدير عام' : u.role === 'admin' ? 'مدير' : 'موظف';
 const ROUTE_ALIAS = { employees: 'hr-employees', approvals: 'hr-approvals' };
 const hrTabs = () => HR_TABS.filter(t => pcan(t[0]));
-const routeAllowed = v => v === 'tax-position' ? pcan('reports') : v === 'ratings' ? !!currentUser : v === 'sap-check' ? !!currentUser && (isGM() || (sapReady === true && sapFiles.length > 0)) : v === 'hr' ? hrTabs().length > 0 : v === 'daily-report' ? pcan('reports') : v === 'guides' ? hasGuides !== false && !!currentUser : v === 'tax-obligations' ? hasTax === true && canAssignTax() : v === 'task-review' ? !!hasReview && (pcan('tasks-all') || tasks.some(isReviewer)) : v === 'chart-accounts' ? pcan(v) || tpfMine().length > 0 : pcan(v);
-function homeView() { return pcan('dashboard') ? 'dashboard' : pcan('my-tasks') ? 'my-tasks' : (navList()[0] || { pages: [['settings']] }).pages[0][0]; }
+const routeAllowed = v => attLocked() ? v === 'my-attendance' : v === 'tax-position' ? pcan('reports') : v === 'ratings' ? !!currentUser : v === 'sap-check' ? !!currentUser && (isGM() || (sapReady === true && sapFiles.length > 0)) : v === 'hr' ? hrTabs().length > 0 : v === 'daily-report' ? pcan('reports') : v === 'guides' ? hasGuides !== false && !!currentUser : v === 'tax-obligations' ? hasTax === true && canAssignTax() : v === 'task-review' ? !!hasReview && (pcan('tasks-all') || tasks.some(isReviewer)) : v === 'chart-accounts' ? pcan(v) || tpfMine().length > 0 : pcan(v);
+function homeView() { return attLocked() ? 'my-attendance' : pcan('dashboard') ? 'dashboard' : pcan('my-tasks') ? 'my-tasks' : (navList()[0] || { pages: [['settings']] }).pages[0][0]; }
 const ownTask = t => !!t && t.assignee === currentUser.name;
 const canEditTask = t => pcan('tasks-all', 'e') || (ownTask(t) && pcan('my-tasks', 'e'));
 // مسار الاعتماد: المحاسب ← المراجع ← المدير العام. التطبيق الفعلي في sql/review.sql
@@ -5384,12 +5407,19 @@ async function saveAttendance(btn) {
 async function deleteAttendance(id) { if (!confirm('حذف تسجيل اليوم ده؟')) return; const { error } = await db.from('hr_attendance_log').delete().eq('id', id); if (error) return showToast('خطأ: ' + error.message); navigateTo('hr'); }
 function openWorkHours() {
   openVModal('whForm', '⚙ مواعيد العمل', `<div class="grid2"><div class="form-group"><label>بداية العمل</label><input type="time" id="whS" value="${hm(workHours.start)}"></div><div class="form-group"><label>نهاية العمل</label><input type="time" id="whE" value="${hm(workHours.end)}"></div></div>
-    <div class="form-group"><label>فترة السماح (دقيقة)</label><input type="number" min="0" id="whG" value="${esc(workHours.grace)}"></div><button class="btn-primary" onclick="saveWorkHours()">حفظ</button>`, 420);
+    <div class="form-group"><label>فترة السماح (دقيقة)</label><input type="number" min="0" id="whG" value="${esc(workHours.grace)}"></div>
+    ${isGM() ? '<label id="whMustL" style="display:none;align-items:center;gap:8px;margin:0 0 14px;line-height:1.8"><input type="checkbox" id="whMust" style="width:auto"> الحضور إلزامي: الموظف مايستخدمش البرنامج غير بعد ما يسجّل حضوره</label>' : ''}<button class="btn-primary" onclick="saveWorkHours()">حفظ</button>`, 420);
+  if (isGM()) db.from('hr_settings').select('value').eq('key', 'att_required').maybeSingle().then(({ data }) => {
+    const c = document.getElementById('whMust'); if (!c || !data || !data.value) return;
+    c.checked = !!data.value.on; c.dataset.was = c.checked ? '1' : ''; document.getElementById('whMustL').style.display = 'flex';
+  });
 }
 async function saveWorkHours() {
   const value = { start: document.getElementById('whS').value, end: document.getElementById('whE').value, grace: Math.max(0, parseInt(document.getElementById('whG').value) || 0) };
   if (!value.start || !value.end) return showToast('اكتب المواعيد');
   const { error } = await db.from('hr_settings').update({ value }).eq('key', 'work'); if (error) return showToast('خطأ: ' + error.message);
+  const c = document.getElementById('whMust');
+  if (c && c.dataset.was !== undefined && c.checked !== !!c.dataset.was) { const r = await db.rpc('att_required_set', { p_on: c.checked }); if (r.error) return showToast('خطأ: ' + r.error.message); }
   document.getElementById('whForm').remove(); showToast('تم الحفظ ✓'); navigateTo('hr');
 }
 /* ── تسجيل الحضور بأثر رجعي: المدير يفتح فترة، والموظف يسجّل أيامه اللي فاتت، وبعدين المدير يقفلها (sql/hr2.sql) ── */
@@ -5450,7 +5480,7 @@ async function renderMyAttendance(el) {
         <button class="btn-primary" onclick="saveMissionEntity(this)">✓ حفظ الجهة</button>${t.mission_entity ? `<button class="btn-ghost" onclick="attEditEnt=false;navigateTo('my-attendance')">إلغاء</button>` : ''}</div>`
     : row(`${mis && !t.office_in ? `<button class="btn-success" ${big} onclick="punchOffice(this)">🏢 تسجيل حضور المكتب</button>` : ''}<button class="btn-primary" ${big} onclick="punch('out',this)">تسجيل انصراف</button>`)
       + (mis ? `<p style="margin-top:8px"><button class="btn-ghost btn-sm" onclick="attEditEnt=true;navigateTo('my-attendance')">✏️ تعديل مكان الجهة</button></p>` : '');
-  el.innerHTML = `<div class="section-title"><span class="accent">🕘</span> حضوري وانصرافي</div>${hrNotice()}
+  el.innerHTML = `<div class="section-title"><span class="accent">🕘</span> حضوري وانصرافي</div>${hrNotice()}${attLockBox()}
     <div class="panel" style="text-align:center"><p class="muted">${today} · مواعيد العمل ${hm(workHours.start)} – ${hm(workHours.end)}</p>
       <p style="margin:12px 0;font-size:16px;line-height:1.9">${st}</p>${mis && open && !t.office_in && !entBox ? `<p class="muted" style="margin:-6px 0 10px">${hwOn() ? 'لما توصل المكتب اضغط «تسجيل حضور المكتب». أول ساعة بعدها التسجيل مفتوح، وبعد كده ساعة بساعة.' : 'لما توصل المكتب اضغط «تسجيل حضور المكتب»'}</p>` : ''}
       ${act}</div>
@@ -5462,13 +5492,13 @@ async function punch(kind, btn) {
   if (isActing()) return; if (kind === 'out' && !confirm('تسجيل الانصراف دلوقتي؟ مش هتقدر تعدّله بعدها.' + (hwOn() && hwS.mode === 'office' ? '\nبعد الانصراف قدامك 10 دقايق تسجّل شغل الساعة الأخيرة.' : ''))) return;
   btn.disabled = true; const { data, error } = await db.rpc('hr_punch', { p_kind: kind }); btn.disabled = false;
   if (error) return showToast(error.message);
-  showToast(kind === 'in' ? `تم تسجيل حضورك ${hm(data.check_in)} ✓` : `تم تسجيل انصرافك ${hm(data.check_out)} ✓`); attEditEnt = false; navigateTo('my-attendance'); hwLoad();
+  showToast(kind === 'in' ? `تم تسجيل حضورك ${hm(data.check_in)} ✓` : `تم تسجيل انصرافك ${hm(data.check_out)} ✓`); attEditEnt = false; navigateTo('my-attendance'); hwLoad(); attRefresh();
 }
 // حضور مأمورية: بيسجّل الحضور دلوقتي ويفتح بوكس مكان الجهة
 async function punchMission(btn) {
   if (isActing()) return; btn.disabled = true; const { data, error } = await db.rpc('hr_punch2', { p_kind: 'mission' }); btn.disabled = false;
   if (error) return showToast(error.message);
-  showToast(`تم تسجيل حضور المأمورية ${hm(data.check_in)} ✓ اكتب مكان الجهة`); attEditEnt = false; navigateTo('my-attendance'); hwLoad();
+  showToast(`تم تسجيل حضور المأمورية ${hm(data.check_in)} ✓ اكتب مكان الجهة`); attEditEnt = false; navigateTo('my-attendance'); hwLoad(); attRefresh();
   sendMissionGeo('mission');
 }
 // الموقع وقت المأمورية (sql/mission-geo.sql): اختياري، والحضور اتسجّل خلاص قبله، فلو فشل مابيأثرش على حاجة
@@ -7175,7 +7205,7 @@ async function ensureRecurTasks() {
     await fetchTasks(); buildSidebar(); navigateTo(currentView); showToast(`نزلت ${made} مهمة دورية جديدة 🔁`);
   }
 }
-setInterval(() => { if (currentUser) { ensureRecurTasks(); sapLoad().catch(() => {}); } }, 3600e3);
+setInterval(() => { if (currentUser && !attLocked()) { ensureRecurTasks(); sapLoad().catch(() => {}); } }, 3600e3);
 
 async function editTask(id) { const t = tasks.find(x => x.id === id); if (t) openForm(t); }
 
@@ -8262,6 +8292,7 @@ const SQL_CHECKS = [
   ['status.sql', 'شاشة حالة النظام', ['fn:app_schema_status', 'fn:app_schema_dump']],
   ['secret-log.sql', 'سجل إظهار ونسخ الباسوردات', ['tbl:secret_views', 'fn:log_secret_view']],
   ['trash-audit.sql', 'سلة المحذوفات وسجل التعديلات', ['tbl:trash_rows', 'tbl:audit_log', 'trg:trash_keep', 'trg:audit_money', 'fn:trash_restore']],
+  ['att-required.sql', 'الحضور إلزامي قبل الاستخدام', ['fn:att_gate', 'fn:att_required_set', 'trg:a_att_need']],
   ['hourly-log.sql', 'تسجيل الشغل كل ساعة', ['fn:hw_state', 'fn:stage_add', 'trg:tasks_guard_stages', 'trg:daily_guard_hour']],
   ['mission-geo.sql', 'إثبات المأمورية بالموقع', ['col:hr_attendance_log.mission_geo', 'fn:hr_mission_geo']],
   ['report-share-30.sql', 'روابط التقارير ٣٠ يوم وإلغاؤها', ['fn:report_share_list', 'fn:report_share_revoke']],

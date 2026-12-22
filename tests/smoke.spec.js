@@ -91,3 +91,21 @@ for (const open of [false, true]) {
     expect(errors).toEqual([]);
   });
 }
+
+test('الحضور إلزامي: كل الصفحات مقفولة لحد ما يسجّل حضوره', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('__mock_gate', JSON.stringify({ req: true, ok: false, status: null })));
+  const errors = await openApp(page, 'worker');
+  await expect(page.locator('#mainContent')).toContainText('سجّل حضورك الأول');
+  await expect(page.locator('#sidebarNav .nav-item')).toHaveCount(1);
+  for (const v of VIEWS) {
+    await page.evaluate(x => navigateTo(x), v);
+    expect(await page.evaluate(() => currentView), v).toBe('my-attendance');
+  }
+  await page.evaluate(() => openStagesModal('t-1'));
+  await expect(page.locator('#stagesModal')).toBeHidden();
+  await page.getByRole('button', { name: /حضور مكتب/ }).click();
+  await expect(page.locator('#sidebarNav .nav-item')).not.toHaveCount(1);
+  await page.evaluate(() => navigateTo('my-tasks'));
+  expect(await page.evaluate(() => currentView)).toBe('my-tasks');
+  expect(errors).toEqual([]);
+});
