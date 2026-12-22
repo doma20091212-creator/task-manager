@@ -9042,7 +9042,7 @@ async function spLoadDescs() {
 const spDesc = code => spDescs[code] || SP_DESC[code] || '';
 
 /* ───────── النموذج ───────── */
-async function openPlanForm(id) {
+async function openPlanForm(id, fromId = '') {
   if (!isGM()) return denied();
   await Promise.all([fetchBilling(), spLoadDescs()]);
   const o = offersList.find(x => x.id === id), today = todayStr(), year = o ? o.plan_year : spYear();
@@ -9056,6 +9056,8 @@ async function openPlanForm(id) {
     <div class="form-group"><label for="spTarget">الممول أو الحساب المركزي</label><select id="spTarget" ${o ? 'disabled' : ''} onchange="spPickTarget()"><option value="">اختار…</option>
       <optgroup label="حساب مركزي (كل ممولينه في خطاب واحد)">${zs.map(z => op('z:' + z, `${z} (${spMembers(z).length})`)).join('')}</optgroup><optgroup label="ممول واحد">${act.map(c => op('c:' + c.id, c.name)).join('')}</optgroup></select>
       <div id="spHint" style="margin-top:6px"></div></div>
+    <div class="form-group" style="border:1px dashed var(--gold,#C79A2B);border-radius:10px;padding:10px 12px"><label for="spFrom">✨ نفس خطة ممول تاني (اختياري)</label><select id="spFrom" onchange="spPickFrom()"></select>
+      <div id="spFromHint" class="muted" style="font-size:12px;margin-top:6px"></div></div>
     <div class="grid2" style="gap:10px">
       <div class="form-group"><label>التاريخ</label><input type="date" id="spDate" value="${esc(spDraft.offer_date || today)}"></div>
       <div class="form-group"><label>صالح حتى</label><input type="date" id="spValid" value="${esc(spDraft.valid_until || '')}"></div></div>
@@ -9065,10 +9067,13 @@ async function openPlanForm(id) {
     <div id="spItems"></div>
     <div class="form-group" style="margin-top:10px"><label>الشروط والملاحظات <span class="muted" style="font-weight:400">— كل سطر بند</span></label><textarea id="spNotes" rows="4">${esc(spDraft.notes || '')}</textarea></div>
     <div class="actions"><button class="btn-gold" onclick="savePlanForm()">💾 حفظ</button><button class="btn-ghost" onclick="savePlanForm(true)">💾 حفظ ومعاينة الخطاب</button></div>`, 820);
-  if (o) spFill(); else spDrawItems();
+  spDraft.from = fromId;
+  if (o) spFill(); else { spDrawFrom(); spDrawItems(); }
 }
 function spPickTarget() {
-  spDraft.target = document.getElementById('spTarget').value; spDraft.saved = []; spFill();
+  spDraft.target = document.getElementById('spTarget').value; spDraft.saved = [];
+  if (spDraft.target === 'c:' + spDraft.from) spDraft.from = '';
+  spFill();
 }
 // بيملا الخدمات من خطة الإيراد الحالية. الاسم والشرح المكتوبين قبل كده في نفس الخطاب بيفضلوا زي ما هم
 function spFill() {
@@ -9082,7 +9087,37 @@ function spFill() {
     return { code: s.code, title: old ? old.title : s.label, scope: old ? old.scope : spDesc(s.code), suggested: old ? !!old.suggested : s.code === 'archiving',
       frequency: p[0].frequency, amount: p[0].amount, base: { frequency: p[0].frequency, amount: p[0].amount }, clients: has };
   }).filter(Boolean).concat(d.saved.filter(i => !spCode(i.code)).map(i => ({ ...i, amount: i.amount == null ? '' : i.amount, clients: (i.clients || ids).filter(x => ids.includes(x)) })));
-  spDrawItems();
+  if (d.from) spCopyItems();
+  spDrawFrom(); spDrawItems();
+}
+/* نفس خطة ممول تاني: من نفس الحساب المركزي أو من أي حساب. بتملا النموذج بس، وخطة الإيراد بتتغيّر بعد الحفظ والتأكيد */
+const spHasPlan = c => BILLING_SERVICE_COLS.some(s => spLive(c.id, s.code));
+function spDrawFrom() {
+  const d = spDraft, el = document.getElementById('spFrom'); if (!el) return;
+  const z = d.central_account || spCentral(billingClients.find(c => c.id === d.client_id));
+  const src = billingClients.filter(c => c.active !== false && 'c:' + c.id !== d.target && spHasPlan(c)).sort((a, b) => a.name.localeCompare(b.name, 'ar'));
+  const same = z ? src.filter(c => spCentral(c) === z) : [], rest = src.filter(c => !same.includes(c));
+  const op = c => `<option value="${esc(c.id)}" ${String(c.id) === String(d.from) ? 'selected' : ''}>${esc(c.name)}</option>`;
+  el.innerHTML = `<option value="">من غير نسخ (خدماته المسجلة في خطة الإيراد)</option>${same.length ? `<optgroup label="من نفس الحساب المركزي (${esc(z)})">${same.map(op).join('')}</optgroup>` : ''}${rest.length ? `<optgroup label="${same.length ? 'ممولين تانيين' : 'الممولين'}">${rest.map(op).join('')}</optgroup>` : ''}`;
+  const f = billingClients.find(c => String(c.id) === String(d.from));
+  document.getElementById('spFromHint').textContent = !f ? '' : !d.target ? `اختار الممول اللي هتعمل له نفس خطة «${f.name}».`
+    : d.central_account ? `نزلت خدمات «${f.name}» بنفس الأتعاب والشرح. الخدمات التانية المسجلة على الحساب المركزي فضلت زي ما هي.`
+    : `نزلت خدمات «${f.name}» بنفس الأتعاب والشرح مكان خدمات الممول. راجعها وعدّل اللي تحبه قبل الحفظ.`;
+}
+function spPickFrom() {
+  spReadForm(); const d = spDraft, v = document.getElementById('spFrom').value;
+  d.from = v; if (d.target) spFill(); else spDrawFrom();
+}
+function spCopyItems() {
+  const d = spDraft, src = billingClients.find(c => String(c.id) === String(d.from)), ids = d.members.map(m => m.id); if (!src || !ids.length) return;
+  // الشرح والبنود الإضافية من آخر خطة خدمات للممول ده، ولو مالوش خطة محفوظة بينزل الشرح الأساسي
+  const last = offersList.find(o => o.plan_year && o.client_id === src.id) || offersList.find(o => o.plan_year && o.central_account && (o.members || []).some(m => m.id === src.id));
+  const li = last ? (last.items || []).filter(i => !(i.clients || []).length || i.clients.includes(src.id)) : [];
+  const items = BILLING_SERVICE_COLS.map(({ code, label }) => {
+    const s = spLive(src.id, code), old = li.find(i => i.code === code), cur = d.items.find(i => i.code === code); if (!s) return d.central_account ? cur : null;
+    return { code, title: old ? old.title : label, scope: old ? old.scope : spDesc(code), suggested: old ? !!old.suggested : code === 'archiving', frequency: s.frequency, amount: Number(s.amount), base: cur ? cur.base : null, clients: cur && cur.clients.length ? cur.clients : ids.slice() };
+  }).filter(Boolean);
+  d.items = items.concat(li.filter(i => !spCode(i.code)).map(i => ({ ...i, amount: i.amount == null ? '' : i.amount, clients: ids.slice() })));
 }
 function spFreqs(it) {
   const f = !spCode(it.code) ? ['monthly', 'quarterly', 'annual', 'once'] : it.code === 'income_return' ? ['annual'] : ['monthly', 'quarterly'];
@@ -9093,7 +9128,7 @@ function spDrawItems() {
   const d = spDraft, box = document.getElementById('spItems'), hint = document.getElementById('spHint'); if (!box) return;
   const free = BILLING_SERVICE_COLS.filter(s => !d.items.some(i => i.code === s.code)), ids = d.members.map(m => m.id), n0 = d.items.filter(i => spCode(i.code)).length;
   hint.innerHTML = !d.target ? '' : !ids.length ? '<span style="color:var(--red)">مفيش ممولين نشطين هنا.</span>'
-    : `<div style="padding:8px 12px;border-radius:8px;background:#eef5ee;color:#1d5b34;font-size:13px">${n0 ? `✓ الخدمات دي من خطة الإيراد (${n0}).` : 'مفيش أتعاب مسجلة في خطة الإيراد هنا. ضيف الخدمات وهتتسجل فيها.'} أي تعديل في المبلغ أو الدورية أو الخدمات هيتغيّر في خطة الإيراد بعد الحفظ والتأكيد.</div>`;
+    : `<div style="padding:8px 12px;border-radius:8px;background:#eef5ee;color:#1d5b34;font-size:13px">${d.from ? 'الخدمات منسوخة من ممول تاني.' : n0 ? `✓ الخدمات دي من خطة الإيراد (${n0}).` : 'مفيش أتعاب مسجلة في خطة الإيراد هنا. ضيف الخدمات وهتتسجل فيها.'} أي تعديل في المبلغ أو الدورية أو الخدمات هيتغيّر في خطة الإيراد بعد الحفظ والتأكيد.</div>`;
   document.getElementById('spAdd').innerHTML = ids.length ? `<select style="width:auto" aria-label="إضافة خدمة" onchange="spAddItem(this.value)"><option value="">＋ إضافة خدمة</option>${free.map(s => `<option value="${s.code}">${esc(s.label)}</option>`).join('')}<option value="other">خدمة أخرى (اكتب اسمها)</option></select>` : '';
   const peers = d.central_account ? [] : spMembers(spCentral(billingClients.find(c => c.id === d.client_id))).filter(c => c.id !== d.client_id);
   box.innerHTML = d.items.map((it, n) => {
@@ -9349,7 +9384,7 @@ function openOfferView(id) {
       ${o.status === 'draft' ? `<button class="btn-ghost" onclick="setOfferStatus('${esc(o.id)}','sent')">📤 اتبعت للممول</button>` : ''}
       ${open ? `<button class="btn-success" onclick="acceptOffer('${esc(o.id)}')">✅ الممول وافق</button><button class="btn-ghost" onclick="setOfferStatus('${esc(o.id)}','rejected')">✖ الممول رفض</button>` : ''}
       ${o.status === 'rejected' ? `<button class="btn-ghost" onclick="setOfferStatus('${esc(o.id)}','sent')">↩ رجّعه مُرسل</button>` : ''}
-      ${o.plan_year ? '' : `<button class="btn-ghost" onclick="document.getElementById('soView').remove();openOfferForm(null,'${esc(o.id)}')">⧉ نسخة جديدة</button>`}
+      ${o.plan_year ? (o.client_id ? `<button class="btn-ghost" onclick="document.getElementById('soView').remove();openPlanForm('','${esc(o.client_id)}')">⧉ نفس الخطة لممول تاني</button>` : '') : `<button class="btn-ghost" onclick="document.getElementById('soView').remove();openOfferForm(null,'${esc(o.id)}')">⧉ نسخة جديدة</button>`}
       ${o.status === 'draft' ? `<button class="btn-ghost" style="color:var(--red)" onclick="deleteOffer('${esc(o.id)}')">🗑 حذف</button>` : ''}</div>`, 760);
 }
 async function setOfferStatus(id, status) {
