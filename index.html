@@ -6591,7 +6591,7 @@ function renderSapCheck(el) {
 }
 function drawSap() {
   const el = sapEl; if (!el) return;
-  const tabs = `<div class="report-tabs"><button class="${sapTab === 'task' ? 'active' : ''}" onclick="sapTab='task';drawSap()">🔁 المهمة</button><button class="${sapTab === 'report' ? 'active' : ''}" onclick="sapTab='report';drawSap()">📋 تقرير متابعة منظومة الساب</button></div>`;
+  const tabs = `<div class="report-tabs"><button class="${sapTab === 'task' ? 'active' : ''}" onclick="sapTab='task';drawSap()">🔁 المهمة</button><button class="${sapTab === 'report' ? 'active' : ''}" onclick="sapTab='report';drawSap()">📋 تقرير متابعة منظومة الساب</button></div>${sapFiles.length ? sapIssueBar() : ''}`;
   el.innerHTML = `<div class="section-title"><span class="accent">🔁</span> متابعة منظومة الساب <span class="muted" style="font-size:13px;font-weight:600">صفحة «مستنداتي» كل سبت وثلاثاء</span></div>${tabs}<div id="sapBody"></div>`;
   const b = document.getElementById('sapBody');
   if (!sapFiles.length) { b.innerHTML = '<div class="empty">مفيش ممولين مستمرين انت المحاسب المسؤول عنهم في دليل الحسابات.</div>'; return; }
@@ -6729,8 +6729,8 @@ async function sapSave(fid) {
 function sapAfterSave() { if (!sapLeft(sapDay)) showToast('✓ مهمة متابعة منظومة الساب خلصت — كل الممولين اتعلّم عليهم'); }
 
 /* ── تقرير متابعة منظومة الساب ── */
-function sapRepData() {
-  const f = sapRepF, days = sapChecks.filter(d => (!f.from || d >= f.from) && (!f.to || d <= f.to)).slice().reverse();
+function sapRepData(f = sapRepF) {
+  const days = sapChecks.filter(d => (!f.from || d >= f.from) && (!f.to || d <= f.to)).slice().reverse();
   const files = sapFiles.filter(x => (!f.acc || (x.accountant || 'بدون محاسب') === f.acc) && (!f.client || x.id === f.client));
   const cell = (d, x) => { const it = sapItem(d, x.id); return it ? (it.result === 'none' ? 'none' : 'docs') : d < cairoToday() ? 'miss' : 'wait'; };
   const forms = [];
@@ -6741,11 +6741,62 @@ function sapRepData() {
   return { days, files, cell, forms, accs };
 }
 const SAP_CELL = { none: ['✓', 'background:#E5F4EC;color:#187A4C', 'لا يوجد جديد'], docs: ['📄', 'background:#E8F0FB;color:#2A5C99', 'فيه مستندات'], miss: ['✗', 'background:#FAECEB;color:#B23B31', 'ما اتعملتش'], wait: ['—', 'background:#f3f1ec;color:#b5ab9c', 'لسه'] };
+const sapOpenForms = r => r.forms.filter(o => !(o.t && o.t.exam && ['appealed', ...EXAM_COMMITTEES, 'court', 'assessed_final'].includes(o.t.exam.status)) && !(o.t && !isOpen(o.t)));
+const sapAppealTxt = o => o.t && o.t.exam && o.t.exam.status === 'appealed' ? 'تم الطعن' + (o.t.exam.appeal_date ? ' ' + o.t.exam.appeal_date : '') : o.t && !isOpen(o.t) ? 'المهمة اتقفلت' : 'لم يُطعن';
+const sapYears = d => d.years_from + (d.years_to !== d.years_from ? ' – ' + d.years_to : '');
+const sapDocTxt = d => d.kind === 'assessment' ? `نموذج ربط ${d.tax} ${sapYears(d)} (${d.form_date})${d.note ? ' — ' + d.note : ''}` : d.note;
+
+/* إصدار التقرير (PDF / Excel / واتساب) من التبويبين: من «المهمة» بيطلع تقرير يوم المتابعة المفتوح، ومن «التقرير» بيطلع بالفلاتر المختارة */
+const sapScope = () => sapTab === 'task' ? { from: sapDay, to: sapDay, acc: sapF.acc, client: '' } : sapRepF;
+function sapScopeTxt(f) {
+  const x = f.client && sapFiles.find(y => y.id === f.client), who = x ? x.name : f.acc || '';
+  const per = f.from && f.from === f.to ? sapDayName(f.from) : f.from || f.to ? `${f.from ? 'من ' + f.from : 'من البداية'} ${f.to ? 'إلى ' + f.to : 'حتى اليوم'}` : 'كل أيام المتابعة';
+  return { who, per };
+}
+function sapIssueBar() {
+  const { who, per } = sapScopeTxt(sapScope());
+  return `<div class="panel" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:12px 16px"><b>📋 إصدار التقرير</b><span class="muted" style="flex:1;min-width:160px">${esc(per)}${who ? ' · ' + esc(who) : ''}</span>
+    <button class="btn-ghost btn-sm" onclick="sapIssue('preview')">👁 معاينة</button><button class="btn-primary btn-sm" id="sapPdfBtn" onclick="sapIssue('pdf')">📄 PDF</button><button class="btn-gold btn-sm" onclick="sapExport()">📊 Excel</button><button class="btn-success btn-sm" onclick="sapIssue('wa')">🟢 واتساب</button></div>`;
+}
+function sapIssue(kind) {
+  const f = sapScope(), { who, per } = sapScopeTxt(f), r = sapRepData(f);
+  if (!r.days.length || !r.files.length) return showToast('مفيش متابعات بالفلاتر دي');
+  const title = `تقرير متابعة منظومة الساب${who ? ' — ' + who : ''}${f.from && f.from === f.to ? ' — ' + sapDayName(f.from).replace(/\//g, '-') : ''}`;
+  reportStash = { title, html: sapPdfHtml(r, f, title, per), opts: {} };
+  return kind === 'wa' ? openReportExport() : reportChoose(kind, 'sapPdfBtn');
+}
+// جدول المتابعة في الـ PDF بياخد آخر ١٠ أيام بس عشان عرض الورقة، ونسبة الالتزام لكل الفترة، والجدول كامل في الـ Excel
+const SAP_PDF_DAYS = 10;
+function sapPdfHtml(r, f, title, per) {
+  const pill = (txt, st) => `<span style="display:inline-block;border-radius:6px;padding:1px 6px;font-weight:700;${st}">${txt}</span>`, right = 'style="text-align:right"';
+  const h3 = t => `<h3 style="margin:16px 0 6px">${t}</h3>`, accs = Object.entries(r.accs).sort((a, b) => a[0].localeCompare(b[0], 'ar')), sum = k => accs.reduce((s, [, o]) => s + o[k], 0);
+  const pct = (done, due) => due ? Math.round(done * 100 / due) + '%' : '—', openForms = sapOpenForms(r), one = r.days.length === 1, days = r.days.slice(-SAP_PDF_DAYS);
+  const forms = [...openForms, ...r.forms.filter(o => !openForms.includes(o))];
+  const formsT = forms.length ? h3('نماذج الربط ومواعيد الطعن (كل المسجل حتى اليوم)') + vTable(['الممول', 'المحاسب', 'الضريبة', 'فترة النموذج', 'تاريخ النموذج', 'آخر مهلة للطعن', 'الباقي', 'مهمة الفحص', 'الطعن'],
+    forms.map(o => `<tr><td ${right}><b>${esc(o.x.name)}</b></td><td>${esc(o.x.accountant || '—')}</td><td>${esc(o.d.tax)}</td><td>${esc(sapYears(o.d))}</td><td>${esc(o.d.form_date)}</td><td><b>${esc(o.d.deadline)}</b></td><td>${openForms.includes(o) ? examLeft(o.d.deadline) : '—'}</td><td>${o.t ? esc(getProcedureNo(o.t)) : '—'}</td><td>${esc(sapAppealTxt(o))}</td></tr>`), '') : '';
+  const grid = one ? vTable(['م', 'الممول', 'المحاسب', 'النتيجة', 'المستندات', 'اتعملت بواسطة'], r.files.map((x, i) => { const c = r.cell(days[0], x), it = sapItem(days[0], x.id);
+      return `<tr><td>${i + 1}</td><td ${right}>${esc(x.name)}</td><td>${esc(x.accountant || 'بدون محاسب')}</td><td>${pill(SAP_CELL[c][2], SAP_CELL[c][1])}</td><td ${right}>${c === 'docs' ? (it.docs || []).map(d => esc(sapDocTxt(d))).join('<br>') : '—'}</td><td>${it ? esc(it.done_by || '—') : '—'}</td></tr>`; }), '')
+    : vTable(['م', 'الممول', 'المحاسب', ...days.map(d => sapDayName(d).replace(/\/\d{4}$/, '').replace(' ', '<br>')), 'الالتزام'], r.files.map((x, i) => { let due = 0, done = 0; r.days.forEach(d => { const c = r.cell(d, x); if (c !== 'wait') due++; if (c === 'none' || c === 'docs') done++; });
+      return `<tr><td>${i + 1}</td><td ${right}>${esc(x.name)}</td><td>${esc(x.accountant || 'بدون محاسب')}</td>${days.map(d => { const c = r.cell(d, x); return `<td>${pill(c === 'docs' ? '📄 ' + (sapItem(d, x.id).docs || []).length : SAP_CELL[c][0], SAP_CELL[c][1])}</td>`; }).join('')}<td><b>${pct(done, due)}</b></td></tr>`; }), '')
+      .replace('<table>', `<table style="table-layout:fixed"><colgroup><col style="width:34px"><col><col style="width:110px">${days.map(() => '<col style="width:58px">').join('')}<col style="width:62px"></colgroup>`);   // عرض ثابت: اسم الممول ياخد الباقي، والتقسيم على الصفحات يطلع مظبوط
+  const others = one ? [] : r.days.flatMap(d => r.files.flatMap(x => ((sapItem(d, x.id) || {}).docs || []).filter(o => o.kind !== 'assessment').map(o => ({ d, x, o })))).reverse();
+  // محرك الـ PDF بيقلب مكان النقطتين والأقواس اللي لازقة في كلمة عربي: علامة اتجاه مخفية بتثبّتها مكانها
+  const rlm = h => h.replace(/([\u0600-\u06FF])([:.)،]+)(?=[\s<])/g, '$1$2\u200F').replace(/\((?=[\u0600-\u06FF])/g, '\u200F(')
+    .replace(/<div class="tablewrap">(<table[\s\S]*?<\/table>)<\/div>/g, '$1');   // الجدول ييجي بعد عنوانه على طول عشان ينتقلوا مع بعض للصفحة الجديدة
+  return rlm(`<div class="pdf-header" data-report-title="${esc(title)}"><div><h1>Hamada Ahmed Ali — تقرير متابعة منظومة الساب</h1><div class="sub">ACCOUNTING, AUDITING AND TAXATION</div></div><div class="meta">تاريخ التقرير: ${cairoToday()}<br>${esc(per)}</div></div>`
+    + voucherMeta([['الفترة', per], [f.client ? 'الممول' : 'المحاسب', f.client ? r.files[0].name : f.acc || (sapAllMe ? 'كل المحاسبين' : currentUser.name)], ['عدد الممولين', String(r.files.length)], ['أيام المتابعة', String(r.days.length)],
+      ['نسبة الالتزام', pct(sum('done'), sum('due'))], ['متابعات ما اتعملتش', String(sum('due') - sum('done'))], ['مستندات واردة', String(sum('docs'))], ['نماذج ربط مفتوحة', String(openForms.length)]])
+    + formsT + h3('جدول المتابعة') + grid
+    + (r.days.length > days.length ? `<p style="font-size:11px;color:#666;margin:6px 0 0">الجدول فيه آخر ${days.length} أيام من ${r.days.length} يوم متابعة، ونسبة الالتزام محسوبة على الفترة كلها. الجدول الكامل في ملف الإكسيل.</p>` : '')
+    + (one ? '' : `<div style="font-size:11px;margin-top:6px">${Object.values(SAP_CELL).map(c => `<span style="margin-left:14px">${pill(c[0], c[1])} ${c[2]}</span>`).join('')}</div>`)
+    + (others.length ? h3('مستندات أخرى واردة') + vTable(['اليوم', 'الممول', 'المحاسب', 'المستند'], others.map(({ d, x, o }) => `<tr><td>${sapDayName(d)}</td><td ${right}>${esc(x.name)}</td><td>${esc(x.accountant || '—')}</td><td ${right}>${esc(o.note)}</td></tr>`), '') : '')
+    + (f.client ? '' : h3('التزام المحاسبين') + vTable(['المحاسب', 'ممولين', 'متابعات مطلوبة', 'اتعملت', 'الالتزام', 'مستندات'], accs.map(([a, o]) => `<tr><td ${right}>${esc(a)}</td><td>${o.n}</td><td>${o.due}</td><td>${o.done}</td><td><b>${pct(o.done, o.due)}</b></td><td>${o.docs}</td></tr>`), '')));
+}
 function sapReportHtml() {
   const f = sapRepF, r = sapRepData(), pill = (txt, st) => `<span style="display:inline-block;min-width:38px;border-radius:7px;padding:2px 6px;font-weight:800;font-size:12px;${st}">${txt}</span>`;
   const due = Object.values(r.accs).reduce((s, o) => s + o.due, 0), done = Object.values(r.accs).reduce((s, o) => s + o.done, 0);
   const miss = due - done, docsN = Object.values(r.accs).reduce((s, o) => s + o.docs, 0);
-  const openForms = r.forms.filter(o => !(o.t && o.t.exam && ['appealed', ...EXAM_COMMITTEES, 'court', 'assessed_final'].includes(o.t.exam.status)) && !(o.t && !isOpen(o.t)));
+  const openForms = sapOpenForms(r);
   const formRow = o => { const n = examDays(o.d.deadline), ap = o.t && o.t.exam && o.t.exam.status === 'appealed';
     const left = ap ? '' : pill(examLeft(o.d.deadline), n < 0 || n <= 3 ? SAP_CELL.miss[1] : n <= 7 ? 'background:#FBF3DC;color:#8A6D1D' : SAP_CELL.none[1]);
     return `<tr><td style="text-align:right"><b>${esc(o.x.name)}</b></td><td>${esc(o.x.accountant || '—')}</td><td>${esc(o.d.tax)}</td><td>${esc(o.d.years_from)}${o.d.years_to !== o.d.years_from ? ' – ' + esc(o.d.years_to) : ''}</td><td>${esc(o.d.form_date)}</td><td><b>${esc(o.d.deadline)}</b></td><td>${left}</td>
@@ -6756,8 +6807,7 @@ function sapReportHtml() {
       <div class="form-group"><label>من تاريخ</label><input type="date" value="${esc(f.from)}" onchange="sapRepF.from=this.value;drawSap()"></div>
       <div class="form-group"><label>إلى تاريخ</label><input type="date" value="${esc(f.to)}" onchange="sapRepF.to=this.value;drawSap()"></div>
       ${sapAllMe ? `<div class="form-group"><label>المحاسب</label><select onchange="sapRepF.acc=this.value;sapRepF.client='';drawSap()"><option value="">كل المحاسبين</option>${sapAccs().map(a => `<option ${a === f.acc ? 'selected' : ''}>${esc(a)}</option>`).join('')}</select></div>` : ''}
-      <div class="form-group"><label>الممول</label><select onchange="sapRepF.client=this.value;drawSap()"><option value="">كل الممولين</option>${fileOpts.map(x => `<option value="${esc(x.id)}" ${x.id === f.client ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select></div>
-      <div class="form-group" style="align-self:end"><button class="btn-gold btn-sm" onclick="sapExport()">📊 تصدير Excel</button></div></div></div>
+      <div class="form-group"><label>الممول</label><select onchange="sapRepF.client=this.value;drawSap()"><option value="">كل الممولين</option>${fileOpts.map(x => `<option value="${esc(x.id)}" ${x.id === f.client ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select></div></div></div>
     <div class="stats" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-bottom:16px">
       <div class="stat"><small>نسبة الالتزام</small><div class="num">${due ? Math.round(done * 100 / due) : 100}%</div></div>
       <div class="stat"><small>مستندات واردة</small><div class="num">${docsN}</div></div>
@@ -6774,13 +6824,15 @@ function sapReportHtml() {
 }
 function sapExport() {
   if (typeof XLSX === 'undefined') return showToast('تعذر تحميل مكتبة Excel');
-  const r = sapRepData(), wb = XLSX.utils.book_new(), add = (name, aoa) => { const ws = XLSX.utils.aoa_to_sheet(aoa); ws['!views'] = [{ RTL: true }]; XLSX.utils.book_append_sheet(wb, ws, name); };
+  const f = sapScope(), { who } = sapScopeTxt(f), r = sapRepData(f), wb = XLSX.utils.book_new(), add = (name, aoa) => { const ws = XLSX.utils.aoa_to_sheet(aoa); ws['!cols'] = aoa[0].map((h, i) => ({ wch: i ? 20 : 34 })); XLSX.utils.book_append_sheet(wb, ws, name); };
+  if (!r.days.length || !r.files.length) return showToast('مفيش متابعات بالفلاتر دي');
+  wb.Workbook = { Views: [{ RTL: true }] };
   add('المتابعة', [['الممول', 'الكود', 'المحاسب', ...r.days.map(sapDayName)], ...r.files.map(x => [x.name, x.code || '', x.accountant || 'بدون محاسب', ...r.days.map(d => { const c = r.cell(d, x), it = sapItem(d, x.id);
-    return c === 'docs' ? (it.docs || []).map(o => o.kind === 'assessment' ? `نموذج ربط ${o.tax} ${o.years_from}-${o.years_to} (${o.form_date})` : o.note).join(' | ') : SAP_CELL[c][2]; })])]);
+    return c === 'docs' ? (it.docs || []).map(sapDocTxt).join(' | ') : SAP_CELL[c][2]; })])]);
   add('نماذج الربط', [['الممول', 'المحاسب', 'الضريبة', 'من سنة', 'إلى سنة', 'تاريخ النموذج', 'آخر مهلة للطعن', 'الباقي', 'مهمة الفحص', 'الطعن', 'ملاحظة'],
-    ...r.forms.map(o => [o.x.name, o.x.accountant || '', o.d.tax, o.d.years_from, o.d.years_to, o.d.form_date, o.d.deadline, examLeft(o.d.deadline), o.t ? getProcedureNo(o.t) : '', o.t && o.t.exam && o.t.exam.status === 'appealed' ? 'تم الطعن ' + (o.t.exam.appeal_date || '') : 'لم يُطعن', o.d.note || ''])]);
+    ...r.forms.map(o => [o.x.name, o.x.accountant || '', o.d.tax, o.d.years_from, o.d.years_to, o.d.form_date, o.d.deadline, examLeft(o.d.deadline), o.t ? getProcedureNo(o.t) : '', sapAppealTxt(o), o.d.note || ''])]);
   add('التزام المحاسبين', [['المحاسب', 'ممولين', 'متابعات مطلوبة', 'اتعملت', 'الالتزام %', 'مستندات'], ...Object.entries(r.accs).map(([a, o]) => [a, o.n, o.due, o.done, o.due ? Math.round(o.done * 100 / o.due) : 100, o.docs])]);
-  XLSX.writeFile(wb, `متابعة_منظومة_الساب_${cairoToday()}.xlsx`);
+  XLSX.writeFile(wb, `متابعة_منظومة_الساب${who ? '_' + who.replace(/[\\\/:*?"<>|]/g, ' ') : ''}_${f.from && f.from === f.to ? f.from : cairoToday()}.xlsx`);
 }
 
 /* ═══════════════════ المهام الدورية ═══════════════════ */
