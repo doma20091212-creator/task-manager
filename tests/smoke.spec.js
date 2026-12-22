@@ -68,3 +68,26 @@ test('تذكير النسخة الاحتياطية بيظهر للمدير ال�
   await expect(page.locator('#backupNag')).toHaveCount(0);
   expect(errors).toEqual([]);
 });
+
+for (const open of [false, true]) {
+  test(`التسجيل كل ساعة: ${open ? 'مفتوح في آخر الساعة' : 'مقفول قبلها'}`, async ({ page }) => {
+    await page.addInitScript(o => {
+      const day = new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Cairo' }).format(new Date());
+      localStorage.setItem('__mock_hw', JSON.stringify({ mode: 'office', from: '2026-01-01', day, window: 10, a: 600, b: 660, sec: (o ? 652 : 620) * 60, open: o, next: o ? 660 : 650, required: true, logged: false }));
+    }, open);
+    const errors = await openApp(page, 'worker');
+    await expect(page.locator('#hwBar')).toHaveCount(open ? 1 : 0);
+    await page.evaluate(() => openStagesModal('t-1'));
+    await expect(page.locator('#newStageDate')).toBeDisabled();
+    await expect(page.locator('#newStageTime')).toBeDisabled();
+    await expect(page.locator('#addStageBtn')).toBeHidden();
+    await expect(page.locator('#stagesModal [data-hw-msg]')).toContainText(open ? 'متاح دلوقتي' : 'بيفتح');
+    if (open) await expect(page.locator('#saveStagesBtn')).toBeEnabled(); else await expect(page.locator('#saveStagesBtn')).toBeDisabled();
+    await page.evaluate(() => closeStagesModal());
+    if (open) {
+      await page.locator('#hwBar button', { hasText: 'سجّل دلوقتي' }).click();
+      await expect(page.locator('#hwBox')).toBeVisible();
+    }
+    expect(errors).toEqual([]);
+  });
+}
