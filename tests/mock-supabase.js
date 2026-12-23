@@ -1,6 +1,6 @@
 // نسخة وهمية من Supabase للاختبار التلقائي: مفيش اتصال بقاعدة البيانات الحقيقية خالص.
 (function () {
-  const today = new Date().toISOString().slice(0, 10);
+  const today = new Date().toLocaleDateString('en-CA', { timeZone: 'Africa/Cairo' });      // يوم القاهرة زي البرنامج، وإلا الاختبار بيقع بين 12 و2 بالليل
   const GM = { id: 'u-gm', name: 'المدير العام', email: 'gm@test.local', role: 'admin', is_gm: true, status: 'approved', perms: {} };
   const WORKER = { id: 'u-w1', name: 'محاسب تجريبي', email: 'w1@test.local', role: 'worker', is_gm: false, status: 'approved', perms: {} };
   const who = () => (localStorage.getItem('__mock_role') === 'worker' ? WORKER : GM);
@@ -96,6 +96,33 @@
       if (name === 'hire_review') { Object.assign(p.docs[args.p_doc], { status: args.p_ok ? 'ok' : 'bad', reason: args.p_reason, expires: args.p_expires }); return save(); }
       if (name === 'hire_waive') { if (args.p_on) p.docs[args.p_doc] = { status: 'waived', files: [] }; else delete p.docs[args.p_doc]; return save(); }
       return { data: null, error: null };
+    }
+    if (name.startsWith('reg_') || name.startsWith('perm_')) {      // اللائحة وطلبات الإذن: بتشتغل بس لو الاختبار حط __mock_reg
+      const raw = localStorage.getItem('__mock_reg'); if (!raw) return { data: null, error: null };
+      const S = { signs: {}, pages: {}, items: [], perms: [], on: true, ...JSON.parse(raw) }, me = who(), a = args || {}, fail = m => ({ data: null, error: { message: m } });
+      const DOCS = [{ id: 1, code: 'reg', no: 1, title: 'اللائحة الداخلية لتنظيم العمل', effective: '2027-01-01', pages: [{ t: 'أحكام عامة', md: '### الباب الأول\n\n**مادة 1.** نص <b>تجريبي</b>\n\n- نقطة' }, { t: 'الجزاءات', md: '| المخالفة | المرة الأولى |\n| --- | --- |\n| التأخير | إنذار |' }] },
+        { id: 2, code: 'secrecy', no: 2, title: 'إقرار سرية بيانات الممولين', pages: [{ t: 'السرية', md: 'أقر بما يلي:\n\n1. بند أول\n2. بند تاني' }] },
+        { id: 7, code: 'visa', no: 7, title: 'إقرار استلام بطاقة سداد بنكية (فيزا)', pages: [{ t: 'الفيزا', md: 'استلمت:\n\n{{item}}' }] }].map(d => ({ version: 1, major: true, published_at: at, ...d }));
+      const full = i => ({ receipts: [], returned_at: null, ...i, sign_id: (S.signs['7-' + i.id] || {}).id || null, signed_at: (S.signs['7-' + i.id] || {}).at || null });
+      const mine = () => DOCS.flatMap(d => (d.code === 'visa' ? S.items.filter(i => !i.returned_at).map(full) : [null]).map(item => { const g = S.signs[d.id + '-' + (item ? item.id : 0)] || {}; return { ...d, n: d.pages.length, pages: S.pages[d.id] || {}, item, sign: g.id || null, signed_at: g.at || null }; }));
+      const state = () => ({ req: !me.is_gm && S.on, ok: me.is_gm || !S.on || mine().every(d => d.sign), docs: me.is_gm ? [] : mine(), pend: me.is_gm ? S.perms.filter(q => q.status === 'wait').length : 0, last: 0 });
+      const save = data => { localStorage.setItem('__mock_reg', JSON.stringify(S)); return { data, error: null }; };
+      const perm = q => ({ used: S.perms.filter(x => x.status === 'ok' && x.kind !== 'absent').length, taken: 3, quota: 15, file_name: null, no_punch: true, late_ask: false, by: GM.name, ...q });
+      const myPerms = () => ({ used: perm({}).used, taken: 3, quota: 15, list: S.perms.slice().reverse().map(perm) });
+      if (name === 'reg_state') return { data: state(), error: null };
+      if (name === 'reg_doc') return { data: DOCS.find(d => d.id === a.p_id), error: null };
+      if (name === 'reg_page_ok') { const pg = S.pages[a.p_doc] = S.pages[a.p_doc] || {}; if (a.p_page > 1 && !pg[a.p_page - 1]) return fail('وافق على الصفحة اللي قبلها الأول'); pg[a.p_page] = at; return save(state()); }
+      if (name === 'reg_sign') { S.signs[a.p_doc + '-' + (a.p_item || 0)] = { id: Object.keys(S.signs).length + 1, at }; return save(state()); }
+      if (name === 'reg_admin') return { data: { on: S.on, docs: DOCS, people: [{ id: WORKER.id, name: WORKER.name, docs: mine() }], items: S.items.map(i => ({ name: WORKER.name, ...full(i) })) }, error: null };
+      if (name === 'reg_signed') { const k = Object.keys(S.signs).find(x => S.signs[x].id === a.p_id); return { data: { sign: { ...S.signs[k], user_name: WORKER.name, user_role: 'موظف', user_email: WORKER.email }, doc: DOCS.find(d => d.id === +k.split('-')[0]), item: null, pages: S.pages[+k.split('-')[0]] || {} }, error: null }; }
+      if (name === 'reg_item_give') { S.items.push({ id: S.items.length + 1, kind: a.p_kind, user: a.p_user, info: a.p_info, given_at: at, due_at: a.p_due }); return save(S.items.length); }
+      if (name === 'reg_item_return') { S.items.find(i => i.id === a.p_id).returned_at = at; return save(null); }
+      if (name === 'perm_mine') return { data: myPerms(), error: null };
+      if (name === 'perm_send') { S.perms.push({ id: S.perms.length + 1, user_id: me.id, kind: a.p_kind, day: a.p_day, day_to: a.p_day_to || a.p_day, at_time: a.p_time, reason: a.p_reason, status: 'wait', created_at: at }); return save(myPerms()); }
+      if (name === 'perm_list') return { data: { list: S.perms.map(q => ({ name: WORKER.name, ...perm(q) })), people: [{ id: WORKER.id, name: WORKER.name, quota: 15, taken: 3 }] }, error: null };
+      if (name === 'perm_decide') { Object.assign(S.perms.find(q => q.id === a.p_id), { status: a.p_ok ? 'ok' : 'no', decision_note: a.p_note, decided_at: at }); return save(null); }
+      if (name === 'perm_days') return { data: { mis: S.mis || [], ok: S.perms.filter(q => q.status === 'ok' && q.kind !== 'absent').map(q => ({ emp: q.user_id, d: q.day, k: q.kind, t: q.at_time })) }, error: null };
+      return save(null);
     }
     if (name === 'app_schema_dump') return { data: '-- test', error: null };
     return { data: null, error: null };
