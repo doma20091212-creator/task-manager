@@ -6034,8 +6034,8 @@ const hrsH12 = m => { const h = Math.floor(m / 60) % 24, mm = String(m % 60).pad
 const hrsAll = () => isGM() || pcan('tasks-all');
 function hrsDays(from, to) { const out = []; for (let d = from; d && d <= to && out.length < 62; d = examAddDays(d, 1)) out.push(d); return out; }
 
-async function hrsLoad() {
-  const f = hrsF, startIso = new Date(f.from + 'T00:00:00+02:00').getTime() - 3 * 3600000, endIso = new Date(f.to + 'T23:59:59+02:00').getTime() + 3 * 3600000;
+async function hrsLoad(f = hrsF, keep = true) {
+  const startIso = new Date(f.from + 'T00:00:00+02:00').getTime() - 3 * 3600000, endIso = new Date(f.to + 'T23:59:59+02:00').getTime() + 3 * 3600000;
   const tok = (() => { try { return JSON.parse(localStorage.getItem(SESSION_KEY) || 'null')?.token || ''; } catch (e) { return ''; } })();
   const portal = (async () => {
     if (!tok) return { error: 'no_session' };
@@ -6049,7 +6049,9 @@ async function hrsLoad() {
     pageAll(() => db.from('notifications').select('*').gte('created_at', new Date(startIso).toISOString()).lte('created_at', new Date(endIso).toISOString()).order('created_at').order('id')),
     portal, fetchDailyLogs(), fetchWorkHours().catch(() => {}), hwLoad().catch(() => {})
   ]);
-  hrsData = { att: att.error ? null : (att.data || []), notes: notes.error ? [] : (notes.data || []), portal: p };
+  const data = { att: att.error ? null : (att.data || []), notes: notes.error ? [] : (notes.data || []), portal: p };
+  if (keep) hrsData = data;
+  return data;
 }
 
 // كل الأحداث لموظف في يوم: {k, a (دقيقة البداية), b (النهاية لو مدة), text}
@@ -6213,7 +6215,7 @@ async function renderHoursReport(el) {
   el.innerHTML = '<div class="empty">جاري تحميل الحضور والشغل ونشاط البوابة…</div>';
   await hrsLoad();
   const emps = users.filter(u => u.status === 'approved' && !u.is_gm).sort((a, b) => a.name.localeCompare(b.name, 'ar'));
-  el.innerHTML = `${HRS_CSS}<div class="section-title"><span class="accent">⏱️</span> تقرير الساعات <span class="muted" style="font-size:12px">— كل موظف اشتغل على إيه في كل ساعة من الحضور للانصراف</span><button class="btn-primary btn-sm" style="margin-right:auto" onclick="printHours()">📄 طباعة / PDF</button><button class="btn-gold btn-sm" onclick="exportHours()">📊 Excel</button></div>
+  el.innerHTML = `${HRS_CSS}<div class="section-title"><span class="accent">⏱️</span> تقرير الساعات <span class="muted" style="font-size:12px">— كل موظف اشتغل على إيه في كل ساعة من الحضور للانصراف</span>${hdOn() ? `<button class="btn-ghost btn-sm" style="margin-right:auto" onclick="hdOpen(hrsF.to)">🔔 ملخص كل ساعة</button>` : ''}<button class="btn-primary btn-sm" ${hdOn() ? '' : 'style="margin-right:auto"'} onclick="printHours()">📄 طباعة / PDF</button><button class="btn-gold btn-sm" onclick="exportHours()">📊 Excel</button></div>
   ${hrsPortalNote()}${hrsData.att === null ? '<div class="panel" style="border-right:4px solid #e0b400;padding:10px 14px;margin-bottom:10px">سجل الحضور مش متاح لحسابك، فالساعات طالعة من الشغل المسجل بس.</div>' : ''}
   <div class="panel"><div class="filters"><div class="form-group"><label>من يوم</label><input type="date" value="${esc(hrsF.from)}" max="${cairoToday()}" onchange="hrsSet('from',this.value)"></div><div class="form-group"><label>إلى يوم</label><input type="date" value="${esc(hrsF.to)}" max="${cairoToday()}" onchange="hrsSet('to',this.value)"></div>
   ${hrsAll() ? `<div class="form-group"><label>الموظف</label><select onchange="hrsSet('emp',this.value)"><option value="">كل الموظفين</option>${emps.map(u => `<option value="${esc(u.id)}" ${hrsF.emp === u.id ? 'selected' : ''}>${esc(u.name)}</option>`).join('')}</select></div>` : ''}</div>
@@ -6248,6 +6250,99 @@ function exportHours() {
   }));
   exportRowsExcel('تقرير_الساعات', ['اليوم', 'الموظف', 'الساعة', 'حالة الساعة', 'التسجيل كل ساعة', 'دقايق مسجلة في الساعة', 'المصدر', 'الوقت', 'اللي اتعمل'], rows);
 }
+
+/* ═══════════════════ 🔔 ملخص كل ساعة للمدير العام (من تقرير الساعات، بيقرا بس) ═══════════════════ */
+// بعد ما تسجيل شغل الساعة يقفل بـ 10 دقايق، بيظهر للمدير العام ملخص الساعة اللي فاتت لكل الموظفين، وتنبيه على الكمبيوتر.
+// شغال طول ما التاسك مفتوح؛ لو اتفتح متأخر بيعرض ساعات النهارده اللي فاتته. مبيكتبش أي حاجة في قاعدة البيانات.
+let hdBusy = false, hdOpenDay = '';
+const HD_DELAY = 10;                     // دقايق بعد نهاية الساعة
+const HD_WA = '201019524795';            // رقم واتساب المدير العام (حمادة أحمد علي) اللي الملخص بيتبعتله
+const hdKey = () => `hd_seen_${currentUser ? currentUser.id : ''}`;
+const hdSeen = () => { try { return JSON.parse(localStorage.getItem(hdKey()) || '{}'); } catch (e) { return {}; } };
+const hdMark = (day, h) => { try { const s = hdSeen(); s.day === day ? s.hs.push(h) : Object.assign(s, { day, hs: [h] }); localStorage.setItem(hdKey(), JSON.stringify(s)); } catch (e) { } };
+const hdOn = () => !!currentUser && isGM() && !isActing();
+const hdLbl = h => `${hrsH12(h)} – ${hrsH12(h + 60)}`;
+const HD_ST = { ok: ['✓ سجّل شغله', '#1f7a45'], miss: ['✗ ماسجّلش', '#c0392b'], mis: ['🚗 مأمورية', '#1d5fa8'], abs: ['غايب', '#8a939c'], out: ['مش في المكتب', '#8a939c'] };
+// الساعات اللي خلصت النهارده جوه مواعيد العمل
+function hdHours(day) {
+  const s = toMin(workHours.start) ?? 600, e = toMin(workHours.end) ?? 1080, now = day < cairoToday() ? 9999 : toMin(hrsNowHM()), out = [];
+  for (let h = Math.floor(s / 60) * 60; h + 60 <= Math.max(e, s + 60); h += 60) if (now >= h + 60 + HD_DELAY) out.push(h);
+  return out;
+}
+// حالة كل موظف في ساعة واحدة
+function hdRow(u, day, h, d) {
+  const A = d.A, s = d.slots.find(x => x.h === h);
+  const what = s ? s.items.filter(e => e.k !== 'att' && !(e.k === 'pact' && /(دخول|نشاط) على البوابة/.test(e.text))) : [];
+  const ups = what.filter(e => e.k === 'pup').length, txt = what.filter(e => e.k !== 'pup' && e.k !== 'mis').map(e => e.text.length > 70 ? e.text.slice(0, 68) + '…' : e.text);
+  const sum = [...new Set(txt)].slice(0, 2).join('، ') + (txt.length > 2 ? ` (+${txt.length - 2})` : '') + (ups ? `${txt.length ? '، و' : ''}رفع ${ups} مستند على البوابة` : '');
+  let st;
+  if (!A || A.status !== 'present') st = A && ATT_STATUS[A.status] ? 'abs' : 'abs';
+  else if (A.is_mission && toMin(A.check_in) < h + 60 && (toMin(A.office_in) ?? 1440) >= h + 45) st = 'mis';   // لسه في المأمورية معظم الساعة
+  else if (!s || !s.att) st = 'out';
+  else if (s.st === 'm') st = 'mis';
+  else st = (s.req ? s.reg : (s.st === 'g' || s.st === 'a')) ? 'ok' : 'miss';
+  const note = st === 'abs' ? (A && ATT_STATUS[A.status] ? ATT_STATUS[A.status] : 'مفيش تسجيل حضور') : st === 'out' ? (A && A.check_in && toMin(A.check_in) >= h + 60 ? `حضر ${hrsH12(toMin(A.check_in))}` : A && A.check_out ? `انصرف ${hrsH12(toMin(A.check_out))}` : '—')
+    : st === 'mis' ? (A.mission_entity ? 'مأمورية في ' + A.mission_entity : 'مأمورية') : (sum || (st === 'miss' ? 'مفيش أي شغل متسجل في الساعة' : '—'));
+  return { u, st, note };
+}
+function hdBuild(day, hs, data) {
+  const keep = hrsData; hrsData = data;      // الحساب متزامن، فالتقرير المفتوح مش بيتأثر
+  try {
+    const emps = users.filter(u => u.status === 'approved' && !u.is_gm).sort((a, b) => a.name.localeCompare(b.name, 'ar'));
+    const days = emps.map(u => ({ u, d: hrsDay(u, day) }));
+    return hs.map(h => { const rows = days.map(x => hdRow(x.u, day, h, x.d)), n = k => rows.filter(r => r.st === k).length; return { h, rows, c: { ok: n('ok'), miss: n('miss'), mis: n('mis'), abs: n('abs'), out: n('out') } }; });
+  } finally { hrsData = keep; }
+}
+function hdChips(c) {
+  return [['ok', `${c.ok} سجّلوا`, '#dff4e7', '#1f7a45'], ['miss', `${c.miss} ماسجّلوش`, '#fbe3e0', '#c0392b'], ['mis', `${c.mis} مأمورية`, '#e3eefa', '#1d5fa8'], ['abs', `${c.abs} غايب`, '#eef1f4', '#5d6670'], ['out', `${c.out} مش في المكتب`, '#eef1f4', '#5d6670']]
+    .filter(x => c[x[0]]).map(x => `<span style="background:${x[2]};color:${x[3]};border-radius:20px;padding:1px 10px;font-weight:700;font-size:13px;white-space:nowrap">${x[1]}</span>`).join(' ');
+}
+function hdWa(day, x) {
+  const by = k => x.rows.filter(r => r.st === k);
+  const lines = [`⏱️ تقرير ساعة ${hdLbl(x.h)} (${gmDayName(day)})`, `✓ سجّلوا: ${x.c.ok} · ✗ ماسجّلوش: ${x.c.miss} · 🚗 مأمورية: ${x.c.mis} · غايب: ${x.c.abs}`];
+  if (by('miss').length) lines.push('', '✗ ماسجّلوش: ' + by('miss').map(r => r.u.name).join('، '));
+  if (by('mis').length) lines.push('🚗 مأمورية: ' + by('mis').map(r => `${r.u.name} (${r.note.replace(/^مأمورية( في )?/, '') || 'مأمورية'})`).join('، '));
+  if (by('ok').length) lines.push('', ...by('ok').map(r => `• ${r.u.name}: ${r.note}`));
+  return lines.join('\n');
+}
+function hdSendWa(i) { const p = document.getElementById('hdPanel'); const x = p && p._hd && p._hd.list[i]; if (x) window.open(`https://wa.me/${HD_WA}?text=${encodeURIComponent(hdWa(p._hd.day, x))}`, '_blank'); }
+function hdClose() { document.getElementById('hdPanel')?.remove(); }
+function hdOpenReport() { hdClose(); hrsF = { from: hdOpenDay || cairoToday(), to: hdOpenDay || cairoToday(), emp: '' }; activeReport = 'hours'; navigateTo('reports'); }
+function hdShow(day, list) {
+  hdClose(); if (!list.length) return showToast('مفيش ساعات خلصت في اليوم ده لسه');
+  hdOpenDay = day;
+  const p = document.createElement('div'); p.id = 'hdPanel'; p.className = 'no-print'; p._hd = { day, list };
+  p.setAttribute('dir', 'rtl');
+  p.style.cssText = 'position:fixed;left:16px;bottom:16px;z-index:9999;width:min(560px,calc(100vw - 32px));max-height:75vh;overflow:auto;background:#fff;color:#101418;border:2px solid #101418;border-radius:14px;box-shadow:0 12px 34px rgba(0,0,0,.22);padding:12px 14px;font-family:Cairo,Tahoma,sans-serif';
+  const one = (x, i, open) => `<details ${open ? 'open' : ''} style="border-top:1px solid #e3e7eb;padding:6px 0"><summary style="cursor:pointer;font-weight:800;line-height:1.9">ساعة ${hdLbl(x.h)} <span style="font-weight:400">${hdChips(x.c)}</span></summary>
+    <table style="width:100%;border-collapse:collapse;font-size:13px;margin-top:4px">${x.rows.map(r => `<tr style="border-top:1px solid #f0f2f4"><td style="padding:4px;font-weight:700;white-space:nowrap">${esc(r.u.name)}</td><td style="padding:4px;white-space:nowrap;font-weight:700;color:${HD_ST[r.st][1]}">${HD_ST[r.st][0]}</td><td style="padding:4px">${esc(r.note)}</td></tr>`).join('')}</table>
+    <div style="margin-top:6px"><button class="btn-ghost btn-sm" onclick="hdSendWa(${i})">💬 ابعتها على واتساب 01019524795</button></div></details>`;
+  p.innerHTML = `<div style="display:flex;align-items:center;gap:8px;margin-bottom:4px"><b style="font-size:16px">⏱️ تقرير ${list.length > 1 ? 'الساعات' : 'الساعة'} — ${esc(gmDayName(day))}</b><button class="btn-ghost btn-sm" style="margin-right:auto" onclick="hdClose()">✕ قفل</button></div>
+    ${list.map((x, i) => one(x, i, i === list.length - 1)).reverse().join('')}
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button class="btn-primary btn-sm" onclick="hdOpenReport()">📋 افتح تقرير الساعات</button>${'Notification' in window && Notification.permission === 'default' ? '<button class="btn-ghost btn-sm" onclick="Notification.requestPermission()">🔔 فعّل التنبيه على الكمبيوتر</button>' : ''}</div>`;
+  document.body.appendChild(p);
+}
+// من زرار في تقرير الساعات: كل ساعات اليوم المختار
+async function hdOpen(day) {
+  if (!hdOn() || hdBusy) return; hdBusy = true;
+  try { const data = await hrsLoad({ from: day, to: day, emp: '' }, false); hdShow(day, hdBuild(day, hdHours(day), data)); }
+  catch (e) { showToast('تعذر تجهيز الملخص'); } finally { hdBusy = false; }
+}
+// كل دقيقة: لو في ساعة خلصت ولسه ماظهرتش
+async function hdTick() {
+  if (!hdOn() || hdBusy || document.getElementById('hdPanel')) return;
+  const day = cairoToday(), seen = hdSeen(), done = seen.day === day ? seen.hs : [], due = hdHours(day).filter(h => !done.includes(h));
+  if (!due.length) return;
+  hdBusy = true;
+  try {
+    const data = await hrsLoad({ from: day, to: day, emp: '' }, false), list = hdBuild(day, due, data);
+    due.forEach(h => hdMark(day, h));
+    hdShow(day, list);
+    const x = list[list.length - 1];
+    try { if ('Notification' in window && Notification.permission === 'granted') { const n = new Notification(`تقرير ساعة ${hdLbl(x.h)}`, { body: `✓ ${x.c.ok} سجّلوا · ✗ ${x.c.miss} ماسجّلوش · 🚗 ${x.c.mis} مأمورية`, dir: 'rtl', lang: 'ar', tag: 'hd' }); n.onclick = () => { window.focus(); n.close(); }; } } catch (e) { /* الموبايل مش بيدعمها */ }
+  } catch (e) { console.warn('hourly digest', e); } finally { hdBusy = false; }
+}
+setInterval(() => { hdTick().catch(() => {}); }, 60000);
 
 /* ═══════════════════ التقرير اليومي الشامل للمدير العام ═══════════════════ */
 let gmDay = '', gmAtt = null;
