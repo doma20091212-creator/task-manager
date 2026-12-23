@@ -5938,7 +5938,7 @@ function hwPaint() {
   const done = hwDone(), ask = 'Notification' in window && Notification.permission === 'default', k = `${hwKey()}|${done}|${ask}`;
   if (bar.dataset.k !== k) {
     bar.dataset.k = k; bar.classList.toggle('done', done);
-    bar.innerHTML = `<div><b>${done ? '✓ اتسجّل شغل الساعة' : '🕐 سجّل شغل الساعة'} ${hwRange()}</b><span>التسجيل بيقفل بعد <b id="hwLeft"></b></span></div>
+    bar.innerHTML = `<div><b>${done ? '✓ اتسجّل شغل الساعة' : '🕐 سجّل شغل الساعة'} ${hwRange()}</b><span>التسجيل بيقفل بعد <b id="hwLeft"></b> · شغل البوابة بيتحسب لوحده</span></div>
       ${ask ? '<button class="btn-ghost btn-sm" onclick="Notification.requestPermission().then(hwPaint)">🔔 فعّل التنبيه</button>' : ''}<button class="${done ? 'btn-ghost' : 'btn-gold'} btn-sm" onclick="hwQuick()">${done ? '＋ شغل تاني' : 'سجّل دلوقتي'}</button>`;
   }
   document.getElementById('hwLeft').textContent = hwLeft();
@@ -6028,6 +6028,7 @@ async function hwQuickSave(btn) {
 let hrsF = { from: '', to: '', emp: '' }, hrsData = null;
 const HRS_TAG = { att: ['حضور المكتب', 'tm'], mis: ['مأمورية', 'tm'], out: ['خارج المهام', 'tg'], stage: ['مرحلة مهمة', 'tb'], rev: ['مراجعة', 'ta'], act: ['نشاط التاسك', 'ta'], pup: ['البوابة: رفع', 'tp'], pact: ['البوابة', 'tp'] };
 const hrsCairo = v => { try { const p = new Intl.DateTimeFormat('en-GB', { timeZone: 'Africa/Cairo', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(new Date(v)), g = k => (p.find(x => x.type === k) || {}).value || ''; return { day: `${g('year')}-${g('month')}-${g('day')}`, time: `${g('hour')}:${g('minute')}` }; } catch (e) { return { day: '', time: '' }; } };
+const hrsPortalWork = e => e.k === 'pup' || (e.k === 'pact' && !/(دخول|نشاط) على البوابة/.test(e.text));   // شغل فعلي على البوابة، مش مجرد دخول
 const hrsNowHM = () => hrsCairo(new Date()).time;
 const hrsHM = m => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
 const hrsH12 = m => { const h = Math.floor(m / 60) % 24, mm = String(m % 60).padStart(2, '0'); return `${String(h % 12 || 12).padStart(2, '0')}:${mm}`; };
@@ -6139,14 +6140,15 @@ function hrsDay(u, day) {
     const items = timed.filter(e => (e.b !== null && e.b > e.a) ? (e.b > h && e.a < h + 60) : (e.a >= h && e.a < h + 60)).sort((x, y) => x.a - y.a);
     let iv = ranges.map(e => [Math.max(e.a, a), Math.min(e.b, b)]).filter(x => x[1] > x[0]).sort((x, y) => x[0] - y[0]), cov = 0, end = -1;
     iv.forEach(([x, y]) => { if (y <= end) return; cov += y - Math.max(x, end); end = y; });
-    const mission = items.some(e => e.k === 'mis' && e.b !== null), work = items.some(e => e.k !== 'att' && !(e.k === 'pact' && /(دخول|نشاط) على البوابة/.test(e.text)));
+    const mission = items.some(e => e.k === 'mis' && e.b !== null), work = items.some(e => e.k !== 'att' && (e.k !== 'pact' || hrsPortalWork(e)));
     const att = inAtt(a, b), need = Math.min(45, Math.round(len * 0.75));
     const st = !att ? 'o' : mission ? 'm' : cov >= need ? 'g' : (cov > 0 || work) ? 'a' : 'r';
     // التسجيل بالساعة: مطلوب لو قعد في المكتب ربع ساعة أو أكتر من الساعة دي، والساعة قفلت
     // جوه مواعيد العمل بس، وأول ساعة بعد المأمورية مش محسوبة
     const oa = Math.max(h, os ?? 1440, toMin(workHours.start) ?? 0), ob = Math.min(h + 60, co ?? 0, toMin(workHours.end) ?? 1440), first = A && A.is_mission && os >= h && os < h + 60, over = day < cairoToday() || now >= (A && A.check_out ? Math.min(h + 60, co) + 10 : h + 60);
     const req = hwFrom && day >= hwFrom && att && !first && ob - oa >= 15 && over;
-    const reg = items.some(e => (e.hw || e.k === 'out') && Math.min(e.b ?? e.a, ob) > Math.max(e.a, oa));
+    // شغل البوابة في الساعة بيتحسب تسجيل في ميعاده لوحده، من غير تسجيل يدوي
+    const reg = items.some(e => hrsPortalWork(e) || (e.hw || e.k === 'out') && Math.min(e.b ?? e.a, ob) > Math.max(e.a, oa));
     slots.push({ h, a, b, len, cov, st, items, att, req, reg });
   }
   const attSlots = slots.filter(s => s.att);
@@ -6229,7 +6231,7 @@ function hrsCommit(emps, forPrint) {
   const tbl = `<h2 style="margin:0 0 6px">الالتزام بالتسجيل كل ساعة</h2>${vTable(['الموظف', 'ساعات مطلوبة', 'اتسجلت في ميعادها', 'فاتت', 'الالتزام', 'الساعات اللي فاتت'],
     rows.map(r => `<tr><td><b>${esc(r.u.name)}</b></td><td>${r.req}</td><td>${r.reg}</td><td>${r.req - r.reg}</td><td><b style="color:${col(r.pct)}">${r.pct}%</b></td><td>${missTxt(r)}</td></tr>`)
       .concat(rows.length > 1 ? `<tr class="stages-total"><td>الإجمالي</td><td>${T.req}</td><td>${T.reg}</td><td>${T.req - T.reg}</td><td>${Math.round(T.reg * 100 / T.req)}%</td><td></td></tr>` : []), '')}
-    <p class="muted" style="margin:6px 0 0;font-size:12px">كل ساعة في المكتب من ${hrsH12(toMin(workHours.start))} لـ ${hrsH12(toMin(workHours.end))} مطلوب تسجيلها في آخر ${esc(hwS.window || 10)} دقايق منها. وقت المأمورية وأول ساعة بعدها، والساعة اللي قعد فيها أقل من ربع ساعة، مش محسوبين.</p>`;
+    <p class="muted" style="margin:6px 0 0;font-size:12px">كل ساعة في المكتب من ${hrsH12(toMin(workHours.start))} لـ ${hrsH12(toMin(workHours.end))} مطلوب تسجيلها في آخر ${esc(hwS.window || 10)} دقايق منها، والساعة اللي فيها شغل على البوابة (رفع مستندات أو أي عملية، مش مجرد الدخول) بتتحسب لوحدها. وقت المأمورية وأول ساعة بعدها، والساعة اللي قعد فيها أقل من ربع ساعة، مش محسوبين.</p>`;
   return forPrint ? `<div>${tbl}</div>` : `<div class="panel" style="margin-top:14px">${tbl}</div>`;
 }
 
@@ -6310,7 +6312,7 @@ function hdHours(day) {
 // حالة كل موظف في ساعة واحدة
 function hdRow(u, day, h, d) {
   const A = d.A, s = d.slots.find(x => x.h === h);
-  const what = s ? s.items.filter(e => e.k !== 'att' && !(e.k === 'pact' && /(دخول|نشاط) على البوابة/.test(e.text))) : [];
+  const what = s ? s.items.filter(e => e.k !== 'att' && (e.k !== 'pact' || hrsPortalWork(e))) : [];
   const ups = what.filter(e => e.k === 'pup').length, txt = what.filter(e => e.k !== 'pup' && e.k !== 'mis').map(e => e.text.length > 70 ? e.text.slice(0, 68) + '…' : e.text);
   const sum = [...new Set(txt)].slice(0, 2).join('، ') + (txt.length > 2 ? ` (+${txt.length - 2})` : '') + (ups ? `${txt.length ? '، و' : ''}رفع ${ups} مستند على البوابة` : '');
   let st;

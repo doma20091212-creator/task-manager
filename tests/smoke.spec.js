@@ -209,3 +209,19 @@ test('تقرير الساعات: شغل البوابة بيتربط بالموظ
   expect(b.note).toContain('مالهمش حساب');
   expect(errors).toEqual([]);
 });
+
+test('تقرير الساعات: الساعة اللي فيها شغل على البوابة بتتحسب متسجلة لوحدها', async ({ page }) => {
+  const errors = await openApp(page, 'gm');
+  const regs = await page.evaluate(() => {
+    const d = '2026-12-20', x = (time, what) => ({ staff_id: 1, day: d, time, what, client: '' });
+    hwS = { mode: 'exempt', from: '2026-12-01', window: 10 }; workHours = { ...workHours, start: '10:00', end: '18:00' };
+    hrsF = { from: d, to: d, emp: '' };
+    hrsData = { att: [{ employee_id: 'u-w1', work_date: d, status: 'present', check_in: '10:00', check_out: '14:00' }], notes: [], portal: {
+      all: true, staff: [{ id: 1, name: 'x', email: 'w1@test.local' }],
+      uploads: [{ ...x('10:20', 'رفع استكمال'), name: 'ملف', sec: 0 }], actions: [x('11:30', 'إنشاء فولدر')], seen: [{ staff_id: 1, day: d, first_seen: '10:05', last_seen: '12:30' }] } };
+    return hrsDay(users.find(u => u.id === 'u-w1'), d).slots.map(s => [s.h / 60, !!s.req, s.reg]);
+  });
+  // 10 رفع، 11 عملية، 12 دخول بس، 13 مفيش حاجة
+  expect(regs).toEqual([[10, true, true], [11, true, true], [12, true, false], [13, true, false]]);
+  expect(errors).toEqual([]);
+});
