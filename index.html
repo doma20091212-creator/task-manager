@@ -1372,6 +1372,10 @@ td,.stat .num{font-variant-numeric:tabular-nums}
 #msPop .t{display:flex;gap:11px;align-items:center;cursor:pointer}#msPop .t>div{min-width:0;flex:1}#msPop b{font-size:14.5px;color:var(--strong);display:block;line-height:1.6}#msPop p{margin:0;font-size:13.5px;line-height:1.7;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #msPop .a{display:flex;gap:8px;margin-top:11px}#msPop input{flex:1;min-width:0}
 body:has(#hwBar) #msPop{bottom:110px}
+#outPop{position:fixed;left:28px;bottom:28px;width:min(380px,calc(100vw - 24px));background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:var(--sh-lg);padding:16px 18px;z-index:10000}
+#outPop b{display:block;font-size:15.5px;line-height:1.8;color:var(--strong)}#outPop p{margin:0 0 12px;font-size:14px;line-height:1.9;color:var(--ink)}#outPop .a{display:flex;gap:8px;flex-wrap:wrap}
+body:has(#outPop) #msPop{bottom:250px}
+.out-lock{display:flex;gap:16px;align-items:center}.out-lock svg{color:var(--accent-ink);flex:none}.out-lock b{display:block;font-size:17px;color:var(--strong);line-height:1.8}.out-lock p{margin:0;line-height:1.9}
 body:has(.ms) #hwBar{bottom:auto;top:78px}
 @media(max-width:900px){
   .main:has(>.ms){padding:0 0 70px}
@@ -1379,7 +1383,7 @@ body:has(.ms) #hwBar{bottom:auto;top:78px}
   .ms-list{border:0}.ms.chat .ms-list,.ms:not(.chat) .ms-chat{display:none}
   .ms-ib.ms-back{display:grid;border:0;width:36px;background:none}.ms-lock{display:none}
   .ms-m{max-width:84%}.ms-b{padding:12px 14px}.ms-ch{padding:9px 12px}.ms-f{padding:10px 12px}.ms-f textarea{font-size:16px}
-  #msPop{left:12px;bottom:80px}body:has(#hwBar) #msPop{bottom:170px}
+  #outPop{left:12px;bottom:80px}#msPop{left:12px;bottom:80px}body:has(#hwBar) #msPop{bottom:170px}
 }
 </style>
 </head>
@@ -2113,7 +2117,7 @@ async function logActivity(actionType, title, details = '', taskId = null) {
 }
 
 function notifIcon(type) {
-  return ({ add:'➕', edit:'✏️', complete:'✅', reopen:'🔄', delete:'🗑️', stages:'📋', user:'👤' }[type]) || '🔔';
+  return ({ add:'➕', edit:'✏️', complete:'✅', reopen:'🔄', delete:'🗑️', stages:'📋', user:'👤', out:'🔒' }[type]) || '🔔';
 }
 
 function formatNotifTime(iso) {
@@ -2128,20 +2132,23 @@ function formatNotifTime(iso) {
   return d.toLocaleDateString('ar-EG') + ' ' + d.toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' });
 }
 
+// إشعارات النشاط + محاولات فتح المهام بعد الانصراف (للمدير العام بس)
+const allNotifs = () => outTries.length && msMe() && msMe().is_gm ? [...outTries.map(outNotif), ...notifications].sort((a, b) => new Date(b.created_at) - new Date(a.created_at)) : notifications;
 function renderNotifCenter() {
   const badge = document.getElementById('notifBadge');
   const list = document.getElementById('notifList');
   if (!badge || !list) return;
   const readSet = getReadNotifsSet();
-  const unreadCount = notifications.filter(n => !readSet.has(n.id) && n.actor_id !== currentUser?.id).length;
+  const rows = allNotifs();
+  const unreadCount = rows.filter(n => !readSet.has(n.id) && n.actor_id !== currentUser?.id).length;
   badge.textContent = unreadCount > 99 ? '99+' : String(unreadCount);
   badge.classList.toggle('show', unreadCount > 0);
 
-  if (!notifications.length) {
+  if (!rows.length) {
     list.innerHTML = '<div class="notif-empty">لا توجد إشعارات مسجلة حتى الآن</div>';
     return;
   }
-  list.innerHTML = notifications.map(n => {
+  list.innerHTML = rows.map(n => {
     const isUnread = !readSet.has(n.id) && n.actor_id !== currentUser?.id;
     return `<div class="notif-item${isUnread ? ' unread' : ''}" onclick="openNotifItem('${n.id}')">
       <div class="notif-icon">${notifIcon(n.action_type)}</div>
@@ -2169,18 +2176,19 @@ function closeNotifPanel() {
 
 function markAllNotifsRead() {
   const readSet = getReadNotifsSet();
-  notifications.forEach(n => readSet.add(n.id));
+  allNotifs().forEach(n => readSet.add(n.id));
   saveReadNotifsSet(readSet);
   renderNotifCenter();
 }
 
 function openNotifItem(id) {
-  const n = notifications.find(x => x.id === id);
+  const n = allNotifs().find(x => x.id === id);
   const readSet = getReadNotifsSet();
   readSet.add(id);
   saveReadNotifsSet(readSet);
   renderNotifCenter();
   closeNotifPanel();
+  if (n && n.out) return outPopShow(n.out);
   if (n && n.task_id) {
     const t = tasks.find(x => x.id === n.task_id);
     if (t) {
@@ -2342,7 +2350,7 @@ async function doSignup() {
 }
   
 async function doLogout() {
-  closeUserMenu(); msPopHide();
+  closeUserMenu(); msPopHide(); document.getElementById('outPop')?.remove();
   try {
     await db.rpc('app_logout');
   } catch (err) {
@@ -2398,19 +2406,19 @@ async function enterApp() {
   document.getElementById('signupPage').style.display = 'none';
   document.getElementById('appShell').classList.add('active');
 
-  realUser = currentUser; attGate = null; susMe = null;
+  realUser = currentUser; attGate = null; outGate = null; outTries = []; outTop = null; susMe = null;
   updateUserPill();
 
   await Promise.all([fetchAll(), loadMyPerms()]);
   if (!currentUser) return;
   await sapLoad().catch(e => console.error('sap:', e));
-  await Promise.all([hwLoad().catch(e => console.error('hourly:', e)), attLoad().catch(e => console.error('attendance:', e)), susLoad().catch(e => console.error('suspension:', e)), msLoad().catch(e => console.error('messages:', e))]);
+  await Promise.all([hwLoad().catch(e => console.error('hourly:', e)), attLoad().catch(e => console.error('attendance:', e)), susLoad().catch(e => console.error('suspension:', e)), msLoad().catch(e => console.error('messages:', e)), outPoll().catch(e => console.error('task tries:', e))]);
   hrTab = ''; gmAlerts = { drafts: 0, quality: 0 };
   buildSidebar();
   setupRealtime(); msStart();
   navigateTo(homeView());
   refreshGmAlerts(true);
-  if (!attLocked() && !susFull()) { ensureTaxTasks(); ensureRecurTasks(); ensureObTasks(); }
+  if (!attLocked() && !susFull() && !outLocked()) { ensureTaxTasks(); ensureRecurTasks(); ensureObTasks(); }
   gmDailyAuto();
   backupReminder().catch(() => {});
 }
@@ -2674,6 +2682,7 @@ function buildNotesWithStages(cleanNotes, stages) {
 }
 
 function stagesBtn(t) {
+  if (outLocked()) return `<button class="btn-ghost btn-sm" type="button" onclick="outTry('${esc(t.id)}')">🔒 مقفولة</button>`;
   const count = getTaskStages(t).length;
   return `${msTaskBtn(t)}${isTaxPosProc(t) ? '' : `<button class="btn-stages btn-sm" type="button" onclick="openStagesModal('${t.id}')">📋 المراحل${count > 0 ? `<span class="stages-count">${count}</span>` : ''}</button>`}${guideBtn(t)}${taxBtn(t)}${examRepBtn(t)}${ecBtns(t)}${examResBtn(t)}${examAppealBtn(t)}${claimBtn(t)}`;
 }
@@ -5980,20 +5989,75 @@ let attGate = null, attGateAt = 0;
 const attLocked = () => !!attGate && !!currentUser && attGate.uid === currentUser.id && attGate.req && !attGate.ok && !currentUser.is_gm;
 async function attLoad() {          // بيرجّع true لو حالة القفل اتغيّرت
   if (!currentUser || isActing()) return false;
-  const uid = currentUser.id, was = attLocked(); attGateAt = Date.now();
-  const r = await db.rpc('att_gate');
+  const uid = currentUser.id, was = attLocked() + '|' + outLocked(); attGateAt = Date.now();
+  const [r, o] = await Promise.all([db.rpc('att_gate'), db.rpc('task_gate')]);
   if (r.error) { if (sqlMissing(r.error)) attGate = null; } else if (currentUser && currentUser.id === uid) attGate = r.data ? { ...r.data, uid } : null;
-  return was !== attLocked();
+  if (o.error) { if (sqlMissing(o.error)) outGate = null; } else if (currentUser && currentUser.id === uid) outGate = o.data ? { ...o.data, uid } : null;
+  return was !== attLocked() + '|' + outLocked();
 }
 async function attRefresh() {
+  const wasAtt = attLocked(), wasOut = outLocked();
   if (!await attLoad()) return;
   if (attLocked()) { closeModals(); buildSidebar(); return navigateTo('my-attendance'); }
+  if (outLocked()) { closeModals(); buildSidebar(); hwLoad().catch(() => {}); return navigateTo(currentView); }
   await fetchAll(); if (!currentUser) return;
-  buildSidebar(); ensureTaxTasks(); ensureRecurTasks(); ensureObTasks(); showToast('البرنامج اتفتح ✓'); navigateTo(currentView);
+  buildSidebar(); ensureTaxTasks(); ensureRecurTasks(); ensureObTasks(); showToast(wasOut && !wasAtt ? 'المهام اتفتحت ✓' : 'البرنامج اتفتح ✓'); hwLoad().catch(() => {}); navigateTo(currentView);
 }
 setInterval(() => {
-  if (currentUser && !currentUser.is_gm && attGate && document.visibilityState === 'visible' && Date.now() - attGateAt > (attLocked() ? 30e3 : 300e3)) attRefresh().catch(() => {});
+  if (currentUser && !currentUser.is_gm && (attGate || outGate) && document.visibilityState === 'visible' && Date.now() - attGateAt > (attLocked() || outLocked() ? 30e3 : 300e3)) attRefresh().catch(() => {});
 }, 5000);
+/* ── قفل المهام بعد الانصراف (sql/task-lock.sql): القايمة بتظهر بس، والمحاولة بتوصل للمدير العام. السيرفر كمان بيرفض الحفظ ── */
+let outGate = null, outTries = [], outTop = null, outAt = 0;
+const outLocked = () => !!outGate && !!currentUser && outGate.uid === msMe().id && outGate.lock && !msMe().is_gm;
+const outHm = t => { const m = toMin(t); return m === null ? '—' : `${Math.floor(m / 60) % 12 || 12}:${String(m % 60).padStart(2, '0')} ${m < 720 ? 'ص' : 'م'}`; };
+const outSvg = n => msSvg(MS_IC.lock, n);
+const outBox = () => !outLocked() ? '' : `<div class="panel out-lock" style="margin-bottom:14px">${outSvg(34)}<div><b>المهام مقفولة: سجّلت انصرافك الساعة ${outHm(outGate.out)}</b>
+  <p>تقدر تشوف قايمة مهامك بس. فتح المهمة والتعديل والمراحل والإنهاء هيرجعوا لما تسجّل حضورك في يوم الشغل الجاي.</p></div></div>`;
+async function outTry(id) {
+  closeModals();
+  const { data, error } = await db.rpc('task_try', { p_task: id ? String(id) : null });
+  if (!error && data && !data.lock) return attRefresh();       // المدير فتحها في نفس اللحظة
+  document.getElementById('outM')?.remove();
+  openVModal('outM', '🔒 المهام مقفولة بعد الانصراف', `<p style="line-height:2;margin-bottom:16px">سجّلت انصرافك الساعة ${outHm(outGate && outGate.out)}، فمش هتقدر ${id ? 'تفتح المهمة' : 'تضيف مهمة'} دلوقتي.${!error && data && data.at ? `<br>المدير وصله إشعار بالمحاولة الساعة ${msTime(data.at)}.` : ''}</p>
+    <button class="btn-primary" onclick="document.getElementById('outM').remove()">تمام</button>`, 440);
+}
+// عند المدير العام
+const outTitle = x => { if (!x.task_id) return 'إضافة مهمة جديدة'; const t = tasks.find(y => String(y.id) === x.task_id); return (t && tName(t)) || x.title || 'مهمة'; };
+const outNotif = x => ({ id: `OUT-${x.id}-${x.n}`, action_type: 'out', out: x.id, actor_id: x.employee_id, actor_name: x.name || 'موظف', created_at: x.last_at,
+  title: `حاول ${x.task_id ? 'يفتح' : 'يضيف'} مهمة بعد الانصراف الساعة ${msTime(x.last_at)}`,
+  details: [outTitle(x), x.client, `انصرف ${outHm(x.out_at)}`, x.n > 1 && `${x.n} محاولات`].filter(Boolean).join(' · ') });
+async function outPoll() {
+  const me = msMe(); if (!me || !me.is_gm || outTop === false) return;
+  outAt = Date.now();
+  const { data, error } = await db.rpc('task_tries_list');
+  if (!msMe() || msMe().id !== me.id) return;
+  if (error) { if (sqlMissing(error)) outTop = false; return; }
+  outTries = data || [];
+  const first = outTop === null, top = outTries[0], fresh = top && (first || new Date(top.last_at) > new Date(outTop || 0));
+  if (fresh || first) outTop = top ? top.last_at : '';
+  renderNotifCenter();
+  if (!fresh || first) return;
+  outPopShow(top.id);
+  try { if ('Notification' in window && Notification.permission === 'granted' && document.visibilityState !== 'visible') { const o = outNotif(top), n = new Notification(`${o.actor_name} ${o.title}`, { body: o.details, dir: 'rtl', lang: 'ar', tag: 'out' }); n.onclick = () => { window.focus(); n.close(); }; } } catch (e) { /* الموبايل مش بيدعمها */ }
+}
+function outPopShow(id) {
+  const x = outTries.find(y => y.id === id); if (!x) return;
+  document.getElementById('outPop')?.remove();
+  const ask = 'Notification' in window && Notification.permission === 'default', el = document.createElement('div'); el.id = 'outPop'; el.className = 'no-print'; el.setAttribute('role', 'status');
+  el.innerHTML = `<b>${esc(x.name || 'موظف')} حاول ${x.task_id ? 'يفتح' : 'يضيف'} مهمة بعد الانصراف</b>
+    <p>الساعة ${msTime(x.last_at)}${x.today ? '' : ' يوم ' + esc(x.day)} · ${esc(outTitle(x))}${x.client ? ' · ' + esc(x.client) : ''}<br>سجّل انصرافه الساعة ${outHm(x.out_at)}${x.n > 1 ? ` · ${x.n} محاولات` : ''}</p>
+    <div class="a">${x.today ? `<button class="btn-primary btn-sm" onclick="outOpen(${+x.id},${!x.opened},this)">${x.opened ? 'اقفلها عليه تاني' : 'افتحله المهام النهارده'}</button>` : ''}<button class="btn-ghost btn-sm" onclick="document.getElementById('outPop').remove()">${x.today && !x.opened ? 'سيبها مقفولة' : 'إغلاق'}</button>
+    ${ask ? '<button class="btn-ghost btn-sm" onclick="Notification.requestPermission().then(() => this.remove())">🔔 فعّل تنبيه الجهاز</button>' : ''}</div>`;
+  document.body.appendChild(el);
+}
+async function outOpen(id, on, btn) {
+  const x = outTries.find(y => y.id === id); if (!x) return;
+  btn.disabled = true; const { error } = await db.rpc('task_open_set', { p_user: x.employee_id, p_on: on }); btn.disabled = false;
+  if (error) return showToast('خطأ: ' + error.message);
+  document.getElementById('outPop')?.remove(); outPoll().catch(() => {});
+  showToast(on ? `المهام اتفتحت لـ ${x.name || 'الموظف'} لحد آخر اليوم ✓` : 'المهام اتقفلت تاني ✓');
+}
+setInterval(() => { if (currentUser && msMe().is_gm && Date.now() - outAt > 20e3) outPoll().catch(() => {}); }, 5000);
 /* ── إيقاف الموظفين (sql/suspension.sql): كامل أو عن حاجات معينة. السيرفر كمان بيرفض الحفظ ── */
 const SUS_ITEMS = { new_tasks: 'استلام مهام جديدة', cur_tasks: 'تنفيذ مهامه الحالية', cash: 'إذن صرف نقدية', custody: 'العهدة', missions: 'المأموريات', sessions: 'جلسات اللجان والمحاكم' };
 const SUS_PAGES = { 'cash-vouchers': 'cash', 'vouchers-manage': 'cash', custody: 'custody', 'my-custody': 'custody', 'exam-sessions': 'sessions' };
@@ -6379,6 +6443,7 @@ function pcan(page, act = 'v') {
   if (susFull()) return false;
   if (susOn() && (susHas(SUS_PAGES[page]) || (page === 'my-tasks' && act !== 'v' && susHas('cur_tasks')))) return false;
   if (attLocked()) return page === 'my-attendance';
+  if (outLocked() && act !== 'v' && (page === 'my-tasks' || page === 'tasks-all')) return false;
   if (GM_PAGES[page]) return false;
   return ((currentUser.acts || defaultActs(currentUser))[page] || '').includes(act);
 }
@@ -6390,12 +6455,12 @@ const hrTabs = () => HR_TABS.filter(t => pcan(t[0]));
 const routeAllowed = v => susFull() ? false : attLocked() ? v === 'my-attendance' : v === 'messages' ? !!currentUser && !isActing() && (msReady === true || isGM()) : v === 'tax-position' ? pcan('reports') : v === 'client-obligations' ? canAssignTax() && (hasTax === true || isGM()) : v === 'obligations' ? !!currentUser && (hasTax === true || hasOb === true) : v === 'ratings' || v === 'required-exams' ? !!currentUser : v === 'sap-check' ? !!currentUser && (isGM() || (sapReady === true && sapFiles.length > 0)) : v === 'hr' ? hrTabs().length > 0 : v === 'daily-report' ? pcan('reports') : v === 'guides' ? hasGuides !== false && !!currentUser : v === 'task-review' ? !!hasReview && (pcan('tasks-all') || tasks.some(isReviewer)) : v === 'chart-accounts' ? pcan(v) || tpfMine().length > 0 : pcan(v);
 function homeView() { return susFull() ? 'suspended' : attLocked() ? 'my-attendance' : pcan('dashboard') ? 'dashboard' : pcan('my-tasks') ? 'my-tasks' : (navList()[0] || { pages: [['settings']] }).pages[0][0]; }
 const ownTask = t => !!t && t.assignee === currentUser.name;
-const canEditTask = t => !(ownTask(t) && susHas('cur_tasks')) && (pcan('tasks-all', 'e') || (ownTask(t) && pcan('my-tasks', 'e')));
+const canEditTask = t => !outLocked() && !(ownTask(t) && susHas('cur_tasks')) && (pcan('tasks-all', 'e') || (ownTask(t) && pcan('my-tasks', 'e')));
 // مسار الاعتماد: المحاسب ← المراجع ← المدير العام. التطبيق الفعلي في sql/review.sql
 const ST_REV = 'بانتظار المراجعة', ST_FIN = 'بانتظار الاعتماد', DEFAULT_SPLIT = 70;
 let hasReview = null;
 const isReviewer = t => !!t && !!t.reviewer && t.reviewer === currentUser.name;
-const canReview = t => !!t && t.status === ST_REV && (isReviewer(t) || isGM());
+const canReview = t => !!t && !outLocked() && t.status === ST_REV && (isReviewer(t) || isGM());
 const canFinal = t => !!t && t.status === ST_FIN && isGM();
 const needsMe = t => (t.status === ST_REV && isReviewer(t)) || canFinal(t);
 const canDeleteTask = t => isGM();          // المدير العام بس اللي يحذف
@@ -6685,18 +6750,20 @@ async function deleteAttendance(id) { if (!confirm('حذف تسجيل اليوم
 function openWorkHours() {
   openVModal('whForm', '⚙ مواعيد العمل', `<div class="grid2"><div class="form-group"><label>بداية العمل</label><input type="time" id="whS" value="${hm(workHours.start)}"></div><div class="form-group"><label>نهاية العمل</label><input type="time" id="whE" value="${hm(workHours.end)}"></div></div>
     <div class="form-group"><label>فترة السماح (دقيقة)</label><input type="number" min="0" id="whG" value="${esc(workHours.grace)}"></div>
-    ${isGM() ? '<label id="whMustL" style="display:none;align-items:center;gap:8px;margin:0 0 14px;line-height:1.8"><input type="checkbox" id="whMust" style="width:auto"> الحضور إلزامي: الموظف مايستخدمش البرنامج غير بعد ما يسجّل حضوره</label>' : ''}<button class="btn-primary" onclick="saveWorkHours()">حفظ</button>`, 420);
-  if (isGM()) db.from('hr_settings').select('value').eq('key', 'att_required').maybeSingle().then(({ data }) => {
-    const c = document.getElementById('whMust'); if (!c || !data || !data.value) return;
-    c.checked = !!data.value.on; c.dataset.was = c.checked ? '1' : ''; document.getElementById('whMustL').style.display = 'flex';
-  });
+    ${isGM() ? '<label id="whMustL" style="display:none;align-items:center;gap:8px;margin:0 0 14px;line-height:1.8"><input type="checkbox" id="whMust" style="width:auto"> الحضور إلزامي: الموظف مايستخدمش البرنامج غير بعد ما يسجّل حضوره</label><label id="whOutL" style="display:none;align-items:center;gap:8px;margin:0 0 14px;line-height:1.8"><input type="checkbox" id="whOut" style="width:auto"> المهام تتقفل على الموظف بعد ما يسجّل انصرافه</label>' : ''}<button class="btn-primary" onclick="saveWorkHours()">حفظ</button>`, 420);
+  if (isGM()) [['att_required', 'whMust'], ['task_lock', 'whOut']].forEach(([key, id]) => db.from('hr_settings').select('value').eq('key', key).maybeSingle().then(({ data }) => {
+    const c = document.getElementById(id); if (!c || !data || !data.value) return;
+    c.checked = !!data.value.on; c.dataset.was = c.checked ? '1' : ''; document.getElementById(id + 'L').style.display = 'flex';
+  }));
 }
 async function saveWorkHours() {
   const value = { start: document.getElementById('whS').value, end: document.getElementById('whE').value, grace: Math.max(0, parseInt(document.getElementById('whG').value) || 0) };
   if (!value.start || !value.end) return showToast('اكتب المواعيد');
   const { error } = await db.from('hr_settings').update({ value }).eq('key', 'work'); if (error) return showToast('خطأ: ' + error.message);
-  const c = document.getElementById('whMust');
-  if (c && c.dataset.was !== undefined && c.checked !== !!c.dataset.was) { const r = await db.rpc('att_required_set', { p_on: c.checked }); if (r.error) return showToast('خطأ: ' + r.error.message); }
+  for (const [id, fn] of [['whMust', 'att_required_set'], ['whOut', 'task_lock_set']]) {
+    const c = document.getElementById(id);
+    if (c && c.dataset.was !== undefined && c.checked !== !!c.dataset.was) { const r = await db.rpc(fn, { p_on: c.checked }); if (r.error) return showToast('خطأ: ' + r.error.message); }
+  }
   document.getElementById('whForm').remove(); showToast('تم الحفظ ✓'); navigateTo('hr');
 }
 /* ── تسجيل الحضور بأثر رجعي: المدير يفتح فترة، والموظف يسجّل أيامه اللي فاتت، وبعدين المدير يقفلها (sql/hr2.sql) ── */
@@ -6765,8 +6832,20 @@ async function renderMyAttendance(el) {
     <div class="panel" style="margin-top:14px"><div style="display:flex;align-items:center;gap:10px;margin-bottom:12px"><h2 style="margin:0">سجل الشهر</h2><input type="month" value="${attMonth}" style="width:auto;margin-right:auto" onchange="attMonth=this.value;navigateTo('my-attendance')"></div>
       ${vTable(['التاريخ', 'الحالة', 'الحضور', ...(attMis ? ['المأمورية'] : []), 'الانصراف', 'التأخير', 'ساعات العمل', 'ملاحظات'], rows.slice().reverse().map(r => { const c = attCalc(r); return `<tr><td>${esc(r.work_date)}</td><td>${ATT_STATUS[r.status]}${r.source === 'backfill' ? ' <span class="pill" style="font-size:11px">أثر رجعي</span>' : ''}</td><td>${hm(r.check_in) || '—'}</td>${attMis ? `<td>${r.is_mission ? esc(attMisTxt(r).replace(/^مأمورية: ?/, '')) : '—'}</td>` : ''}<td>${hm(r.check_out) || '—'}</td><td>${c.late ? c.late + ' د' : '—'}</td><td>${c.mins ? dwFmt(c.mins) : '—'}</td><td>${esc(r.notes || '')}</td></tr>`; }), 'لا توجد تسجيلات في الشهر ده')}</div>`;
 }
-async function punch(kind, btn) {
-  if (isActing()) return; if (kind === 'out' && !confirm('تسجيل الانصراف دلوقتي؟ مش هتقدر تعدّله بعدها.' + (hwOn() && hwS.mode === 'office' ? '\nبعد الانصراف قدامك 10 دقايق تسجّل شغل الساعة الأخيرة.' : ''))) return;
+// قبل الانصراف: لو شغل الساعة الحالية لسه ما اتسجلش بنفتحله تسجيله، لأن المهام بتتقفل أول ما ينصرف
+const outNeedsLog = () => !!outGate && outGate.on && hwOn() && hwS.mode === 'office' && hwS.required && !hwDone() && hwSec() / 60 - hwS.a >= 15;
+async function outLogFirst(btn) {
+  btn.disabled = true; let msg = '';
+  if (!hwS.open) { const { error } = await db.rpc('task_leaving'); if (error) msg = error.message; else await hwLoad(); }
+  btn.disabled = false; if (msg) return showToast(msg);
+  document.getElementById('outAsk')?.remove(); hwQuick();
+}
+async function punch(kind, btn, sure) {
+  if (isActing()) return;
+  if (kind === 'out' && !sure && outNeedsLog()) return openVModal('outAsk', '🕐 شغل الساعة دي لسه ما اتسجلش', `<p style="line-height:2;margin-bottom:16px">بعد الانصراف المهام بتتقفل ومش هتقدر تسجّله. سجّله الأول، وبعدها اضغط «تسجيل انصراف».</p>
+    <div class="actions"><button class="btn-primary" onclick="outLogFirst(this)">سجّل الشغل الأول</button><button class="btn-ghost" onclick="punch('out',this,true)">انصراف من غير تسجيل</button></div>`, 460);
+  if (kind === 'out' && !confirm('تسجيل الانصراف دلوقتي؟ مش هتقدر تعدّله بعدها.' + (outGate && outGate.on ? '\nبعد الانصراف المهام هتتقفل لحد ما تسجّل حضورك في يوم الشغل الجاي.' : hwOn() && hwS.mode === 'office' ? '\nبعد الانصراف قدامك 10 دقايق تسجّل شغل الساعة الأخيرة.' : ''))) return;
+  document.getElementById('outAsk')?.remove();
   btn.disabled = true; const { data, error } = await db.rpc('hr_punch', { p_kind: kind }); btn.disabled = false;
   if (error) return showToast(error.message);
   showToast(kind === 'in' ? `تم تسجيل حضورك ${hm(data.check_in)} ✓` : `تم تسجيل انصرافك ${hm(data.check_out)} ✓`); attEditEnt = false; navigateTo('my-attendance'); hwLoad(); attRefresh();
@@ -7204,7 +7283,7 @@ function hwPaint() {
 }
 setInterval(() => {
   if (!currentUser || !hwS) { document.getElementById('hwBar')?.remove(); return; }
-  const age = Date.now() - hwAt, change = hwS.next != null && hwSec() >= hwS.next * 60;
+  const age = Date.now() - hwAt, change = (hwS.open || hwS.mode !== 'left') && hwS.next != null && hwSec() >= hwS.next * 60;
   if ((change && age > 3000) || age > (hwOn() ? 180e3 : 1800e3)) hwLoad().catch(() => {}); else hwPaint();
 }, 1000);
 document.addEventListener('visibilitychange', () => { if (hwS && currentUser && document.visibilityState === 'visible') hwLoad().catch(() => {}); });
@@ -7277,6 +7356,12 @@ async function hwQuickSave(btn) {
   document.getElementById('hwBox')?.remove(); showToast('اتسجّل شغل الساعة ✓'); hwPaint(); await fetchTasks();
   if (!document.querySelector('.modal.show')) keepScroll(() => navigateTo(currentView));
 }
+
+// أي طريق بيفتح مهمة أو يشتغل عليها (من أي صفحة أو رسالة) بيقف هنا والمهام مقفولة. دالة جديدة بتفتح مهمة برقمها؟ ضيفها هنا
+['openStagesModal', 'openTaxData', 'openGuide', 'openGuideAdd', 'openExamAppeal', 'openExamResult', 'completeTask', 'openReview', 'openClaimForm', 'ecDocs', 'ecWs', 'ecRep', 'ecOpen'].forEach(n => {
+  const f = window[n]; window[n] = (id, ...a) => outLocked() ? outTry(id) : f(id, ...a);
+});
+{ const f = window.openForm; window.openForm = t => outLocked() ? outTry(t && t.id) : f(t); }
 
 /* ═══════════════════ ⏱️ تقرير الساعات: كل موظف اشتغل على إيه في كل ساعة (التاسك + البوابة) ═══════════════════ */
 // بيقرا بس ومابيغيرش أي حاجة: الحضور، أعمالي اليومية، مراحل المهام (اللي ليها ساعة)، سجل المراجعة، سجل النشاط، ونشاط البوابة.
@@ -8653,7 +8738,7 @@ async function ensureRecurTasks() {
     await fetchTasks(); buildSidebar(); navigateTo(currentView); showToast(`نزلت ${made} مهمة دورية جديدة 🔁`);
   }
 }
-setInterval(() => { if (currentUser && !attLocked() && !susFull()) { ensureRecurTasks(); ensureObTasks(); sapLoad().catch(() => {}); } }, 3600e3);
+setInterval(() => { if (currentUser && !attLocked() && !susFull()) { if (!outLocked()) { ensureRecurTasks(); ensureObTasks(); } sapLoad().catch(() => {}); } }, 3600e3);
 
 async function editTask(id) { const t = tasks.find(x => x.id === id); if (t) openForm(t); }
 
@@ -9930,7 +10015,7 @@ function renderTaskReview(el) {
   const table = (list, empty) => vTable(['رقم الإجراء', 'الممول', 'الإجراء', 'المحاسب / المراجع', 'الاستحقاق', 'الحالة', 'إجراء'], list.map(t => `<tr><td><span class="muted">${esc(getProcedureNo(t))}</span></td><td><b>${esc(t.client)}</b><div class="muted">${esc(t.category)}</div></td><td>${esc(tName(t))}</td><td>${peopleCell(t)}</td>
       <td>${esc(t.due_date || '—')}${isLate(t) ? '<div><span class="pill p-late">متأخرة</span></div>' : ''}</td><td><span class="pill ${statusClass(t)}">${esc(t.status)}</span></td><td style="white-space:nowrap">${reviewBtn(t)} ${stagesBtn(t)}</td></tr>`), empty);
   const box = (title, list, empty, always) => list.length || always ? `<div class="panel" style="margin-bottom:14px"><h2>${title} (${list.length})</h2>${table(list, empty)}</div>` : '';
-  el.innerHTML = `<div class="section-title"><span class="accent">🔍</span> المراجعة والاعتماد</div>
+  el.innerHTML = `<div class="section-title"><span class="accent">🔍</span> المراجعة والاعتماد</div>${outBox()}
     ${isGM() ? box('✅ بانتظار تقييمك واعتمادك النهائي', get(canFinal), 'مفيش مهام مستنية اعتمادك 🎉', true) : ''}
     ${box('🔍 بانتظار مراجعتك', get(t => t.status === ST_REV && isReviewer(t)), 'مفيش مهام مستنية مراجعتك 🎉', !isGM())}
     ${all ? box('⏳ عند المراجعين', get(t => t.status === ST_REV && !isReviewer(t)), '') : ''}
@@ -10008,7 +10093,7 @@ const TASK_FILTERS = ['q', 'fStatus', 'fEmployee', 'fCategory', 'fBonus', 'fClai
 function renderAllTasks(el) {
   const keep = TASK_FILTERS.map(id => document.getElementById(id)?.value || ''), money = repBonusMode() === 'all'; taskBonusLoaded = false;     // الفلتر بيفضل زي ما هو بعد حفظ مهمة
   el.innerHTML = `
-    <div class="section-title"><span class="accent">📋</span> جميع المهام والإجراءات</div>
+    <div class="section-title"><span class="accent">📋</span> جميع المهام والإجراءات</div>${outBox()}
     <div class="panel">
       <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px">
         <h2 style="margin:0">سجل المهام</h2>
@@ -10078,7 +10163,7 @@ function taskRow(t) {
 function renderTodayTasks(el) {
   const arr = tasks.filter(t => isOpen(t) && t.due_date && t.due_date <= todayStr()).sort((a, b) => a.due_date.localeCompare(b.due_date));
   el.innerHTML = `
-    <div class="section-title"><span class="accent">📅</span> متابعة اليوم والمهام المتأخرة</div>
+    <div class="section-title"><span class="accent">📅</span> متابعة اليوم والمهام المتأخرة</div>${outBox()}
     <div class="panel">
       <p class="muted" style="margin-bottom:12px">تاريخ اليوم: ${todayStr()}</p>
       <div class="tablewrap"><table><thead><tr><th>رقم الإجراء</th><th>الممول</th><th>المهمة</th><th>المحاسب</th><th>الاستحقاق</th><th>الحالة</th><th>إجراء</th></tr></thead>
@@ -10178,6 +10263,7 @@ const SQL_CHECKS = [
   ['exam-data.sql', 'بيانات الفحص في صفحة الممول', ['col:billing_clients.payroll_reg_date', 'fn:exam_data_save']],
   ['taxpayers-master.sql', 'الممولين: التاسك مصدر البورتال', ['col:billing_clients.portal_email', 'tbl:taxpayer_deleted', 'fn:app_taxpayers_for_portal', 'fn:app_taxpayer_delete', 'trg:tpf_one_name']],
   ['obligations.sql', 'جدول الالتزامات', ['tbl:tax_obligations', 'col:tasks.oblig']],
+  ['task-lock.sql', 'قفل المهام بعد الانصراف', ['tbl:task_tries', 'tbl:task_lock_days', 'fn:task_gate', 'fn:task_try', 'fn:task_leaving', 'trg:a_1_out']],
   ['link-ids.sql', 'الربط بالكود جنب الاسم', ['col:tasks.assignee_id', 'col:tasks.client_id', 'col:taxpayer_files.accountant_id', 'trg:tasks_link_ids', 'fn:app_unlinked_names']]];
 const SQL_RAW = 'https://raw.githubusercontent.com/doma20091212-creator/task-manager/main/sql/';
 let sysStatusCache = null;
@@ -10564,7 +10650,7 @@ function renderWorkerTasks(el) {
   const myTasks = tasks.filter(t => t.assignee === currentUser.name && isOpen(t));
   const myDone = tasks.filter(t => t.assignee === currentUser.name && t.status === 'مكتمل');
   el.innerHTML = `
-    <div class="section-title"><span class="accent">📋</span> مهامي الحالية</div>
+    <div class="section-title"><span class="accent">📋</span> مهامي الحالية</div>${outBox()}
     <div class="stats">
       <div class="stat"><small>مهام مفتوحة</small><div class="num">${myTasks.length}</div></div>
       <div class="stat"><small>مستحقة اليوم</small><div class="num">${myTasks.filter(t => t.due_date === todayStr()).length}</div></div>
@@ -10598,7 +10684,7 @@ function renderWorkerToday(el) {
   const arr = tasks.filter(t => t.assignee === currentUser.name && isOpen(t) && t.due_date && t.due_date <= todayStr())
     .sort((a, b) => a.due_date.localeCompare(b.due_date));
   el.innerHTML = `
-    <div class="section-title"><span class="accent">📅</span> متابعة اليوم</div>
+    <div class="section-title"><span class="accent">📅</span> متابعة اليوم</div>${outBox()}
     <div class="panel">
       <p class="muted" style="margin-bottom:12px">تاريخ اليوم: ${todayStr()}</p>
       <div class="tablewrap"><table><thead><tr><th>رقم الإجراء</th><th>الممول</th><th>المهمة</th><th>الاستحقاق</th><th>الحالة</th><th>إجراء</th></tr></thead>

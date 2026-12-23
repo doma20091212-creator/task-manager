@@ -420,3 +420,52 @@ test('الممولين: اسم واحد، دخول البورتال، والحذ
   expect(await page.evaluate(() => window.__asked[1])).toContain('مهام: 2');
   expect(errors).toEqual([]);
 });
+
+test('قفل المهام بعد الانصراف: القايمة بس، وأي فتح بيتسجّل، والمدير يقدر يفتحها', async ({ page }) => {
+  await page.addInitScript(() => { if (!localStorage.getItem('__mock_out')) localStorage.setItem('__mock_out', JSON.stringify({ on: true, lock: true, opened: false, out: '18:05' })); });
+  const errors = await openApp(page, 'worker');
+  await page.evaluate(() => navigateTo('my-tasks'));
+  await expect(page.locator('.out-lock')).toContainText('6:05 م');
+  await expect(page.getByRole('button', { name: /إضافة مهمة|إنهاء|المراحل/ })).toHaveCount(0);
+  await page.locator('#mainContent td button', { hasText: 'مقفولة' }).first().click();
+  await expect(page.locator('#outM')).toContainText('المدير وصله إشعار');
+  expect(await page.evaluate(() => window.__rpc.filter(x => x[0] === 'task_try').map(x => x[1]))).toEqual([{ p_task: 't-1' }]);
+  const n = await page.evaluate(async () => { for (const f of ['openStagesModal', 'openGuide', 'completeTask', 'openReview', 'ecOpen', 'editTask']) await window[f]('t-1'); await openForm(); return window.__rpc.filter(x => x[0] === 'task_try').length; });
+  expect(n).toBe(8);
+  await expect(page.locator('#stagesModal')).toBeHidden();
+  await page.evaluate(() => { localStorage.setItem('__mock_out', JSON.stringify({ on: true, lock: false, opened: true, out: '18:05' })); return attRefresh(); });
+  await expect(page.locator('.out-lock')).toHaveCount(0);
+  await page.evaluate(() => openStagesModal('t-1'));
+  await expect(page.locator('#stagesModal')).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test('قبل الانصراف بيفكّره بشغل الساعة اللي ما اتسجلش', async ({ page }) => {
+  await page.addInitScript(() => {
+    const day = new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Cairo' }).format(new Date());
+    localStorage.setItem('__mock_out', JSON.stringify({ on: true, lock: false, opened: false, out: null }));
+    localStorage.setItem('__mock_hw', JSON.stringify({ mode: 'office', from: '2026-01-01', day, window: 10, a: 1020, b: 1080, sec: 1050 * 60, open: false, next: 1070, required: true, logged: false }));
+  });
+  const errors = await openApp(page, 'worker');
+  await page.evaluate(() => { punch('out', document.createElement('button')); const h = JSON.parse(localStorage.getItem('__mock_hw')); localStorage.setItem('__mock_hw', JSON.stringify({ ...h, open: true, b: 1050, next: 1060 })); });
+  await page.locator('#outAsk button', { hasText: 'سجّل الشغل الأول' }).click();
+  await expect(page.locator('#hwBox')).toBeVisible();
+  expect(await page.evaluate(() => window.__rpc.map(x => x[0]).filter(x => ['task_leaving', 'hr_punch'].includes(x)))).toEqual(['task_leaving']);
+  expect(errors).toEqual([]);
+});
+
+test('تنبيه المدير العام بمحاولة فتح مهمة بعد الانصراف', async ({ page }) => {
+  const errors = await openApp(page, 'gm');
+  await expect(page.locator('#outPop')).toHaveCount(0);
+  await page.evaluate(() => {
+    localStorage.setItem('__mock_tries', JSON.stringify([{ id: 5, employee_id: 'u-w1', name: 'محاسب تجريبي', day: '2026-12-23', today: true, task_id: 't-1', title: 'إقرار قيمة مضافة', client: 'ممول تجريبي', out_at: '18:05', n: 2, last_at: '2026-12-23T18:42:00Z', opened: false }]));
+    return outPoll();
+  });
+  await expect(page.locator('#outPop')).toContainText('8:42');
+  await expect(page.locator('#notifBadge')).not.toHaveText('0');
+  await expect(page.locator('#notifList')).toContainText('2 محاولات');
+  await page.locator('#outPop button', { hasText: 'افتحله المهام النهارده' }).click();
+  await expect(page.locator('#outPop')).toHaveCount(0);
+  expect(await page.evaluate(() => window.__rpc.find(x => x[0] === 'task_open_set')[1])).toEqual({ p_user: 'u-w1', p_on: true });
+  expect(errors).toEqual([]);
+});

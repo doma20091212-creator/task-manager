@@ -7,6 +7,7 @@
 --   • الانصراف في نص ساعة: ليه 10 دقايق بعد الانصراف يسجّل الساعة الأخيرة.
 --   • المدير العام مستثنى (يقدر يصلّح أي مرحلة).
 -- شغّل الملف كله مرة واحدة في Supabase → SQL Editor بعد attendance-mission.sql. آمن لو اتشغّل أكتر من مرة، ومش بيغيّر أي بيانات قديمة.
+-- لو sql/task-lock.sql اتشغّل قبل كده، شغّله تاني بعد الملف ده (بيعدّل دالة hw_calc).
 -- بيبدأ من اليوم اللي بعد التشغيل. للإيقاف: update hr_settings set value = value || '{"on":false}' where key = 'hourly';
 
 insert into public.hr_settings(key, value)
