@@ -42,15 +42,16 @@ create policy exp_ins on public.exam_prep for insert with check (public.exam_pre
 create policy exp_upd on public.exam_prep for update using (public.exam_prep_mine(client_id)) with check (public.exam_prep_mine(client_id));
 create policy exp_del on public.exam_prep for delete using (public.app_is_gm());
 
--- «آخر سنة اتفحصت» المدير العام بس اللي يكتبها، لأنها بتحدد السنوات المطلوبة.
+-- «آخر سنة اتفحصت» يكتبها المدير العام، أو المحاسب المسؤول للممولين بتوعه، لأنها بتحدد السنوات المطلوبة.
 -- «المستندات جاهزة» باعتماد المدير العام، أو مراجع الممول بشرط ما يكونش هو اللي رفع الملف. ولو القائمة اتعدلت بعد الاعتماد بترجع «تجهيز».
 create or replace function public.exam_prep_guard() returns trigger
 language plpgsql security definer set search_path = public as $$
 declare me text; was text := ''; ok boolean;
 begin
   if tg_op = 'UPDATE' then was := old.stage; end if;
-  if not public.app_is_gm() and new.last_exam is distinct from (case when tg_op = 'UPDATE' then old.last_exam else '' end) then
-    raise exception 'المدير العام بس اللي يعدّل آخر سنة اتفحصت';
+  if not exists (select 1 from taxpayer_files f where f.client_id::text = new.client_id and public.tpf_mine(f.accountant))
+     and not public.app_is_gm() and new.last_exam is distinct from (case when tg_op = 'UPDATE' then old.last_exam else '' end) then
+    raise exception 'المدير العام أو المحاسب المسؤول عن الممول بس اللي يعدّل آخر سنة اتفحصت';
   end if;
   select u.name into me from app_users u where u.id::text = public.app_uid()::text;
   if tg_op = 'UPDATE' and was = 'ready' and new.stage = 'ready' and new.docs is distinct from old.docs then new.stage := 'docs'; end if;

@@ -53,7 +53,7 @@
   };
   function rpcResult(name, args) {
     if (name === 'app_me') return { data: who(), error: null };
-    if (name === 'tax_pos_clients') return { data: [{ id: '1', name: 'ممول تجريبي', legal_entity: 'الشركات', activity_start: '2019-03-01', vat_reg_date: null, tax_period: 'calendar', period_start: '', period_end: '' }], error: null };
+    if (name === 'tax_pos_clients') return { data: [{ id: '1', name: 'ممول تجريبي', legal_entity: 'الشركات', activity_start: '2019-03-01', vat_reg_date: null, payroll_reg_date: null, tax_period: 'calendar', period_start: '', period_end: '' }], error: null };
     if (name === 'att_gate') return { data: JSON.parse(localStorage.getItem('__mock_gate') || 'null'), error: null };
     if (name === 'hr_punch') { localStorage.setItem('__mock_gate', '{"req":true,"ok":true}'); return { data: { check_in: '10:00' }, error: null }; }
     if (name === 'sus_mine') return { data: JSON.parse(localStorage.getItem('__mock_sus') || 'null'), error: null };

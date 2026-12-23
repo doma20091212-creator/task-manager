@@ -175,6 +175,30 @@ test('الفحوصات المطلوبة: السنوات من بعد آخر فح�
   expect(errors).toEqual([]);
 });
 
+test('بيانات الفحص في صفحة الممول: التسجيل وآخر سنة فحص بيحددوا المطلوب', async ({ page }) => {
+  const errors = await openApp(page, 'gm');
+  await page.evaluate(() => navigateTo('required-exams'));
+  await expect(page.locator('#mainContent')).toContainText('بيانات الفحص كاملة عند 0 من 1');
+  await page.locator('button', { hasText: 'كمّل الناقص' }).click();
+  const row = k => page.locator(`#exBox tr[data-tax="${k}"]`);
+  await expect(row('vat')).toContainText('اختار نعم أو لا');
+  await row('vat').locator('button', { hasText: 'لا' }).click();
+  await expect(row('vat')).toContainText('غير مسجل');
+  await row('payroll').locator('button', { hasText: 'نعم' }).click();
+  await expect(row('payroll')).toContainText('اكتب تاريخ التسجيل');
+  await row('payroll').locator('input[type=date]').fill('2022-05-01');
+  await row('income').locator('select').selectOption('2021');
+  const y = new Date().getFullYear() - 1;
+  await expect(row('income')).toContainText(`2022 – ${y}`);
+  await expect(row('payroll')).toContainText(`2022 – ${y}`);
+  await page.locator('#exForm button', { hasText: '✓ حفظ' }).click();
+  await expect(page.locator('#exForm')).toHaveCount(0);
+  expect(await page.evaluate(() => window.__rpc.find(x => x[0] === 'exam_data_save')[1])).toEqual({ p_client_id: '1', p_row: { activity_start: '2019-03-01', vat_reg_date: null, payroll_reg_date: '2022-05-01', tax_period: 'calendar', period_start: '', period_end: '', last: { vat: 'na', income: '2021' } } });
+  await page.evaluate(() => openBillingClientForm('1'));       // نفس الجدول جوه صفحة الممول
+  await expect(page.locator('#bcForm #exBox tr[data-tax="stamp"]')).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
 test('دورة الفحص: المهمة ما تتقفلش من غير ورقة عمل وتقرير فحص معتمد من المراجع', async ({ page }) => {
   const errors = await openApp(page, 'gm');
   const r = await page.evaluate(() => {
