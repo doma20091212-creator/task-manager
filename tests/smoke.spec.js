@@ -142,3 +142,23 @@ test('دورة الفحص: المهمة ما تتقفلش من غير ورقة �
   await expect(page.locator('#mainContent')).toContainText('اعرض اللي خلص كمان');
   expect(errors).toEqual([]);
 });
+
+test('جدول الالتزامات: المواعيد والحالات ونزول المهام', async ({ page }) => {
+  const errors = await openApp(page, 'gm');
+  const r = await page.evaluate(() => {
+    const o = { kind: 'f41', since: '2026-12-23', last_due: null }, p = (k, x, d) => obPending({ ...o, kind: k, ...x }, d).map(a => a.period + '@' + a.due);
+    const t = (d, due, status = 'جديد') => obState({ tax_kind: 'ins', due_date: due, status, tax_data: d }, '2027-01-20');
+    return {
+      f41: p('f41', {}, '2027-04-02'), ins: p('ins', {}, '2027-02-01'), settle: p('settle', {}, '2027-03-01'), prop: p('prop', {}, '2026-12-23'),
+      again: p('ins', { last_due: '2027-01-15' }, '2027-02-01'), feb: obAt('ins', 2027, 2), end: obDate(2027, 2, 31), late: p('ins', { since: '2027-01-20' }, '2027-01-25'),
+      st: [t({}, '2027-01-31'), t({}, '2027-01-15'), t({ sent_date: '2027-01-10' }, '2027-01-15'), t({ sent_date: '2027-01-10', tax: 100, tax_paid: 40 }, '2027-01-15'), t({ sent_date: '2027-01-10', tax: 100, tax_paid: 100 }, '2027-01-15'), t({ sent_date: '2027-01-10', tax: 0 }, '2027-01-15'), t({}, '2027-01-15', 'مكتمل')],
+      link: (() => { const x = obLink({ id: 'a', title: 'س', oblig: { kind: 'f41', period: '2026-Q4', client_id: '1', label: 'ل' } }); return [x.tax_kind, x.tax_period, tName(x), JSON.stringify(x).includes('tax_kind')]; })()
+    };
+  });
+  expect(r).toEqual({
+    f41: ['2026-Q4@2027-01-31', '2027-Q1@2027-04-30'], ins: ['2026-12@2027-01-15', '2027-01@2027-02-15'], settle: ['2026@2027-01-31'], prop: ['2026@2026-12-31'],
+    again: ['2027-01@2027-02-15'], feb: { period: '2027-01', due: '2027-02-15' }, end: '2027-02-28', late: [],
+    st: ['op', 'la', 'pay', 'pay', 'ok', 'ok', 'pay'], link: ['f41', '2026-Q4', 'ل', false]
+  });
+  expect(errors).toEqual([]);
+});
