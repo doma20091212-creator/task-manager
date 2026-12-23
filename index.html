@@ -1212,6 +1212,7 @@ td,.stat .num{font-variant-numeric:tabular-nums}
 .panel>div[style*="display:flex"]>:is(input[type=month],input[type=date],select){width:auto!important;flex:0 1 190px!important}
 #gmAlerts .panel{padding:10px 18px!important;margin-bottom:10px;border-radius:12px}
 .modal{background:rgba(14,16,20,.5);backdrop-filter:none}
+#guideEdit,#gePasteBox{z-index:110}
 .modalbox{background:var(--card);border-radius:18px;box-shadow:var(--sh-lg);animation-duration:.24s}
 .modalhead h2{font-size:20px;font-weight:600}
 .toast{background:var(--strong);color:var(--page);font-weight:500;font-size:14.5px;border-radius:10px;box-shadow:var(--sh-lg)}
@@ -1530,8 +1531,8 @@ body:has(.ms) #hwBar{bottom:auto;top:78px}
             <option>أعمال إدارية</option><option>تجديدات المستندات</option><option>ضريبية المرتبات</option><option>أخرى</option>
           </select>
         </div>
-        <div class="form-group"><label>اسم الإجراء / المهمة *</label><select id="title" required onchange="examToggle();entityToggle()"><option value="">اختر الإجراء</option></select></div>
-        <div class="form-group" id="entityBox" style="display:none"><label>الكيان القانوني *</label><select id="legalEntity"></select><div class="muted" id="entityWarn" style="display:none;color:var(--red);font-size:11px">شغّل ملف sql/entities.sql في Supabase الأول</div></div>
+        <div class="form-group"><label>اسم الإجراء / المهمة *</label><select id="title" required onchange="examToggle();entityToggle()"><option value="">اختر الإجراء</option></select><div id="guideNeed" role="alert" style="display:none;color:var(--red);font-size:12px;line-height:1.9;margin-top:4px"></div></div>
+        <div class="form-group" id="entityBox" style="display:none"><label>الكيان القانوني *</label><select id="legalEntity" onchange="guideNeedHint()"></select><div class="muted" id="entityWarn" style="display:none;color:var(--red);font-size:11px">شغّل ملف sql/entities.sql في Supabase الأول</div></div>
         <div class="form-group" id="weightBox" style="display:none"><label>وزن الإجراء في التقييم *</label><input type="number" min="0" step="any" id="taskWeight" placeholder="من 1 لـ 10"><div class="muted" id="weightHint" style="font-size:11px">الإجراء ده وزنه بيتحدد يدوي حسب حجمه (1 بسيط – 10 أصعب إجراء).</div><div class="muted" id="weightWarn" style="display:none;color:var(--red);font-size:11px">شغّل ملف sql/task-weight.sql في Supabase الأول عشان الوزن يتحفظ</div></div>
         <div class="form-group"><label>المحاسب المسؤول *</label><select id="assignee" required onchange="taskPeopleChange()"></select></div>
         <div class="form-group" id="reviewerBox"><label>المراجع *</label><select id="reviewer" onchange="taskPeopleChange()"></select></div>
@@ -1752,6 +1753,8 @@ const EN = {
   'المهمة الأصلية مش موجودة، فمفيش نسخ جديدة هتنزل': 'The original task no longer exists, so no new copies will be created', 'نسخة جديدة هتنزل لوحدها': 'A new copy will be created automatically',
   'عشان توقفها اختار': 'To stop it, choose', 'كل يوم سبت': 'every Saturday', 'من كل شهر': 'of every month', 'يناير وأبريل ويوليو وأكتوبر': 'January, April, July and October',
   'يناير ويوليو': 'January and July', 'يناير من كل سنة': 'January of every year', 'مهام دورية جديدة': 'new recurring tasks', 'مهمة دورية جديدة': 'new recurring task',
+  'الإجراء ده ملوش دليل، والمهمة مش هتتحفظ من غيره.': 'This procedure has no guide, so the task cannot be saved.', 'اكتب الدليل': 'Write the guide', 'ملوش دليل': 'has no guide',
+  'اطلب من المدير يكتبه في «دليل الإجراءات» الأول، وبعدها ضيف المهمة': 'Ask the manager to write it in the Procedures guide first, then add the task', 'مهام مستنية دليلها عشان تنزل': 'Tasks waiting for their guide',
   'دي مهمة دورية': 'This is a recurring task', 'لو اتحذفت، النسخ الجديدة هتبطّل تنزل، والنسخ اللي نزلت قبل كده هتفضل زي ما هي': 'If deleted, no new copies will be created, and existing copies stay as they are',
   // المراجعة والاعتماد
   'اترفعت للمراجعة': 'Sent for review', 'اعتماد المراجع': 'Reviewer approval', 'تم الاعتماد، والمهمة راحت للمدير العام': 'Approved, the task went to the general manager',
@@ -4698,8 +4701,8 @@ function renderCategoryOptions(cur) {
   c.value = cur || '';
 }
 function renderTitleField(cat, cur) {        // اسم الإجراء: قايمة حسب القسم، ومربع كتابة لـ "خدمات أخرى"
-  const el = document.getElementById('title'); if (!el) return;
-  if (cat === 'خدمات أخرى') { el.outerHTML = `<input id="title" required placeholder="اكتب نوع الخدمة الأخرى" value="${esc(cur || '')}" oninput="examToggle();weightToggle()">`; return; }
+  const el = document.getElementById('title'); if (!el) return; document.getElementById('otherProcs')?.remove();
+  if (cat === 'خدمات أخرى') { el.outerHTML = `<input id="title" required placeholder="اكتب نوع الخدمة الأخرى" value="${esc(cur || '')}" list="otherProcs" autocomplete="off" oninput="examToggle();weightToggle()"><datalist id="otherProcs">${Object.values(guides).filter(g => g.category === cat && guideDone(g)).map(g => `<option value="${esc(g.title)}"></option>`).join('')}</datalist>`; return; }
   const list = procMap()[cat], opts = (list || []).slice(); if (cur && !opts.includes(cur)) opts.push(cur);
   el.outerHTML = `<select id="title" required onchange="examToggle();entityToggle()"><option value="">${list ? 'اختر الإجراء' : 'اختر القسم أولاً'}</option>${opts.map(x => `<option value="${esc(x)}" ${x === cur ? 'selected' : ''}>${esc(x)}${list && list.includes(x) ? '' : ' (قديم)'}</option>`).join('')}</select>`;
 }
@@ -5544,7 +5547,7 @@ function examReset() {
   examVals = {};
 }
 function examToggle(t) {
-  taxPosToggle();
+  guideNeedHint(); taxPosToggle();
   const box = document.getElementById('examBox'); if (!box) return;
   const title = document.getElementById('title').value, cat = document.getElementById('category').value;
   if (!isExamTask(title)) return examReset();
@@ -8040,6 +8043,7 @@ async function saveTask(e) {
   else if (!wOn && existingTask && existingTask.weight !== null && existingTask.weight !== undefined) obj.weight = null;   // الإجراء اتغيّر لإجراء وزنه ثابت
   if (hasStagesColumn === true) obj.stages = existingStages;
   if (!(await attachExam(obj))) return;
+  if ((!existingTask || existingTask.title !== obj.title) && !(await guideGate(obj))) return;
   if (rReady && !rInst) {                 // المهمة الدورية: هي نفسها أول فترة، والنسخ الجاية بتنزل لوحدها أول كل فترة
     obj.recur = rOn ? rEvery : null;
     if (rOn && (!existingTask || existingTask.recur !== rEvery || !existingTask.recur_last)) {
@@ -8085,7 +8089,6 @@ async function saveTask(e) {
   await fetchTasks(); buildSidebar(); navigateTo(currentView); refreshGmAlerts();
   if (finishing) await completeTask(id);
   else if (taxPos) { const st = tasks.find(x => x.id === id); if (st && !(st.exam && st.exam.result && st.exam.result.ended)) openExamResult(id); }   // نتيجة الفحص إجبارية عشان تظهر في الموقف
-  else if (!isEdit && hasGuides && canEditGuide() && !guideKind(obj.title)) openGuideEditor(obj.title, obj.category, id, 'الإجراء ده لسه ملهوش دليل. اكتبه مرة واحدة، وهيظهر لوحده في كل مهمة جديدة من نفس النوع. لو مش عايز دلوقتي اقفل النافذة.');
 }
 
 /* ═══════════════════ متابعة منظومة الساب (صفحة «مستنداتي») ═══════════════════ */
@@ -8293,6 +8296,7 @@ async function sapNewExam(f, d, note, due, exam, src = 'متابعة الساب'
   const obj = { id: genId('T'), client, category: 'الفحوصات', title, assignee, created_date: todayStr(), due_date: due, priority: 'عالية', status: 'جديد', completed_date: null,
     notes: note, updated_date: todayStr(), created_by: currentUser.name,
     exam: { tax: d.evasion ? EXAM_EVASION : d.tax, years_from: d.years_from, years_to: d.years_to, ...exam } };
+  if (!(await guideGate(obj))) return null;
   if (exam.docreq || exam.notice) await ecCarryDocs(obj, d);       // قائمة المستندات اللي اتجهزت قبل الإخطار بتتنقل للمهمة
   if (hasReview) obj.reviewer = prev ? prev.reviewer : '';
   if (hasStagesColumn === true) obj.stages = [];
@@ -8547,12 +8551,13 @@ function recurRow(r, start) {            // نسخة الفترة الجديدة
 }
 let _recurBusy = false;
 async function ensureRecurTasks() {
-  if (_recurBusy || !realUser || isActing() || susHas('cur_tasks')) return;
+  if (_recurBusy || !realUser || isActing() || susHas('cur_tasks') || hasGuides === null) return;
   const roots = tasks.filter(t => RECUR[t.recur] && !t.recur_parent); if (!roots.length) return;
-  _recurBusy = true; let made = 0;
+  _recurBusy = true; let made = 0; const wait = [];
   try {
     for (const r of roots) {
       const now = recurStart(r.recur, cairoToday());
+      if (hasGuides && !guideDone(r)) { if (recurNext(r.recur, r.recur_last || recurStart(r.recur, r.created_date)) <= now) wait.push(r.title); continue; }
       let s = r.recur_last || recurStart(r.recur, r.created_date), last = null, n = 0;
       while ((s = recurNext(r.recur, s)) <= now && n++ < 24) {
         const row = recurRow(r, s);
@@ -8566,6 +8571,7 @@ async function ensureRecurTasks() {
       if (last) { const u = await db.from('tasks').update({ recur_last: last }).eq('id', r.id); if (u.error) console.error('recur_last:', u.error); else r.recur_last = last; }
     }
   } finally { _recurBusy = false; }
+  guideWaitToast(wait);
   if (made) {
     await logActivity('add', 'مهام دورية جديدة', `نزلت ${made} مهمة دورية لوحدها مع بداية الفترة`);
     await fetchTasks(); buildSidebar(); navigateTo(currentView); showToast(`نزلت ${made} مهمة دورية جديدة 🔁`);
@@ -8631,7 +8637,9 @@ async function fetchTaxMeta() {
   hasTax = true; taxAssign = a.data || []; taxServices = sv.data || []; taxClients = c.data || [];
 }
 async function ensureTaxTasks() {
-  if (!realUser || !realUser.is_gm || isActing() || !hasTax) return;
+  if (!realUser || !realUser.is_gm || isActing() || !hasTax || hasGuides === null) return;
+  const wait = hasGuides ? ['تقديم إقرار القيمة المضافة', 'تقديم إقرار ضريبة الدخل', 'تقديم إقرار المرتبات'].filter(title => !guideDone({ title })) : [];
+  if (wait.length) return guideWaitToast(wait);
   const { data, error } = await db.rpc('hr_ensure_tax');
   if (!error && data > 0) { await fetchTasks(); buildSidebar(); navigateTo(currentView); showToast(`اتعملت ${data} مهمة إقرارات جديدة 🧾`); }
 }
@@ -8848,13 +8856,14 @@ function obPending(o, today) {
 }
 let _obBusy = false;
 async function ensureObTasks() {
-  if (_obBusy || !realUser || !realUser.is_gm || isActing() || !hasOb) return;
-  _obBusy = true; let made = 0, failed = '';
+  if (_obBusy || !realUser || !realUser.is_gm || isActing() || !hasOb || hasGuides === null) return;
+  _obBusy = true; let made = 0, failed = ''; const wait = [];
   try {
     const today = cairoToday(), have = new Set(tasks.map(t => t.id)), rows = [], marks = [];
     obList.filter(o => o.active).forEach(o => {
       const c = taxClients.find(x => String(x.id) === o.client_id); if (!c || c.active === false) return;
       const list = obPending(o, today); if (!list.length) return;
+      if (hasGuides && !guideDone({ title: OB_TITLES[o.kind] })) return void wait.push(OB_TITLES[o.kind]);
       list.forEach(p => {
         const id = `OBL-${o.client_id}-${o.kind}-${p.period}`; if (have.has(id)) return;
         const since = String(o.since).slice(0, 10), row = { id, client: c.name, category: 'الالتزامات الضريبية', title: OB_TITLES[o.kind], assignee: o.accountant, created_date: p.start > since ? p.start : since, due_date: p.due,
@@ -8874,6 +8883,7 @@ async function ensureObTasks() {
       if (r.error) failed = r.error.message; else marks.forEach(([o, due]) => { o.last_due = due; });
     }
   } finally { _obBusy = false; }
+  guideWaitToast(wait);
   if (failed) { console.error('obligations:', failed); showToast('تعذر تنزيل مهام الالتزامات: ' + failed); }
   if (made) {
     await logActivity('add', 'مهام التزامات جديدة', `نزلت ${made} مهمة التزامات لوحدها`);
@@ -9154,6 +9164,39 @@ function guideOf(t) {           // نسخة المهمة لو موجودة، و�
   const g = guideTpl(guideKeyOf(t)); if (!g) return null;
   return { ...Object.fromEntries(GUIDE_PARTS.map(([k]) => [k, (g[k] || []).map(x => ({ t: x, d: false }))])), note: '' };
 }
+// مفيش مهمة جديدة من غير دليل: الإجراء لازم يكون دليله متكتب أو متحدد «ليس له دليل»
+const guideDone = t => { const k = guideKeyOf(t); return guideKind(k) === 'none' || !!guideTpl(k); };
+const GUIDE_ASK = 'اطلب من المدير يكتبه في «دليل الإجراءات» الأول، وبعدها ضيف المهمة';
+// قبل أي إضافة بإيد حد: بيقرا الأدلة من جديد، ولو الإجراء ملوش دليل بيوقف الحفظ ويفتح كتابة الدليل للي معاه صلاحية
+async function guideGate(t) {
+  await fetchGuides();
+  if (hasGuides === false || (hasGuides && guideDone(t))) return true;
+  if (!hasGuides) { showToast('تعذر قراءة دليل الإجراءات، جرّب تاني'); return false; }
+  guideNeedHint();
+  if (canEditGuide()) guideFromForm(guideTitle(t), t.category);
+  else showToast(`«${guideTitle(t)}» ملوش دليل. ${GUIDE_ASK}`);
+  return false;
+}
+function guideFromForm(title, category) {
+  openGuideEditor(title, category, '', 'الإجراء ده ملوش دليل، ومفيش مهمة جديدة بتتضاف من غيره. اكتبه أو اختار «ليس له دليل»، وبعد الحفظ كمّل المهمة.');
+  geDraft.stay = true;
+}
+// المهام اللي بتنزل لوحدها: اللي ملوش دليل بيستنى، وبينزل لوحده أول ما دليله يتكتب
+let _guideWaitTold = '';
+function guideWaitToast(titles) {
+  const l = [...new Set(titles)], k = l.join('، '); if (!l.length || !canEditGuide() || _guideWaitTold === k) return;
+  _guideWaitTold = k; showToast(`مهام مستنية دليلها عشان تنزل: ${k}`);
+}
+function guideRelease() { if (!_guideWaitTold) return; _guideWaitTold = ''; ensureTaxTasks(); ensureRecurTasks(); ensureObTasks(); }
+// التنبيه تحت اسم الإجراء في شاشة إضافة المهمة
+function guideNeedHint() {
+  const box = document.getElementById('guideNeed'); if (!box) return;
+  const title = (document.getElementById('title')?.value || '').trim(), category = document.getElementById('category').value;
+  const id = document.getElementById('editId').value, old = id ? tasks.find(x => x.id === id) : null;
+  const need = !!title && !!hasGuides && !(old && old.title === title) && !guideDone({ title, category, legal_entity: document.getElementById('legalEntity')?.value || '', exam: old?.exam });
+  box.style.display = need ? '' : 'none';
+  box.innerHTML = !need ? '' : `<b>الإجراء ده ملوش دليل، والمهمة مش هتتحفظ من غيره.</b> ${canEditGuide() ? `<button class="btn-gold btn-sm" type="button" onclick="guideFromForm(document.getElementById('title').value.trim(), document.getElementById('category').value)">✏️ اكتب الدليل</button>` : GUIDE_ASK + '.'}`;
+}
 const guideCount = (g, k) => `${g[k].filter(x => x.d).length}/${g[k].length}`;
 const guideProg = g => { const a = [...g.docs, ...g.steps]; return `${a.filter(x => x.d).length}/${a.length}`; };
 const needsClosing = t => { const g = hasGuides ? guideOf(t) : null; return !!g && g.closing.length > 0 && !String(g.note || '').trim(); };
@@ -9323,8 +9366,9 @@ async function saveGuide() {
   if (error && /kind/.test(error.message || '')) return showToast('نوع الدليل لسه متفعلش — شغّل ملف sql/guides2.sql');
   if (error) return showToast('خطأ: ' + error.message + (sqlMissing(error) ? ' — شغّل sql/guides.sql' : ''));
   document.getElementById('guideEdit').remove(); showToast('تم حفظ الدليل ✓'); await fetchGuides();
-  const taskId = d.taskId; geDraft = null;
-  if (taskId && tasks.some(x => x.id === taskId)) { if (!document.getElementById('reviewForm')) navigateTo(currentView); if (guideTpl(row.title)) openGuide(taskId); } else navigateTo(currentView);
+  const taskId = d.taskId; geDraft = null; guideNeedHint();
+  if (d.stay) return guideRelease();      // الشاشة اللي كان بيضيف منها تفضل زي ما هي
+  if (taskId && tasks.some(x => x.id === taskId)) { if (!document.getElementById('reviewForm')) navigateTo(currentView); if (guideTpl(row.title)) openGuide(taskId); } else { navigateTo(currentView); guideRelease(); }
 }
 // تغيير النوع بسرعة من الجدول
 async function setGuideKind(i, kind, category) {
@@ -9335,7 +9379,7 @@ async function setGuideKind(i, kind, category) {
   const { error } = await db.from('procedure_guides').upsert(row, { onConflict: 'title' });
   if (error) return showToast(/kind/.test(error.message || '') ? 'نوع الدليل لسه متفعلش — شغّل ملف sql/guides2.sql' : 'خطأ: ' + error.message);
   await fetchGuides(); showToast('تم ✓');
-  if (kind !== 'none' && !guideTpl(title)) openGuideEditor(title, row.category); else navigateTo(currentView);
+  if (kind !== 'none' && !guideTpl(title)) openGuideEditor(title, row.category); else { navigateTo(currentView); guideRelease(); }
 }
 function guideNamesByCat() {
   const cats = {}; Object.entries(procMap()).forEach(([c, l]) => (l || []).forEach(p => { (cats[c] = cats[c] || []).includes(p) || cats[c].push(p); }));
@@ -9356,7 +9400,7 @@ function renderGuides(el) {
     <div class="stats"><div class="stat"><small>متكتب</small><div class="num" style="color:var(--green)">${written}</div></div><div class="stat"><small>مستندات وخطوات</small><div class="num">${cnt('both')}</div></div>
       <div class="stat"><small>مستندات فقط</small><div class="num">${cnt('docs')}</div></div><div class="stat"><small>خطوات فقط</small><div class="num">${cnt('steps')}</div></div>
       <div class="stat"><small>ليس له دليل</small><div class="num">${cnt('none')}</div></div><div class="stat"><small>لم يُحدد</small><div class="num" style="color:${unset ? 'var(--red)' : 'var(--green)'}">${unset}</div></div></div>
-    <div class="panel"><p class="muted">حدد الأول نوع دليل كل إجراء. «ليس له دليل» بيخفي الإجراء من الدليل المطبوع ومن المهام. كل مهمة جديدة بتاخد دليل نوعها لوحدها.</p>
+    <div class="panel"><p class="muted">حدد الأول نوع دليل كل إجراء. «ليس له دليل» بيخفي الإجراء من الدليل المطبوع ومن المهام. كل مهمة جديدة بتاخد دليل نوعها لوحدها، ومفيش مهمة جديدة بتتضاف لإجراء حالته «لم يُحدد» أو «ناقص».</p>
       ${cnt('none') ? `<label style="display:flex;gap:8px;align-items:center;margin-top:8px"><input type="checkbox" style="width:auto" ${guideShowNone ? 'checked' : ''} onchange="guideShowNone=this.checked;renderGuides(document.getElementById('mainContent'))"> اعرض الإجراءات اللي ليس لها دليل (${cnt('none')})</label>` : ''}</div>
     ${Object.entries(cats).map(([c, list]) => { const rows = list.filter(n => guideShowNone || guideKind(n) !== 'none'); return rows.length ? `<div class="panel" style="margin-top:14px"><h2>${esc(c)}</h2>${vTable(['الإجراء', 'نوع الدليل', 'المستندات', 'الخطوات', 'مستند الإنهاء', 'الحالة', ''], rows.map(n => { const i = guideNames.indexOf(n);
       return `<tr><td style="text-align:right"><b>${esc(n)}</b></td><td>${kindCell(n, i, c)}</td><td>${num(n, 'docs')}</td><td>${num(n, 'steps')}</td><td>${num(n, 'closing')}</td><td>${state(n)}</td>
@@ -11775,6 +11819,7 @@ function tpImpRemap() {
 }
 async function tpImportGo() {
   const o = tpImp; if (!o) return;
+  for (const t of new Map(o.tasks.map(t => [guideKeyOf(t), t])).values()) if (!(await guideGate(t))) return;
   for (const c of o.clients) { const { error } = await db.from('billing_clients').update(c.row).eq('id', c.id); if (error) return showToast(`خطأ في ${c.name}: ${error.message}`); }
   for (let i = 0; i < o.tasks.length; i += 100) { const { error } = await db.from('tasks').insert(o.tasks.slice(i, i + 100)); if (error) return showToast('خطأ في المهام: ' + error.message); }
   for (let i = 0; i < o.entries.length; i += 200) if (!(await tpAdd(o.entries.slice(i, i + 200)))) return;

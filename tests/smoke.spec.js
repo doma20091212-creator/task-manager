@@ -23,6 +23,7 @@ async function openApp(page, role, nag = false) {
     return route.fulfill({ status: 200, contentType: 'application/json', body: '{}' });
   });
   await page.addInitScript(([r, nag]) => {
+    localStorage.setItem('gmDailyShown:u-gm', new Date().toLocaleDateString('en-CA', { timeZone: 'Africa/Cairo' }));   // التقرير اليومي بيفتح لوحده بالليل ويغطي الشاشة
     localStorage.setItem('haa_session_v3', JSON.stringify({ id: r === 'worker' ? 'u-w1' : 'u-gm', token: 'test' }));
     localStorage.setItem('__mock_role', r);
     if (!nag) sessionStorage.setItem('haa_backup_later', '1');
@@ -320,5 +321,89 @@ test('الرسائل: لو ملف SQL ما اتشغّلش، الموظف ماب�
   await expect(page.locator('#msgBtn')).toBeHidden();
   await page.evaluate(() => navigateTo('messages'));
   await expect(page.locator('#mainContent')).toContainText('messages.sql');
+  expect(errors).toEqual([]);
+});
+
+// أدلة ومهام في الذاكرة: عشان نتأكد إن الإضافة بتقف وبتكمل فعلاً
+async function guideDb(page, rows) {
+  await page.evaluate(async rows => {
+    window.__g = rows; window.__ins = [];
+    const from = db.from.bind(db), done = data => { const b = new Proxy({}, { get: (_, k) => k === 'then' ? (ok, bad) => Promise.resolve({ data, error: null }).then(ok, bad) : () => b }); return b; };
+    db.from = t => t === 'procedure_guides' ? { select: () => done(window.__g), upsert: r => { window.__g = window.__g.filter(x => x.title !== r.title).concat(r); return done([r]); } }
+      : t === 'tasks' ? new Proxy({}, { get: (_, k) => k === 'insert' || k === 'upsert' ? r => { window.__ins.push(...[].concat(r)); return done([].concat(r)); } : (...a) => from(t)[k](...a) }) : from(t);
+    await fetchGuides();
+  }, rows);
+}
+async function fillTask(page, cat, title) {
+  await page.evaluate(() => openForm()); await page.waitForTimeout(300);
+  await page.locator('#client').selectOption('ممول تجريبي'); await page.locator('#category').selectOption(cat);
+  if (cat === 'خدمات أخرى') await page.locator('#title').fill(title); else await page.locator('#title').selectOption(title);
+  const w = page.locator('#taskWeight'); if (await w.isVisible()) await w.fill('3');
+  await page.locator('#due').fill('2030-01-01');
+  const a = page.locator('#assignee'); if (await a.isEnabled()) await a.selectOption('محاسب تجريبي');
+  await page.locator('#reviewer').selectOption('المدير العام');
+}
+const saveForm = page => page.evaluate(() => document.getElementById('taskForm').requestSubmit());
+const inserted = page => page.evaluate(() => window.__ins.map(t => t.title));
+
+test('مفيش مهمة جديدة من غير دليل: المدير يكتب الدليل ويكمّل نفس المهمة', async ({ page }) => {
+  const errors = await openApp(page, 'gm');
+  await guideDb(page, []);
+  await fillTask(page, 'تجديد المستندات', 'تجديد السجل التجاري');
+  await expect(page.locator('#guideNeed')).toBeVisible();
+  await saveForm(page);
+  await expect(page.locator('#guideEdit')).toBeVisible();
+  expect(await inserted(page)).toEqual([]);
+  await page.locator('#guideEdit').getByRole('button', { name: 'خطوات فقط' }).click();
+  await page.locator('#guideEdit [data-ge="steps"]').first().fill('تقديم الطلب');
+  await page.locator('#geSave').click();
+  await expect(page.locator('#guideEdit')).toHaveCount(0);
+  await expect(page.locator('#taskModal')).toBeVisible();
+  await expect(page.locator('#guideNeed')).toBeHidden();
+  await expect(page.locator('#client')).toHaveValue('ممول تجريبي');
+  await saveForm(page);
+  await expect.poll(() => inserted(page)).toEqual(['تجديد السجل التجاري']);
+  expect(errors).toEqual([]);
+});
+
+test('مفيش مهمة جديدة من غير دليل: «ليس له دليل» بيعدّي، و«ناقص» وخدمة أخرى جديدة لأ', async ({ page }) => {
+  const errors = await openApp(page, 'gm');
+  await guideDb(page, [{ title: 'خدمة معروفة', category: 'خدمات أخرى', kind: 'none', docs: [], steps: [], closing: [] }, { title: 'تجديد السجل التجاري', category: 'تجديد المستندات', kind: 'docs', docs: [], steps: [], closing: [] }]);
+  await fillTask(page, 'تجديد المستندات', 'تجديد السجل التجاري');
+  await expect(page.locator('#guideNeed')).toBeVisible();
+  await fillTask(page, 'خدمات أخرى', 'خدمة جديدة'); await saveForm(page);
+  await expect(page.locator('#guideEdit')).toBeVisible();
+  expect(await inserted(page)).toEqual([]);
+  await page.evaluate(() => document.getElementById('guideEdit').remove());
+  await fillTask(page, 'خدمات أخرى', 'خدمة معروفة');
+  await expect(page.locator('#guideNeed')).toBeHidden();
+  await saveForm(page);
+  await expect.poll(() => inserted(page)).toEqual(['خدمة معروفة']);
+  expect(errors).toEqual([]);
+});
+
+test('مفيش مهمة جديدة من غير دليل: المحاسب بيتقاله يرجع للمدير', async ({ page }) => {
+  const errors = await openApp(page, 'worker');
+  await guideDb(page, []);
+  await page.evaluate(() => { const p = pcan; pcan = (k, e) => k === 'my-tasks' ? true : k === 'tasks-all' ? false : p(k, e); });
+  await fillTask(page, 'تجديد المستندات', 'تجديد السجل التجاري');
+  await expect(page.locator('#guideNeed')).toContainText('اطلب من المدير');
+  await saveForm(page); await page.waitForTimeout(400);
+  await expect(page.locator('#guideEdit')).toHaveCount(0);
+  expect(await inserted(page)).toEqual([]);
+  expect(errors).toEqual([]);
+});
+
+test('المهمة الدورية بتستنى دليلها، وبتنزل لوحدها أول ما يتكتب من غير ما تضيع', async ({ page }) => {
+  const errors = await openApp(page, 'gm');
+  await guideDb(page, []);
+  await page.evaluate(async () => {
+    tasks.push({ id: 'R1', client: 'ممول تجريبي', category: 'خدمات أخرى', title: 'متابعة شهرية', assignee: 'محاسب تجريبي', created_date: '2020-01-01', recur: 'monthly', recur_last: '2020-01-01', status: 'جديد', stages: [] });
+    await ensureRecurTasks();
+  });
+  expect(await inserted(page)).toEqual([]);
+  expect(await page.evaluate(() => tasks.find(t => t.id === 'R1').recur_last)).toBe('2020-01-01');
+  await page.evaluate(async () => { window.__g = [{ title: 'متابعة شهرية', kind: 'none' }]; await fetchGuides(); await ensureRecurTasks(); });
+  expect((await inserted(page)).length).toBeGreaterThan(0);
   expect(errors).toEqual([]);
 });
