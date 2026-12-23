@@ -563,3 +563,80 @@ test('مسوغات التعيين قبل تشغيل ملف SQL: الموظف م�
   expect(await page.evaluate(() => { currentUser = realUser = { ...currentUser, is_gm: false, role: 'worker', id: 'u-w1' }; return routeAllowed('my-docs'); })).toBe(false);
   expect(errors).toEqual([]);
 });
+
+test('اللائحة: صفحة بصفحة بالترتيب، وبعدها التوقيع والإقرارات، والبرنامج مقفول لحد ما يخلص', async ({ page }) => {
+  await page.addInitScript(() => { if (!localStorage.getItem('__mock_reg')) localStorage.setItem('__mock_reg', '{"on":true}'); });
+  const errors = await openApp(page, 'worker'), main = page.locator('#mainContent'), next = main.getByRole('button', { name: 'التالي', exact: true });
+  await expect(main).toContainText('صفحة 1 من 2');
+  await expect(main.locator('.rg-b')).toContainText('<b>تجريبي</b>');                 // النص بيتعرض نص، مش HTML
+  await page.evaluate(() => navigateTo('my-tasks'));
+  await expect(main).toContainText('صفحة 1 من 2');
+  await expect(next).toBeDisabled();
+  await page.locator('#rgPage').check(); await expect(next).toBeEnabled(); await next.click();
+  await expect(main).toContainText('صفحة 2 من 2');
+  // بيكمّل من مكان ما وقف بعد إعادة الفتح
+  await page.reload(); await expect(main).toContainText('صفحة 2 من 2');
+  await page.locator('#rgPage').check(); await next.click();
+  await expect(main).toContainText('مراجعة الموافقات قبل التوقيع');
+  await page.locator('#rgSign').click();
+  await expect(main).toContainText('موقّع إلكترونياً'); await expect(main).toContainText('000001');
+  expect(await page.evaluate(() => regLocked())).toBe(true);
+  await main.getByRole('button', { name: 'المستند التالي' }).click();
+  await page.locator('#rgSign').click();
+  await expect.poll(() => page.evaluate(() => regLocked())).toBe(false);
+  await main.getByRole('button', { name: 'الدخول على البرنامج' }).click();
+  await expect(main).not.toContainText('موقّع إلكترونياً');
+  expect(errors, errors.join('\n')).toHaveLength(0);
+});
+
+test('طلب الإذن قبل الحضور: مش حضور، والمدير بيرفض بسبب أو يوافق، والتأخير بإذن مابيتحسبش', async ({ page }) => {
+  await page.addInitScript(() => {
+    if (!localStorage.getItem('__mock_reg')) { localStorage.setItem('__mock_reg', '{"on":true}'); localStorage.setItem('__mock_gate', '{"req":true,"ok":false}'); }
+    localStorage.setItem('__mock_rating', '1');
+  });
+  const errors = await openApp(page, 'worker'), main = page.locator('#mainContent');
+  await main.getByRole('button', { name: 'دخول لعمل إذن' }).click();
+  await expect(main).toContainText('لم يُسجّل حضورك');
+  const send = async t => { await page.locator('#pmT').fill(t); await page.locator('#pmR').fill('كشف'); await main.getByRole('button', { name: 'إرسال الطلب' }).click(); };
+  await send('09:00'); await expect(page.locator('#toast')).toContainText('بعد 10:00');
+  await page.locator('#pmT').fill('10:40'); await main.getByRole('button', { name: 'إرسال الطلب' }).click();
+  await expect(page.locator('#pmMine')).toContainText('في انتظار الرد');
+  expect(await page.evaluate(() => [attLocked(), window.__rpc.some(r => /^hr_punch/.test(r[0]))])).toEqual([true, false]);
+  await page.evaluate(() => navigateTo('my-tasks')); await expect(main).toContainText('دخول لعمل إذن');
+  // المدير العام
+  await page.addInitScript(() => { localStorage.setItem('__mock_role', 'gm'); localStorage.setItem('haa_session_v3', JSON.stringify({ id: 'u-gm', token: 'test' })); });
+  await page.reload(); await expect(page.locator('#gmAlerts')).toContainText('طلبات إذن في انتظار ردك');
+  await page.evaluate(() => { hrTab = 'hr-permits'; navigateTo('hr'); });
+  await expect(main).toContainText('من غير تسجيل حضور');
+  await main.getByRole('button', { name: 'رفض', exact: true }).click();
+  await main.getByRole('button', { name: 'تأكيد الرفض' }).click(); await expect(page.locator('#toast')).toContainText('اكتب السبب');
+  await main.getByRole('button', { name: 'إلغاء', exact: true }).click();
+  await main.getByRole('button', { name: 'موافقة', exact: true }).click();
+  await expect(main).toContainText('مفيش طلبات مستنية');
+  const late = await page.evaluate(async () => {
+    const d = cairoToday(), v = JSON.parse(localStorage.getItem('__mock_reg')); v.perms[0].user_id = 'u-w1'; await pmLoadDays(d, d);
+    const c = (emp, t, o) => attCalc({ employee_id: emp, work_date: d, status: 'present', check_in: t, ...o }).late;
+    const r = [c('u-w1', '10:50'), c('u-w1', '11:00'), c('u-w2', '10:40'), c('u-w2', '10:10')]; pmMis.add('u-w2|' + d); return [...r, c('u-w2', '10:10')];
+  });
+  expect(late).toEqual([0, 20, 40, 0, 10]);      // بإذن لحد 10:40، وبعده التأخير بيتحسب من الإذن. المأمورية من غير فترة سماح
+  expect(errors, errors.join('\n')).toHaveLength(0);
+});
+
+test('المدير: كشف التوقيعات وتسليم فيزا والمعاينة، وأوزان التقييم من 2027 بس', async ({ page }) => {
+  await page.addInitScript(() => { if (!localStorage.getItem('__mock_reg')) localStorage.setItem('__mock_reg', JSON.stringify({ signs: { '1-0': { id: 1, at: new Date().toISOString() } }, pages: { 1: { 1: new Date().toISOString(), 2: new Date().toISOString() } } })); });
+  const errors = await openApp(page, 'gm'), main = page.locator('#mainContent');
+  await page.evaluate(() => { hrTab = 'hr-reg'; navigateTo('hr'); });
+  await expect(main).toContainText('كشف التوقيعات');
+  await main.getByRole('button', { name: /^موقّع/ }).click(); await expect(page.locator('#rgSh')).toContainText('000001'); await page.locator('#rgSh button').first().click();
+  await main.getByRole('button', { name: 'تسليم فيزا' }).click();
+  for (const [k, v] of [['bank', 'البنك'], ['last4', '١٢٣٤'], ['max', '5,000'], ['purpose', 'سداد']]) await page.locator('#gv_' + k).fill(v);
+  await page.locator('#gv_user').selectOption('u-w1'); await page.getByRole('button', { name: 'تسليم وإرسال الإقرار للتوقيع' }).click();
+  await expect(main).toContainText('لسه ما وقّعش');
+  const give = await page.evaluate(() => window.__rpc.find(r => r[0] === 'reg_item_give')[1].p_info); expect([give.last4, give.max]).toEqual(['1234', '5000']);
+  await main.getByRole('button', { name: 'استلمتها منه' }).click(); await page.getByRole('button', { name: 'تأكيد الاستلام' }).click(); await expect(main).toContainText('اتردت');
+  await main.getByRole('button', { name: 'معاينة كموظف' }).click(); await page.locator('#rgPage').check();
+  await expect(main.getByRole('button', { name: 'التالي', exact: true })).toBeEnabled();
+  expect(await page.evaluate(() => window.__rpc.some(r => r[0] === 'reg_page_ok'))).toBe(false);      // المعاينة مابتسجّلش
+  expect(await page.evaluate(() => { const S = rtSettings(null); return [rtWOf(S, '2026-12-31'), rtWOf(S, '2027-01-01')]; })).toEqual([{ att: 25, ach: 35, qual: 30, load: 10 }, { att: 10, ach: 25, qual: 25, load: 40 }]);
+  expect(errors, errors.join('\n')).toHaveLength(0);
+});
