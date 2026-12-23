@@ -640,3 +640,44 @@ test('المدير: كشف التوقيعات وتسليم فيزا والمعا
   expect(await page.evaluate(() => { const S = rtSettings(null); return [rtWOf(S, '2026-12-31'), rtWOf(S, '2027-01-01')]; })).toEqual([{ att: 25, ach: 35, qual: 30, load: 10 }, { att: 10, ach: 25, qual: 25, load: 40 }]);
   expect(errors, errors.join('\n')).toHaveLength(0);
 });
+
+/* ── المرتبات ── */
+const paySeed = status => {
+  const row = (id, employee_id, employee_name, x) => ({ id, employee_id, employee_name, month: '2027-01', base: 3000, allowances: 0, bonus: 850, absence_days: 1, absence_deduction: 100, other_deductions: 0, late_deduction: 0, penalty_deduction: 0, leave_deduction: 0, leave_days: 0, net: 3750, notes: '', status, ...x });
+  const info = ev => ({ ev, days: [{ d: '2027-01-11', s: 'present', l: 35, e: 0, i: '10:35', o: '18:00', m: false, p: [] }, { d: '2027-01-12', s: 'absent', l: 0, e: 0, i: null, o: null, m: false, p: [] }], unpaid: [], bon: [{ k: 'proc', a: 850, r: 'إجراء', n: '' }], tot: { late: 0, pen: 0, ln: 0, leave: 0 } });
+  return { rows: [row('p1', 'u-w1', 'محاسب تجريبي'), row('p2', 'u-x', 'موظف تاني', { base: 9999, net: 10749 })],
+    slips: { p1: info([{ d: '2027-01-11', g: 'late', k: 'late', m: 35, n: 2, x: 0.25, s: 'wait', amt: 0 }]), p2: info([]) },
+    people: [{ id: 'u-w1', name: 'محاسب تجريبي', hire: '2026-10-01', due: '2027-04-01', renew: '2027-10-01', quota: 0, manual: null, taken: 0 }] };
+};
+const openPay = async (page, role, status) => { await page.addInitScript(s => { if (!localStorage.getItem('__mock_pay')) localStorage.setItem('__mock_pay', s); }, JSON.stringify(paySeed(status))); return openApp(page, role); };
+const goPay = page => page.evaluate(() => { hrTab = 'hr-payroll'; payMonth = '2027-01'; navigateTo('hr'); });
+
+test('المرتبات: المدير بيفتح التفاصيل ويعفي من الجزاء بسبب، ورصيد الإجازات بينزل بعد 6 شهور', async ({ page }) => {
+  const errors = await openPay(page, 'gm', 'draft'); await goPay(page);
+  await page.click('button.py-r:has-text("محاسب تجريبي")'); await page.click('text=فتح التفاصيل');
+  await expect(page.locator('.py-ask')).toContainText('ربع يوم');
+  await page.click('.py-ask >> text=إعفاء بسبب'); await page.click('text=تأكيد الإعفاء');
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('__mock_pay')).slips.p1.ev[0].s)).toBe('wait');      // من غير سبب مفيش إعفاء
+  await page.fill('#payWhy', 'عطل في المترو'); await page.click('text=تأكيد الإعفاء');
+  await expect(page.locator('.py-ask')).toHaveCount(0); await expect(page.locator('#hrBody')).toContainText('عطل في المترو');
+  await page.click('.py-h >> text=كل الموظفين'); await page.click('.py-tabs >> text=رصيد الإجازات');
+  await expect(page.locator('#hrBody')).toContainText('ينزل 1 أبريل 2027');
+  expect(errors).toEqual([]);
+});
+
+test('مرتبي: الموظف بيشوف مرتبه هو بس من غير صلاحية، وبعد الاعتماد بس', async ({ page }) => {
+  const errors = await openPay(page, 'worker', 'approved'); await page.evaluate(() => navigateTo('my-payroll'));
+  await expect(page.locator('.py-net')).toContainText('3,750');
+  await expect(page.locator('#mainContent')).not.toContainText('10,749');
+  await expect(page.locator('#mainContent')).not.toContainText('مستني قرارك');
+  await page.evaluate(() => { hrTab = 'hr-payroll'; navigateTo('hr'); }); await expect(page.locator('#mainContent')).not.toContainText('10,749');
+  await page.evaluate(() => { const s = JSON.parse(localStorage.getItem('__mock_pay')); s.rows.forEach(r => r.status = 'draft'); localStorage.setItem('__mock_pay', JSON.stringify(s)); navigateTo('my-payroll'); });
+  await expect(page.locator('#mainContent')).toContainText('لسه مفيش مرتب معتمد');
+  expect(errors).toEqual([]);
+});
+
+test('المرتبات قبل تشغيل ملف SQL: الكشف شغال وبيقول للمدير يشغّل الملف', async ({ page }) => {
+  const errors = await openApp(page, 'gm'); await goPay(page);
+  await expect(page.locator('#hrBody')).toContainText('payroll.sql');
+  expect(errors).toEqual([]);
+});

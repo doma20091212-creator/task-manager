@@ -19,7 +19,8 @@
   };
   const STATUS = { fn: ['app_schema_status', 'app_schema_dump', 'app_login'], tbl: ['tasks'], col: ['tasks.id'], pol: [], rls: ['tasks'], trg: [] };
   function result(table, single) {
-    const rows = JSON.parse(JSON.stringify(FIX[table] || []));
+    const pay = table === 'hr_payslips' && JSON.parse(localStorage.getItem('__mock_pay') || 'null');
+    const rows = pay ? pay.rows : JSON.parse(JSON.stringify(FIX[table] || []));
     const data = single ? (rows[0] || null) : rows;
     return { data, error: null, count: rows.length, status: 200 };
   }
@@ -96,6 +97,15 @@
       if (name === 'hire_review') { Object.assign(p.docs[args.p_doc], { status: args.p_ok ? 'ok' : 'bad', reason: args.p_reason, expires: args.p_expires }); return save(); }
       if (name === 'hire_waive') { if (args.p_on) p.docs[args.p_doc] = { status: 'waived', files: [] }; else delete p.docs[args.p_doc]; return save(); }
       return { data: null, error: null };
+    }
+    if (/^pay_(month|mine|decide|people_set)$/.test(name)) {      // المرتبات: بتشتغل بس لو الاختبار حط __mock_pay
+      const raw = localStorage.getItem('__mock_pay'); if (!raw) return { data: null, error: null };
+      const S = JSON.parse(raw), a = args || {}, own = S.rows.filter(r => r.employee_id === who().id && r.status !== 'draft');
+      if (name === 'pay_month') return { data: { today: '2027-02-01', people: S.people, slips: S.slips }, error: null };
+      if (name === 'pay_mine') return { data: { rows: own, bal: S.people.find(p => p.id === who().id) || null, slips: Object.fromEntries(own.map(r => [r.id, S.slips[r.id]])) }, error: null };
+      if (name === 'pay_decide') Object.values(S.slips).forEach(x => x.ev.forEach(e => { if (e.d === a.p_day && e.g === a.p_grp) Object.assign(e, { s: a.p_do, note: a.p_note }); }));
+      if (name === 'pay_people_set') S.saved = a.p_rows;
+      localStorage.setItem('__mock_pay', JSON.stringify(S)); return { data: null, error: null };
     }
     if (name.startsWith('reg_') || name.startsWith('perm_')) {      // اللائحة وطلبات الإذن: بتشتغل بس لو الاختبار حط __mock_reg
       const raw = localStorage.getItem('__mock_reg'); if (!raw) return { data: null, error: null };
