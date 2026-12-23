@@ -322,3 +322,36 @@ test('الرسائل: لو ملف SQL ما اتشغّلش، الموظف ماب�
   await expect(page.locator('#mainContent')).toContainText('messages.sql');
   expect(errors).toEqual([]);
 });
+
+test('تقرير تقييم المحاسبين: اختيار الموظفين والمعاينة والواتساب', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('__mock_rating', '1'));
+  const errors = await openApp(page, 'gm');
+  await page.evaluate(() => { users.forEach(u => { if (u.id === 'u-w1') u.phone = ''; }); window.open = u => { window.__opened = u; return null; }; navigateTo('ratings'); });
+  await page.getByRole('button', { name: /تقرير التقييم/ }).click();
+  await expect(page.locator('#rrPeople input[type=checkbox]')).toHaveCount(1);
+  await page.locator('#rrModal').getByRole('button', { name: 'ولا واحد' }).click();
+  await page.locator('#rrPrint').click();
+  await expect(page.locator('#rrModal')).toBeVisible();                       // من غير موظفين مفيش تقرير
+  await page.locator('#rrModal').getByRole('button', { name: 'كلهم' }).click();
+  await page.locator('#rrDetail').selectOption('det');
+  await page.locator('#rrPrint').click();
+  await page.locator('#rpChoose').getByRole('button', { name: /معاينة/ }).click();
+  const pv = page.locator('#rpPreview');
+  await expect(pv).toContainText('محاسب تجريبي');
+  await expect(pv).toContainText('1 من 1');
+  await expect(pv).toContainText('التفاصيل يوم بيوم');
+  await expect(pv).not.toContainText('محاسب تاني');                           // مش مختار
+  await page.evaluate(() => document.getElementById('rpPreview').remove());
+  await page.getByRole('button', { name: /تقرير التقييم/ }).click();
+  await page.locator('#rrWaBtn').click();
+  await expect(page.locator('#rrWaGo0')).toBeEnabled({ timeout: 10000 });
+  await page.locator('#rrWaGo0').click();                                     // مفيش رقم: مفيش رسالة
+  expect(await page.evaluate(() => window.__opened || null)).toBeNull();
+  await page.locator('#rrWaPh0').fill('01012345678');
+  await page.locator('#rrWaGo0').click();
+  const url = await page.evaluate(() => window.__opened);
+  expect(url).toContain('https://wa.me/201012345678?text=');
+  expect(decodeURIComponent(url)).toContain('الترتيب 1 من 1');
+  expect(await page.evaluate(() => users.find(u => u.id === 'u-w1').phone)).toBe('01012345678');
+  expect(errors).toEqual([]);
+});

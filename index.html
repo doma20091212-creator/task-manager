@@ -9565,7 +9565,7 @@ function drawRatings(el) {
     : `<span>من</span><input type="date" value="${rtFrom}" style="width:auto" onchange="rtFrom=this.value||rtFrom;navigateTo('ratings')"><span>إلى</span><input type="date" value="${rtTo}" style="width:auto" onchange="rtTo=this.value||rtTo;navigateTo('ratings')">`;
   const head = `<div class="section-title"><span class="accent">⭐</span> تقييم المحاسبين <span class="muted" style="font-size:12px">— تقييم يومي بالنقاط، وأعلى نقاط في الشهر = محاسب الشهر</span></div>
     <div class="panel"><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">${btn('day', 'يوم')}${btn('range', 'من فترة لفترة')}${btn('month', 'شهر')}${inputs}
-      <span style="margin-right:auto"></span>${rtRes ? `<button class="btn-gold btn-sm" onclick="exportRatings()">📊 Excel</button>` : ''}${isGM() && rtReady ? `<button class="btn-ghost btn-sm" onclick="openRatingSettings()">⚙ إعدادات التقييم</button>` : ''}</div></div>`;
+      <span style="margin-right:auto"></span>${isGM() && rtReady ? `<button class="btn-primary btn-sm" onclick="openRatingReport()">📄 تقرير التقييم</button>` : ''}${rtRes ? `<button class="btn-gold btn-sm" onclick="exportRatings()">📊 Excel</button>` : ''}${isGM() && rtReady ? `<button class="btn-ghost btn-sm" onclick="openRatingSettings()">⚙ إعدادات التقييم</button>` : ''}</div></div>`;
   if (rtReady === false) { el.innerHTML = head + `<div class="panel" style="border-right:4px solid var(--red)"><b>نظام التقييم لسه متفعلش.</b><p class="muted" style="margin-top:6px">شغّل ملف <code>sql/rating.sql</code> في Supabase → SQL Editor ثم حدّث الصفحة.</p></div>`; return; }
   if (!rtRes) { el.innerHTML = head + '<div class="empty">تعذر تحميل التقييم</div>'; return; }
   const W = rtWinner, mName = W ? new Date(W.month + '-01T00:00:00Z').toLocaleDateString('ar-EG', { month: 'long', year: 'numeric', timeZone: 'UTC' }) : '';
@@ -9596,6 +9596,141 @@ function exportRatings() {
   if (!rtRes) return; const [from, to] = [rtRes.from, rtRes.to];
   exportRowsExcel('تقييم_المحاسبين_' + (from === to ? from : from + '_' + to), ['الترتيب', 'المحاسب', ...RT_CRIT.map(c => c[1].replace(/^\S+\s/, '') + ' %'), 'التقييم العام %', 'النقاط', 'نقاط الإنجاز', 'المهام المنجزة', 'أيام التقييم'],
     rtRes.rows.map(r => [r.rank, r.u.name, ...['att', 'ach', 'qual', 'load', 'score'].map(k => r[k] === null ? '' : Math.round(r[k])), r.points, r.pts, r.nDone, r.days.length]));
+}
+/* ───────── 📄 تقرير تقييم المحاسبين: فترة + موظفين يختارهم المدير العام، معاينة/PDF، وواتساب لكل محاسب بتقريره هو بس ─────────
+   بيقرا بس: نفس حساب التقييم (rtFetch/rtCompute) من غير أي تغيير فيه. التقييم بيتحسب للكل وبعدين بنعرض المختارين،
+   عشان «المهام الموكلة» مقارنة بأعلى محاسب في اليوم، فاختيار الموظفين مايغيرش الأرقام. الترتيب بين المختارين. */
+let rr = null;
+const rrPeople = () => (users || []).filter(u => u && u.status === 'approved' && !u.is_gm && u.name).sort((a, b) => String(a.name).localeCompare(String(b.name), 'ar'));
+function rrPeriodHtml() {
+  const s = rr, b = (k, l) => `<button class="${s.mode === k ? 'btn-primary' : 'btn-ghost'} btn-sm" onclick="rrSet('mode','${k}')">${l}</button>`;
+  const inp = s.mode === 'day' ? `<input type="date" id="rrDay" value="${s.day}" max="${cairoToday()}" style="width:auto" onchange="rrSet('day',this.value)">`
+    : s.mode === 'month' ? `<input type="month" id="rrMonth" value="${s.month}" style="width:auto" onchange="rrSet('month',this.value)">`
+    : `<span>من</span><input type="date" id="rrFrom" value="${s.from}" style="width:auto" onchange="rrSet('from',this.value)"><span>إلى</span><input type="date" id="rrTo" value="${s.to}" style="width:auto" onchange="rrSet('to',this.value)">`;
+  return `${b('day', 'يوم')}${b('range', 'من فترة لفترة')}${b('month', 'شهر')}${inp}`;
+}
+function rrSet(k, v) { if (!rr) return; if (k !== 'mode' && !v) return; rr[k] = v; rr.res = null; const p = document.getElementById('rrPeriod'); if (p) p.innerHTML = rrPeriodHtml(); }
+function rrRange() {
+  const s = rr; if (s.mode === 'day') return [s.day, s.day];
+  if (s.mode === 'month') return [s.month + '-01', monthEnd(s.month)];
+  return s.from <= s.to ? [s.from, s.to] : [s.to, s.from];
+}
+function openRatingReport() {
+  if (!isGM()) return denied();
+  const t = cairoToday(), old = rr;
+  rr = { mode: rtMode, day: rtDay || t, month: rtMonth || t.slice(0, 7), from: rtFrom || t.slice(0, 8) + '01', to: rtTo || t, detail: old ? old.detail : 'sum', sel: old ? old.sel : new Set(rrPeople().map(u => String(u.id))), res: null };
+  const ppl = rrPeople();
+  openVModal('rrModal', '📄 تقرير تقييم المحاسبين', `
+    <div class="form-group"><label>الفترة</label><div id="rrPeriod" style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">${rrPeriodHtml()}</div></div>
+    <div class="form-group"><label style="display:flex;align-items:center;gap:8px">الموظفين الداخلين في التقييم <span style="margin-right:auto"></span><button class="btn-ghost btn-sm" type="button" onclick="rrAll(true)">كلهم</button><button class="btn-ghost btn-sm" type="button" onclick="rrAll(false)">ولا واحد</button></label>
+      <div id="rrPeople" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:6px;max-height:230px;overflow:auto;border:1px solid var(--line);border-radius:10px;padding:8px">${ppl.map(u => `<label style="display:flex;gap:6px;align-items:center;font-weight:400"><input type="checkbox" style="width:auto" value="${esc(u.id)}" ${rr.sel.has(String(u.id)) ? 'checked' : ''} onchange="rrPick(this)"> ${esc(u.name)}${u.phone ? '' : ' <span title="مفيش رقم واتساب متسجل" style="color:var(--red)">●</span>'}</label>`).join('') || '<span class="muted">مفيش موظفين</span>'}</div>
+      <div class="muted" style="margin-top:4px">● أحمر = مفيش رقم واتساب متسجل للموظف (تقدر تكتبه وقت الإرسال)</div></div>
+    <div class="form-group"><label>التفاصيل</label><select id="rrDetail" onchange="rr.detail=this.value"><option value="sum" ${rr.detail === 'sum' ? 'selected' : ''}>ملخص بس</option><option value="det" ${rr.detail === 'det' ? 'selected' : ''}>ملخص + تفاصيل كل يوم</option></select></div>
+    <p class="muted" id="rrStat" style="margin:4px 0 10px"></p>
+    <div class="actions"><button class="btn-gold" id="rrPrint" onclick="rrPrint()">👁 معاينة / PDF / طباعة</button><button class="btn-success" id="rrWaBtn" onclick="rrWaList()">🟢 إرسال واتساب لكل محاسب</button></div>`, 640);
+}
+function rrPick(cb) { if (!rr) return; cb.checked ? rr.sel.add(cb.value) : rr.sel.delete(cb.value); }
+function rrAll(on) { if (!rr) return; document.querySelectorAll('#rrPeople input[type=checkbox]').forEach(cb => { cb.checked = on; rrPick(cb); }); }
+// الحساب للكل، وبعدين المختارين بس، وترتيبهم بينهم
+async function rrLoad() {
+  if (!rr.sel.size) { showToast('اختار موظف واحد على الأقل'); return null; }
+  const [from, to] = rrRange(); if (!from || !to) { showToast('اختار الفترة'); return null; }
+  const key = from + '|' + to; if (rr.res && rr.res.key === key) return rr.res;
+  const st = document.getElementById('rrStat'); if (st) st.textContent = '⏳ جاري حساب التقييم…';
+  const data = await rtFetch(from, to);
+  if (st) st.textContent = '';
+  if (!data) { if (rtReady === false) showToast('نظام التقييم لسه متفعلش (sql/rating.sql)'); return null; }
+  rr.res = { key, ...rtCompute(data, from, to) };
+  return rr.res;
+}
+function rrRows(res) {
+  const rows = res.rows.filter(r => rr.sel.has(String(r.u.id))).map(r => ({ ...r }));
+  rows.forEach((r, i) => { r.rrRank = i + 1; });
+  const idle = rrPeople().filter(u => rr.sel.has(String(u.id)) && !rows.some(r => String(r.u.id) === String(u.id)));   // مختارين مالهمش أيام تقييم في الفترة
+  return { rows, idle };
+}
+const rrPeriodText = (from, to) => from === to ? `يوم ${from}` : `الفترة من ${from} إلى ${to}`;
+const rrCellPct = v => v === null || v === undefined ? '—' : Math.round(v) + '%';
+// قسم محاسب واحد: بطاقات + البنود بأوزانها + (اختياري) يوم بيوم
+function rrSection(r, n, S, detail) {
+  const ST = { present: 'حاضر', absent: 'غائب' };
+  const card = (k, v) => `<div style="border:1px solid #d9d5c8;border-radius:8px;padding:8px;text-align:center"><div style="font-size:11px;color:#6b6b6b">${k}</div><div style="font-size:17px;font-weight:800;color:#1b2a4e">${v}</div></div>`;
+  const crit = `<table><thead><tr><th>البند</th><th>الوزن</th><th>نسبة المحاسب</th></tr></thead><tbody>${RT_CRIT.map(([k, l]) => `<tr><td>${esc(l.replace(/^\S+\s/, ''))}</td><td>${S.w[k]}%</td><td><b>${rrCellPct(r[k])}</b></td></tr>`).join('')}
+    <tr><td><b>التقييم العام</b></td><td>100%</td><td><b>${rrCellPct(r.score)}</b></td></tr></tbody></table>`;
+  const days = detail ? `<h4 style="margin:12px 0 6px;color:#1b2a4e">التفاصيل يوم بيوم</h4><table><thead><tr><th>اليوم</th><th>الحضور</th><th>الإنجاز</th><th>المهام المنجزة</th><th>الجودة</th><th>المهام الموكلة</th><th>التقييم</th><th>النقاط</th></tr></thead><tbody>${r.days.map(x => `<tr><td style="white-space:nowrap">${esc(x.d)}</td>
+      <td>${x.a ? esc(ST[x.a.s] || x.a.s) : '—'}${x.late ? `<div style="font-size:10px">تأخير ${x.late} د</div>` : ''}${x.early ? `<div style="font-size:10px">انصراف بدري ${x.early} د</div>` : ''}<div>${rrCellPct(x.att)}</div></td>
+      <td>${rrCellPct(x.ach)}<div style="font-size:10px">${rtR1(x.pts)} نقطة</div></td>
+      <td style="text-align:right">${x.done.map(t => `<div>• ${esc(t.title)}${t.variant ? ` (${esc(t.variant)})` : ''} — وزن ${rtW(S, t)}${(t.due && x.d > t.due) || t.late ? ' ⏰' : ''}</div>`).join('') || '—'}${x.mins ? `<div>${esc(dwFmt(x.mins))} أعمال يومية</div>` : ''}</td>
+      <td>${rrCellPct(x.qual)}</td><td>${rrCellPct(x.loadS)}</td><td><b>${rrCellPct(x.score)}</b></td><td><b>${x.points}</b></td></tr>`).join('')}</tbody></table>` : '';
+  return `<div style="page-break-inside:avoid;margin:16px 0 8px;border-top:3px solid #c9a23c;padding-top:8px"><h3 style="margin:0 0 8px;color:#1b2a4e">👤 ${esc(r.u.name)}</h3>
+    <div style="display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-bottom:10px">${card('الترتيب', `${r.rrRank} من ${n}`)}${card('التقييم العام', rrCellPct(r.score))}${card('النقاط', r.points)}${card('أيام التقييم', r.days.length)}${card('المهام المنجزة', r.nDone)}</div>
+    ${crit}</div>${days}`;
+}
+const rrNote = S => `<p style="font-size:11px;color:#6b6b6b;margin-top:10px">التقييم العام لكل يوم من 100، والنقاط مجموع تقييمات الأيام. الإنجاز بوزن الإجراءات (الهدف اليومي ${S.target} نقطة). البند اللي مالوش بيانات في يوم وزنه بيتوزع على الباقي، والإجازات والعطلات الرسمية مش بتتحسب.</p>`;
+const rrHeader = title => `<div class="pdf-header"><div><h1>Hamada Ahmed Ali — ${esc(title)}</h1><div class="sub">ACCOUNTING, AUDITING AND TAXATION</div></div><div class="meta">تاريخ التقرير: ${todayStr()}</div></div>`;
+async function rrPrint() {
+  const btn = document.getElementById('rrPrint'); if (btn) btn.disabled = true;
+  try {
+    const res = await rrLoad(); if (!res) return;
+    const { rows, idle } = rrRows(res), S = res.S, n = rows.length, det = rr.detail === 'det';
+    const rank = `<table><thead><tr><th>الترتيب</th><th>المحاسب</th>${RT_CRIT.map(c => `<th>${esc(c[1].replace(/^\S+\s/, ''))}<div style="font-weight:400;font-size:10px">${S.w[c[0]]}%</div></th>`).join('')}<th>التقييم العام</th><th>النقاط</th><th>أيام التقييم</th><th>المهام المنجزة</th></tr></thead><tbody>
+      ${rows.map(r => `<tr><td><b>${r.rrRank}</b></td><td><b>${esc(r.u.name)}</b></td>${['att', 'ach', 'qual', 'load'].map(k => `<td>${rrCellPct(r[k])}</td>`).join('')}<td><b>${rrCellPct(r.score)}</b></td><td><b>${r.points}</b></td><td>${r.days.length}</td><td>${r.nDone}</td></tr>`).join('') || '<tr><td colspan="10">مفيش تقييمات للموظفين المختارين في الفترة دي</td></tr>'}</tbody></table>`;
+    const body = `${voucherMeta([['الفترة', rrPeriodText(res.from, res.to)], ['عدد الموظفين', String(rows.length + idle.length)]])}
+      <h3 style="margin:10px 0 6px;color:#1b2a4e">ترتيب المحاسبين</h3>${rank}
+      ${idle.length ? `<p style="font-size:12px;margin-top:6px">مالهمش أيام تقييم في الفترة: ${idle.map(u => esc(u.name)).join('، ')}</p>` : ''}
+      ${rows.map(r => rrSection(r, n, S, det)).join('')}${rrNote(S)}`;
+    document.getElementById('rrModal')?.remove();
+    printFinancial('تقرير تقييم المحاسبين', body);
+  } finally { if (btn) btn.disabled = false; }
+}
+// تقرير محاسب واحد (اللي بيتبعتله على الواتساب)
+function rrOneHtml(r, n, S, res) {
+  return rrHeader(`تقرير تقييم ${r.u.name}`) + voucherMeta([['المحاسب', r.u.name], ['الفترة', rrPeriodText(res.from, res.to)]]) + rrSection(r, n, S, rr.detail === 'det') + rrNote(S);
+}
+const rrWaMsg = (r, n, res, link) => `تقييمك عن ${rrPeriodText(res.from, res.to)}:\nالتقييم العام ${rrCellPct(r.score)} — ${r.points} نقطة — الترتيب ${r.rrRank} من ${n}${link ? `\nلفتح التقرير وتحميله:\n${link}` : ''}\nHamada Ahmed Ali — Accounting, Auditing and Taxation`;
+async function rrWaList() {
+  const btn = document.getElementById('rrWaBtn'); if (btn) btn.disabled = true;
+  let res; try { res = await rrLoad(); } finally { if (btn) btn.disabled = false; }
+  if (!res) return;
+  const { rows, idle } = rrRows(res), n = rows.length, tok = {};
+  rows.forEach(r => { const u = (users || []).find(x => String(x.id) === String(r.u.id)); r.u = { ...r.u, phone: (u && u.phone) || '' }; });   // الرقم من بيانات الموظف
+  rr.wa = { tok, res, rows, n, files: {} };
+  openVModal('rrWa', '🟢 إرسال تقرير التقييم واتساب', `<p class="muted" style="margin-bottom:8px">${esc(rrPeriodText(res.from, res.to))} — كل محاسب بيوصله تقريره هو بس. الواتساب بيفتح محادثة واحدة كل ضغطة: دوس «ابعت» وبعدين «إرسال» في الواتساب.</p>
+    ${rows.length ? `<div class="tablewrap"><table><thead><tr><th>المحاسب</th><th>التقييم</th><th>رقم الواتساب</th><th></th></tr></thead><tbody>${rows.map((r, i) => `<tr><td><b>${esc(r.u.name)}</b><div class="muted" id="rrWaSt${i}">⏳ بيتجهز…</div></td><td>${rrCellPct(r.score)}<div class="muted">${r.points} نقطة · ${r.rrRank} من ${n}</div></td>
+      <td><input id="rrWaPh${i}" dir="ltr" inputmode="tel" placeholder="01xxxxxxxxx" value="${esc(r.u.phone || '')}" style="min-width:130px;${r.u.phone ? '' : 'border-color:var(--red)'}"></td>
+      <td><button class="btn-success btn-sm" id="rrWaGo${i}" disabled onclick="rrWaSend(${i})">🟢 ابعت</button></td></tr>`).join('')}</tbody></table></div>` : '<div class="empty">مفيش تقييمات للموظفين المختارين في الفترة دي</div>'}
+    ${idle.length ? `<p class="muted" style="margin-top:6px">مالهمش أيام تقييم في الفترة (مش هيتبعتلهم): ${idle.map(u => esc(u.name)).join('، ')}</p>` : ''}
+    ${rows.length && pcan('hr-employees', 'e') ? '<label style="display:flex;gap:6px;align-items:center;margin-top:8px;font-size:13px"><input type="checkbox" id="rrWaSave" checked style="width:auto"> احفظ أي رقم جديد في بيانات الموظف</label>' : ''}`, 760);
+  // كل تقرير بيتجهز ويترفع قبل الضغط، عشان المتصفح بيفتح الواتساب بس لحظة الضغط على الزرار
+  for (let i = 0; i < rows.length; i++) {
+    if (rr?.wa?.tok !== tok || !document.getElementById('rrWa')) return;
+    const r = rows[i], st = document.getElementById('rrWaSt' + i);
+    const out = await downloadPdf(rrOneHtml(r, n, res.S, res), `تقرير تقييم ${r.u.name}_${res.from === res.to ? res.from : res.from + '_' + res.to}`, null, { asBlob: true });
+    if (rr?.wa?.tok !== tok || !document.getElementById('rrWa')) return;
+    let link = null, file = null;
+    if (out && out.blob) { file = new File([out.blob], out.name, { type: 'application/pdf' }); link = await rsUpload(file, `تقرير تقييم ${r.u.name}`); }
+    if (rr?.wa?.tok !== tok || !document.getElementById('rrWa')) return;
+    rr.wa.files[i] = { file, link };
+    if (st) st.textContent = link ? '✓ جاهز' : file ? '⚠ الرابط مش متاح — الملف هيتحمّل وتسحبه في الرسالة' : '⚠ تعذر تجهيز الملف — هيتبعت الملخص بس';
+    const go = document.getElementById('rrWaGo' + i); if (go) go.disabled = false;
+  }
+}
+async function rrWaSend(i) {
+  const w = rr && rr.wa, r = w && w.rows[i]; if (!r) return;
+  const raw = rcPhone(document.getElementById('rrWaPh' + i)?.value);
+  if (!raw) return showToast('اكتب رقم واتساب ' + r.u.name);
+  let num = raw.replace(/^\+/, ''); if (/^0\d{10}$/.test(num)) num = '2' + num;   // رقم مصري 01xxxxxxxxx → 201xxxxxxxxx
+  const f = w.files[i] || {};
+  window.open(`https://wa.me/${num}?text=${encodeURIComponent(rrWaMsg(r, w.n, w.res, f.link))}`, '_blank');
+  if (!f.link && f.file) { const a = document.createElement('a'); a.href = URL.createObjectURL(f.file); a.download = f.file.name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); }
+  const st = document.getElementById('rrWaSt' + i); if (st) st.textContent = '✓ اتفتحت الرسالة — دوس إرسال في الواتساب';
+  const go = document.getElementById('rrWaGo' + i); if (go) go.textContent = '🟢 ابعت تاني';
+  // الرقم الجديد بيتحفظ في بيانات الموظف (نفس اللي بيتعمل من شاشة الموظفين)
+  if (raw !== (r.u.phone || '') && document.getElementById('rrWaSave')?.checked && pcan('hr-employees', 'e')) {
+    const { error } = await db.from('app_users').update({ phone: raw }).eq('id', r.u.id);
+    if (error) return showToast('ما اتحفظش الرقم: ' + error.message);
+    const u = (users || []).find(x => String(x.id) === String(r.u.id)); if (u) u.phone = raw; r.u.phone = raw;
+  }
 }
 let rtDraft = null;                         // نتيجة استيراد Excel لحد ما المدير يدوس حفظ
 const RT_ANY = 'أي خدمة بتتكتب يدوي (الوزن الافتراضي)';
