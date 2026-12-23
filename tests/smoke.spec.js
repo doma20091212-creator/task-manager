@@ -162,3 +162,23 @@ test('جدول الالتزامات: المواعيد والحالات ونزو�
   });
   expect(errors).toEqual([]);
 });
+
+test('التزامات الممولين: توزيع الإقرارات والالتزامات من شاشة واحدة', async ({ page }) => {
+  const errors = await openApp(page, 'gm');
+  const r = await page.evaluate(async () => {
+    hasTax = true; hasOb = true; obDraft = {}; obList = [{ client_id: 'c1', kind: 'ins', active: true, accountant: 'أ', reviewer: 'ب' }];
+    taxClients = [{ id: 'c1', name: 'ممول', active: true }]; taxServices = [{ client_id: 'c1', kind: 'vat', frequency: 'monthly' }, { client_id: 'c1', kind: 'income' }];
+    taxAssign = [{ client_id: 'c1', kind: 'vat', accountant: 'أ', reviewer: 'ب' }, { client_id: 'c1', kind: 'income', accountant: '', reviewer: '' }];
+    const sent = []; window.obSaveAll = async (a, b) => { sent.push([a.map(x => x.kind), b]); return null; };
+    const mixed = obRow('c1').accountant;
+    obSet('c1', 'f41', true); await saveObSetup();              // علامة بس: توزيع الإقرارات ما يتغيرش
+    obSet('c1', 'accountant', 'ج'); await saveObSetup();         // محاسب جديد: بيمشي على الكل
+    return { mixed, sent, route: routeAllowed('client-obligations'), tabs: SECTIONS.flatMap(s => s.pages.map(p => p[0])).includes('tax-obligations') };
+  });
+  expect(r.mixed).toBe('*');
+  expect(r.sent[0]).toEqual([['f41'], []]);
+  expect(r.sent[1][0]).toEqual(['f41', 'ins']);
+  expect(r.sent[1][1].map(x => [x.kind, x.accountant])).toEqual([['income', 'ج'], ['vat', 'ج']]);
+  expect([r.route, r.tabs]).toEqual([true, false]);
+  expect(errors).toEqual([]);
+});
