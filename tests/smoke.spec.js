@@ -329,10 +329,10 @@ test('تقرير تقييم المحاسبين: اختيار الموظفين و
   await page.evaluate(() => { users.forEach(u => { if (u.id === 'u-w1') u.phone = ''; }); window.open = u => { window.__opened = u; return null; }; navigateTo('ratings'); });
   await page.getByRole('button', { name: /تقرير التقييم/ }).click();
   await expect(page.locator('#rrPeople input[type=checkbox]')).toHaveCount(1);
-  await page.locator('#rrModal').getByRole('button', { name: 'ولا واحد' }).click();
+  await page.locator('#rrModal').getByRole('button', { name: 'ولا واحد', exact: true }).click();
   await page.locator('#rrPrint').click();
   await expect(page.locator('#rrModal')).toBeVisible();                       // من غير موظفين مفيش تقرير
-  await page.locator('#rrModal').getByRole('button', { name: 'كلهم' }).click();
+  await page.locator('#rrModal').getByRole('button', { name: 'كلهم', exact: true }).click();
   await page.locator('#rrDetail').selectOption('det');
   await page.locator('#rrPrint').click();
   await page.locator('#rpChoose').getByRole('button', { name: /معاينة/ }).click();
