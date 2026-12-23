@@ -32,7 +32,26 @@
     });
     return b;
   }
-  function rpcResult(name) {
+  // رسايل وهمية: نفس شكل اللي بترجّعه sql/messages.sql
+  const at = new Date().toISOString();
+  window.__msgs = [
+    { id: 1, from: 'u-gm', to: null, body: 'تنبيه للكل', task: null, file: null, at, read: 1 },
+    { id: 2, from: 'u-gm', to: 'u-w1', body: 'وصلت لفين؟', task: { id: 't-1', title: 'إقرار قيمة مضافة', client: 'ممول تجريبي', due: today }, file: null, at, read: 0 }];
+  window.__msg = (name, a) => {
+    const me = who().id, all = window.__msgs, inChat = (m, w) => w ? m.to && [m.from, m.to].includes(w) && [m.from, m.to].includes(me) : m.to === null;
+    if (name === 'msg_list') {
+      const chats = [...new Set(all.filter(m => m.to && [m.from, m.to].includes(me)).map(m => m.from === me ? m.to : m.from))];
+      return { office: { last: all.filter(m => !m.to).pop() || null, unread: 0 }, online: ['u-gm'], chats: chats.map(uid => ({ uid, last: all.filter(m => inChat(m, uid)).pop(), unread: all.filter(m => m.from === uid && m.to === me && !m.read).length })) };
+    }
+    if (name === 'msg_thread') return all.filter(m => inChat(m, a.p_with) && (!a.p_before || m.id < a.p_before));
+    if (name === 'msg_read') { all.forEach(m => { if (m.from === a.p_with && m.to === me && m.id <= a.p_upto) m.read = 1; }); return null; }
+    if (name === 'msg_find') return all.filter(m => m.body.includes(a.p_q));
+    if (name === 'msg_file') return btoa('hello');
+    const t = a.p_task && FIX.tasks.find(x => x.id === a.p_task);
+    const m = { id: all.length + 1, from: me, to: a.p_to, body: a.p_body, task: t ? { id: t.id, title: t.name, client: t.client, due: t.due } : null, file: a.p_file_name ? { name: a.p_file_name, type: a.p_file_type, size: 5 } : null, at, read: 0 };
+    all.push(m); return m;
+  };
+  function rpcResult(name, args) {
     if (name === 'app_me') return { data: who(), error: null };
     if (name === 'tax_pos_clients') return { data: [{ id: '1', name: 'ممول تجريبي', legal_entity: 'الشركات', activity_start: '2019-03-01', vat_reg_date: null, tax_period: 'calendar', period_start: '', period_end: '' }], error: null };
     if (name === 'att_gate') return { data: JSON.parse(localStorage.getItem('__mock_gate') || 'null'), error: null };
@@ -41,14 +60,18 @@
     if (name === 'sus_list') return { data: JSON.parse(localStorage.getItem('__mock_sus_list') || '[]'), error: null };
     if (name === 'sus_lift') { localStorage.setItem('__mock_sus_list', '[]'); return { data: null, error: null }; }
     if (name === 'hw_state') return { data: JSON.parse(localStorage.getItem('__mock_hw') || 'null'), error: null };
+    if (name.startsWith('msg_')) {
+      if (localStorage.getItem('__mock_nomsg')) return { data: null, error: { message: 'Could not find the function' } };
+      return { data: window.__msg(name, args || {}), error: null };
+    }
     if (name === 'app_schema_status') return { data: STATUS, error: null };
     if (name === 'app_schema_dump') return { data: '-- test', error: null };
     return { data: null, error: null };
   }
-  function rpcBuilder(name) {
+  function rpcBuilder(name, args) {
     const b = new Proxy({}, {
       get(_, k) {
-        if (k === 'then') return (ok, bad) => Promise.resolve(rpcResult(name)).then(ok, bad);
+        if (k === 'then') return (ok, bad) => Promise.resolve(rpcResult(name, args)).then(ok, bad);
         return () => b;
       }
     });
@@ -57,7 +80,7 @@
   const channel = () => { const c = { on: () => c, subscribe: () => c, unsubscribe: () => c }; return c; };
   window.supabase = {
     createClient() {
-      return { from: builder, rpc: (n, a) => { (window.__rpc = window.__rpc || []).push([n, a]); return rpcBuilder(n); }, channel, removeChannel() {}, removeAllChannels() {} };
+      return { from: builder, rpc: (n, a) => { (window.__rpc = window.__rpc || []).push([n, a]); return rpcBuilder(n, a); }, channel, removeChannel() {}, removeAllChannels() {} };
     }
   };
 })();

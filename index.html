@@ -1323,6 +1323,63 @@ td,.stat .num{font-variant-numeric:tabular-nums}
 }
 }
 @media print{h2>.i{margin-left:6px;vertical-align:-3px}.look,.hd-days{display:none!important}}
+/* ── الرسائل ── */
+.main:has(>.ms){padding:20px 24px}
+.ms{display:grid;grid-template-columns:330px minmax(0,1fr);grid-template-rows:minmax(0,1fr);height:calc(100dvh - 110px);min-height:360px;background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.ms-list{border-left:1px solid var(--line);display:flex;flex-direction:column;min-height:0;min-width:0}
+.ms-lh{padding:16px 16px 12px;display:flex;align-items:center;justify-content:space-between}.ms-lh h2{margin:0;font-size:19px;color:var(--strong)}
+.ms-s{margin:0 16px 10px}.ms-s input{width:100%}
+.ms-rows{overflow:auto;flex:1;padding:0 8px 8px}
+.ms-g{font-size:13px;color:var(--muted);padding:10px 10px 4px;font-weight:600}
+.ms-r{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:11px;padding:10px;border-radius:10px;align-items:center;width:100%;border:0;background:none;color:var(--ink);text-align:right;cursor:pointer}
+.ms-r:hover{background:var(--raised)}.ms-r.on{background:var(--accent-soft)}
+.ms-av{width:44px;height:44px;border-radius:50%;background:var(--raised);color:var(--accent-ink);display:grid;place-items:center;font-weight:700;font-size:17px;position:relative;flex:none;border:1px solid var(--line)}
+.ms-av.g{background:var(--accent);color:var(--on-accent);border:0}
+.ms-av.o::after{content:'';position:absolute;bottom:0;left:0;width:11px;height:11px;border-radius:50%;background:#22A06B;border:2px solid var(--card)}
+.ms-r b{display:block;font-size:14.5px;color:var(--strong);line-height:1.7}
+.ms-r p{margin:0;font-size:13px;font-weight:400;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.7}.ms-r.un p{color:var(--ink);font-weight:600}
+.ms-r time{font-size:12px;font-weight:400;color:var(--muted);display:block;text-align:left;line-height:1.9}
+.ms-c{background:var(--accent);color:var(--on-accent);border-radius:99px;min-width:21px;height:21px;font-size:12px;font-weight:700;display:grid;place-items:center;margin-right:auto;width:max-content;padding:0 6px}
+.ms-chat{display:flex;flex-direction:column;min-height:0;min-width:0;position:relative}
+.ms-ch{display:flex;align-items:center;gap:12px;padding:12px 18px;border-bottom:1px solid var(--line)}
+.ms-ch b{display:block;font-size:16px;color:var(--strong);line-height:1.6}.ms-ch small{color:var(--muted);font-size:13px}
+.ms-lock{margin-right:auto;display:flex;gap:6px;align-items:center;font-size:12.5px;color:var(--muted)}
+.ms-ib.ms-back{display:none}
+.tb-btn[hidden]{display:none!important}
+.ms-b{flex:1;overflow-y:auto;padding:16px 22px;background:var(--page);display:flex;flex-direction:column;gap:5px}
+.ms-b>:first-child{margin-top:auto}
+.ms-b .empty{margin:auto}
+.ms-d{align-self:center;font-size:12.5px;color:var(--muted);background:var(--card);border:1px solid var(--line);padding:2px 13px;border-radius:99px;margin:8px 0}
+.ms-m{flex:none;max-width:66%;padding:9px 14px 6px;border-radius:14px;font-size:14.5px;line-height:1.75;background:var(--card);border:1px solid var(--line);color:var(--ink);align-self:flex-end;border-bottom-left-radius:4px;overflow-wrap:anywhere}
+.ms-m.me{align-self:flex-start;background:var(--accent);border-color:var(--accent);color:var(--on-accent);border-radius:14px;border-bottom-right-radius:4px}
+.ms-m p{margin:0;white-space:pre-wrap}
+.ms-m small{display:flex;gap:6px;justify-content:flex-end;font-size:11.5px;opacity:.75;line-height:1.6}
+.ms-m .who{display:block;font-weight:700;font-size:13px;color:var(--second-ink)}
+.ms-card{display:flex;gap:10px;align-items:center;border:1px solid var(--line);background:var(--raised);color:var(--ink);border-radius:10px;padding:9px 12px;margin:3px 0 5px;width:100%;text-align:right;cursor:pointer;white-space:normal}
+.ms-card:hover{border-color:var(--accent)}
+.ms-card svg,.ms-at svg{color:var(--accent-ink);flex:none}.ms-card b,.ms-at b{display:block;font-size:14px;line-height:1.6;color:var(--strong)}.ms-card span,.ms-at span{font-size:12.5px;font-weight:400;color:var(--muted);line-height:1.6;display:block}
+.ms-at{display:flex;align-items:center;gap:10px;margin:10px 16px 0;padding:8px 13px;border-radius:10px;background:var(--accent-soft)}
+.ms-at button{margin-right:auto}
+.ms-f{display:flex;gap:9px;align-items:flex-end;padding:12px 16px;border-top:1px solid var(--line)}
+#msAttach:not(:empty){border-top:1px solid var(--line)}#msAttach:not(:empty)+.ms-f{border-top:0}
+.ms-f textarea{flex:1;min-width:0;min-height:44px;height:44px;max-height:130px;padding:9px 14px;border-radius:11px;resize:none;line-height:1.6}
+.ms-ib{width:44px;height:44px;padding:0;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);display:grid;place-items:center;flex:none;cursor:pointer}
+.ms-ib.go{background:var(--accent);color:var(--on-accent);border:0}.ms-ib:disabled{opacity:.5}
+.ms-pk{position:absolute;bottom:76px;right:14px;width:min(430px,calc(100% - 28px));max-height:min(420px,calc(100% - 90px));display:flex;flex-direction:column;background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:var(--sh-lg);padding:14px;z-index:5}
+.ms-pk h3{margin:0 0 9px;font-size:15.5px;color:var(--strong);display:flex;justify-content:space-between;align-items:center}.ms-pk input{width:100%;margin-bottom:8px}.ms-pk>div{overflow:auto;min-height:0}
+#msPop{position:fixed;left:28px;bottom:28px;width:min(350px,calc(100vw - 24px));background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:var(--sh-lg);padding:14px 16px;z-index:95}
+#msPop .t{display:flex;gap:11px;align-items:center;cursor:pointer}#msPop .t>div{min-width:0;flex:1}#msPop b{font-size:14.5px;color:var(--strong);display:block;line-height:1.6}#msPop p{margin:0;font-size:13.5px;line-height:1.7;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#msPop .a{display:flex;gap:8px;margin-top:11px}#msPop input{flex:1;min-width:0}
+body:has(#hwBar) #msPop{bottom:110px}
+body:has(.ms) #hwBar{bottom:auto;top:78px}
+@media(max-width:900px){
+  .main:has(>.ms){padding:0 0 70px}
+  .ms{height:calc(100dvh - 125px - env(safe-area-inset-bottom));grid-template-columns:minmax(0,1fr);border:0;border-radius:0}
+  .ms-list{border:0}.ms.chat .ms-list,.ms:not(.chat) .ms-chat{display:none}
+  .ms-ib.ms-back{display:grid;border:0;width:36px;background:none}.ms-lock{display:none}
+  .ms-m{max-width:84%}.ms-b{padding:12px 14px}.ms-ch{padding:9px 12px}.ms-f{padding:10px 12px}.ms-f textarea{font-size:16px}
+  #msPop{left:12px;bottom:80px}body:has(#hwBar) #msPop{bottom:170px}
+}
 </style>
 </head>
 <body>
@@ -1398,6 +1455,10 @@ td,.stat .num{font-variant-numeric:tabular-nums}
       <button class="tb-btn portal-btn" id="portalBtn" type="button" onclick="openPortal()" title="فتح بوابة المستندات بنفس حسابك" aria-label="بوابة المستندات">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M12 11v5m-2.5-2.5L12 16l2.5-2.5"/></svg>
         <span>بوابة المستندات</span>
+      </button>
+      <button class="tb-btn notif-btn" id="msgBtn" type="button" onclick="navigateTo('messages')" title="الرسائل" aria-label="الرسائل" hidden>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 11.5a8.4 8.4 0 0 1-12.2 7.5L3 21l2-5.6A8.4 8.4 0 1 1 21 11.500z"/></svg>
+        <span class="notif-badge" id="msgBadge">0</span>
       </button>
       <div class="notif-wrap" id="notifWrap">
         <button class="tb-btn notif-btn" type="button" onclick="toggleNotifPanel(event)" title="مركز الإشعارات" aria-label="الإشعارات">
@@ -2280,7 +2341,7 @@ async function doSignup() {
 }
   
 async function doLogout() {
-  closeUserMenu();
+  closeUserMenu(); msPopHide();
   try {
     await db.rpc('app_logout');
   } catch (err) {
@@ -2342,10 +2403,10 @@ async function enterApp() {
   await Promise.all([fetchAll(), loadMyPerms()]);
   if (!currentUser) return;
   await sapLoad().catch(e => console.error('sap:', e));
-  await Promise.all([hwLoad().catch(e => console.error('hourly:', e)), attLoad().catch(e => console.error('attendance:', e)), susLoad().catch(e => console.error('suspension:', e))]);
+  await Promise.all([hwLoad().catch(e => console.error('hourly:', e)), attLoad().catch(e => console.error('attendance:', e)), susLoad().catch(e => console.error('suspension:', e)), msLoad().catch(e => console.error('messages:', e))]);
   hrTab = ''; gmAlerts = { drafts: 0, quality: 0 };
   buildSidebar();
-  setupRealtime();
+  setupRealtime(); msStart();
   navigateTo(homeView());
   refreshGmAlerts(true);
   if (!attLocked() && !susFull()) { ensureTaxTasks(); ensureRecurTasks(); ensureObTasks(); }
@@ -2358,6 +2419,7 @@ async function enterApp() {
 // page = [المعرّف، اسم التبويب، الاسم الكامل لو هي الصفحة الوحيدة الظاهرة في القسم، الأيقونة]
 const SECTIONS = [
   { key: 'home', icon: '🏠', label: 'الرئيسية', pages: [['dashboard', 'الرئيسية']] },
+  { key: 'messages', icon: '💬', label: 'الرسائل', pages: [['messages', 'الرسائل']] },
   { key: 'tasks', icon: '📋', label: 'المهام', pages: [['tasks-all', 'كل المهام', 'جميع المهام', '📋'], ['tasks-today', 'اليوم', 'متابعة اليوم', '📅'], ['task-review', 'المراجعة والاعتماد', 'المراجعة والاعتماد', '🔍'], ['completed', 'المنجزات', 'سجل المنجزات', '✅']] },
   { key: 'tax', icon: '🏛️', label: 'الضرائب', pages: [['obligations', 'جدول الالتزامات', 'جدول الالتزامات', '🗓️'], ['exam-sessions', 'مواعيد جلسات لجان ومحاكم', 'مواعيد جلسات لجان ومحاكم', '⚖️'], ['sap-check', 'متابعة الساب', 'متابعة منظومة الساب', '🔁'], ['tax-position', 'الموقف الضريبي', 'الموقف الضريبي', '⚖️'], ['required-exams', 'الفحوصات المطلوبة', 'الفحوصات الضريبية المطلوبة', '📋']] },
   { key: 'clients', icon: '👥', label: 'الممولين', pages: [['clients-data', 'الممولين', 'الممولين', '👥'], ['client-obligations', 'التزامات الممولين', 'التزامات الممولين', '🗓️']] },
@@ -2383,14 +2445,15 @@ function navSections() {        // المسموح فقط، والقسم الفا
   const list = SECTIONS.map(sec => ({ ...sec, pages: sec.pages.filter(([id]) => allowed(sec, id) && (!SHARED_PAGES[id] || home(id) === sec.key)) }))
     .filter(sec => sec.pages.length)
     .map(sec => sec.pages.length === 1 && sec.pages[0][2] ? { ...sec, label: sec.pages[0][2], icon: sec.pages[0][3] } : sec);
-  const office = list.filter(x => !x.personal && x.key !== 'settings'), mine = list.filter(x => x.personal);
+  const office = list.filter(x => !x.personal && !['settings', 'messages'].includes(x.key)), mine = list.filter(x => x.personal);
+  (isAdmin() || !mine.length ? office : mine).splice(1, 0, ...list.filter(x => x.key === 'messages'));   // الرسائل تاني حاجة في القايمة
   return { office, mine, settings: list.filter(x => x.key === 'settings') };
 }
 const navList = () => { const n = navSections(); return isAdmin() ? [...n.office, ...n.mine, ...n.settings] : [...n.mine, ...n.office, ...n.settings]; };
 const sectionOf = view => navList().find(sec => sec.pages.some(p => p[0] === (view === 'daily-report' ? 'reports' : view)));
 function navBadges() {
   const pending = pcan('hr-approvals') ? users.filter(u => u.status === 'pending').length : 0;
-  return { hr: pending + (isGM() ? gmAlerts.quality : 0), invoices: isGM() ? gmAlerts.drafts : 0, 'task-review': tasks.filter(needsMe).length };
+  return { messages: msUnread(), hr: pending + (isGM() ? gmAlerts.quality : 0), invoices: isGM() ? gmAlerts.drafts : 0, 'task-review': tasks.filter(needsMe).length };
 }
 
 /* ═══════════════════ ACT AS EMPLOYEE (admin only) ═══════════════════ */
@@ -2465,7 +2528,7 @@ async function switchActingUser(id) {
   if (id) { const r = await db.rpc('hr_perms_of', { p_user: id }); target = { ...target, acts: r.error ? defaultActs(target) : r.data }; }
   currentUser = target;
   custodyViewUserId = null;
-  closeNotifPanel(); closeUserMenu();
+  closeNotifPanel(); closeUserMenu(); msPopHide();
   updateUserPill();
   buildSidebar();
   navigateTo(homeView());
@@ -2486,6 +2549,8 @@ function buildSidebar() {
   document.getElementById('mobileNav').innerHTML = navList().map(sec => `<button class="mob-item" data-sec="${sec.key}" onclick="navigateTo('${sec.pages[0][0]}')" style="position:relative">
       <span class="icon">${sec.icon}</span>${sec.label}${count(sec) ? `<span class="badge" style="position:absolute;top:-2px;right:-2px">${count(sec)}</span>` : ''}</button>`).join('');
   if (susFull()) document.getElementById('sidebarNav').innerHTML = '<div class="nav-item active"><span class="icon">⛔</span>موقوف</div>';
+  document.getElementById('msgBtn').hidden = !msOn();
+  const mb = document.getElementById('msgBadge'); mb.textContent = badges.messages > 99 ? '99+' : badges.messages; mb.classList.toggle('show', badges.messages > 0);
   ['portalBtn', 'notifWrap', 'tbSearch'].forEach(id => { document.getElementById(id).style.display = susFull() ? 'none' : ''; });
   markNav();
 }
@@ -2519,6 +2584,7 @@ function navigateTo(view) {
 
   switch (view) {
     case 'dashboard': renderAdminDashboard(main); break;
+    case 'messages': pending = renderMessages(main); break;
     case 'hr': pending = renderHR(main); break;
     case 'my-attendance': pending = renderMyAttendance(main); break;
     case 'my-payroll': pending = renderMyPayroll(main); break;
@@ -2608,7 +2674,7 @@ function buildNotesWithStages(cleanNotes, stages) {
 
 function stagesBtn(t) {
   const count = getTaskStages(t).length;
-  return `${isTaxPosProc(t) ? '' : `<button class="btn-stages btn-sm" type="button" onclick="openStagesModal('${t.id}')">📋 المراحل${count > 0 ? `<span class="stages-count">${count}</span>` : ''}</button>`}${guideBtn(t)}${taxBtn(t)}${examRepBtn(t)}${ecBtns(t)}${examResBtn(t)}${examAppealBtn(t)}${claimBtn(t)}`;
+  return `${msTaskBtn(t)}${isTaxPosProc(t) ? '' : `<button class="btn-stages btn-sm" type="button" onclick="openStagesModal('${t.id}')">📋 المراحل${count > 0 ? `<span class="stages-count">${count}</span>` : ''}</button>`}${guideBtn(t)}${taxBtn(t)}${examRepBtn(t)}${ecBtns(t)}${examResBtn(t)}${examAppealBtn(t)}${claimBtn(t)}`;
 }
 
 let stagesHad = new Set();   // المراحل اللي كانت موجودة لما الشاشة اتفتحت
@@ -5954,6 +6020,277 @@ async function susLift(id) {
 }
 const attLockBox = () => !attLocked() ? '' : `<div class="panel" style="border-right:4px solid var(--gold);margin-bottom:14px"><h2 style="margin:0 0 6px">🔒 سجّل حضورك الأول</h2>
   <p style="margin:0;line-height:1.9">${attGate.status ? `اليوم متسجّل «${esc(ATT_STATUS[attGate.status] || attGate.status)}»، فالبرنامج مقفول النهارده. لو إنت شغال كلّم المدير يعدّل الحضور.` : 'مش هتقدر تفتح أي صفحة أو تحفظ أي شغل غير بعد ما تسجّل حضور المكتب أو المأمورية.'}</p></div>`;
+/* ── الرسائل (sql/messages.sql): خاص بين اتنين + «المكتب كله». السيرفر بيرجّع رسايل صاحب الحساب نفسه بس ── */
+const MS_ALL = '*', MS_MAX = 5 * 1024 * 1024;
+const msSvg = (d, s = 20) => `<svg viewBox="0 0 24 24" width="${s}" height="${s}" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
+const MS_IC = { msg: 'M21 11.5a8.4 8.4 0 0 1-12.2 7.500L3 21l2-5.600A8.400 8.400 0 1 1 21 11.500z', send: 'M20 4 3 11l7 3 3 7z', clip: 'm20 11-8.500 8.500a5 5 0 0 1-7-7L13 4a3.300 3.300 0 0 1 4.700 4.700l-8.500 8.500a1.700 1.700 0 0 1-2.400-2.400L14.500 7.100', task: 'M9 4H7a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-2M9 3h6v3H9zM9 11h6M9 15h4', file: 'M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8zM14 3v5h5', lock: 'M7 11h10a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2zM8 11V8a4 4 0 0 1 8 0v3', back: 'm9 5 7 7-7 7' };
+let msReady = null, msUid = null, msData = null, msAt = 0, msBusy = false, msTop = 0;   // msTop = آخر رسالة شوفناها، عشان التنبيه
+let msWith = null, msRows = [], msMore = false, msPick = false, msFound = null, msFindT = 0, msPopT = 0, msCh = null;
+const msDrafts = {};        // المكتوب ولسه ما اتبعتش، لكل محادثة: {text, task, file, noTask}
+const msMe = () => realUser || currentUser;
+const msOn = () => !!currentUser && !isActing() && !attLocked() && !susFull() && msReady === true;
+const msDraft = k => msDrafts[k] = msDrafts[k] || { text: '', task: null, file: null };
+const msKey = m => m.to === null ? MS_ALL : m.from === msMe().id ? m.to : m.from;
+const msArg = k => k === MS_ALL ? null : k;
+const msName = id => id === MS_ALL ? 'المكتب كله' : (users.find(u => u.id === id) || {}).name || 'موظف سابق';
+const msOnline = id => !!msData && (msData.online || []).includes(id);
+const msAv = id => id === MS_ALL ? `<span class="ms-av g">${msSvg(MS_IC.msg, 21)}</span>` : `<span class="ms-av${msOnline(id) ? ' o' : ''}">${esc(msName(id).charAt(0))}</span>`;
+const msDayOf = at => new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Cairo' }).format(new Date(at));
+const msTime = at => new Date(at).toLocaleTimeString('ar-EG-u-nu-latn', { timeZone: 'Africa/Cairo', hour: 'numeric', minute: '2-digit' });
+function msDay(at) {
+  const d = msDayOf(at), y = new Date(todayStr() + 'T12:00:00Z'); y.setUTCDate(y.getUTCDate() - 1);
+  return d === todayStr() ? 'النهارده' : d === y.toISOString().slice(0, 10) ? 'أمس' : susDay(d);
+}
+const msBrief = m => (m.from === msMe().id ? 'أنت: ' : m.to === null ? msName(m.from).split(' ')[0] + ': ' : '') + (m.body || (m.file ? 'ملف: ' + m.file.name : m.task ? 'مهمة: ' + m.task.title : ''));
+const msUnread = () => !msOn() || !msData ? 0 : msData.office.unread + msData.chats.reduce((n, c) => n + c.unread, 0);
+
+async function msLoad() {
+  const me = msMe(); if (!me) return;
+  if (msUid !== me.id) { msUid = me.id; msReady = null; msData = null; msWith = null; msRows = []; msTop = 0; msFound = null; Object.keys(msDrafts).forEach(k => delete msDrafts[k]); }
+  msAt = Date.now();
+  const { data, error } = await db.rpc('msg_list');
+  if (!msMe() || msMe().id !== me.id) return;
+  if (error) { if (sqlMissing(error)) msReady = false; return; }
+  const first = !msData, lasts = !data ? [] : [data.office.last, ...data.chats.map(c => c.last)].filter(Boolean);
+  msReady = !!data; msData = data;
+  const top = Math.max(0, ...lasts.map(m => m.id)), fresh = lasts.filter(m => m.id > msTop && m.from !== me.id).sort((a, b) => b.id - a.id)[0];
+  msTop = Math.max(msTop, top);
+  if (!first && fresh && msOn() && !(currentView === 'messages' && msWith === msKey(fresh))) msPopShow(fresh);
+}
+async function msPoll() {
+  if (msBusy || !currentUser) return;
+  msBusy = true;
+  try {
+    const n = msUnread(), was = msReady;
+    await msLoad();
+    if (!currentUser) return;
+    if (currentView === 'messages' && msOn() && msWith && document.getElementById('msBody')) await msSync();
+    if (was !== msReady || n !== msUnread()) buildSidebar();
+    msList();
+  } finally { msBusy = false; }
+}
+// الرسالة نفسها مش بتعدّي من القناة دي، دي مجرد «فيه جديد» من غير أي بيانات، وكل واحد بيسأل السيرفر عن رسايله
+function msStart() {
+  if (msCh || msReady !== true) return;
+  try { msCh = db.channel('msg-ping').on('broadcast', { event: 'new' }, () => { if (msOn() && document.visibilityState === 'visible' && Date.now() - msAt > 1500) msPoll().catch(() => {}); }); msCh.subscribe(); } catch (e) { msCh = null; }
+}
+const msPing = () => { try { msCh && msCh.send && Promise.resolve(msCh.send({ type: 'broadcast', event: 'new', payload: {} })).catch(() => {}); } catch (e) { /* السؤال الدوري بيغطّي */ } };
+setInterval(() => {
+  if (currentUser && !isActing() && !attLocked() && !susFull() && msReady !== false && document.visibilityState === 'visible' && Date.now() - msAt > (currentView === 'messages' ? 6e3 : 20e3)) msPoll().catch(() => {});
+}, 2000);
+
+/* الصفحة */
+async function renderMessages(el) {
+  if (msReady !== true) { await msLoad(); if (currentView !== 'messages') return; }
+  if (msReady !== true) { el.innerHTML = msReady === false ? '<div class="notice">شغّل ملف <b>sql/messages.sql</b> في Supabase الأول، وبعدها حدّث الصفحة.</div>' : '<div class="empty">تعذّر تحميل الرسائل، جرّب تاني بعد شوية</div>'; return; }
+  buildSidebar(); msStart();
+  el.innerHTML = `<div class="ms" id="msBox"><div class="ms-list"><div class="ms-lh"><h2>الرسائل</h2><button class="btn-primary btn-sm" type="button" onclick="msNew()">＋ رسالة جديدة</button></div>
+    <div class="ms-s"><input id="msQ" type="search" placeholder="دوّر باسم زميل أو كلمة في الرسايل" aria-label="بحث في الرسايل" oninput="msSearch()"></div><div class="ms-rows" id="msRows"></div></div>
+    <div class="ms-chat" id="msChat"></div></div>`;
+  msFound = null; msList();
+  if (msWith) await msOpen(msWith); else msChatDraw();
+}
+function msRow(id, m, unread, hit) {
+  return `<button type="button" class="ms-r${unread ? ' un' : ''}${id === msWith && !hit ? ' on' : ''}" onclick="msOpen('${esc(id)}')">${msAv(id)}<span style="min-width:0"><b>${esc(msName(id))}</b><p>${m ? esc(msBrief(m)) : id === MS_ALL ? 'كل الموظفين والمدير' : 'ابدأ محادثة'}</p></span>
+    <span>${m ? `<time>${msDayOf(m.at) === todayStr() ? msTime(m.at) : msDay(m.at)}</time>` : ''}${unread ? `<span class="ms-c">${unread}</span>` : ''}</span></button>`;
+}
+function msList() {
+  const box = document.getElementById('msRows'); if (!box || !msData) return;
+  const q = tbNorm(document.getElementById('msQ').value), chats = [...msData.chats].sort((a, b) => b.last.id - a.last.id), hit = id => !q || tbNorm(msName(id)).includes(q);
+  const rest = users.filter(u => u.status === 'approved' && u.id !== msMe().id && !chats.some(c => c.uid === u.id) && hit(u.id)), mine = chats.filter(c => hit(c.uid));
+  const html = (hit(MS_ALL) ? `<div class="ms-g">للكل</div>${msRow(MS_ALL, msData.office.last, msData.office.unread)}` : '')
+    + (mine.length ? `<div class="ms-g">رسائل خاصة</div>${mine.map(c => msRow(c.uid, c.last, c.unread)).join('')}` : '')
+    + (rest.length ? `<div class="ms-g">باقي الزملاء</div>${rest.map(u => msRow(u.id, null, 0)).join('')}` : '')
+    + (q && msFound && msFound.length ? `<div class="ms-g">في الرسايل</div>${msFound.map(m => msRow(msKey(m), m, 0, true)).join('')}` : '');
+  const out = html || '<div class="empty">مفيش نتيجة</div>';
+  if (box._html !== out) { box._html = out; box.innerHTML = out; }
+}
+function msSearch() {
+  clearTimeout(msFindT); msFound = null; msList();
+  const q = document.getElementById('msQ').value.trim(); if (q.length < 2) return;
+  msFindT = setTimeout(async () => {
+    const { data, error } = await db.rpc('msg_find', { p_q: q }), i = document.getElementById('msQ');
+    if (!error && i && i.value.trim() === q) { msFound = data || []; msList(); }
+  }, 350);
+}
+function msNew() { const i = document.getElementById('msQ'); i.value = ''; msFound = null; msList(); i.focus(); const g = [...document.querySelectorAll('#msRows .ms-g')].pop(); if (g) g.scrollIntoView({ block: 'nearest' }); showToast('اختار الزميل من القايمة أو اكتب اسمه'); }
+
+async function msOpen(id) {
+  msWith = id; msRows = []; msMore = false; msPick = false;
+  const box = document.getElementById('msBox'); if (!box) return navigateTo('messages');
+  box.classList.add('chat'); msPopHide();
+  msChatDraw(true); msList();
+  await msSync(true);
+}
+function msClose() { msWith = null; msRows = []; document.getElementById('msBox').classList.remove('chat'); msChatDraw(); msList(); }
+async function msSync(first) {
+  const id = msWith, { data, error } = await db.rpc('msg_thread', { p_with: msArg(id), p_before: null });
+  if (msWith !== id || !document.getElementById('msBody')) return;
+  if (error) { if (first) document.getElementById('msBody').innerHTML = '<div class="empty">تعذّر تحميل الرسايل، بنجرّب تاني</div>'; return; }
+  const now = data || [], old = msRows.filter(m => !now.length || m.id < now[0].id);
+  if (first) msMore = now.length === 50;
+  const isNew = now.length && (!msRows.length || now[now.length - 1].id > msRows[msRows.length - 1].id);
+  msRows = [...old, ...now];
+  const last = msRows.filter(m => m.from !== msMe().id).pop();
+  // لو آخر رسالة جاية كانت عن مهمة، الرد بيبقى عن نفس المهمة (وممكن يشيلها)
+  if (isNew && id !== MS_ALL) { const end = msRows[msRows.length - 1], d = msDraft(id); if (end.from !== msMe().id && end.task && !d.task && d.skip !== end.id) { d.task = end.task; d.auto = end.id; msAtt(); } }
+  msBody(first || isNew);
+  const c = id === MS_ALL ? msData && msData.office : msData && msData.chats.find(x => x.uid === id);
+  if (last && c && c.unread && document.visibilityState === 'visible') {
+    const r = await db.rpc('msg_read', { p_with: msArg(id), p_upto: last.id });
+    if (!r.error) { c.unread = 0; buildSidebar(); msList(); msPing(); }
+  }
+}
+async function msOlder() {
+  const id = msWith, b = document.getElementById('msBody'), h = b.scrollHeight;
+  const { data, error } = await db.rpc('msg_thread', { p_with: msArg(id), p_before: msRows[0].id });
+  if (error) return showToast('خطأ: ' + error.message);
+  if (msWith !== id) return;
+  msMore = (data || []).length === 50; msRows = [...(data || []), ...msRows]; msBody();
+  b.scrollTop = b.scrollHeight - h;
+}
+const msTaskTxt = t => [t.client, t.due ? 'الميعاد ' + susDay(t.due) : ''].filter(Boolean).join(' · ');
+const msSize = n => n >= 1048576 ? (n / 1048576).toFixed(1) + ' ميجا' : Math.max(1, Math.round(n / 1024)) + ' كيلو';
+function msBubble(m) {
+  const me = m.from === msMe().id, read = !me ? '' : m.to !== null ? (m.read ? '✓✓ اتقرت' : '✓ اتبعتت') : m.read ? `✓✓ قراها ${m.read}` : '✓ اتبعتت';
+  return `<div class="ms-m${me ? ' me' : ''}">${!me && m.to === null ? `<span class="who">${esc(msName(m.from))}</span>` : ''}
+    ${m.task ? `<button type="button" class="ms-card" onclick="msTask(${m.id})">${msSvg(MS_IC.task, 22)}<span><b>${esc(m.task.title)}</b><span>${esc(msTaskTxt(m.task))}</span></span></button>` : ''}
+    ${m.file ? `<button type="button" class="ms-card" onclick="msFile(${m.id},this)">${msSvg(MS_IC.file, 22)}<span><b>${esc(m.file.name)}</b><span>${msSize(m.file.size)} · اضغط ${MS_IMG.test(m.file.type) ? 'للفتح' : 'للتنزيل'}</span></span></button>` : ''}
+    ${m.body ? `<p>${esc(m.body)}</p>` : ''}<small>${msTime(m.at)}${read ? `<span>${read}</span>` : ''}</small></div>`;
+}
+function msBody(down) {
+  const b = document.getElementById('msBody'); if (!b) return;
+  let day = '';
+  const html = (msMore ? '<button type="button" class="btn-ghost btn-sm" style="align-self:center" onclick="msOlder()">رسايل أقدم</button>' : '')
+    + (msRows.map(m => { const d = msDayOf(m.at), h = d === day ? '' : `<span class="ms-d">${msDay(m.at)}</span>`; day = d; return h + msBubble(m); }).join('') || '<div class="empty">مفيش رسايل لسه. اكتب أول رسالة</div>');
+  if (b._html === html) return;
+  const end = down && (b.scrollHeight - b.scrollTop - b.clientHeight < 160 || !b._html || msRows.length && msRows[msRows.length - 1].from === msMe().id);
+  b._html = html; b.innerHTML = html;
+  if (end) b.scrollTop = b.scrollHeight;
+}
+function msChatDraw(wait) {
+  const el = document.getElementById('msChat'); if (!el) return;
+  if (!msWith) { el.innerHTML = '<div class="ms-b"><div class="empty">اختار محادثة من القايمة</div></div>'; return; }
+  const all = msWith === MS_ALL, d = msDraft(msWith), gone = !all && !users.some(u => u.id === msWith && u.status === 'approved');
+  el.innerHTML = `<div class="ms-ch"><button class="ms-ib ms-back" type="button" onclick="msClose()" aria-label="رجوع للقايمة">${msSvg(MS_IC.back, 22)}</button>${msAv(msWith)}
+      <div><b>${esc(msName(msWith))}</b><small>${all ? 'كل الموظفين والمدير' : msOnline(msWith) ? 'متصل دلوقتي' : 'غير متصل'}</small></div>${all ? '' : `<span class="ms-lock">${msSvg(MS_IC.lock, 15)}محادثة خاصة بينكم انتو الاتنين بس</span>`}</div>
+    <div class="ms-b" id="msBody">${wait ? '<div class="empty">جاري التحميل...</div>' : ''}</div>
+    ${gone ? '<div class="ms-f muted">الحساب ده مش شغال دلوقتي</div>' : `<div id="msAttach"></div><div class="ms-f">
+      <button class="ms-ib" type="button" onclick="document.getElementById('msFileIn').click()" title="ابعت ملف" aria-label="ابعت ملف">${msSvg(MS_IC.clip)}</button><input type="file" id="msFileIn" hidden onchange="msFileSet(this)">
+      <button class="ms-ib" type="button" onclick="msPickOpen()" title="الكلام عن مهمة" aria-label="الكلام عن مهمة">${msSvg(MS_IC.task)}</button>
+      <textarea id="msText" rows="1" maxlength="4000" placeholder="اكتب رسالتك…" aria-label="الرسالة" oninput="msTyped(this)" onkeydown="msKeyDown(event)">${esc(d.text)}</textarea>
+      <button class="ms-ib go" id="msGo" type="button" onclick="msSend()" title="إرسال" aria-label="إرسال">${msSvg(MS_IC.send)}</button></div>`}<div id="msPickBox"></div>`;
+  const t = document.getElementById('msText'); if (t) { msGrow(t); if (matchMedia('(pointer:fine)').matches) t.focus(); }
+  msAtt();
+}
+const msGrow = t => { t.style.height = '44px'; t.style.height = Math.min(130, t.scrollHeight + 2) + 'px'; };
+function msTyped(t) { msDraft(msWith).text = t.value; msGrow(t); }
+function msKeyDown(e) { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && matchMedia('(pointer:fine)').matches) { e.preventDefault(); msSend(); } }
+// المهمة والملف اللي هيتبعتوا مع الرسالة
+function msAtt() {
+  const el = document.getElementById('msAttach'); if (!el) return;
+  const d = msDraft(msWith);
+  el.innerHTML = (d.task ? `<div class="ms-at">${msSvg(MS_IC.task, 21)}<div><b>بخصوص: ${esc(d.task.title)}</b><span>${esc(msTaskTxt(d.task))}</span></div><button type="button" class="btn-ghost btn-sm" onclick="msTaskDrop()">شيل المهمة</button></div>` : '')
+    + (d.file ? `<div class="ms-at">${msSvg(MS_IC.file, 21)}<div><b>${esc(d.file.name)}</b><span>${msSize(d.file.size)}</span></div><button type="button" class="btn-ghost btn-sm" onclick="msFileDrop()">شيل الملف</button></div>` : '');
+}
+function msTaskDrop() { const d = msDraft(msWith); d.skip = d.auto; d.task = null; msAtt(); }
+function msFileDrop() { msDraft(msWith).file = null; msAtt(); }
+function msFileSet(input) {
+  const f = input.files[0]; input.value = ''; if (!f) return;
+  if (!f.size) return showToast('الملف فاضي');
+  if (f.size > MS_MAX) return showToast('الملف أكبر من 5 ميجا');
+  msDraft(msWith).file = f; msAtt();
+}
+// المهام اللي ينفع يتكلم عنها: اللي ليه فيها دور، أو كلها لو عنده صفحة كل المهام. المشتركة مع الشخص ده الأول
+const msSees = t => pcan('tasks-all') || ownTask(t) || isReviewer(t);
+const msTaskOf = t => ({ id: t.id, title: tName(t), client: t.client, due: String(t.due_date || '').slice(0, 10) });
+function msPickOpen() {
+  msPick = !msPick;
+  document.getElementById('msPickBox').innerHTML = !msPick ? '' : `<div class="ms-pk"><h3>الكلام عن أنهي مهمة؟<button type="button" class="btn-ghost btn-sm" onclick="msPickOpen()">إغلاق</button></h3><input id="msPickQ" type="search" placeholder="دوّر باسم المهمة أو الممول" oninput="msPickDraw()"><div id="msPickList"></div></div>`;
+  if (msPick) { msPickDraw(); document.getElementById('msPickQ').focus(); }
+}
+function msPickDraw() {
+  const q = tbNorm(document.getElementById('msPickQ').value), who = msWith === MS_ALL ? '' : msName(msWith);
+  const rank = t => (isOpen(t) ? 0 : 2) + (who && (t.assignee === who || t.reviewer === who) ? 0 : 1);
+  const list = tasks.filter(t => msSees(t) && (q ? tbNorm([tName(t), t.client, getProcedureNo(t)].join(' ')).includes(q) : isOpen(t)))
+    .sort((a, b) => rank(a) - rank(b) || String(a.due_date || '9').localeCompare(String(b.due_date || '9'))).slice(0, 30);
+  document.getElementById('msPickList').innerHTML = list.map(t => { const x = msTaskOf(t); return `<button type="button" class="ms-card" onclick="msPickSet('${esc(t.id)}')">${msSvg(MS_IC.task, 21)}<span><b>${esc(x.title)}</b><span>${esc(msTaskTxt(x))}</span></span></button>`; }).join('') || '<div class="empty">مفيش مهمة مطابقة</div>';
+}
+function msPickSet(id) { const t = tasks.find(x => x.id === id); if (!t) return; msDraft(msWith).task = msTaskOf(t); if (msPick) msPickOpen(); msAtt(); document.getElementById('msText').focus(); }
+const msB64 = f => new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(',')[1] || ''); r.onerror = () => no(new Error('تعذر قراءة الملف')); r.readAsDataURL(f); });
+async function msSend() {
+  const id = msWith, d = msDraft(id), go = document.getElementById('msGo'), text = d.text.trim();
+  if (go.disabled) return;
+  if (!text && !d.task && !d.file) return showToast('اكتب الرسالة الأول');
+  go.disabled = true;
+  try {
+    const sent = { ...d }, f = d.file;
+    const { data, error } = await db.rpc('msg_send', { p_to: msArg(id), p_body: text, p_task: d.task ? d.task.id : null, p_file_name: f ? f.name : null, p_file_type: f ? f.type : null, p_file_data: f ? await msB64(f) : null });
+    if (error) return showToast('الرسالة ما اتبعتتش: ' + error.message);
+    if (d.text === sent.text) d.text = ''; if (d.task === sent.task) d.task = null; if (d.file === f) d.file = null;
+    msPing();
+    if (msWith === id && document.getElementById('msBody')) {
+      const t = document.getElementById('msText'); if (t) { t.value = d.text; msGrow(t); } msAtt();
+      if (data && !msRows.some(m => m.id === data.id)) { msRows.push(data); msBody(true); }
+    }
+    msPoll().catch(() => {});
+  } catch (e) { showToast('الرسالة ما اتبعتتش: ' + e.message); } finally { go.disabled = false; }
+}
+// فتح المهمة من الكارت
+function msTask(mid) {
+  const m = msRows.find(x => x.id === mid), t = m && tasks.find(x => x.id === m.task.id);
+  if (!t) return showToast('المهمة دي مش موجودة دلوقتي');
+  if (!msSees(t)) return showToast('المهمة دي مش من مهامك');
+  if (canEditForm(t)) editTask(t.id); else openStagesModal(t.id);
+}
+const MS_IMG = /^image\/(png|jpe?g|gif|webp)$/i;
+async function msFile(mid, btn) {
+  const m = msRows.find(x => x.id === mid); if (!m) return;
+  btn.disabled = true;
+  const { data, error } = await db.rpc('msg_file', { p_id: mid }); btn.disabled = false;
+  if (error || !data) return showToast('تعذّر فتح الملف' + (error ? ': ' + error.message : ''));
+  const img = MS_IMG.test(m.file.type), url = URL.createObjectURL(new Blob([Uint8Array.from(atob(data), c => c.charCodeAt(0))], { type: img ? m.file.type : 'application/octet-stream' }));
+  setTimeout(() => URL.revokeObjectURL(url), 300e3);
+  const dl = `<a class="btn-primary btn-sm" style="text-decoration:none" href="${url}" download="${esc(m.file.name)}">تنزيل</a>`;
+  if (img) return openVModal('msImg', esc(m.file.name), `<img src="${url}" alt="${esc(m.file.name)}" style="max-width:100%;max-height:70vh;display:block;margin:0 auto 12px">${dl}`, 900);
+  const a = document.createElement('a'); a.href = url; a.download = m.file.name; document.body.appendChild(a); a.click(); a.remove();
+}
+/* «كلّم المحاسب» من جدول المهام: المحاسب نفسه بيكلم المراجع، ولو مفيش بيكلم المدير العام */
+function msTaskPeer(t) {
+  const ok = u => u && u.status === 'approved' && u.id !== msMe().id, by = n => n && users.find(u => u.name === n && ok(u));
+  if (!ownTask(t)) { const u = users.find(x => t.assignee_id && x.id === t.assignee_id && ok(x)) || by(t.assignee); return u && [u, 'كلّم المحاسب']; }
+  const r = by(t.reviewer); if (r) return [r, r.is_gm ? 'كلّم المدير' : 'كلّم المراجع'];
+  const g = users.find(u => u.is_gm && ok(u)); return g && [g, 'كلّم المدير'];
+}
+function msTaskBtn(t) { const p = msOn() && msTaskPeer(t); return p ? `<button class="btn-stages btn-sm ms-talk" type="button" onclick="msTalk('${esc(t.id)}')" title="${esc(p[0].name)}">💬 ${p[1]}</button>` : ''; }
+function msTalk(id) {
+  const t = tasks.find(x => x.id === id), p = t && msTaskPeer(t); if (!p || !msOn()) return;
+  closeModals();
+  msDraft(p[0].id).task = msTaskOf(t); msWith = p[0].id; navigateTo('messages');
+}
+/* تنبيه رسالة جديدة + رد سريع */
+const msPopHide = () => { clearTimeout(msPopT); document.getElementById('msPop')?.remove(); };
+function msPopShow(m) {
+  const old = document.querySelector('#msPop input'); if (old && old.value.trim()) return;   // بيكتب رد، مانقطعهوش
+  msPopHide();
+  const id = msKey(m), el = document.createElement('div'); el.id = 'msPop'; el.setAttribute('role', 'status');
+  el.innerHTML = `<div class="t">${msAv(id)}<div><b>${esc(id === MS_ALL ? 'المكتب كله' : msName(id))}</b><p>${esc(msBrief(m))}</p>${m.task ? `<p class="muted">بخصوص: ${esc(m.task.title)}</p>` : ''}</div><button type="button" class="btn-ghost btn-sm" data-x>✕</button></div>
+    <form class="a"><input placeholder="رد سريع…" maxlength="4000" aria-label="رد سريع"><button class="btn-primary btn-sm">إرسال</button></form>`;
+  document.body.appendChild(el);
+  el.querySelector('[data-x]').onclick = e => { e.stopPropagation(); msPopHide(); };
+  el.querySelector('.t').onclick = () => { msWith = id; msPopHide(); navigateTo('messages'); };
+  const input = el.querySelector('input'), later = () => { clearTimeout(msPopT); msPopT = setTimeout(() => { if (input.value.trim() || document.activeElement === input) later(); else el.remove(); }, 12e3); };
+  later();
+  el.querySelector('form').onsubmit = async e => {
+    e.preventDefault(); const b = el.querySelector('form button'), text = input.value.trim(); if (!text || b.disabled) return;
+    b.disabled = true;
+    const r = await db.rpc('msg_send', { p_to: msArg(id), p_body: text, p_task: m.task && id !== MS_ALL ? m.task.id : null });
+    b.disabled = false;
+    if (r.error) return showToast('الرسالة ما اتبعتتش: ' + r.error.message);
+    await db.rpc('msg_read', { p_with: msArg(id), p_upto: m.id });
+    el.remove(); showToast('اتبعتت ✓'); msPing(); msPoll().catch(() => {});
+  };
+}
 function pcan(page, act = 'v') {
   if (!currentUser) return false;
   if (isGM()) return true;
@@ -5968,7 +6305,7 @@ const can = p => p === 'revenue' ? isGM() : p === 'vouchers' ? pcan('vouchers-ma
 const roleLabel = u => u.is_gm ? 'مدير عام' : u.role === 'admin' ? 'مدير' : 'موظف';
 const ROUTE_ALIAS = { employees: 'hr-employees', approvals: 'hr-approvals' };
 const hrTabs = () => HR_TABS.filter(t => pcan(t[0]));
-const routeAllowed = v => susFull() ? false : attLocked() ? v === 'my-attendance' : v === 'tax-position' ? pcan('reports') : v === 'client-obligations' ? canAssignTax() && (hasTax === true || isGM()) : v === 'obligations' ? !!currentUser && (hasTax === true || hasOb === true) : v === 'ratings' || v === 'required-exams' ? !!currentUser : v === 'sap-check' ? !!currentUser && (isGM() || (sapReady === true && sapFiles.length > 0)) : v === 'hr' ? hrTabs().length > 0 : v === 'daily-report' ? pcan('reports') : v === 'guides' ? hasGuides !== false && !!currentUser : v === 'task-review' ? !!hasReview && (pcan('tasks-all') || tasks.some(isReviewer)) : v === 'chart-accounts' ? pcan(v) || tpfMine().length > 0 : pcan(v);
+const routeAllowed = v => susFull() ? false : attLocked() ? v === 'my-attendance' : v === 'messages' ? !!currentUser && !isActing() && (msReady === true || isGM()) : v === 'tax-position' ? pcan('reports') : v === 'client-obligations' ? canAssignTax() && (hasTax === true || isGM()) : v === 'obligations' ? !!currentUser && (hasTax === true || hasOb === true) : v === 'ratings' || v === 'required-exams' ? !!currentUser : v === 'sap-check' ? !!currentUser && (isGM() || (sapReady === true && sapFiles.length > 0)) : v === 'hr' ? hrTabs().length > 0 : v === 'daily-report' ? pcan('reports') : v === 'guides' ? hasGuides !== false && !!currentUser : v === 'task-review' ? !!hasReview && (pcan('tasks-all') || tasks.some(isReviewer)) : v === 'chart-accounts' ? pcan(v) || tpfMine().length > 0 : pcan(v);
 function homeView() { return susFull() ? 'suspended' : attLocked() ? 'my-attendance' : pcan('dashboard') ? 'dashboard' : pcan('my-tasks') ? 'my-tasks' : (navList()[0] || { pages: [['settings']] }).pages[0][0]; }
 const ownTask = t => !!t && t.assignee === currentUser.name;
 const canEditTask = t => !(ownTask(t) && susHas('cur_tasks')) && (pcan('tasks-all', 'e') || (ownTask(t) && pcan('my-tasks', 'e')));
@@ -9615,6 +9952,7 @@ const SQL_CHECKS = [
   ['secret-log.sql', 'سجل إظهار ونسخ الباسوردات', ['tbl:secret_views', 'fn:log_secret_view']],
   ['trash-audit.sql', 'سلة المحذوفات وسجل التعديلات', ['tbl:trash_rows', 'tbl:audit_log', 'trg:trash_keep', 'trg:audit_money', 'fn:trash_restore']],
   ['att-required.sql', 'الحضور إلزامي قبل الاستخدام', ['fn:att_gate', 'fn:att_required_set', 'trg:a_att_need']],
+  ['messages.sql', 'الرسائل', ['tbl:msg_messages', 'tbl:msg_files', 'tbl:msg_people', 'fn:msg_list', 'fn:msg_send', 'fn:msg_find']],
   ['suspension.sql', 'إيقاف الموظفين', ['tbl:hr_suspensions', 'fn:sus_mine', 'fn:sus_set', 'col:hr_payslips.sus_days', 'trg:a_0_sus', 'trg:a_0_sus_row']],
   ['hourly-log.sql', 'تسجيل الشغل كل ساعة', ['fn:hw_state', 'fn:stage_add', 'trg:tasks_guard_stages', 'trg:daily_guard_hour']],
   ['mission-geo.sql', 'إثبات المأمورية بالموقع', ['col:hr_attendance_log.mission_geo', 'fn:hr_mission_geo']],

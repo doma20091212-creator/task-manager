@@ -275,3 +275,50 @@ test('تقرير الساعات: الساعة اللي فيها شغل على ا
   expect(regs).toEqual([[10, true, true], [11, true, true], [12, true, false], [13, true, false]]);
   expect(errors).toEqual([]);
 });
+
+test('الرسائل: محادثة خاصة عن مهمة، والرد بيبقى عليه نفس المهمة', async ({ page }) => {
+  const errors = await openApp(page, 'worker');
+  await expect(page.locator('#msgBadge')).toHaveText('1');
+  await page.locator('#msgBtn').click();
+  await page.locator('#msRows .ms-r', { hasText: 'المدير العام' }).click();
+  await expect(page.locator('#msBody .ms-m')).toContainText('وصلت لفين؟');
+  await expect(page.locator('#msAttach')).toContainText('إقرار قيمة مضافة');
+  await expect(page.locator('#msgBadge')).toBeHidden();
+  await page.locator('#msText').fill('<b>خلصت</b>');
+  await page.locator('#msGo').click();
+  await expect(page.locator('#msBody .ms-m.me')).toContainText('<b>خلصت</b>');
+  expect(await page.evaluate(() => window.__rpc.find(x => x[0] === 'msg_send')[1])).toMatchObject({ p_to: 'u-gm', p_task: 't-1', p_body: '<b>خلصت</b>' });
+  await expect(page.locator('#msAttach')).toBeEmpty();
+  await page.evaluate(() => { navigateTo('my-tasks'); window.__msgs.push({ id: 50, from: 'u-gm', to: 'u-w1', body: 'رسالة جديدة', task: null, file: null, at: new Date().toISOString(), read: 0 }); return msPoll(); });
+  await expect(page.locator('#msPop')).toContainText('رسالة جديدة');
+  await page.locator('#msPop input').fill('تمام');
+  await page.locator('#msPop form button').click();
+  await expect(page.locator('#msPop')).toHaveCount(0);
+  expect(errors).toEqual([]);
+});
+
+test('الرسائل: «كلّم المحاسب» من جدول المهام، ومقفولة أثناء العمل بصفة موظف', async ({ page }) => {
+  const errors = await openApp(page, 'gm');
+  await page.evaluate(() => navigateTo('tasks-all'));
+  await page.locator('.ms-talk').first().click();
+  await expect(page.locator('.ms-ch')).toContainText('محاسب تجريبي');
+  await expect(page.locator('#msAttach')).toContainText('بخصوص:');
+  await page.locator('#msFileIn').setInputFiles({ name: 'فاتورة.pdf', mimeType: 'application/pdf', buffer: Buffer.from('hello') });
+  await page.locator('#msGo').click();
+  await expect(page.locator('#msBody .ms-m.me').last()).toContainText('فاتورة.pdf');
+  await page.evaluate(() => switchActingUser('u-w1'));
+  await expect(page.locator('#msgBtn')).toBeHidden();
+  await page.evaluate(() => navigateTo('messages'));
+  await expect(page.locator('#msBox')).toHaveCount(0);
+  await expect(page.locator('#mainContent')).toContainText('غير مصرّح');
+  expect(errors).toEqual([]);
+});
+
+test('الرسائل: لو ملف SQL ما اتشغّلش، الموظف مابيشوفش الصفحة والمدير بيشوف التنبيه', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('__mock_nomsg', '1'));
+  const errors = await openApp(page, 'gm');
+  await expect(page.locator('#msgBtn')).toBeHidden();
+  await page.evaluate(() => navigateTo('messages'));
+  await expect(page.locator('#mainContent')).toContainText('messages.sql');
+  expect(errors).toEqual([]);
+});
