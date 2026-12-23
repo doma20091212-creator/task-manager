@@ -364,7 +364,7 @@ button,input,select,textarea{font-family:inherit}
 .ob-grid th,.ob-setup th{background:#fff;color:var(--navy);font-size:13.5px;line-height:1.6;padding:12px 10px 10px;border-bottom:2px solid var(--navy);text-align:center;vertical-align:bottom;white-space:nowrap}
 .ob-grid th:first-child,.ob-setup th:first-child{text-align:right;padding-right:18px}.ob-grid th small,.ob-setup th small{display:block;color:var(--muted);font-weight:500;font-size:12px;margin-bottom:5px}
 .ob-grid td,.ob-setup td{padding:6px 10px;border-bottom:1px solid var(--line-soft);text-align:center;vertical-align:middle}.ob-grid td:first-child,.ob-setup td:first-child{text-align:right;padding-right:18px}
-.ob-setup input[type=checkbox]{width:19px;height:19px}.ob-setup select{min-width:140px}
+.ob-setup td b{white-space:normal}.ob-setup input[type=checkbox]{width:19px;height:19px}.ob-setup select{min-width:125px;padding-right:10px}.ob-setup th,.ob-setup td{padding-left:5px;padding-right:5px}.ob-setup th{font-size:12.5px}.ob-setup td:first-child{min-width:150px}
 .ob-grid .ob-g td{background:#F3EFE2;color:var(--navy);font-weight:700;padding:8px 18px;text-align:right}.ob-g span{font-weight:500;color:var(--muted);font-size:12.5px;margin-right:12px}
 .ob-name{background:none;border:0;padding:4px 0;font-weight:700;color:var(--ink);font-size:14px;line-height:1.6;cursor:pointer;text-align:right}.ob-name:hover{color:var(--gold-dark);text-decoration:underline}
 .ob-cell{display:inline-flex;align-items:center;gap:7px;min-width:124px;background:none;border:0;border-radius:8px;padding:4px 6px;font-size:12.5px;font-weight:600;color:var(--ink);cursor:pointer;line-height:1.6}.ob-cell:hover{background:var(--off-white)}
@@ -1054,7 +1054,7 @@ const EN = {
   'إذن توريد': 'Receipt voucher', 'مصروف إجراء': 'Procedure expense', 'عهدة': 'Custody', 'مصروف مكتب': 'Office expense', 'الحركة المالية': 'Financial movements', 'رسوم الإجراءات': 'Procedure fees',
   'مفيش حركة مالية في اليوم ده': 'No financial movements on this day', 'الأقسام': 'Departments', 'عن يوم': 'for', 'المتأخرات والمراجعة والفحوصات والالتزامات حسب موقف النهارده': 'Overdue, review, exams and obligations are as of today',
   'جاري تجهيز التقرير': 'Preparing the report', 'اليوم اللي قبله': 'Previous day', 'الملخص': 'Summary', 'البند': 'Item', 'العدد': 'Count', 'تفاصيل العمل': 'Work details', 'المتأخرة': 'Overdue', 'أيام التأخير': 'Days late', 'جلسة': 'Session',
-  'اختر التقرير المطلوب': 'Choose a report', 'بتظهر لك التقارير المسموح لك بيها': 'You see the reports you have access to', 'إنجازات الموظفين': 'Employee achievements', 'تقارير الالتزامات الضريبية': 'Tax obligations reports',
+  'اختر التقرير المطلوب': 'Choose a report', 'بتظهر لك التقارير المسموح لك بيها': 'You see the reports you have access to', 'إنجازات الموظفين': 'Employee achievements', 'مبالغ الإقرارات والسداد': 'Tax obligations reports',
   'الموقف الضريبي للممول': 'Taxpayer tax position',
   // ── الإدارة المالية ومصروفات المكتب ──
   'صرف مستقل': 'Standalone payment', 'جداول الإدارة المالية غير مفعّلة بعد': 'Financial tables are not enabled yet', 'رسوم حكومية': 'Government fees', 'إدارية': 'Administrative', 'إجمالي أرصدة العهد': 'Total custody balances',
@@ -1640,7 +1640,7 @@ async function enterApp() {
 const SECTIONS = [
   { key: 'home', icon: '🏠', label: 'الرئيسية', pages: [['dashboard', 'الرئيسية']] },
   { key: 'tasks', icon: '📋', label: 'المهام', pages: [['tasks-all', 'كل المهام', 'جميع المهام', '📋'], ['tasks-today', 'اليوم', 'متابعة اليوم', '📅'], ['task-review', 'المراجعة والاعتماد', 'المراجعة والاعتماد', '🔍'], ['completed', 'المنجزات', 'سجل المنجزات', '✅']] },
-  { key: 'tax', icon: '🏛️', label: 'الضرائب', pages: [['obligations', 'جدول الالتزامات', 'جدول الالتزامات', '🗓️'], ['tax-obligations', 'الالتزامات الضريبية', 'الالتزامات الضريبية', '🧾'], ['exam-sessions', 'مواعيد جلسات لجان ومحاكم', 'مواعيد جلسات لجان ومحاكم', '⚖️'], ['sap-check', 'متابعة الساب', 'متابعة منظومة الساب', '🔁'], ['tax-position', 'الموقف الضريبي', 'الموقف الضريبي', '⚖️'], ['required-exams', 'الفحوصات المطلوبة', 'الفحوصات الضريبية المطلوبة', '📋']] },
+  { key: 'tax', icon: '🏛️', label: 'الضرائب', pages: [['obligations', 'جدول الالتزامات', 'جدول الالتزامات', '🗓️'], ['exam-sessions', 'مواعيد جلسات لجان ومحاكم', 'مواعيد جلسات لجان ومحاكم', '⚖️'], ['sap-check', 'متابعة الساب', 'متابعة منظومة الساب', '🔁'], ['tax-position', 'الموقف الضريبي', 'الموقف الضريبي', '⚖️'], ['required-exams', 'الفحوصات المطلوبة', 'الفحوصات الضريبية المطلوبة', '📋']] },
   { key: 'clients', icon: '👥', label: 'الممولين', pages: [['clients-data', 'الممولين', 'الممولين', '👥'], ['client-obligations', 'التزامات الممولين', 'التزامات الممولين', '🗓️']] },
   { key: 'billing', icon: '🧾', label: 'الفواتير والتحصيل', pages: [['invoices', 'الفواتير'], ['receipts', 'التوريدات'], ['client-statement', 'كشف الحساب'], ['accounts-summary', 'إجمالي الحسابات'], ['revenue-plan', 'خطة الإيراد'], ['claims', 'المطالبات'], ['uncollected', 'الفواتير غير المحصلة'], ['service-offers', 'عروض الخدمات']] },
   { key: 'cash', icon: '💰', label: 'الخزنة والمصروفات', pages: [['cash-vouchers', 'أذون الصرف', 'إذن صرف نقدية', '💵'], ['custody', 'العهدة', 'العهدة', '💰'], ['office-expenses', 'مصروفات المكتب', 'مصروفات المكتب', '🧮'], ['financial', 'ملخص الإدارة المالية', 'الإدارة المالية', '📒'], ['chart-accounts', 'دليل الحسابات', 'دليل الحسابات', '📚']] },
@@ -1807,7 +1807,6 @@ function navigateTo(view) {
     case 'task-review': renderTaskReview(main); break;
     case 'settings': renderSettings(main); break;
     case 'guides': renderGuides(main); break;
-    case 'tax-obligations': renderTaxPage(main); break;
     case 'obligations': renderObligations(main); break;
     case 'client-obligations': renderObSetup(main); break;
     case 'my-tasks': renderWorkerTasks(main); break;
@@ -5137,7 +5136,7 @@ const can = p => p === 'revenue' ? isGM() : p === 'vouchers' ? pcan('vouchers-ma
 const roleLabel = u => u.is_gm ? 'مدير عام' : u.role === 'admin' ? 'مدير' : 'موظف';
 const ROUTE_ALIAS = { employees: 'hr-employees', approvals: 'hr-approvals' };
 const hrTabs = () => HR_TABS.filter(t => pcan(t[0]));
-const routeAllowed = v => attLocked() ? v === 'my-attendance' : v === 'tax-position' ? pcan('reports') : v === 'client-obligations' ? isGM() : v === 'obligations' ? !!currentUser && (hasTax === true || hasOb === true) : v === 'ratings' || v === 'required-exams' ? !!currentUser : v === 'sap-check' ? !!currentUser && (isGM() || (sapReady === true && sapFiles.length > 0)) : v === 'hr' ? hrTabs().length > 0 : v === 'daily-report' ? pcan('reports') : v === 'guides' ? hasGuides !== false && !!currentUser : v === 'tax-obligations' ? hasTax === true && canAssignTax() : v === 'task-review' ? !!hasReview && (pcan('tasks-all') || tasks.some(isReviewer)) : v === 'chart-accounts' ? pcan(v) || tpfMine().length > 0 : pcan(v);
+const routeAllowed = v => attLocked() ? v === 'my-attendance' : v === 'tax-position' ? pcan('reports') : v === 'client-obligations' ? canAssignTax() && (hasTax === true || isGM()) : v === 'obligations' ? !!currentUser && (hasTax === true || hasOb === true) : v === 'ratings' || v === 'required-exams' ? !!currentUser : v === 'sap-check' ? !!currentUser && (isGM() || (sapReady === true && sapFiles.length > 0)) : v === 'hr' ? hrTabs().length > 0 : v === 'daily-report' ? pcan('reports') : v === 'guides' ? hasGuides !== false && !!currentUser : v === 'task-review' ? !!hasReview && (pcan('tasks-all') || tasks.some(isReviewer)) : v === 'chart-accounts' ? pcan(v) || tpfMine().length > 0 : pcan(v);
 function homeView() { return attLocked() ? 'my-attendance' : pcan('dashboard') ? 'dashboard' : pcan('my-tasks') ? 'my-tasks' : (navList()[0] || { pages: [['settings']] }).pages[0][0]; }
 const ownTask = t => !!t && t.assignee === currentUser.name;
 const canEditTask = t => pcan('tasks-all', 'e') || (ownTask(t) && pcan('my-tasks', 'e'));
@@ -6411,7 +6410,7 @@ function renderReportsHub(el) {
         <button class="${activeReport==='accomplishments'?'active':''}" onclick="selectReport('accomplishments')">إنجازات الموظفين</button>
         <button class="${activeReport==='hours'?'active':''}" onclick="selectReport('hours')">⏱️ تقرير الساعات</button>
         ${pcan('tasks-all') ? '<button onclick="openMyTasksReport()">📋 تقرير المهام والمكافآت</button>' : ''}
-        ${hasTax === true ? `<button class="${activeReport==='tax'?'active':''}" onclick="selectReport('tax')">🧾 تقارير الالتزامات الضريبية</button>` : ''}
+        ${hasTax === true ? `<button class="${activeReport==='tax'?'active':''}" onclick="selectReport('tax')">💵 مبالغ الإقرارات والسداد</button>` : ''}
         <button class="${activeReport==='tax-position'?'active':''}" onclick="selectReport('tax-position')">⚖️ الموقف الضريبي للممول</button>
         <button onclick="navigateTo('required-exams')">📋 الفحوصات الضريبية المطلوبة</button>
         ${pcan('financial') ? `<button class="${activeReport==='procedure-expenses'?'active':''}" onclick="selectReport('procedure-expenses')">مصروفات الإجراءات</button>` : ''}
@@ -7365,7 +7364,7 @@ async function saveTaxData(id, finish) {
   if (finish) await completeTask(id);
 }
 
-/* ── تقارير الالتزامات الضريبية (في صفحة التقارير): جدول لكل نوع إقرار ── */
+/* ── مبالغ الإقرارات والسداد (في صفحة التقارير): جدول لكل نوع إقرار ── */
 const TAX_FREQ = { m: 'شهري', q: 'ربع سنوي', y: 'سنوي' };
 const taxFreq = p => /-Q\d$/.test(p || '') ? 'q' : /-\d{2}$/.test(p || '') ? 'm' : 'y';
 function taxRows() {
@@ -7433,7 +7432,7 @@ function renderTaxReports(el) {
 }
 function previewTaxReport() {
   const rows = taxRows(); if (!rows.length) return showToast('لا توجد إقرارات للطباعة');
-  openReportPreview('تقارير الالتزامات الضريبية', `<div class="pdf-header"><div><h1>Hamada Ahmed Ali — تقارير الالتزامات الضريبية</h1><div class="sub">ACCOUNTING, AUDITING AND TAXATION</div></div><div class="meta">تاريخ التقرير: ${cairoToday()}<br>${esc(taxFilterText())}</div></div>${taxRepHtml(rows, false)}`);
+  openReportPreview('مبالغ الإقرارات والسداد', `<div class="pdf-header"><div><h1>Hamada Ahmed Ali — مبالغ الإقرارات والسداد</h1><div class="sub">ACCOUNTING, AUDITING AND TAXATION</div></div><div class="meta">تاريخ التقرير: ${cairoToday()}<br>${esc(taxFilterText())}</div></div>${taxRepHtml(rows, false)}`);
 }
 // Excel: شيت لكل نوع إقرار
 function exportTaxReport() {
@@ -7447,7 +7446,7 @@ function exportTaxReport() {
     const ws = XLSX.utils.aoa_to_sheet([head, ...data]); ws['!views'] = [{ rightToLeft: true }];
     XLSX.utils.book_append_sheet(wb, ws, ALL_TAX_KINDS[k]);
   }
-  XLSX.writeFile(wb, `تقارير_الالتزامات_الضريبية_${cairoToday()}.xlsx`);
+  XLSX.writeFile(wb, `مبالغ_الإقرارات_والسداد_${cairoToday()}.xlsx`);
 }
 // بعد تعديل بيانات ممول أو أتعابه: مهامه الضريبية بتتظبط لوحدها (sql/tax2.sql)
 async function taxSync(ids) {
@@ -7461,15 +7460,7 @@ async function taxSync(ids) {
   if (removed || added) showToast(`الالتزامات الضريبية اتحدّثت: ${added ? `اتضاف ${added} مهمة` : ''}${added && removed ? ' و' : ''}${removed ? `اتشال ${removed} مهمة مش مطابقة` : ''} ✓`);
   await fetchTasks();
 }
-// صفحة الالتزامات الضريبية بقت لتوزيع المحاسبين والمراجعين بس، والتقارير في صفحة التقارير
-function renderTaxPage(el) {
-  if (!hasTax) { el.innerHTML = '<div class="panel empty">الالتزامات الضريبية لم تُفعّل بعد — يرجى تشغيل ملف sql/tax.sql</div>'; return; }
-  const tabs = pcan('reports') ? `<div class="filters" style="margin-bottom:12px"><button class="btn-ghost btn-sm" onclick="activeReport='tax';navigateTo('reports')">📑 تقارير الالتزامات الضريبية في صفحة التقارير</button></div>` : '';
-  return renderTaxAssign(el, tabs);
-}
-
-/* ── توزيع المحاسبين والمراجعين على الممولين ── */
-let taxAssignQ = '', taxAssignCentral = '';
+/* ── توزيع المحاسبين والمراجعين على الممولين (التعديل من شاشة «التزامات الممولين») ── */
 const taxAssignOf = (cid, kind) => taxAssign.find(a => a.client_id === cid && a.kind === kind) || { accountant: '', reviewer: '' };
 function taxClientKinds(cid) { return taxServices.filter(s => s.client_id === cid); }
 function taxPeopleCell(cid, kind) {
@@ -7477,66 +7468,31 @@ function taxPeopleCell(cid, kind) {
   const a = taxAssignOf(cid, kind), fq = kind === 'income' ? 'سنوي' : sv.frequency === 'monthly' ? 'شهري' : 'ربع سنوي';
   return `<div class="muted" style="font-size:11px">${fq}</div>${a.accountant ? esc(a.accountant) : '<b style="color:var(--red)">من غير محاسب</b>'}${a.reviewer ? `<div class="muted">مراجع: ${esc(a.reviewer)}</div>` : ''}`;
 }
-function renderTaxAssign(el, tabs) {
-  const ids = [...new Set(taxServices.map(s => s.client_id))], q = taxAssignQ.trim().toLowerCase();
-  const list = taxClients.filter(c => ids.includes(c.id) && (!taxAssignCentral || (c.central_account || '').trim() === taxAssignCentral) && (!q || c.name.toLowerCase().includes(q)))
-    .sort((a, b) => ((a.central_account || '').trim() || 'ي').localeCompare((b.central_account || '').trim() || 'ي') || a.name.localeCompare(b.name));
-  const centrals = [...new Set(taxClients.filter(c => ids.includes(c.id)).map(c => (c.central_account || '').trim()).filter(Boolean))].sort();
-  const missing = ids.reduce((n, id) => n + taxClientKinds(id).filter(s => !taxAssignOf(id, s.kind).accountant).length, 0);
-  el.innerHTML = tabs + `<div class="panel"><p class="muted">المحاسب والمراجع هنا بيتحطوا لوحدهم على كل مهمة إقرار جديدة للممول. الخدمات نفسها بتيجي من «الأتعاب المسجلة» في صفحة الممول.${missing ? ` <b style="color:var(--red)">في ${missing} إقرار من غير محاسب.</b>` : ''}</p>
-    <div class="filters"><div class="form-group"><label>بحث بالاسم</label><input value="${esc(taxAssignQ)}" oninput="taxAssignQ=this.value;clearTimeout(window.__taq);window.__taq=setTimeout(()=>{renderTaxPage(document.getElementById('mainContent'));const i=document.querySelector('#mainContent input');i&&(i.focus(),i.setSelectionRange(i.value.length,i.value.length))},250)"></div>
-      <div class="form-group"><label>الحساب المركزي</label><select onchange="taxAssignCentral=this.value;renderTaxPage(document.getElementById('mainContent'))"><option value="">كل الحسابات</option>${centrals.map(c => `<option ${c === taxAssignCentral ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select></div></div></div>
-    <div class="panel">${vTable(['الحساب المركزي', 'الممول', 'إقرار الدخل', 'القيمة المضافة', 'المرتبات', ''], list.map(c => `<tr><td>${esc((c.central_account || '').trim() || '—')}</td><td style="text-align:right"><b>${esc(c.name)}</b></td>
-      ${Object.keys(TAX_KINDS).map(k => `<td>${taxPeopleCell(c.id, k)}</td>`).join('')}<td><button class="btn-ghost btn-sm" onclick="openTaxAssign('${c.id}')">✏️ تعديل</button></td></tr>`), 'لا يوجد ممولين عليهم إقرارات — سجّل الخدمات في «الأتعاب المسجلة» للممول')}</div>`;
-}
 function taxClientPanel(c) {
   if (!hasTax) return '';
   const kinds = taxClientKinds(c.id), obs = obList.filter(o => o.active && o.client_id === String(c.id)); if (!kinds.length && !obs.length && !(isGM() && hasOb)) return '';
   const open = tasks.filter(t => t.tax_client_id === c.id && t.tax_kind && isOpen(t)).length;
   return `<div class="panel"><h2>🧾 الالتزامات الضريبية</h2>${vTable(['الإقرار', 'المحاسب والمراجع'], Object.keys(TAX_KINDS).filter(k => kinds.some(s => s.kind === k)).map(k => `<tr><td style="text-align:right">${TAX_KINDS[k]}</td><td>${taxPeopleCell(c.id, k)}</td></tr>`).concat(obs.map(o => `<tr><td style="text-align:right">${OB_KINDS[o.kind]}</td><td><div class="muted" style="font-size:11px">${OB_WHEN[o.kind]}</div>${esc(o.accountant)}<div class="muted">مراجع: ${esc(o.reviewer)}</div></td></tr>`)), 'لسه مفيش التزامات متسجلة للممول')}
-    <div class="actions">${isGM() && hasOb ? `<button class="btn-ghost btn-sm" onclick="openObClient('${esc(c.id)}')">🗓️ التزامات الممول</button>` : ''}<button class="btn-ghost btn-sm" data-c="${esc(c.name)}" onclick="obGo({client:this.dataset.c,year:cairoToday().slice(0,4)})">سنة الممول كاملة</button>${kinds.length && canAssignTax() ? `<button class="btn-ghost btn-sm" onclick="openTaxAssign('${c.id}')">✏️ تعديل المحاسب والمراجع</button>` : ''}${pcan('reports') ? `<button class="btn-ghost btn-sm" data-c="${esc(c.name)}" onclick="taxFilter={...TAX_F0,client:this.dataset.c};activeReport='tax';navigateTo('reports')">📑 إقراراته${open ? ` (${open} مفتوح)` : ''}</button>` : ''}</div></div>`;
+    <div class="actions">${obCanEdit(c.id) ? `<button class="btn-ghost btn-sm" onclick="openObClient('${esc(c.id)}')">✏️ التزامات الممول والمحاسبين</button>` : ''}<button class="btn-ghost btn-sm" data-c="${esc(c.name)}" onclick="obGo({client:this.dataset.c,year:cairoToday().slice(0,4)})">سنة الممول كاملة</button>${pcan('reports') ? `<button class="btn-ghost btn-sm" data-c="${esc(c.name)}" onclick="taxFilter={...TAX_F0,client:this.dataset.c};activeReport='tax';navigateTo('reports')">📑 إقراراته${open ? ` (${open} مفتوح)` : ''}</button>` : ''}</div></div>`;
 }
-function openTaxAssign(cid) {
-  if (!canAssignTax()) return denied();
-  const c = taxClients.find(x => x.id === cid); if (!c) return;
-  const people = users.filter(u => u.status === 'approved').map(u => u.name).sort(), central = (c.central_account || '').trim();
-  const sel = (id, cur, first) => `<select id="${id}"><option value="">${first}</option>${people.map(p => `<option ${p === cur ? 'selected' : ''}>${esc(p)}</option>`).join('')}</select>`;
-  const kinds = Object.keys(TAX_KINDS).filter(k => taxClientKinds(cid).some(s => s.kind === k));
-  const others = central ? taxClients.filter(x => x.id !== cid && (x.central_account || '').trim() === central && taxClientKinds(x.id).length).length : 0;
-  openVModal('taxAssign', '👥 المحاسب والمراجع — ' + esc(c.name), `${central ? `<p class="muted">الحساب المركزي: <b>${esc(central)}</b></p>` : ''}
-    ${vTable(['الإقرار', 'المحاسب', 'المراجع'], kinds.map(k => { const a = taxAssignOf(cid, k); return `<tr><td style="text-align:right">${TAX_KINDS[k]}</td><td>${sel('ta_acc_' + k, a.accountant, 'من غير محاسب')}</td><td>${sel('ta_rev_' + k, a.reviewer, 'من غير مراجع')}</td></tr>`; }))}
-    ${others ? `<label style="display:flex;gap:8px;align-items:center;margin-top:10px"><input type="checkbox" id="ta_all" style="width:auto"> نفس التوزيع لكل ممولين الحساب المركزي «${esc(central)}» (${others} ممول تاني)</label>` : ''}
-    <label style="display:flex;gap:8px;align-items:center;margin-top:6px"><input type="checkbox" id="ta_open" style="width:auto" checked> وكمان على المهام المفتوحة اللي لسه ملهاش محاسب</label>
-    <div class="actions" style="margin-top:12px"><button class="btn-primary" onclick="saveTaxAssign('${cid}')">حفظ</button></div>`, 600);
-}
-async function saveTaxAssign(cid) {
-  if (!canAssignTax()) return denied();
-  const c = taxClients.find(x => x.id === cid), central = (c.central_account || '').trim();
-  const kinds = Object.keys(TAX_KINDS).filter(k => document.getElementById('ta_acc_' + k));
-  const pick = Object.fromEntries(kinds.map(k => [k, { accountant: document.getElementById('ta_acc_' + k).value, reviewer: document.getElementById('ta_rev_' + k).value }]));
-  if (kinds.some(k => pick[k].reviewer && pick[k].reviewer === pick[k].accountant)) return showToast('المراجع لازم يكون شخص تاني غير المحاسب');
-  const targets = document.getElementById('ta_all')?.checked ? taxClients.filter(x => (x.central_account || '').trim() === central) : [c];
-  const rows = [];
-  targets.forEach(x => taxClientKinds(x.id).forEach(s => { if (pick[s.kind]) rows.push({ client_id: x.id, kind: s.kind, ...pick[s.kind] }); }));
+// حفظ التوزيع، والمهام المفتوحة اللي ملهاش محاسب بتاخده. بيرجّع عدد المهام اللي اتوزعت، أو -1 لو فيه خطأ
+async function saveTaxPeople(rows) {        // rows: {client_id, kind, accountant, reviewer}
   const { error } = await db.from('tax_assignments').upsert(rows, { onConflict: 'client_id,kind' });
-  if (error) return showToast('خطأ: ' + error.message);
+  if (error) { showToast('خطأ: ' + error.message); return -1; }
   let moved = 0;
-  if (document.getElementById('ta_open')?.checked) {
-    for (const r of rows.filter(r => r.accountant)) {
-      const u = await db.from('tasks').update({ assignee: r.accountant, reviewer: r.reviewer, updated_date: todayStr() }).eq('tax_client_id', r.client_id).eq('tax_kind', r.kind).eq('assignee', '').neq('status', 'مكتمل').select('id');
-      if (!u.error) moved += (u.data || []).length;
-    }
+  for (const r of rows.filter(r => r.accountant)) {
+    const u = await db.from('tasks').update({ assignee: r.accountant, reviewer: r.reviewer, updated_date: todayStr() }).eq('tax_client_id', r.client_id).eq('tax_kind', r.kind).eq('assignee', '').neq('status', 'مكتمل').select('id');
+    if (!u.error) moved += (u.data || []).length;
   }
-  document.getElementById('taxAssign')?.remove();
-  showToast(`تم الحفظ ✓${targets.length > 1 ? ` — ${targets.length} ممول` : ''}${moved ? ` — واتوزعت ${moved} مهمة مفتوحة` : ''}`);
-  await Promise.all([fetchTaxMeta(), moved ? fetchTasks() : null]); navigateTo(currentView);
+  await Promise.all([fetchTaxMeta(), moved ? fetchTasks() : null]);
+  return moved;
 }
 
 /* ═══════════════════ جدول الالتزامات (sql/obligations.sql) ═══════════════════
    الجدول الشهري: كل ممول قصاد كل التزام ميعاده في الشهر، متجمعين بالمحاسب. والضغط على الممول يفتح سنته كاملة.
    الدخل والقيمة المضافة والمرتبات بتيجي من مهام الإقرارات الموجودة، والأربعة الجداد بينزلوا من tax_obligations */
 const obMD = { f41: { day: 31 }, ins: { day: 15 }, settle: { month: 1, day: 31 }, prop: { month: 12, day: 31 } };   // آخر ميعاد. اليوم 31 = آخر يوم في الشهر
-let obRules = JSON.parse(JSON.stringify(obMD)), hasOb = null, obList = [], obDraft = {}, obQ = '';
+let obRules = JSON.parse(JSON.stringify(obMD)), hasOb = null, obList = [], obDraft = {}, obQ = '', obCentralQ = '';
 const obF = { month: '', acc: '', st: '', central: '', client: '', year: '' };
 const OB_TITLES = { f41: 'تقديم نموذج 41 خصم وتحصيل', ins: 'سداد اشتراكات التأمينات الاجتماعية', settle: 'تقديم إقرار التسوية المرتبات السنوية', prop: 'تقديم إقرار الضريبة العقارية' };
 const OB_WHEN = { f41: 'كل ربع سنة', ins: 'كل شهر', settle: 'سنوي', prop: 'سنوي' };
@@ -7664,12 +7620,12 @@ function obEmpty(name, k, acc, d) {
 function obGo(v) { Object.assign(obF, v); navigateTo('obligations'); }
 const obSqlNote = t => `<div class="panel" style="border-right:4px solid var(--gold);margin-bottom:14px">${t} شغّل ملف <b>obligations.sql</b> مرة واحدة. <button class="btn-gold btn-sm" onclick="copySqlFile('obligations.sql')">📋 نسخ الكود</button></div>`;
 function renderObligations(el) {
-  el.innerHTML = `<div class="section-title"><span class="accent">🗓️</span> جدول الالتزامات${isGM() && hasOb ? '<button class="btn-ghost btn-sm" style="margin-right:auto" onclick="navigateTo(\'client-obligations\')">⚙️ التزامات الممولين</button>' : ''}</div>${isGM() && hasOb === false ? obSqlNote('<b>الجدول شغال بالإقرارات الموجودة.</b> عشان تضيف نموذج 41 والتأمينات وتسوية المرتبات والعقارية') : ''}
+  el.innerHTML = `<div class="section-title"><span class="accent">🗓️</span> جدول الالتزامات${routeAllowed('client-obligations') ? '<button class="btn-ghost btn-sm" style="margin-right:auto" onclick="navigateTo(\'client-obligations\')">⚙️ التزامات الممولين</button>' : ''}</div>${isGM() && hasOb === false ? obSqlNote('<b>الجدول شغال بالإقرارات الموجودة.</b> عشان تضيف نموذج 41 والتأمينات وتسوية المرتبات والعقارية') : ''}
     <div id="obBody">${obF.client ? obYearHtml() : obMonthHtml()}</div>`;
 }
-// في قسم «الممولين»: للمدير العام بس
+// في قسم «الممولين»: المدير العام بيحدد الالتزامات، واللي معاه صلاحية التوزيع بيعدّل محاسب ومراجع الإقرارات بس
 function renderObSetup(el) {
-  el.innerHTML = `<div class="section-title"><span class="accent">🗓️</span> التزامات الممولين</div>${hasOb ? obSetupHtml() : obSqlNote('عشان تحدد التزامات كل ممول')}`;
+  el.innerHTML = `<div class="section-title"><span class="accent">🗓️</span> التزامات الممولين</div>${isGM() && hasOb === false ? obSqlNote('عشان تضيف نموذج 41 والتأمينات وتسوية المرتبات والعقارية') : ''}${obSetupHtml()}`;
 }
 const obIssueBtns = `<button class="btn-ghost btn-sm" onclick="obIssue('preview')">👁 معاينة</button><button class="btn-primary btn-sm" id="obPdfBtn" onclick="obIssue('pdf')">📄 PDF</button><button class="btn-gold btn-sm" onclick="obExcel()">📊 Excel</button><button class="btn-success btn-sm" onclick="obIssue('wa')">🟢 واتساب</button>`;
 function obMonthHtml() {
@@ -7716,37 +7672,43 @@ function obYearRows(d) { return d.list.map(t => { const x = t.tax_data || {}, s 
 function obYearHtml() {
   const d = obYearData(), y0 = +cairoToday().slice(0, 4), years = [...new Set([y0 + 1, y0, y0 - 1, d.y, ...obTasks().filter(t => t.client === obF.client).map(t => +t.due_date.slice(0, 4))])].sort((a, b) => b - a);
   return `<div class="panel"><div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><button class="btn-ghost btn-sm" onclick="obGo({client:''})">→ رجوع للجدول</button><h2 style="margin:0">${esc(d.c.name)}</h2><span class="muted">${esc([d.c.legal_entity, d.c.central_account].filter(Boolean).join(' · '))}</span>
-      <span style="margin-right:auto;display:flex;gap:6px;flex-wrap:wrap;align-items:center">${isGM() && hasOb && d.c.id !== '' ? `<button class="btn-ghost btn-sm" onclick="openObClient('${esc(d.c.id)}')">✏️ التزاماته</button>` : ''}<select onchange="obGo({year:this.value})" style="width:auto">${years.map(y => `<option ${y === d.y ? 'selected' : ''}>${y}</option>`).join('')}</select>${obIssueBtns}</span></div>
+      <span style="margin-right:auto;display:flex;gap:6px;flex-wrap:wrap;align-items:center">${d.c.id !== '' && obCanEdit(d.c.id) ? `<button class="btn-ghost btn-sm" onclick="openObClient('${esc(d.c.id)}')">✏️ التزاماته</button>` : ''}<select onchange="obGo({year:this.value})" style="width:auto">${years.map(y => `<option ${y === d.y ? 'selected' : ''}>${y}</option>`).join('')}</select>${obIssueBtns}</span></div>
     <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:14px 0 8px">${obYearLegend}<div>${obVerdict(d)}</div></div>
     ${d.kinds.length ? `<div class="ob-scroll">${obYearGrid(d)}</div>` : '<div class="empty">مفيش التزامات مسجلة للممول ده</div>'}<p class="muted" style="margin-top:8px">كل خانة في شهر الاستحقاق (الشهر اللي بيتقدم فيه الإقرار)، مش شهر الفترة نفسها.</p></div>
     <div class="panel" style="margin-top:14px"><h2>التفاصيل</h2>${vTable(['الالتزام', 'الفترة', 'آخر ميعاد', 'تاريخ الإرسال', 'المبلغ', 'المسدد', 'المحاسب', 'الحالة', ''], obYearRows(d).map(r => `<tr><td style="text-align:right"><b>${esc(r[0])}</b></td><td>${esc(r[1])}</td><td>${esc(r[2])}</td><td>${esc(r[3] || '—')}</td><td>${r[4] === '' ? '—' : fmtMoney(r[4])}</td><td>${r[5] === '' ? '—' : fmtMoney(r[5])}</td><td>${esc(obAcc(r[7]))}</td><td style="color:${obState(r[7]) === 'op' ? '#7d5a0c' : OB_ST[obState(r[7])][1]}"><b>${esc(obText(r[7]))}</b></td><td><button class="btn-ghost btn-sm" onclick="openTaxData('${esc(r[7].id)}')">🧾</button></td></tr>`), 'مفيش التزامات نزلت في السنة دي')}</div>`;
 }
 
-/* ── التزامات الممولين: مين ملزم بإيه، ومين المحاسب والمراجع (المدير العام بس) ── */
+/* ── التزامات الممولين: مين ملزم بإيه، ومين المحاسب والمراجع. الدخل والقيمة المضافة والمرتبات من الأتعاب المسجلة ── */
 const obPeople = () => users.filter(u => u.status === 'approved').map(u => u.name).sort((a, b) => a.localeCompare(b, 'ar'));
+const obNew = () => isGM() && hasOb === true ? Object.keys(OB_KINDS) : [];                                   // بيتعلّم عليها هنا
+const obOld = cid => Object.keys(TAX_KINDS).filter(k => taxClientKinds(cid).some(s => s.kind === k));     // جاية من الأتعاب المسجلة
+const obCanEdit = cid => canAssignTax() && (obNew().length > 0 || obOld(cid).length > 0);
 function obDefaults(cid) {                  // المحاسب والمراجع المقترحين: من إقراراته الموجودة، وإلا المحاسب المسؤول في ملفه
   const a = ['payroll', 'vat', 'income'].map(k => taxAssignOf(cid, k)).find(x => x.accountant), f = tpfByClient(cid);
   return { accountant: a ? a.accountant : (f && f.accountant) || '', reviewer: a ? a.reviewer || '' : '' };
 }
 function obRow(cid) {                       // اللي ظاهر في السطر: التعديل اللي لسه ما اتحفظش فوق المحفوظ
-  const on = Object.keys(OB_KINDS).filter(k => (obOf(cid, k) || {}).active), saved = Object.keys(OB_KINDS).map(k => obOf(cid, k)).filter(Boolean), act = saved.filter(o => o.active), src = act.length ? act : saved, def = obDefaults(cid), dr = obDraft[cid] || {};
-  const same = f => !src.length ? def[f] : src.every(o => o[f] === src[0][f]) ? src[0][f] : '*';
-  const kinds = Object.fromEntries(Object.keys(OB_KINDS).map(k => [k, dr[k] !== undefined ? dr[k] : on.includes(k)]));
+  const saved = obNew().map(k => obOf(cid, k)).filter(Boolean), act = saved.filter(o => o.active), old = obOld(cid).map(k => taxAssignOf(cid, k)), src = act.length || old.length ? [...act, ...old] : saved, def = obDefaults(cid), dr = obDraft[cid] || {};
+  const same = f => src.every(o => !o[f]) ? def[f] : src.every(o => (o[f] || '') === (src[0][f] || '')) ? src[0][f] : '*';
+  const kinds = Object.fromEntries(obNew().map(k => [k, dr[k] !== undefined ? dr[k] : act.some(o => o.kind === k)]));
   return { kinds, accountant: dr.accountant !== undefined ? dr.accountant : same('accountant'), reviewer: dr.reviewer !== undefined ? dr.reviewer : same('reviewer') };
 }
 function obSet(cid, k, v) { (obDraft[cid] = obDraft[cid] || {})[k] = v; const b = document.getElementById('obSave'); if (b) b.disabled = false; }
 function obSetupHtml() {
-  const q = obQ.trim().toLowerCase(), list = taxClients.filter(c => c.active !== false && (!q || c.name.toLowerCase().includes(q) || (c.central_account || '').toLowerCase().includes(q))).sort((a, b) => a.name.localeCompare(b.name, 'ar')), people = obPeople();
+  const nk = obNew(), q = obQ.trim().toLowerCase(), all = taxClients.filter(c => c.active !== false && obCanEdit(c.id)), people = obPeople();
+  const list = all.filter(c => (!obCentralQ || (c.central_account || '').trim() === obCentralQ) && (!q || c.name.toLowerCase().includes(q) || (c.central_account || '').toLowerCase().includes(q))).sort((a, b) => a.name.localeCompare(b.name, 'ar'));
+  const cents = [...new Set(all.map(c => (c.central_account || '').trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'ar')), missing = all.reduce((n, c) => n + obOld(c.id).filter(k => !taxAssignOf(c.id, k).accountant).length, 0);
   const sel = (cid, f, cur, first) => `<select onchange="obSet('${esc(cid)}','${f}',this.value)"><option value="">${first}</option>${cur === '*' ? '<option value="*" selected>مختلف حسب الالتزام</option>' : ''}${[...new Set([...people, ...(cur && cur !== '*' ? [cur] : [])])].map(p => `<option ${p === cur ? 'selected' : ''}>${esc(p)}</option>`).join('')}</select>`;
   const mo = (k) => `<select id="ob_m_${k}">${MONTHS_AR.map((n, i) => `<option value="${i + 1}" ${obRules[k].month === i + 1 ? 'selected' : ''}>${n}</option>`).join('')}</select>`;
   const day = k => `<input type="number" min="1" max="31" id="ob_d_${k}" value="${esc(obRules[k].day)}" style="width:80px">`;
-  return `<div class="panel"><p class="muted">علّم على الالتزامات اللي على كل ممول واختار المحاسب والمراجع، وبعدها «حفظ». المهمة بتنزل لوحدها أول شهر الاستحقاق. القيمة المضافة والمرتبات والدخل بييجوا من «الأتعاب المسجلة» زي ما هم.</p>
-      <div class="filters" style="align-items:end"><div class="form-group"><label>بحث باسم الممول أو الحساب المركزي</label><input id="obQ" value="${esc(obQ)}" oninput="obQ=this.value;clearTimeout(window.__obq);window.__obq=setTimeout(()=>{navigateTo('client-obligations');const i=document.getElementById('obQ');i&&(i.focus(),i.setSelectionRange(i.value.length,i.value.length))},300)"></div><button class="btn-success" id="obSave" ${Object.keys(obDraft).length ? '' : 'disabled'} onclick="saveObSetup()">✓ حفظ</button></div></div>
-    <div class="panel ob-wrap" style="margin-top:14px"><table class="ob-setup"><thead><tr><th>الممول</th>${Object.entries(OB_KINDS).map(([k, l]) => `<th>${esc(OB_SHORT[k])}<small>${OB_WHEN[k]}</small></th>`).join('')}<th>المحاسب</th><th>المراجع</th><th></th></tr></thead><tbody>
-      ${list.map(c => { const r = obRow(c.id); return `<tr><td><b>${esc(c.name)}</b>${c.central_account ? `<div class="muted">${esc(c.central_account)}</div>` : ''}</td>${Object.keys(OB_KINDS).map(k => `<td><input type="checkbox" aria-label="${esc(OB_SHORT[k] + ' — ' + c.name)}" ${r.kinds[k] ? 'checked' : ''} onchange="obSet('${esc(c.id)}','${k}',this.checked)"></td>`).join('')}<td>${sel(c.id, 'accountant', r.accountant, 'من غير محاسب')}</td><td>${sel(c.id, 'reviewer', r.reviewer, 'من غير مراجع')}</td><td><button class="btn-ghost btn-sm" title="محاسب ومراجع لكل التزام لوحده" onclick="openObClient('${esc(c.id)}')">تفصيل</button></td></tr>`; }).join('') || '<tr><td colspan="8" class="empty">مفيش ممولين بالاسم ده</td></tr>'}</tbody></table></div>
-    <div class="panel" style="margin-top:14px"><h2>آخر ميعاد لكل التزام</h2><p class="muted">بيمشي على المهام الجديدة بس. اليوم 31 معناه آخر يوم في الشهر.</p><div class="filters" style="align-items:end">
+  return `<div class="panel"><p class="muted">${nk.length ? 'علّم على الالتزامات اللي على كل ممول، واختار' : 'اختار'} المحاسب والمراجع، وبعدها «حفظ». تغيير المحاسب أو المراجع في السطر بيمشي على كل التزامات الممول، و«تفصيل» لو كل التزام مع حد. الدخل والقيمة المضافة والمرتبات بييجوا لوحدهم من «الأتعاب المسجلة». التوزيع بيمشي على المهام الجديدة، والمفتوحة اللي ملهاش محاسب.${missing ? ` <b style="color:var(--red)">في ${missing} إقرار من غير محاسب.</b>` : ''}</p>
+      <div class="filters" style="align-items:end"><div class="form-group"><label>بحث باسم الممول أو الحساب المركزي</label><input id="obQ" value="${esc(obQ)}" oninput="obQ=this.value;clearTimeout(window.__obq);window.__obq=setTimeout(()=>{navigateTo('client-obligations');const i=document.getElementById('obQ');i&&(i.focus(),i.setSelectionRange(i.value.length,i.value.length))},300)"></div>
+        <div class="form-group"><label>الحساب المركزي</label><select onchange="obCentralQ=this.value;navigateTo('client-obligations')"><option value="">كل الحسابات</option>${cents.map(c => `<option ${c === obCentralQ ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select></div><button class="btn-success" id="obSave" ${Object.keys(obDraft).length ? '' : 'disabled'} onclick="saveObSetup()">✓ حفظ</button></div></div>
+    <div class="panel ob-wrap" style="margin-top:14px"><table class="ob-setup"><thead><tr><th>الممول</th>${Object.keys(TAX_KINDS).map(k => `<th>${esc(OB_SHORT[k])}<small>من الأتعاب</small></th>`).join('')}${nk.map(k => `<th>${esc(OB_SHORT[k])}<small>${OB_WHEN[k]}</small></th>`).join('')}<th>المحاسب</th><th>المراجع</th><th></th></tr></thead><tbody>
+      ${list.map(c => { const r = obRow(c.id), old = obOld(c.id); return `<tr><td><b>${esc(c.name)}</b>${c.central_account ? `<div class="muted">${esc(c.central_account)}</div>` : ''}</td>${Object.keys(TAX_KINDS).map(k => `<td>${!old.includes(k) ? '<span class="muted">—</span>' : taxAssignOf(c.id, k).accountant ? '<b style="color:#1E8E5A">✓</b>' : '<b style="color:var(--red);font-size:12px;line-height:1.4;display:inline-block">من غير<br>محاسب</b>'}</td>`).join('')}${nk.map(k => `<td><input type="checkbox" aria-label="${esc(OB_SHORT[k] + ' — ' + c.name)}" ${r.kinds[k] ? 'checked' : ''} onchange="obSet('${esc(c.id)}','${k}',this.checked)"></td>`).join('')}<td>${sel(c.id, 'accountant', r.accountant, 'من غير محاسب')}</td><td>${sel(c.id, 'reviewer', r.reviewer, 'من غير مراجع')}</td><td><button class="btn-ghost btn-sm" title="محاسب ومراجع لكل التزام لوحده" onclick="openObClient('${esc(c.id)}')">تفصيل</button></td></tr>`; }).join('') || `<tr><td colspan="${7 + nk.length}" class="empty">مفيش ممولين بالاختيارات دي</td></tr>`}</tbody></table></div>
+    ${!nk.length ? '' : `<div class="panel" style="margin-top:14px"><h2>آخر ميعاد لكل التزام</h2><p class="muted">بيمشي على المهام الجديدة بس. اليوم 31 معناه آخر يوم في الشهر.</p><div class="filters" style="align-items:end">
       <div class="form-group"><label>نموذج 41 (الشهر اللي بعد الربع) يوم</label>${day('f41')}</div><div class="form-group"><label>التأمينات (الشهر التالي) يوم</label>${day('ins')}</div>
-      <div class="form-group"><label>تسوية المرتبات</label><div style="display:flex;gap:6px">${day('settle')}${mo('settle')}</div></div><div class="form-group"><label>الضريبة العقارية</label><div style="display:flex;gap:6px">${day('prop')}${mo('prop')}</div></div><button class="btn-primary" onclick="saveObRules()">حفظ المواعيد</button></div></div>`;
+      <div class="form-group"><label>تسوية المرتبات</label><div style="display:flex;gap:6px">${day('settle')}${mo('settle')}</div></div><div class="form-group"><label>الضريبة العقارية</label><div style="display:flex;gap:6px">${day('prop')}${mo('prop')}</div></div><button class="btn-primary" onclick="saveObRules()">حفظ المواعيد</button></div></div>`}`;
 }
 async function obUpsert(rows) {             // rows: {client_id, kind, active, accountant, reviewer}
   const today = cairoToday(), out = rows.map(r => { const o = obOf(r.client_id, r.kind); return { client_id: String(r.client_id), kind: r.kind, active: r.active, accountant: r.accountant || '', reviewer: r.reviewer || '', since: o && (o.active || !r.active) ? o.since : today, last_due: o ? o.last_due || null : null, updated_by: currentUser.name, updated_at: new Date().toISOString() }; });
@@ -7754,22 +7716,33 @@ async function obUpsert(rows) {             // rows: {client_id, kind, active, a
   if (error) { showToast('خطأ: ' + error.message); return false; }
   await fetchObligations(); return true;
 }
+function obCheckOld(rows) {                 // الإقرارات الحالية ممكن تفضل من غير محاسب، بس المراجع مايكونش هو المحاسب
+  const bad = rows.find(r => r.accountant && r.accountant === r.reviewer); if (!bad) return true;
+  showToast(`المراجع لازم يكون شخص تاني غير المحاسب — ${(taxClients.find(c => c.id === bad.client_id) || {}).name || ''}`); return false;
+}
+const obOldRow = (cid, k, accountant, reviewer) => { const a = taxAssignOf(cid, k); return (a.accountant || '') === accountant && (a.reviewer || '') === reviewer ? null : { client_id: cid, kind: k, accountant, reviewer }; };
+async function obSaveAll(rows, old) {       // بيرجّع نص المهام اللي اتوزعت، أو null لو الحفظ وقف
+  if (rows.length && !(await obUpsert(rows))) return null;
+  const moved = old.length ? await saveTaxPeople(old) : 0;
+  return moved < 0 ? null : moved ? ` — واتوزعت ${moved} مهمة مفتوحة` : '';
+}
 function obCheck(rows) {                    // مفيش مهمة من غير محاسب ومراجع، والاتنين لازم يكونوا مختلفين
   const bad = rows.find(r => r.active && (!r.accountant || !r.reviewer || r.accountant === r.reviewer)); if (!bad) return true;
   const n = (taxClients.find(c => String(c.id) === String(bad.client_id)) || {}).name || '';
   showToast(bad.accountant && bad.accountant === bad.reviewer ? `المراجع لازم يكون شخص تاني غير المحاسب — ${n}` : `اختار المحاسب والمراجع — ${n}`); return false;
 }
 async function saveObSetup() {
-  if (!isGM()) return denied();
-  const rows = [];
-  Object.keys(obDraft).forEach(cid => { const r = obRow(cid), def = obDefaults(cid);
-    Object.keys(OB_KINDS).forEach(k => { const o = obOf(cid, k); if (!r.kinds[k] && !(o && o.active)) return;
+  if (!canAssignTax()) return denied();
+  const rows = [], old = [];
+  Object.keys(obDraft).forEach(cid => { const r = obRow(cid), def = obDefaults(cid), dr = obDraft[cid];
+    obOld(cid).forEach(k => { const a = taxAssignOf(cid, k), v = f => r[f] !== '*' && (dr[f] !== undefined || !a[f]) ? r[f] || '' : a[f] || '', n = obOldRow(cid, k, v('accountant'), v('reviewer')); if (n) old.push(n); });
+    obNew().forEach(k => { const o = obOf(cid, k); if (!r.kinds[k] && !(o && o.active)) return;
       const who = f => r[f] === '*' ? (o && o[f]) || def[f] : r[f], n = { client_id: cid, kind: k, active: !!r.kinds[k], accountant: who('accountant'), reviewer: who('reviewer') };
       if (!o || o.active !== n.active || o.accountant !== n.accountant || o.reviewer !== n.reviewer) rows.push(n); }); });
-  if (!obCheck(rows)) return;
+  if (!obCheck(rows) || !obCheckOld(old)) return;
   const b = document.getElementById('obSave'); if (b) b.disabled = true;
-  if (rows.length && !(await obUpsert(rows))) { if (b) b.disabled = false; return; }
-  const off = rows.filter(r => !r.active).length; obDraft = {}; showToast(`تم الحفظ ✓${off ? ' — المهام اللي نزلت قبل كده للالتزام اللي اتشال فاضلة زي ما هي' : ''}`);
+  const extra = await obSaveAll(rows, old); if (extra === null) { if (b) b.disabled = false; return; }
+  const off = rows.filter(r => !r.active).length; obDraft = {}; showToast(`تم الحفظ ✓${extra}${off ? ' — المهام اللي نزلت قبل كده للالتزام اللي اتشال فاضلة زي ما هي' : ''}`);
   navigateTo(currentView); await ensureObTasks();
 }
 async function saveObRules() {
@@ -7782,25 +7755,29 @@ async function saveObRules() {
 }
 // ممول واحد: محاسب ومراجع لكل التزام لوحده
 function openObClient(cid) {
-  if (!isGM() || !hasOb) return denied();
   const c = taxClients.find(x => String(x.id) === String(cid)); if (!c) return;
-  const people = obPeople(), def = obDefaults(c.id), central = (c.central_account || '').trim(), others = central ? taxClients.filter(x => x.id !== c.id && x.active !== false && (x.central_account || '').trim() === central).length : 0;
+  if (!obCanEdit(c.id)) return denied();
+  const people = obPeople(), def = obDefaults(c.id), central = (c.central_account || '').trim(), others = obPeers(c).length - 1, dr = obDraft[c.id] || {};
   const sel = (id, cur, first) => `<select id="${id}"><option value="">${first}</option>${[...new Set([...people, ...(cur ? [cur] : [])])].map(p => `<option ${p === cur ? 'selected' : ''}>${esc(p)}</option>`).join('')}</select>`;
-  const old = Object.keys(TAX_KINDS).filter(k => taxClientKinds(c.id).some(s => s.kind === k)).map(k => TAX_KINDS[k]);
-  openVModal('obClient', 'التزامات الممول — ' + esc(c.name), `<p class="muted">${old.length ? `من الأتعاب المسجلة: <b>${esc(old.join('، '))}</b>` : 'مفيش إقرارات في الأتعاب المسجلة'}</p>
-    ${vTable(['ملزم', 'الالتزام', 'المحاسب', 'المراجع'], Object.entries(OB_KINDS).map(([k, l]) => { const o = obOf(c.id, k) || {}, dr = obDraft[c.id] || {}; return `<tr><td><input type="checkbox" id="oc_${k}" style="width:auto" ${(dr[k] !== undefined ? dr[k] : o.active) ? 'checked' : ''}></td><td style="text-align:right"><b>${esc(l)}</b><div class="muted">${OB_WHEN[k]}</div></td><td>${sel('oc_a_' + k, o.accountant || def.accountant, 'من غير محاسب')}</td><td>${sel('oc_r_' + k, o.reviewer || def.reviewer, 'من غير مراجع')}</td></tr>`; }))}
-    ${others ? `<label style="display:flex;gap:8px;align-items:center;margin-top:10px"><input type="checkbox" id="oc_all" style="width:auto"> نفس الالتزامات والتوزيع لكل ممولين الحساب المركزي «${esc(central)}» (${others} ممول تاني)</label>` : ''}
+  const line = (k, l, when, on, a) => `<tr><td>${on}</td><td style="text-align:right"><b>${esc(l)}</b><div class="muted">${when}</div></td><td>${sel('oc_a_' + k, a.accountant, 'من غير محاسب')}</td><td>${sel('oc_r_' + k, a.reviewer, 'من غير مراجع')}</td></tr>`;
+  openVModal('obClient', 'التزامات الممول — ' + esc(c.name), `${vTable(['ملزم', 'الالتزام', 'المحاسب', 'المراجع'], [...obOld(c.id).map(k => line(k, TAX_KINDS[k], 'من الأتعاب المسجلة', '<b style="color:#1E8E5A">✓</b>', taxAssignOf(c.id, k))),
+      ...obNew().map(k => { const o = obOf(c.id, k) || {}; return line(k, OB_KINDS[k], OB_WHEN[k], `<input type="checkbox" id="oc_${k}" style="width:auto" ${(dr[k] !== undefined ? dr[k] : o.active) ? 'checked' : ''}>`, { accountant: o.accountant || def.accountant, reviewer: o.reviewer || def.reviewer }); })])}
+    ${others > 0 ? `<label style="display:flex;gap:8px;align-items:center;margin-top:10px"><input type="checkbox" id="oc_all" style="width:auto"> نفس الالتزامات والتوزيع لكل ممولين الحساب المركزي «${esc(central)}» (${others} ممول تاني)</label>` : ''}
     <div class="actions" style="margin-top:12px"><button class="btn-primary" onclick="saveObClient('${esc(c.id)}')">حفظ</button></div>`, 680);
 }
+const obPeers = c => { const n = (c.central_account || '').trim(); return n ? taxClients.filter(x => x.id === c.id || (x.active !== false && (x.central_account || '').trim() === n && obCanEdit(x.id))) : [c]; };
 async function saveObClient(cid) {
-  if (!isGM()) return denied();
-  const c = taxClients.find(x => String(x.id) === String(cid)), central = (c.central_account || '').trim(), v = id => document.getElementById(id).value, rows = [];
-  const targets = document.getElementById('oc_all')?.checked ? taxClients.filter(x => x.active !== false && (x.central_account || '').trim() === central) : [c];
-  targets.forEach(x => Object.keys(OB_KINDS).forEach(k => { const active = document.getElementById('oc_' + k).checked; if (active || obOf(x.id, k)) rows.push({ client_id: x.id, kind: k, active, accountant: v('oc_a_' + k), reviewer: v('oc_r_' + k) }); }));
-  if (!obCheck(rows)) return;
-  if (rows.length && !(await obUpsert(rows))) return;
+  if (!canAssignTax()) return denied();
+  const c = taxClients.find(x => String(x.id) === String(cid)), v = id => document.getElementById(id).value, rows = [], old = [];
+  const targets = document.getElementById('oc_all')?.checked ? obPeers(c) : [c];
+  targets.forEach(x => {
+    obNew().forEach(k => { const active = document.getElementById('oc_' + k).checked; if (active || obOf(x.id, k)) rows.push({ client_id: x.id, kind: k, active, accountant: v('oc_a_' + k), reviewer: v('oc_r_' + k) }); });
+    obOld(x.id).filter(k => document.getElementById('oc_a_' + k)).forEach(k => { const n = obOldRow(x.id, k, v('oc_a_' + k), v('oc_r_' + k)); if (n) old.push(n); });
+  });
+  if (!obCheck(rows) || !obCheckOld(old)) return;
+  const extra = await obSaveAll(rows, old); if (extra === null) return;
   targets.forEach(x => delete obDraft[x.id]);
-  document.getElementById('obClient')?.remove(); showToast(`تم الحفظ ✓${targets.length > 1 ? ` — ${targets.length} ممول` : ''}`);
+  document.getElementById('obClient')?.remove(); showToast(`تم الحفظ ✓${targets.length > 1 ? ` — ${targets.length} ممول` : ''}${extra}`);
   navigateTo(currentView); await ensureObTasks();
 }
 
