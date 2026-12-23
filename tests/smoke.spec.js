@@ -182,3 +182,46 @@ test('التزامات الممولين: توزيع الإقرارات والا�
   expect([r.route, r.tabs]).toEqual([true, false]);
   expect(errors).toEqual([]);
 });
+
+test('تقرير الساعات: شغل البوابة بيتربط بالموظف حتى لو حسابه بإيميل تاني', async ({ page }) => {
+  const errors = await openApp(page, 'gm');
+  const day = await page.evaluate(() => cairoToday()), up = (staff_id, name) => ({ staff_id, day, time: '11:20', name, client: 'ممول', what: 'رفع استكمال', sec: 0 });
+  const staff = [
+    { id: 1, name: 'اسم مختلف', email: 'w1@test.local' },                                // نفس الإيميل
+    { id: 2, name: 'اسم تاني', email: 'x@old.local', aliases: ['w1@test.local'] },       // حساب اتدمج فيه
+    { id: 3, name: 'محاسب تجريبى', email: 'old@old.local' },                             // نفس الاسم بإيميل تاني
+    { id: 4, name: 'حد غريب', email: 'who@old.local' },
+    { id: 5, name: 'محاسب تجريبي', email: 'owner@old.local', owner: true },
+  ];
+  const P = { all: true, staff, uploads: staff.map(s => up(s.id, `ملف${s.id}`)), actions: [], seen: [1, 3].map(id => ({ staff_id: id, day, first_seen: id === 1 ? '10:30' : '10:05', last_seen: '12:00' })) };
+  await page.route('**/api/tm/hours**', r => r.fulfill({ contentType: 'application/json', body: JSON.stringify(P) }));
+  const texts = () => page.evaluate(async d => { hrsF = { from: d, to: d, emp: '' }; await hrsLoad(); return { ev: hrsEvents(users.find(u => u.id === 'u-w1'), d).ev.map(e => e.text).join('|'), note: hrsPortalNote() }; }, day);
+  const a = await texts();
+  for (const n of [1, 2, 3]) expect(a.ev).toContain(`ملف${n}`);
+  for (const n of [4, 5]) expect(a.ev).not.toContain(`ملف${n}`);
+  expect(a.ev.match(/أول دخول/g)).toHaveLength(1);
+  expect(a.note).toContain('who@old.local');
+  expect(a.note).not.toContain('owner@old.local');
+  expect(a.note).not.toContain('مالهمش حساب');
+  P.staff = [staff[3]];
+  const b = await texts();
+  expect(b.ev).not.toContain('ملف');
+  expect(b.note).toContain('مالهمش حساب');
+  expect(errors).toEqual([]);
+});
+
+test('تقرير الساعات: الساعة اللي فيها شغل على البوابة بتتحسب متسجلة لوحدها', async ({ page }) => {
+  const errors = await openApp(page, 'gm');
+  const regs = await page.evaluate(() => {
+    const d = '2026-12-20', x = (time, what) => ({ staff_id: 1, day: d, time, what, client: '' });
+    hwS = { mode: 'exempt', from: '2026-12-01', window: 10 }; workHours = { ...workHours, start: '10:00', end: '18:00' };
+    hrsF = { from: d, to: d, emp: '' };
+    hrsData = { att: [{ employee_id: 'u-w1', work_date: d, status: 'present', check_in: '10:00', check_out: '14:00' }], notes: [], portal: {
+      all: true, staff: [{ id: 1, name: 'x', email: 'w1@test.local' }],
+      uploads: [{ ...x('10:20', 'رفع استكمال'), name: 'ملف', sec: 0 }], actions: [x('11:30', 'إنشاء فولدر')], seen: [{ staff_id: 1, day: d, first_seen: '10:05', last_seen: '12:30' }] } };
+    return hrsDay(users.find(u => u.id === 'u-w1'), d).slots.map(s => [s.h / 60, !!s.req, s.reg]);
+  });
+  // 10 رفع، 11 عملية، 12 دخول بس، 13 مفيش حاجة
+  expect(regs).toEqual([[10, true, true], [11, true, true], [12, true, false], [13, true, false]]);
+  expect(errors).toEqual([]);
+});

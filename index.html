@@ -5938,7 +5938,7 @@ function hwPaint() {
   const done = hwDone(), ask = 'Notification' in window && Notification.permission === 'default', k = `${hwKey()}|${done}|${ask}`;
   if (bar.dataset.k !== k) {
     bar.dataset.k = k; bar.classList.toggle('done', done);
-    bar.innerHTML = `<div><b>${done ? '✓ اتسجّل شغل الساعة' : '🕐 سجّل شغل الساعة'} ${hwRange()}</b><span>التسجيل بيقفل بعد <b id="hwLeft"></b></span></div>
+    bar.innerHTML = `<div><b>${done ? '✓ اتسجّل شغل الساعة' : '🕐 سجّل شغل الساعة'} ${hwRange()}</b><span>التسجيل بيقفل بعد <b id="hwLeft"></b> · شغل البوابة بيتحسب لوحده</span></div>
       ${ask ? '<button class="btn-ghost btn-sm" onclick="Notification.requestPermission().then(hwPaint)">🔔 فعّل التنبيه</button>' : ''}<button class="${done ? 'btn-ghost' : 'btn-gold'} btn-sm" onclick="hwQuick()">${done ? '＋ شغل تاني' : 'سجّل دلوقتي'}</button>`;
   }
   document.getElementById('hwLeft').textContent = hwLeft();
@@ -6028,6 +6028,7 @@ async function hwQuickSave(btn) {
 let hrsF = { from: '', to: '', emp: '' }, hrsData = null;
 const HRS_TAG = { att: ['حضور المكتب', 'tm'], mis: ['مأمورية', 'tm'], out: ['خارج المهام', 'tg'], stage: ['مرحلة مهمة', 'tb'], rev: ['مراجعة', 'ta'], act: ['نشاط التاسك', 'ta'], pup: ['البوابة: رفع', 'tp'], pact: ['البوابة', 'tp'] };
 const hrsCairo = v => { try { const p = new Intl.DateTimeFormat('en-GB', { timeZone: 'Africa/Cairo', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(new Date(v)), g = k => (p.find(x => x.type === k) || {}).value || ''; return { day: `${g('year')}-${g('month')}-${g('day')}`, time: `${g('hour')}:${g('minute')}` }; } catch (e) { return { day: '', time: '' }; } };
+const hrsPortalWork = e => e.k === 'pup' || (e.k === 'pact' && !/(دخول|نشاط) على البوابة/.test(e.text));   // شغل فعلي على البوابة، مش مجرد دخول
 const hrsNowHM = () => hrsCairo(new Date()).time;
 const hrsHM = m => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
 const hrsH12 = m => { const h = Math.floor(m / 60) % 24, mm = String(m % 60).padStart(2, '0'); return `${String(h % 12 || 12).padStart(2, '0')}:${mm}`; };
@@ -6052,6 +6053,29 @@ async function hrsLoad(f = hrsF, keep = true) {
   const data = { att: att.error ? null : (att.data || []), notes: notes.error ? [] : (notes.data || []), portal: p };
   if (keep) hrsData = data;
   return data;
+}
+
+// حسابات كل موظف على البوابة: بنفس الإيميل، أو إيميل حساب اتدمج فيه، أو (للي شايف الكل) حساب بإيميل مش بتاع حد وبنفس الاسم.
+// اللي اسمه مش محدد موظف واحد بس مش بيتربط بحد، وبيظهر في تنبيه «مش مربوطة».
+const hrsMail = v => String(v || '').trim().toLowerCase();
+const hrsName = v => String(v || '').trim().toLowerCase().replace(/[\u064B-\u0652\u0640]/g, '').replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').replace(/\s+/g, ' ');
+function hrsLinks(P) {
+  if (P.links) return P.links;
+  const map = {}, loose = [], staff = P.staff || [], put = (u, s) => (map[u.id] = map[u.id] || []).push(s);
+  if (P.all === false) { if (currentUser) staff.forEach(s => put(currentUser, s)); return P.links = { map, loose }; }   // البوابة رجّعت حساباته هو بس
+  staff.forEach(s => {
+    const mails = [s.email, ...(s.aliases || [])].map(hrsMail).filter(Boolean), u = users.find(x => x.email && mails.includes(hrsMail(x.email)));
+    if (u) put(u, s); else if (!s.owner) loose.push(s);
+  });
+  const near = (a, b) => { const [x, y] = a.length < b.length ? [a, b] : [b, a]; return x.includes(' ') && y.startsWith(x + ' '); };   // «سلمى إيهاب» و«سلمى إيهاب محمد»
+  const left = loose.filter(s => {
+    const n = hrsName(s.name); if (!n) return true;
+    let hit = users.filter(u => hrsName(u.name) === n);
+    if (!hit.length) { hit = users.filter(u => near(hrsName(u.name), n)); if (hit.length === 1 && loose.filter(o => near(hrsName(hit[0].name), hrsName(o.name))).length > 1) return true; }
+    if (hit.length !== 1) return true;
+    put(hit[0], s); return false;
+  });
+  return P.links = { map, loose: left };
 }
 
 // كل الأحداث لموظف في يوم: {k, a (دقيقة البداية), b (النهاية لو مدة), text}
@@ -6085,11 +6109,13 @@ function hrsEvents(u, day) {
     if (n.title === 'تحديث مراحل الإجراء' && n.task_id && stageTasks.has(n.task_id)) return;
     add('act', toMin(c.time), null, `${n.title}${n.details ? ': ' + n.details : ''}`);
   });
-  const P = hrsData.portal || {}, ps = (P.staff || []).find(s => s.email && s.email === String(u.email || '').trim().toLowerCase());
-  if (ps) {
-    (P.uploads || []).filter(x => x.staff_id === ps.id && x.day === day).forEach(x => { const a = toMin(x.time), m = Math.round((+x.sec || 0) / 60); add('pup', m > 0 ? Math.max(0, a - m) : a, m > 0 ? a : null, `${x.what} «${x.name}»${x.client ? ' · ' + x.client : ''}${m > 0 ? ` (${m} د)` : ''}`); });
-    (P.actions || []).filter(x => x.staff_id === ps.id && x.day === day).forEach(x => add('pact', toMin(x.time), null, `${x.what}${x.client ? ' · ' + x.client : ''}`));
-    (P.seen || []).filter(x => x.staff_id === ps.id && x.day === day).forEach(x => { add('pact', toMin(x.first_seen), null, 'أول دخول على البوابة (مش حضور)'); if (x.last_seen && x.last_seen !== x.first_seen) add('pact', toMin(x.last_seen), null, 'آخر نشاط على البوابة'); });
+  const P = hrsData.portal || {}, ids = new Set((hrsLinks(P).map[u.id] || []).map(x => x.id)), own = x => ids.has(x.staff_id) && x.day === day;
+  if (ids.size) {
+    (P.uploads || []).filter(own).forEach(x => { const a = toMin(x.time), m = Math.round((+x.sec || 0) / 60); add('pup', m > 0 ? Math.max(0, a - m) : a, m > 0 ? a : null, `${x.what} «${x.name}»${x.client ? ' · ' + x.client : ''}${m > 0 ? ` (${m} د)` : ''}`); });
+    (P.actions || []).filter(own).forEach(x => add('pact', toMin(x.time), null, `${x.what}${x.client ? ' · ' + x.client : ''}`));
+    const seen = (P.seen || []).filter(own), first = seen.map(x => x.first_seen).filter(Boolean).sort()[0], last = seen.map(x => x.last_seen).filter(Boolean).sort().pop();
+    if (first) add('pact', toMin(first), null, 'أول دخول على البوابة (مش حضور)');
+    if (last && last !== first) add('pact', toMin(last), null, 'آخر نشاط على البوابة');
   }
   return { A, ev };
 }
@@ -6114,14 +6140,15 @@ function hrsDay(u, day) {
     const items = timed.filter(e => (e.b !== null && e.b > e.a) ? (e.b > h && e.a < h + 60) : (e.a >= h && e.a < h + 60)).sort((x, y) => x.a - y.a);
     let iv = ranges.map(e => [Math.max(e.a, a), Math.min(e.b, b)]).filter(x => x[1] > x[0]).sort((x, y) => x[0] - y[0]), cov = 0, end = -1;
     iv.forEach(([x, y]) => { if (y <= end) return; cov += y - Math.max(x, end); end = y; });
-    const mission = items.some(e => e.k === 'mis' && e.b !== null), work = items.some(e => e.k !== 'att' && !(e.k === 'pact' && /(دخول|نشاط) على البوابة/.test(e.text)));
+    const mission = items.some(e => e.k === 'mis' && e.b !== null), work = items.some(e => e.k !== 'att' && (e.k !== 'pact' || hrsPortalWork(e)));
     const att = inAtt(a, b), need = Math.min(45, Math.round(len * 0.75));
     const st = !att ? 'o' : mission ? 'm' : cov >= need ? 'g' : (cov > 0 || work) ? 'a' : 'r';
     // التسجيل بالساعة: مطلوب لو قعد في المكتب ربع ساعة أو أكتر من الساعة دي، والساعة قفلت
     // جوه مواعيد العمل بس، وأول ساعة بعد المأمورية مش محسوبة
     const oa = Math.max(h, os ?? 1440, toMin(workHours.start) ?? 0), ob = Math.min(h + 60, co ?? 0, toMin(workHours.end) ?? 1440), first = A && A.is_mission && os >= h && os < h + 60, over = day < cairoToday() || now >= (A && A.check_out ? Math.min(h + 60, co) + 10 : h + 60);
     const req = hwFrom && day >= hwFrom && att && !first && ob - oa >= 15 && over;
-    const reg = items.some(e => (e.hw || e.k === 'out') && Math.min(e.b ?? e.a, ob) > Math.max(e.a, oa));
+    // شغل البوابة في الساعة بيتحسب تسجيل في ميعاده لوحده، من غير تسجيل يدوي
+    const reg = items.some(e => hrsPortalWork(e) || (e.hw || e.k === 'out') && Math.min(e.b ?? e.a, ob) > Math.max(e.a, oa));
     slots.push({ h, a, b, len, cov, st, items, att, req, reg });
   }
   const attSlots = slots.filter(s => s.att);
@@ -6167,9 +6194,22 @@ function hrsDetail(u, day, d) {
   return `${status}${d.slots.length ? sum : ''}${slots}${ntH}${!d.slots.length && !nt.length ? '<div class="empty">مفيش شغل مسجل</div>' : ''}`;
 }
 
+// للمدير: موظفين مالهمش حساب مربوط على البوابة، وحسابات عليها شغل في الفترة ومش معروف بتاعة مين
+function hrsUnlinkedNote(P) {
+  if (!P.all || !hrsAll()) return '';
+  const { map, loose } = hrsLinks(P), cnt = (l, s) => (l || []).filter(x => x.staff_id === s.id).length;
+  const none = hrsEmployees().filter(u => !map[u.id]);
+  const act = loose.map(s => ({ s, up: cnt(P.uploads, s), ac: cnt(P.actions, s), se: cnt(P.seen, s) })).filter(x => x.up || x.ac || x.se);
+  if (!none.length && !act.length) return '';
+  return `<div class="panel" style="border-right:4px solid #e0b400;padding:10px 14px;margin-bottom:10px"><b>شغل على البوابة مش داخل في التقرير</b>
+    ${none.length ? `<div style="margin-top:4px">موظفين مالهمش حساب مربوط على البوابة: ${none.map(u => `<b>${esc(u.name)}</b>${u.email ? ` (<span dir="ltr">${esc(u.email)}</span>)` : ''}`).join('، ')}</div>` : ''}
+    ${act.length ? `<div style="margin-top:4px">حسابات على البوابة عليها نشاط في الفترة دي ومش مربوطة بموظف:</div><ul style="margin:2px 0;padding-inline-start:20px">${act.map(x => `<li><b>${esc(x.s.name)}</b> (<span dir="ltr">${esc(x.s.email)}</span>): ${x.up ? `رفع ${x.up} مستند` : ''}${x.up && x.ac ? '، و' : ''}${x.ac ? `${x.ac} عملية تانية` : ''}${!x.up && !x.ac ? 'دخول بس' : ''}</li>`).join('')}</ul>` : ''}
+    <div class="muted" style="font-size:12px;margin-top:4px">للربط: افتح <a href="${esc(PORTAL_URL)}" target="_blank" rel="noopener">البوابة</a> ← المشرفين، وخلّي إيميل الموظف هو نفس إيميله هنا، أو ادمج الحسابين لو عنده اتنين. الشغل القديم هيظهر لوحده بعدها.</div></div>`;
+}
+
 function hrsPortalNote() {
   const P = hrsData && hrsData.portal || {};
-  if (!P.error) return '';
+  if (!P.error) return hrsUnlinkedNote(P);
   const why = P.error === 'http_401' ? 'البوابة مقدرتش تتأكد من حسابك' : P.error === 'offline' ? 'البوابة مش بترد دلوقتي (ممكن تكون بتصحى، جرّب تحدّث بعد دقيقة)' : 'نشاط البوابة مش متاح دلوقتي';
   return `<div class="panel" style="border-right:4px solid #e0b400;padding:10px 14px;margin-bottom:10px">${why}، فالتقرير طالع من التاسك مانجر بس.</div>`;
 }
@@ -6191,7 +6231,7 @@ function hrsCommit(emps, forPrint) {
   const tbl = `<h2 style="margin:0 0 6px">الالتزام بالتسجيل كل ساعة</h2>${vTable(['الموظف', 'ساعات مطلوبة', 'اتسجلت في ميعادها', 'فاتت', 'الالتزام', 'الساعات اللي فاتت'],
     rows.map(r => `<tr><td><b>${esc(r.u.name)}</b></td><td>${r.req}</td><td>${r.reg}</td><td>${r.req - r.reg}</td><td><b style="color:${col(r.pct)}">${r.pct}%</b></td><td>${missTxt(r)}</td></tr>`)
       .concat(rows.length > 1 ? `<tr class="stages-total"><td>الإجمالي</td><td>${T.req}</td><td>${T.reg}</td><td>${T.req - T.reg}</td><td>${Math.round(T.reg * 100 / T.req)}%</td><td></td></tr>` : []), '')}
-    <p class="muted" style="margin:6px 0 0;font-size:12px">كل ساعة في المكتب من ${hrsH12(toMin(workHours.start))} لـ ${hrsH12(toMin(workHours.end))} مطلوب تسجيلها في آخر ${esc(hwS.window || 10)} دقايق منها. وقت المأمورية وأول ساعة بعدها، والساعة اللي قعد فيها أقل من ربع ساعة، مش محسوبين.</p>`;
+    <p class="muted" style="margin:6px 0 0;font-size:12px">كل ساعة في المكتب من ${hrsH12(toMin(workHours.start))} لـ ${hrsH12(toMin(workHours.end))} مطلوب تسجيلها في آخر ${esc(hwS.window || 10)} دقايق منها، والساعة اللي فيها شغل على البوابة (رفع مستندات أو أي عملية، مش مجرد الدخول) بتتحسب لوحدها. وقت المأمورية وأول ساعة بعدها، والساعة اللي قعد فيها أقل من ربع ساعة، مش محسوبين.</p>`;
   return forPrint ? `<div>${tbl}</div>` : `<div class="panel" style="margin-top:14px">${tbl}</div>`;
 }
 
@@ -6272,7 +6312,7 @@ function hdHours(day) {
 // حالة كل موظف في ساعة واحدة
 function hdRow(u, day, h, d) {
   const A = d.A, s = d.slots.find(x => x.h === h);
-  const what = s ? s.items.filter(e => e.k !== 'att' && !(e.k === 'pact' && /(دخول|نشاط) على البوابة/.test(e.text))) : [];
+  const what = s ? s.items.filter(e => e.k !== 'att' && (e.k !== 'pact' || hrsPortalWork(e))) : [];
   const ups = what.filter(e => e.k === 'pup').length, txt = what.filter(e => e.k !== 'pup' && e.k !== 'mis').map(e => e.text.length > 70 ? e.text.slice(0, 68) + '…' : e.text);
   const sum = [...new Set(txt)].slice(0, 2).join('، ') + (txt.length > 2 ? ` (+${txt.length - 2})` : '') + (ups ? `${txt.length ? '، و' : ''}رفع ${ups} مستند على البوابة` : '');
   let st;
