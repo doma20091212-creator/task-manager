@@ -9,7 +9,9 @@
     tasks: [
       { id: 't-1', name: 'إقرار قيمة مضافة', client: 'ممول تجريبي', assignee: WORKER.name, reviewer: GM.name, status: 'قيد التنفيذ', category: 'ضرائب', due: today, created_at: today, stages: [] },
       { id: 't-2', name: 'فحص ضريبي', client: 'ممول تجريبي', assignee: WORKER.name, reviewer: GM.name, status: 'مكتمل', category: 'الفحوصات', due: today, created_at: today, completed_at: today, stages: [] }],
-    billing_clients: [{ id: 1, name: 'ممول تجريبي', code: 'C-1', central_account: 'مركزي', fees: [] }],
+    billing_clients: [{ id: '1', name: 'ممول تجريبي', code: 'C-1', central_account: 'مركزي', fees: [], active: true, portal_email: 'c1@test.local', portal_phone: '01011111111' }],
+    taxpayer_lists: [{ id: 'S1', kind: 'status', value: 'مستمر', code: 'A', sort: 1 }, { id: 'E1', kind: 'entity', value: 'فردي', code: 'F', sort: 1 }],
+    taxpayer_files: [{ id: 'TPF-1', client_id: '1', serial: 1, code: 'F-A-001', approved_name: 'ممول تجريبي', file_status: 'مستمر', legal_entity: 'فردي', extra: {} }],
     chart_accounts: [{ id: 1, code: '1', name: 'ممول تجريبي', type: 'client' }],
     exam_prep: [{ id: '1|payroll', client_id: '1', client_name: 'ممول تجريبي', tax: 'payroll', stage: 'ready', stage_to: 2024, last_exam: '2020', note: '' },
       { id: '1|stamp', client_id: '1', client_name: 'ممول تجريبي', tax: 'stamp', stage: 'none', last_exam: 'na', note: '' }],
@@ -68,6 +70,7 @@
       users: [{ id: 'u-w1', name: WORKER.name, role: 'worker' }, { id: 'u-w2', name: 'محاسب تاني', role: 'worker' }],
       att: [{ emp: 'u-w1', d: today, s: 'present', late: 0, early: 0 }, { emp: 'u-w2', d: today, s: 'present', late: 40, early: 0 }], logs: [],
       tasks: [{ id: 't-2', title: 'فحص ضريبي', who: WORKER.name, created: today, due: today, done: today, quality: 90, returns: 0 }] }, error: null };
+    if (name === 'app_taxpayer_delete') return { data: { blocked: { tasks: 2 } }, error: null };
     if (name === 'app_schema_status') return { data: STATUS, error: null };
     if (name === 'app_schema_dump') return { data: '-- test', error: null };
     return { data: null, error: null };
