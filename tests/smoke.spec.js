@@ -379,3 +379,24 @@ test('تقرير تقييم المحاسبين: اختيار الموظفين و
   expect(await page.evaluate(() => users.find(u => u.id === 'u-w1').phone)).toBe('01012345678');
   expect(errors).toEqual([]);
 });
+
+test('الممولين: اسم واحد، دخول البورتال، والحذف بيترفض لو عليه شغل', async ({ page }) => {
+  const errors = await openApp(page, 'gm');
+  await page.evaluate(() => navigateTo('chart-accounts'));
+  await page.locator('.chart-item', { hasText: 'ممول تجريبي' }).first().click();
+  const card = page.locator('#chartDetail');
+  await expect(card).toContainText('اسم الممول في التاسك/البورتال');
+  await expect(card).not.toContainText('الاسم في البورتال');
+  await page.evaluate(() => openTpfForm('TPF-1'));
+  await expect(page.locator('#tpf_approved_name')).toHaveValue('ممول تجريبي');
+  await expect(page.locator('#tpf_portal_name, #tpf_task_name')).toHaveCount(0);
+  await page.evaluate(() => { document.getElementById('tpfForm').remove(); openBillingClientForm('1'); });
+  await expect(page.locator('#bcPlEm')).toHaveValue('c1@test.local');
+  await page.locator('#bcPlEm').fill('مش إيميل');
+  expect(await page.evaluate(() => plRead('1'))).toBe(false);
+  await page.evaluate(() => { window.confirm = m => { (window.__asked = window.__asked || []).push(m); return window.__asked.length < 2; }; });
+  await page.getByRole('button', { name: 'حذف الممول' }).click();
+  await expect.poll(() => page.evaluate(() => window.__asked.length)).toBe(2);
+  expect(await page.evaluate(() => window.__asked[1])).toContain('مهام: 2');
+  expect(errors).toEqual([]);
+});

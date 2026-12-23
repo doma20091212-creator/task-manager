@@ -562,6 +562,7 @@ td b,td strong{color:var(--navy-ink)}
 .topbar .um-logout svg{color:#B23B31}
 .topbar .um-logout:hover{background:#FAECEB;color:#B23B31}
 .um-portal{display:none}
+.pl-box{border:1px solid var(--line);border-radius:10px;padding:10px;margin:10px 0 12px;background:var(--raised)}
 .topbar .tb-crumb,.topbar .tb-search input,.tb-search-list,.topbar .tb-btn,.topbar .user-pill,.um-panel{font-family:'Cairo','Inter',system-ui,sans-serif;line-height:1.6}
 .topbar .um-text{line-height:1.45}
 .topbar .um-text > span,.tb-hit-t{overflow:visible;text-overflow:clip;padding-block:1px}
@@ -3432,6 +3433,7 @@ function openBillingClientForm(id = '') {
       <div class="form-group"><label>الحالة</label><select id="bcActive">${opt('1', c.active ? '1' : '0', 'نشط (يُصدر له فواتير)')}${opt('0', c.active ? '1' : '0', 'موقوف')}</select></div></div>
     ${tpClientFields(c)}
     ${rcFields(c)}
+    ${plFields(c)}
     ${planCopyHtml(id)}
     <div class="tablewrap" style="${can('revenue') ? '' : 'display:none'}"><table><thead><tr><th>الخدمة</th><th>الدورية</th><th>القيمة</th></tr></thead><tbody>
     ${BILLING_SERVICE_COLS.map(sc => { const s = sv[sc.code] || { frequency: 'none', amount: '' }, annual = sc.code === 'income_return'; return `<tr><td style="text-align:right">${sc.label}</td>
@@ -3439,7 +3441,7 @@ function openBillingClientForm(id = '') {
       ${annual ? `<input type="number" min="1" max="12" id="bs_m_${sc.code}" value="${s.billing_month || 4}" title="شهر الاستحقاق (3 أفراد / 4 شركات)" style="width:70px;margin-top:4px">` : ''}</td>
       <td><input type="number" min="0" step="0.01" class="money" id="bs_a_${sc.code}" value="${esc(s.amount)}"></td></tr>`; }).join('')}
     </tbody></table></div>
-    <div class="actions" style="justify-content:flex-start;margin-top:12px"><button class="btn-primary" onclick="saveBillingClient('${id}')">حفظ</button></div></div></div>`);
+    <div class="actions" style="justify-content:flex-start;margin-top:12px"><button class="btn-primary" onclick="saveBillingClient('${id}')">حفظ</button>${id && isGM() ? `<button class="btn-danger" onclick="deleteBillingClient('${id}')">حذف الممول</button>` : ''}</div></div></div>`);
 }
 
 /* نفس خطة أتعاب ممول تاني: بتملا الخانات بس، ومفيش حاجة بتتسجل غير بعد "حفظ" */
@@ -3492,6 +3494,7 @@ async function saveBillingClient(id, next = false) {
   const crow = { name, legal_entity: document.getElementById('bcEntity').value, central_account: centralValue(), active: document.getElementById('bcActive').value === '1' };
   const tpv = tpClientRead(); if (tpv === false) return; Object.assign(crow, tpv || {});
   if (document.getElementById('bcRcWa')) Object.assign(crow, { report_whatsapp: rcPhone(document.getElementById('bcRcWa').value), report_email: rcMails(document.getElementById('bcRcEm').value) });
+  const pl = plRead(id); if (pl === false) return; Object.assign(crow, pl);
   // تغيير الاسم: المهام والموقف الضريبي والفواتير والتوريدات مربوطين باسم الممول، فالاسم الجديد بيتنقل لهم كلهم
   const prevName = id ? String(billingClients.find(x => x.id === id)?.name || '').trim() : '';
   const renamed = !!prevName && prevName !== name;
@@ -3503,6 +3506,7 @@ async function saveBillingClient(id, next = false) {
   if (error) return showToast('خطأ: ' + error.message);
   const exErr = await exSaveLast(cid);
   if (renamed) await renameClientRefs(id, prevName, name);
+  portalSync();
   const noFees = !can('revenue');
   const rows = noFees ? [] : BILLING_SERVICE_COLS.map(sc => {
     const f = document.getElementById('bs_f_' + sc.code).value, a = toAmount(document.getElementById('bs_a_' + sc.code).value);
@@ -3525,6 +3529,17 @@ async function saveBillingClient(id, next = false) {
 // بينقل اسم الممول الجديد لكل السجلات اللي متسجّلة بالاسم القديم (sql/protect.sql). لو الدالة لسه مش موجودة بنغيّر اللي نقدر عليه من هنا
 const CLIENT_NAME_REFS = [['tasks', 'client'], ['tax_position_entries', 'client_name'], ['claims', 'client_name'], ['invoices', 'client_name'],
   ['cash_receipts', 'client_name'], ['professional_fees', 'client_name'], ['daily_work_logs', 'client_name']];
+// تغيير اسم الممول من «ملف الممول»: نفس اللي بيحصل من فورم الممول
+async function renameClient(c, name) {
+  const prev = String(c.name || '').trim();
+  if (billingClients.some(x => x.id !== c.id && String(x.name || '').trim() === name)) { showToast('فيه ممول تاني بنفس الاسم ده، اختار اسم مختلف'); return false; }
+  if (!confirm(`هيتغيّر اسم الممول من «${prev}» إلى «${name}» في التاسك والبورتال وكل السجلات. تكمّل؟`)) return false;
+  const { error } = await db.from('billing_clients').update({ name }).eq('id', c.id);
+  if (error) { showToast('خطأ: ' + error.message); return false; }
+  c.name = name;
+  await renameClientRefs(c.id, prev, name);
+  return true;
+}
 async function renameClientRefs(id, oldName, newName) {
   if (billingClients.some(x => x.id !== id && String(x.name || '').trim() === oldName)) {
     return showToast(`الاسم القديم «${oldName}» متسجّل لممول تاني كمان، فالسجلات القديمة ما اتغيّرتش`);
@@ -3543,6 +3558,65 @@ async function renameClientRefs(id, oldName, newName) {
   }
   await logActivity('edit', 'تغيير اسم ممول', `${oldName} ← ${newName}`);
   await fetchTasks();
+}
+
+/* ═══ التاسك هو قاعدة بيانات الممولين، والبورتال ياخد منه (sql/taxpayers-master.sql) ═══ */
+const plHas = () => billingClients.some(c => c && Object.prototype.hasOwnProperty.call(c, 'portal_email'));
+function plFields(c) {
+  if (!plHas()) return '';
+  return `<div class="pl-box"><b>🔑 دخول الممول على البورتال</b><div class="grid2" style="gap:10px;margin-top:8px">
+    <div class="form-group"><label for="bcPlEm">إيميل الدخول</label><input id="bcPlEm" type="email" dir="ltr" autocomplete="off" placeholder="name@example.com" value="${esc(c.portal_email || '')}"></div>
+    <div class="form-group"><label for="bcPlPh">موبايل الدخول</label><input id="bcPlPh" dir="ltr" inputmode="tel" autocomplete="off" placeholder="01xxxxxxxxx" value="${esc(c.portal_phone || '')}"></div></div>
+    <p class="muted">من غيرهم الممول بيتسجل في البورتال ومستنداته بتترفع عادي، بس مايقدرش يدخل بنفسه. الباسورد بيتعمل من البورتال.</p></div>`;
+}
+function plRead(id) {
+  const em = document.getElementById('bcPlEm'); if (!em) return {};
+  const v = { portal_email: em.value.trim().toLowerCase(), portal_phone: rcPhone(document.getElementById('bcPlPh').value) };
+  if (v.portal_email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.portal_email)) { showToast('إيميل دخول البورتال مش مكتوب صح'); return false; }
+  if (v.portal_phone && v.portal_phone.replace(/\D/g, '').length < 8) { showToast('موبايل دخول البورتال ناقص'); return false; }
+  const dup = billingClients.find(x => x.id !== id && ((v.portal_email && x.portal_email === v.portal_email) || (v.portal_phone && x.portal_phone === v.portal_phone)));
+  if (dup) { showToast(`إيميل أو موبايل الدخول ده متسجل للممول «${dup.name}»`); return false; }
+  return v;
+}
+
+const DEL_WHAT = { tasks: 'مهام', invoices: 'فواتير', cash_receipts: 'توريدات', claims: 'مطالبات', professional_fees: 'أتعاب مهنية', tax_position_entries: 'بنود موقف ضريبي', service_offers: 'عروض خدمات', daily_work_logs: 'سجلات شغل يومي' };
+async function deleteBillingClient(id) {
+  if (!isGM()) return denied();
+  const c = billingClients.find(x => x.id === id); if (!c) return;
+  if (!confirm(`هيتحذف الممول «${c.name}» وملفه وبيانات الدخول بتاعته من التاسك.\nفي البورتال حسابه هيتقفل، ومستنداته هتفضل محفوظة.\nتكمّل؟`)) return;
+  const { data, error } = await db.rpc('app_taxpayer_delete', { p_id: id });
+  if (error) return showToast(sqlMissing(error) ? 'شغّل ملف sql/taxpayers-master.sql في Supabase الأول' : 'خطأ: ' + error.message);
+  if (data && data.blocked) {
+    const what = Object.entries(data.blocked).map(([k, n]) => `${DEL_WHAT[k] || k}: ${n}`).join('، ');
+    if (c.active === false) return showToast(`«${c.name}» ماينفعش يتحذف (${what}). هو موقوف بالفعل.`);
+    if (!confirm(`«${c.name}» ماينفعش يتحذف لأن عليه ${what}.\nتحب توقفه بدل الحذف؟ هيتوقف في التاسك والبورتال.`)) return;
+    const u = await db.from('billing_clients').update({ active: false }).eq('id', id);
+    if (u.error) return showToast('خطأ: ' + u.error.message);
+    await logActivity('edit', 'إيقاف ممول', c.name);
+    showToast('اتوقف الممول ✓');
+  } else {
+    await logActivity('edit', 'حذف ممول', c.name);
+    showToast('اتحذف الممول ✓');
+    if (chartSel === 'c:' + id) chartSel = null;
+  }
+  document.getElementById('bcForm')?.remove();
+  portalSync();
+  await fetchBilling(); await fetchTaxpayerFiles();
+  navigateTo(currentView === 'chart-accounts' ? 'chart-accounts' : 'clients-data');
+}
+
+// بيقول للبورتال ياخد آخر بيانات. بيشتغل في الخلفية، ولو البورتال مش شغال بياخدها لوحده كل ساعة
+let plTimer = null;
+function portalSync() { clearTimeout(plTimer); plTimer = setTimeout(portalSyncNow, 1200); }
+async function portalSyncNow() {
+  const tok = (() => { try { return JSON.parse(localStorage.getItem(SESSION_KEY) || 'null')?.token || ''; } catch (e) { return ''; } })();
+  if (!tok || !plHas()) return;
+  try {
+    const r = await fetch(`${PORTAL_URL}/api/tm/clients-sync`, { method: 'POST', headers: { 'x-app-session': tok } }), d = await r.json().catch(() => ({}));
+    if (!r.ok || d.error) return showToast(d.error === 'tasks_not_linked' ? 'البورتال مش مربوط بالتاسك: المدير العام يفتح البورتال من الزرار اللي فوق مرة واحدة' : 'اتحفظ في التاسك، والبورتال هياخد التعديل لوحده خلال ساعة');
+    if ((d.problems || []).length) return alert('البورتال ماقدرش ياخد البيانات دي:\n• ' + d.problems.join('\n• '));
+    if (d.created || d.updated || d.deleted) showToast('البيانات نزلت على البورتال ✓');
+  } catch (e) { showToast('اتحفظ في التاسك، والبورتال هياخد التعديل لوحده خلال ساعة'); }
 }
 
 /* ── استيراد دليل الحسابات من Excel ── */
@@ -3589,7 +3663,7 @@ async function confirmBillingImport() {
   for (let i = 0; i < sv.length; i += 200) { const r = await db.from('billing_services').insert(sv.slice(i, i + 200)); if (r.error) return fail(r.error.message); }
   await taxSync(cl.map(c => c.id));
   await logActivity('user', 'استيراد ممولين', `${cl.length} ممول / ${sv.length} خدمة`);
-  showToast(`تم استيراد ${cl.length} ممول ✓`);
+  showToast(`تم استيراد ${cl.length} ممول ✓`); portalSync();
   pendingBillingImport = null;
   document.getElementById('impPrev').remove();
   await fetchBilling();
@@ -3972,9 +4046,10 @@ function renderChartDetail() {
    وبيشوف بيانات الدخول بتاعتهم، ويعدّل منها باسورد منظومة الساب وباسورد التوكن بس. القفل الحقيقي في قاعدة البيانات، والواجهة بتخفي اللي مش مسموح. */
 let tpfFiles = [], tpfSecrets = {}, tpfLists = [], tpfReady = null, tpfReveal = false, tpfF = { status: '', acc: '' };
 const TPF_SECRETS = [['sap_user', 'يوزر منظومة الساب'], ['sap_pass', 'باسورد منظومة الساب'], ['einv_user', 'يوزر الفاتورة الإلكترونية'], ['einv_pass', 'باسورد الفاتورة الإلكترونية'], ['token_pass', 'باسورد التوكن']];
-const TPF_FIELDS = [['approved_name', 'الاسم المعتمد'], ['task_name', 'الاسم في التاسك'], ['portal_name', 'الاسم في البورتال'], ['accountant', 'المحاسب المسؤول'],
-  ['file_status', 'حالة الملف'], ['legal_entity', 'الكيان القانوني'], ['match_status', 'حالة المطابقة'], ['notes', 'ملاحظات']];
-const TPF_KINDS = [['status', 'حالات الملف', true], ['entity', 'الكيان القانوني', true], ['match', 'حالات المطابقة', false], ['column', 'أعمدة إضافية في الملف', false]];
+const TPF_NAME = 'اسم الممول في التاسك/البورتال';     // اسم واحد في البرنامجين (sql/taxpayers-master.sql)
+const TPF_FIELDS = [['approved_name', TPF_NAME], ['accountant', 'المحاسب المسؤول'],
+  ['file_status', 'حالة الملف'], ['legal_entity', 'الكيان القانوني'], ['notes', 'ملاحظات']];
+const TPF_KINDS = [['status', 'حالات الملف', true], ['entity', 'الكيان القانوني', true], ['column', 'أعمدة إضافية في الملف', false]];
 const tpfTrim = v => String(v ?? '').trim();
 const tpfSame = (a, b) => !!tpfTrim(a) && tpfTrim(a) === tpfTrim(b);
 const tpfList = kind => tpfLists.filter(x => x.kind === kind).sort((a, b) => (a.sort - b.sort) || a.value.localeCompare(b.value, 'ar'));
@@ -3985,7 +4060,7 @@ const tpfCanSecrets = f => !!f && (isGM() || tpfSame(f.accountant, currentUser &
 const tpfByClient = id => tpfFiles.find(f => f.client_id === id);
 const tpfLetter = (kind, v) => (tpfList(kind).find(x => tpfSame(x.value, v)) || {}).code || '?';
 const tpfCode = f => `${tpfLetter('entity', f.legal_entity)}-${tpfLetter('status', f.file_status)}-${String(f.serial || 0).padStart(3, '0')}`;
-const tpfNames = f => new Set([f.approved_name, f.task_name, f.portal_name].map(tpfTrim).filter(Boolean));
+const tpfNames = f => new Set([f.approved_name, (billingClients.find(c => c.id === f.client_id) || {}).name].map(tpfTrim).filter(Boolean));
 const tpfTasks = f => { const n = tpfNames(f); return tasks.filter(t => n.has(tpfTrim(t.client))); };
 const tpfNotice = () => tpfReady === false && isGM() ? '<div class="panel" style="border-right:4px solid var(--red)"><b>ملف الممولين لسه مش متفعّل.</b><p class="muted" style="margin-top:6px">شغّل ملف <code>sql/taxpayer-files.sql</code> في Supabase → SQL Editor ثم أعد تحميل الصفحة.</p></div>' : '';
 
@@ -4092,16 +4167,14 @@ function tpfSelect(id, kind, cur, blank = true) {
 function openTpfForm(id = '', clientId = '') {
   if (!isGM()) return denied();
   const c = clientId ? billingClients.find(x => x.id === clientId) : null;
-  const f = tpfFiles.find(x => x.id === id) || { serial: Math.max(0, ...tpfFiles.map(x => x.serial || 0)) + 1, approved_name: c ? c.name : '', task_name: c ? c.name : '', file_status: (tpfList('status')[0] || {}).value || '', client_id: clientId || null, extra: {} };
+  const f = tpfFiles.find(x => x.id === id) || { serial: Math.max(0, ...tpfFiles.map(x => x.serial || 0)) + 1, approved_name: c ? c.name : '', file_status: (tpfList('status')[0] || {}).value || '', client_id: clientId || null, extra: {} };
   const accs = [...new Set([...users.filter(u => u.status === 'approved').map(u => u.name), tpfTrim(f.accountant)].filter(Boolean))];
   const inp = (k, l, v) => `<div class="form-group"><label>${l}</label><input id="tpf_${k}" value="${esc(v || '')}"></div>`;
   openVModal('tpfForm', `${id ? 'تعديل' : 'إنشاء'} ملف الممول`, `<div class="grid2" style="gap:10px">
-    ${inp('approved_name', 'الاسم المعتمد *', f.approved_name)}<div class="form-group"><label>المسلسل في الكود</label><input type="number" min="1" id="tpf_serial" value="${esc(f.serial)}"></div>
-    ${inp('task_name', 'الاسم في التاسك', f.task_name)}${inp('portal_name', 'الاسم في البورتال', f.portal_name)}
+    ${inp('approved_name', TPF_NAME + ' *', f.approved_name)}<div class="form-group"><label>المسلسل في الكود</label><input type="number" min="1" id="tpf_serial" value="${esc(f.serial)}"></div>
     <div class="form-group"><label>المحاسب المسؤول</label><select id="tpf_accountant"><option value="">— بدون محاسب —</option>${accs.map(a => `<option value="${esc(a)}" ${a === tpfTrim(f.accountant) ? 'selected' : ''}>${esc(a)}</option>`).join('')}</select></div>
     <div class="form-group"><label>حالة الملف</label>${tpfSelect('tpf_file_status', 'status', f.file_status)}</div>
     <div class="form-group"><label>الكيان القانوني</label>${tpfSelect('tpf_legal_entity', 'entity', f.legal_entity)}</div>
-    <div class="form-group"><label>حالة المطابقة</label>${tpfSelect('tpf_match_status', 'match', f.match_status)}</div>
     <div class="form-group"><label>الممول في دليل الحسابات</label><select id="tpf_client_id"><option value="">— مش مربوط —</option>${billingClients.map(x => `<option value="${esc(x.id)}" ${x.id === f.client_id ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select></div>
     ${tpfList('column').map(col => `<div class="form-group"><label>${esc(col.value)}</label><input data-col="${esc(col.id)}" class="tpf-extra" value="${esc((f.extra || {})[col.id] || '')}"></div>`).join('')}</div>
     <div class="form-group"><label>ملاحظات</label><textarea id="tpf_notes" rows="2">${esc(f.notes || '')}</textarea></div>
@@ -4110,22 +4183,28 @@ function openTpfForm(id = '', clientId = '') {
 }
 async function saveTpf(id) {
   if (!isGM()) return denied();
-  const g = k => tpfTrim(document.getElementById('tpf_' + k).value), name = g('approved_name');
-  if (!name) return showToast('الاسم المعتمد مطلوب');
-  if (tpfFiles.some(x => x.id !== id && tpfSame(x.approved_name, name))) return showToast('فيه ملف تاني بنفس الاسم المعتمد');
+  const g = k => tpfTrim(document.getElementById('tpf_' + k).value); let name = g('approved_name');
+  if (!name) return showToast('اسم الممول مطلوب');
+  if (tpfFiles.some(x => x.id !== id && tpfSame(x.approved_name, name))) return showToast('فيه ملف تاني بنفس الاسم ده');
   const serial = parseInt(g('serial')) || 1, cid = g('client_id') || null;
   if (cid && tpfFiles.some(x => x.id !== id && x.client_id === cid)) return showToast('الممول ده مربوط بملف تاني بالفعل');
   const extra = { ...((tpfFiles.find(x => x.id === id) || {}).extra || {}) };
   document.querySelectorAll('#tpfForm .tpf-extra').forEach(i => { extra[i.dataset.col] = i.value.trim(); });
-  const row = { approved_name: name, serial, client_id: cid, task_name: g('task_name') || null, portal_name: g('portal_name') || null, accountant: g('accountant') || null,
-    file_status: g('file_status') || null, legal_entity: g('legal_entity') || null, match_status: g('match_status') || null, notes: g('notes') || null, extra,
+  // الملف المربوط بممول: الاسم واحد. لو اتغيّر هنا بيتغيّر عند الممول نفسه وفي كل سجلاته، ولو الربط لسه جديد بياخد اسم الممول
+  const cl = cid ? billingClients.find(x => x.id === cid) : null, was = (tpfFiles.find(x => x.id === id) || {}).client_id || null;
+  if (cl && !tpfSame(cl.name, name)) {
+    if (was !== cid) name = tpfTrim(cl.name);
+    else if (!await renameClient(cl, name)) return;
+  }
+  const row = { approved_name: name, serial, client_id: cid, task_name: name, portal_name: name, accountant: g('accountant') || null,
+    file_status: g('file_status') || null, legal_entity: g('legal_entity') || null, notes: g('notes') || null, extra,
     updated_by: currentUser.name, updated_at: new Date().toISOString() };
   row.code = tpfCode(row);
   const fid = id || genId('TPF');
   const { error } = id ? await db.from('taxpayer_files').update(row).eq('id', id) : await db.from('taxpayer_files').insert({ id: fid, ...row });
   if (error) return showToast('خطأ: ' + error.message);
   await logActivity('user', id ? 'تعديل ملف ممول' : 'إنشاء ملف ممول', `${row.code} — ${name}`);
-  document.getElementById('tpfForm').remove(); showToast('تم حفظ ملف الممول ✓');
+  document.getElementById('tpfForm').remove(); showToast('تم حفظ ملف الممول ✓'); portalSync();
   await fetchTaxpayerFiles(); if (!id && !cid) chartSel = 't:' + fid;
   renderChartList(); renderChartDetail();
 }
@@ -4136,7 +4215,7 @@ async function deleteTpf(id) {
   const { error } = await db.from('taxpayer_files').delete().eq('id', id);
   if (error) return showToast('خطأ: ' + error.message);
   await logActivity('user', 'حذف ملف ممول', `${f.code} — ${f.approved_name}`);
-  showToast('اتمسح الملف'); await fetchTaxpayerFiles(); renderChartList(); renderChartDetail();
+  showToast('اتمسح الملف'); portalSync(); await fetchTaxpayerFiles(); renderChartList(); renderChartDetail();
 }
 
 /* ── بيانات الدخول (المدير العام + المحاسب المسؤول) ── */
@@ -4183,18 +4262,18 @@ async function saveTpfLists() {
     rows.push({ id: el.dataset.id || genId('TPL'), kind, value, code, sort: rows.filter(r => r.kind === kind).length + 1 });
     if (el.dataset.id && el.dataset.old && el.dataset.old !== value) renames.push([kind, el.dataset.old, value]);
   }
-  const keep = new Set(rows.map(r => r.id)), gone = tpfLists.filter(x => !keep.has(x.id)).map(x => x.id);
+  const keep = new Set(rows.map(r => r.id)), gone = tpfLists.filter(x => !keep.has(x.id) && TPF_KINDS.some(k => k[0] === x.kind)).map(x => x.id);
   if (gone.length) { const d = await db.from('taxpayer_lists').delete().in('id', gone); if (d.error) return showToast('خطأ: ' + d.error.message); }
   const u = await db.from('taxpayer_lists').upsert(rows, { onConflict: 'id' });
   if (u.error) return showToast('خطأ: ' + u.error.message);
-  const col = { status: 'file_status', entity: 'legal_entity', match: 'match_status' };
+  const col = { status: 'file_status', entity: 'legal_entity' };
   for (const [kind, from, to] of renames) if (col[kind]) {
     const r = await db.from('taxpayer_files').update({ [col[kind]]: to }).eq(col[kind], from); if (r.error) return showToast('خطأ: ' + r.error.message);
   }
   await fetchTaxpayerFiles();
   for (const f of tpfFiles) { const code = tpfCode(f); if (code !== f.code) { const r = await db.from('taxpayer_files').update({ code }).eq('id', f.id); if (r.error) return showToast('خطأ: ' + r.error.message); } }
   await logActivity('user', 'تعديل قوائم ملف الممولين', `${rows.length} بند`);
-  document.getElementById('tpfLists').remove(); showToast('تم حفظ القوائم ✓');
+  document.getElementById('tpfLists').remove(); showToast('تم حفظ القوائم ✓'); if (renames.length) portalSync();
   await fetchTaxpayerFiles(); renderChartList(); renderChartDetail();
 }
 
@@ -5298,7 +5377,7 @@ async function rcSaveFromExport(phone, mail) {
   if (v.report_whatsapp === (c.report_whatsapp || '') && v.report_email === (c.report_email || '')) return;
   const { error } = await db.from('billing_clients').update(v).eq('id', c.id);
   if (error) return showToast('ما اتحفظتش بيانات الإرسال: ' + error.message);
-  Object.assign(c, v);
+  Object.assign(c, v); portalSync();
 }
 function reportShareTo(kind) {
   const f = repShare && repShare.file; if (!f) return;
@@ -10097,6 +10176,7 @@ const SQL_CHECKS = [
   ['report-share-30.sql', 'روابط التقارير ٣٠ يوم وإلغاؤها', ['fn:report_share_list', 'fn:report_share_revoke']],
   ['required-exams.sql', 'الفحوصات المطلوبة ودورة الفحص', ['tbl:exam_prep', 'fn:exam_prep_mine', 'trg:exam_prep_guard', 'col:exam_prep.docs', 'trg:exam_close_guard', 'trg:claims_exam_confirm', 'col:claims.needs_confirm']],
   ['exam-data.sql', 'بيانات الفحص في صفحة الممول', ['col:billing_clients.payroll_reg_date', 'fn:exam_data_save']],
+  ['taxpayers-master.sql', 'الممولين: التاسك مصدر البورتال', ['col:billing_clients.portal_email', 'tbl:taxpayer_deleted', 'fn:app_taxpayers_for_portal', 'fn:app_taxpayer_delete', 'trg:tpf_one_name']],
   ['obligations.sql', 'جدول الالتزامات', ['tbl:tax_obligations', 'col:tasks.oblig']],
   ['link-ids.sql', 'الربط بالكود جنب الاسم', ['col:tasks.assignee_id', 'col:tasks.client_id', 'col:taxpayer_files.accountant_id', 'trg:tasks_link_ids', 'fn:app_unlinked_names']]];
 const SQL_RAW = 'https://raw.githubusercontent.com/doma20091212-creator/task-manager/main/sql/';
@@ -10233,7 +10313,7 @@ async function restoreTrash(id) {
   const { data, error } = await db.rpc('trash_restore', { p_id: id });
   if (error) return showToast('خطأ: ' + error.message);
   if (data !== 'ok') return alert(data || 'ماترجّعش');
-  showToast('اترجّع ✓ حدّث الصفحة عشان يظهر');
+  showToast('اترجّع ✓ حدّث الصفحة عشان يظهر'); portalSync();
   showTrash();
 }
 async function showAuditLog() {
@@ -11197,7 +11277,7 @@ async function acceptOffer(id) {
   if (!c) {
     const cid = genId('BC'), ins = await db.from('billing_clients').insert({ id: cid, name: String(o.client_name).trim(), active: true });
     if (ins.error) return showToast('خطأ في تسجيل الممول: ' + ins.error.message);
-    c = { id: cid, name: o.client_name };
+    c = { id: cid, name: o.client_name }; portalSync();
   }
   for (const i of add) {
     const ex = billingServices.find(s => s.client_id === c.id && s.service_code === i.code);
@@ -11799,7 +11879,7 @@ async function tpSaveClient(cid) {
   const v = tpClientRead(); if (!v) return;
   const { error } = await db.from('billing_clients').update({ ...v, legal_entity: document.getElementById('tpcEnt').value }).eq('id', cid);
   if (error) return showToast('خطأ: ' + error.message);
-  document.getElementById('tpCForm')?.remove(); showToast('تم الحفظ ✓'); tpReady = null; if (currentView === 'required-exams') return renderRequiredExams(rxEl); renderTaxPosition(document.getElementById('reportBody'));
+  document.getElementById('tpCForm')?.remove(); showToast('تم الحفظ ✓'); portalSync(); tpReady = null; if (currentView === 'required-exams') return renderRequiredExams(rxEl); renderTaxPosition(document.getElementById('reportBody'));
 }
 
 /* ── الإعدادات (المدير العام): نسب البنك المركزي، قفل التعديل اليدوي، أنواع ضرايب إضافية ── */
