@@ -508,3 +508,58 @@ test('صور الموظفين قبل تشغيل ملف SQL: البرنامج ش�
   await expect(page.locator('#phEdit')).toContainText('emp-photos.sql');
   expect(errors).toEqual([]);
 });
+
+test('مسوغات التعيين: الموظف بيرفع، والمدير بيرفض بسبب، وبعدها بيقبل', async ({ page }) => {
+  const errors = await openApp(page, 'worker');
+  await expect(page.locator('.hq-note')).toContainText('ابدأ ملف تعيينك');
+  await page.locator('.hq-note button').click();
+  await page.getByRole('button', { name: 'أنثى', exact: true }).click();
+  await expect(page.locator('#hqBox')).toContainText('0 من 12');
+  await expect(page.locator('#hqBox')).not.toContainText('التجنيد');
+  await page.evaluate(() => hqGender('u-w1', 'm'));
+  await expect(page.locator('#hqBox')).toContainText('0 من 14');
+  await expect(page.locator('.hq-l li', { hasText: 'عقد العمل' }).getByRole('button')).toHaveCount(0);
+  const id = page.locator('.hq-l li', { hasText: 'بطاقة الرقم القومي' });
+  await id.getByRole('button', { name: 'رفع' }).click();
+  const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64');
+  await page.setInputFiles('#hqIn', [{ name: 'face.png', mimeType: 'image/png', buffer: png }, { name: 'back.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4') }]);
+  await expect(page.locator('#hqSel > div')).toHaveCount(2);
+  await page.getByRole('button', { name: 'إرسال للمراجعة' }).click();
+  await expect(page.locator('#hqUpM')).toBeVisible();          // تاريخ البطاقة إجباري
+  await page.fill('#hqExp', '2099-01-01');
+  await page.getByRole('button', { name: 'إرسال للمراجعة' }).click();
+  await expect(id).toContainText('بانتظار المراجعة');
+  const sent = await page.evaluate(() => window.__rpc.find(x => x[0] === 'hire_put')[1]);
+  expect(sent.p_files.map(f => f.name)).toEqual(['face.jpg', 'back.pdf']);
+  expect(sent.p_files[0].data.startsWith('/9j/')).toBe(true);
+
+  await page.addInitScript(() => { localStorage.setItem('haa_session_v3', JSON.stringify({ id: 'u-gm', token: 'test' })); localStorage.setItem('__mock_role', 'gm'); });
+  await page.reload();
+  await expect(page.locator('#appShell')).toHaveClass(/active/);
+  await page.evaluate(() => navigateTo('hr-employees'));
+  await page.getByRole('button', { name: 'مسوغات التعيين (0 من 14)' }).click();
+  await id.getByRole('button', { name: 'مراجعة' }).click();
+  await page.getByRole('button', { name: 'رفض', exact: true }).click();
+  await expect(page.locator('#hqVw')).toBeVisible();           // الرفض من غير سبب مرفوض
+  await page.fill('#hqWhy', 'الصورة مش واضحة');
+  await page.getByRole('button', { name: 'رفض', exact: true }).click();
+  await expect(id).toContainText('الصورة مش واضحة');
+  await id.getByRole('button', { name: 'عرض' }).click();
+  await page.getByRole('button', { name: '✓ قبول' }).click();
+  await expect(page.locator('#hqBox')).toContainText('1 من 14');
+  await page.locator('.hq-l li', { hasText: 'برنت التأمينات' }).getByRole('button', { name: 'مش مطلوب منه' }).click();
+  await expect(page.locator('#hqBox')).toContainText('1 من 13');
+  await page.getByRole('button', { name: /كل الموظفين/ }).click();
+  await page.getByRole('button', { name: /تقرير المسوغات الناقصة/ }).click();
+  await expect(page.locator('#rpPreview')).toContainText('شهادة الميلاد');
+  expect(errors).toEqual([]);
+});
+
+test('مسوغات التعيين قبل تشغيل ملف SQL: الموظف مش شايفها، والمدير بيشوف المطلوب', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('__mock_nohire', '1'));
+  const errors = await openApp(page, 'gm');
+  await page.evaluate(() => navigateTo('hr-docs'));
+  await expect(page.locator('#hrBody')).toContainText('hire-docs.sql');
+  expect(await page.evaluate(() => { currentUser = realUser = { ...currentUser, is_gm: false, role: 'worker', id: 'u-w1' }; return routeAllowed('my-docs'); })).toBe(false);
+  expect(errors).toEqual([]);
+});

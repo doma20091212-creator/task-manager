@@ -83,6 +83,20 @@
       if (args.p_photo) ph[args.p_user] = [args.p_thumb, args.p_photo]; else delete ph[args.p_user];
       localStorage.setItem('__mock_ph', JSON.stringify(ph)); return { data: null, error: null };
     }
+    if (name.startsWith('hire_')) {
+      if (localStorage.getItem('__mock_nohire')) return { data: null, error: { message: 'Could not find the function' } };
+      const db = JSON.parse(localStorage.getItem('__mock_hire') || '{}'), one = id => ({ id, name: [GM, WORKER].find(u => u.id === id).name, status: 'approved', gender: null, docs: {}, ...db[id] });
+      const p = args && args.p_user ? one(args.p_user) : null, gm = who().is_gm, save = () => { db[p.id] = p; localStorage.setItem('__mock_hire', JSON.stringify(db)); return { data: p, error: null }; };
+      if (name === 'hire_state') return { data: { me: one(who().id), can: gm, pend: gm ? Object.values(one('u-w1').docs).filter(d => d.status === 'review').length : 0, soon: 0 }, error: null };
+      if (name === 'hire_list') return { data: { people: [one('u-w1')], reviewers: [] }, error: null };
+      if (name === 'hire_get') return { data: p, error: null };
+      if (name === 'hire_file') return { data: '/9j/4AAQ', error: null };
+      if (name === 'hire_gender') { p.gender = args.p_gender; return save(); }
+      if (name === 'hire_put') { p.docs[args.p_doc] = { status: gm ? 'ok' : 'review', expires: args.p_expires, files: args.p_files.map((f, i) => ({ id: i + 1, name: f.name, size: 9, type: /pdf$/.test(f.name) ? 'application/pdf' : 'image/jpeg' })) }; return save(); }
+      if (name === 'hire_review') { Object.assign(p.docs[args.p_doc], { status: args.p_ok ? 'ok' : 'bad', reason: args.p_reason, expires: args.p_expires }); return save(); }
+      if (name === 'hire_waive') { if (args.p_on) p.docs[args.p_doc] = { status: 'waived', files: [] }; else delete p.docs[args.p_doc]; return save(); }
+      return { data: null, error: null };
+    }
     if (name === 'app_schema_dump') return { data: '-- test', error: null };
     return { data: null, error: null };
   }
