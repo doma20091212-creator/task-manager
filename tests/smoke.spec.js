@@ -199,6 +199,26 @@ test('بيانات الفحص في صفحة الممول: التسجيل وآخ�
   expect(errors).toEqual([]);
 });
 
+test('شيت بيانات الفحص: بيتقارن بالمتسجل، والغلط بيتقال ومابيدخلش، والفاضي مابيمسحش', async ({ page }) => {
+  const errors = await openApp(page, 'gm');
+  await page.evaluate(() => navigateTo('chart-accounts'));
+  await expect(page.locator('button', { hasText: 'تنزيل شيت بيانات الفحص' })).toBeVisible();
+  const r = await page.evaluate(async () => {
+    await rxLoad();
+    const heads = [ES_COLS.flatMap(g => g[3].map((x, i) => i ? '' : g[0])), ES_COLS.flatMap(g => g[3].map(x => x[1]))], keys = ES_COLS.flatMap(g => g[3].map(x => x[0]));
+    const run = o => { const p = esParse([...heads, keys.map(k => ({ name: 'ممول تجريبي', ...o })[k] ?? '')]); return { put: p.rows[0] && p.rows[0].put, bad: p.bad.map(x => x[1]) }; };
+    return [run(esRow(tpClients[0])), run({}), run({ r_vat: 'نعم', vat_reg_date: '2020-02-01', l_vat: 'لم يُفحص', r_payroll: 'لا' }), run({ r_vat: 'لا', vat_reg_date: '2020-02-01' }), run({ activity_start: '2999-01-01', per: 'متداخلة', pe: '30/06' }), run({ name: 'اسم غريب' }), esParse([['اسم الممول']])];
+  });
+  expect(r[0]).toEqual({ bad: [] });      // الشيت زي ما نزل: مفيش أي تغيير
+  expect(r[1]).toEqual({ bad: [] });
+  expect(r[2]).toEqual({ put: { vat_reg_date: '2020-02-01', payroll_reg_date: null, last: { vat: 'none', payroll: 'na' } }, bad: [] });
+  expect(r[3].put).toBeUndefined(); expect(r[3].bad).toHaveLength(1);
+  expect(r[4].put).toEqual({ tax_period: 'fiscal', period_end: '30/06', period_start: '01/07' }); expect(r[4].bad).toHaveLength(1);
+  expect(r[5].bad).toEqual(['الممول ده مش موجود في البرنامج']);
+  expect(r[6]).toBeNull();
+  expect(errors).toEqual([]);
+});
+
 test('دورة الفحص: المهمة ما تتقفلش من غير ورقة عمل وتقرير فحص معتمد من المراجع', async ({ page }) => {
   const errors = await openApp(page, 'gm');
   const r = await page.evaluate(() => {
