@@ -1863,7 +1863,7 @@ const EN = {
   'تم الفحص وقيمة الفروق الضريبية مبلغ': 'Examined, tax differences amount', 'الموقف الضريبي لم يُفعّل بعد': 'The tax position is not enabled yet', 'كل الحسابات': 'All accounts', 'كل ممولين الحساب': 'All taxpayers in the account',
   'ملخص': 'Summary', 'الموقف حتى تاريخ': 'Position as of', 'كل الضرايب': 'All taxes', 'الموقف والتسوية والمذكرة': 'Position, settlement and memo', 'فروق ضريبية جديدة': 'New tax differences', 'تواريخ الممول والفترة': 'Taxpayer dates and period',
   'الإعدادات والنسب': 'Settings and rates', 'استيراد شيت الداتا': 'Import data sheet', 'تحديث': 'Refresh', 'متداخلة': 'Overlapping', 'مطابقة للسنة': 'Calendar year', 'يناير': 'January', 'ديسمبر': 'December',
-  'الموقف الضريبي': 'Tax position', 'الكيان': 'Entity', 'بداية النشاط': 'Activity start', 'التسجيل في القيمة المضافة': 'VAT registration', 'الفترة الضريبية': 'Tax period', 'الموقف حتى': 'Position as of',
+  'الموقف الضريبي': 'Tax position', 'الكيان': 'Entity', 'بداية النشاط': 'Activity start', 'التسجيل في القيمة المضافة': 'VAT registration', 'التسجيل في المرتبات': 'Payroll tax registration', 'تاريخ التسجيل في المرتبات': 'Payroll tax registration date', 'الفترة الضريبية': 'Tax period', 'الموقف حتى': 'Position as of',
   'تاريخ التسجيل في القيمة المضافة': 'VAT registration date', 'تاريخ بداية النشاط': 'Activity start date', 'الإقرارات': 'Returns', 'تم تقديم الإقرارات حتى': 'Returns filed up to', 'مفيش إقرارات متسجلة': 'No returns recorded',
   'تقادم': 'Time-bar', 'إلغاء التقادم': 'Undo time-bar', 'الباقي': 'Remaining', 'التسوية الضريبية ومذكرة': 'Tax settlement and memo', 'من غير تاريخ بداية': 'No start date', 'جاري': 'In progress', 'لم يُفحص': 'Not examined',
   'إجمالي الباقي على الحساب المركزي': 'Total remaining on the central account', 'اختار ممول عشان تشوف موقفه بالتفصيل': 'Choose a taxpayer to see their detailed position', 'مفيش ممولين ليك مهام معاهم': 'No taxpayers with tasks assigned to you',
@@ -3424,7 +3424,7 @@ function openBillingClientForm(id = '') {
   const c = billingClients.find(x => x.id === id) || { active: true, legal_entity: 'الفردي' };
   const sv = {}; billingServices.filter(s => s.client_id === id).forEach(s => { sv[s.service_code] = s; });
   const opt = (v, cur, l) => `<option value="${v}" ${cur === v ? 'selected' : ''}>${l}</option>`;
-  document.getElementById('mainContent').insertAdjacentHTML('beforeend', `<div class="modal show" id="bcForm"><div class="modalbox" style="width:min(720px,100%)">
+  document.getElementById('mainContent').insertAdjacentHTML('beforeend', `<div class="modal show" id="bcForm"><div class="modalbox" style="width:min(860px,100%)">
     <div class="modalhead"><h2>${id ? 'تعديل' : 'إضافة'} ممول</h2><button class="btn-ghost btn-sm" onclick="document.getElementById('bcForm').remove()">إغلاق ✕</button></div>
     <div class="grid2" style="gap:10px"><div class="form-group"><label>اسم الممول *</label><input id="bcName" value="${esc(c.name || '')}"></div>
       <div class="form-group"><label>الكيان القانوني</label><select id="bcEntity">${opt('الفردي', c.legal_entity, 'الفردي')}${opt('الشركات', c.legal_entity, 'الشركات')}</select></div>
@@ -3484,7 +3484,7 @@ function applyPlanCopy(id) {
   showToast('اتنقلت الخطة — اضغط حفظ');
 }
 
-async function saveBillingClient(id) {
+async function saveBillingClient(id, next = false) {
   if (!(pcan('clients-data', 'e') || (!id && can('chart')))) return denied();
   const name = document.getElementById('bcName').value.trim();
   if (!name) return showToast('اسم الممول مطلوب');
@@ -3501,6 +3501,7 @@ async function saveBillingClient(id) {
   }
   const { error } = id ? await db.from('billing_clients').update(crow).eq('id', id) : await db.from('billing_clients').insert({ id: cid, ...crow });
   if (error) return showToast('خطأ: ' + error.message);
+  const exErr = await exSaveLast(cid);
   if (renamed) await renameClientRefs(id, prevName, name);
   const noFees = !can('revenue');
   const rows = noFees ? [] : BILLING_SERVICE_COLS.map(sc => {
@@ -3512,11 +3513,12 @@ async function saveBillingClient(id) {
   const del = noFees ? { error: null } : await db.from('billing_services').delete().eq('client_id', cid);
   if (del.error) return showToast('خطأ: ' + del.error.message);
   if (rows.length) { const ins = await db.from('billing_services').insert(rows); if (ins.error) return showToast('خطأ: ' + ins.error.message); }
-  showToast('تم حفظ الممول ✓');
+  showToast(exErr ? 'اتحفظ الممول، لكن آخر سنة فحص ما اتحفظتش: ' + exErr : 'تم حفظ الممول ✓');
   document.getElementById('bcForm').remove();
   await taxSync([cid]);
   await fetchBilling();
   navigateTo(currentView === 'chart-accounts' ? 'chart-accounts' : 'clients-data');
+  if (next && !exErr) return exNext(cid);
   if (!noFees) spOfferPeers(cid, before);
 }
 
@@ -4036,9 +4038,10 @@ function tpfCard(f, c) {
   if (mayS && isGM()) setTimeout(() => showSecretLog(f.id), 0);
   const secRows = TPF_SECRETS.map(([k, l]) => `<tr><td style="text-align:right">${l}</td><td style="direction:ltr;font-family:monospace">${tpfTrim(sec[k]) ? (tpfReveal ? esc(sec[k]) : '••••••••') : '<span class="muted">—</span>'}</td>
     <td>${tpfTrim(sec[k]) ? `<button class="btn-ghost btn-sm" title="نسخ" onclick="copyTpfSecret('${esc(f.id)}','${k}')">📋 نسخ</button>` : ''}</td></tr>`).join('');
+  const exc = f.client_id && { id: f.client_id }, exb = exc && exCan(exc) ? `<button class="btn-gold btn-sm" onclick="exForm('${esc(exc.id)}')">⚖️ بيانات الفحص الضريبي</button>` : '';
   return `<div class="panel" style="border-right:4px solid var(--gold)"><h2><span class="icon">📇</span> ملف الممول <span class="pill" style="direction:ltr;margin-right:8px">${esc(f.code || tpfCode(f))}</span></h2>
     <div class="grid2" style="gap:6px 18px;font-size:13px">${cells.map(([l, v]) => `<div><span class="muted">${l}:</span> <b>${v}</b></div>`).join('')}</div>
-    ${isGM() ? `<div class="actions" style="justify-content:flex-start;margin-top:10px"><button class="btn-ghost btn-sm" onclick="openTpfForm('${esc(f.id)}')">✏️ تعديل الملف</button><button class="btn-danger btn-sm" onclick="deleteTpf('${esc(f.id)}')">حذف الملف</button></div>` : ''}</div>
+    ${isGM() ? `<div class="actions" style="justify-content:flex-start;margin-top:10px"><button class="btn-ghost btn-sm" onclick="openTpfForm('${esc(f.id)}')">✏️ تعديل الملف</button><button class="btn-danger btn-sm" onclick="deleteTpf('${esc(f.id)}')">حذف الملف</button>${exb}</div>` : exb ? `<div class="actions" style="justify-content:flex-start;margin-top:10px">${exb}</div>` : ''}</div>
     ${mayS ? `<div class="panel"><h2><span class="icon">🔐</span> بيانات الدخول</h2>${vTable(['البيان', 'القيمة', ''], [secRows], '')}
       <div class="actions" style="justify-content:flex-start;margin-top:10px"><button class="btn-ghost btn-sm" onclick="tpfToggleReveal('${esc(f.id)}')">${tpfReveal ? '🙈 إخفاء' : '👁 إظهار'}</button>
       <button class="btn-gold btn-sm" onclick="openTpfSecrets('${esc(f.id)}')">✏️ تعديل بيانات الدخول</button></div>
@@ -9958,6 +9961,7 @@ const SQL_CHECKS = [
   ['mission-geo.sql', 'إثبات المأمورية بالموقع', ['col:hr_attendance_log.mission_geo', 'fn:hr_mission_geo']],
   ['report-share-30.sql', 'روابط التقارير ٣٠ يوم وإلغاؤها', ['fn:report_share_list', 'fn:report_share_revoke']],
   ['required-exams.sql', 'الفحوصات المطلوبة ودورة الفحص', ['tbl:exam_prep', 'fn:exam_prep_mine', 'trg:exam_prep_guard', 'col:exam_prep.docs', 'trg:exam_close_guard', 'trg:claims_exam_confirm', 'col:claims.needs_confirm']],
+  ['exam-data.sql', 'بيانات الفحص في صفحة الممول', ['col:billing_clients.payroll_reg_date', 'fn:exam_data_save']],
   ['obligations.sql', 'جدول الالتزامات', ['tbl:tax_obligations', 'col:tasks.oblig']],
   ['link-ids.sql', 'الربط بالكود جنب الاسم', ['col:tasks.assignee_id', 'col:tasks.client_id', 'col:taxpayer_files.accountant_id', 'trg:tasks_link_ids', 'fn:app_unlinked_names']]];
 const SQL_RAW = 'https://raw.githubusercontent.com/doma20091212-creator/task-manager/main/sql/';
@@ -11131,7 +11135,7 @@ const TP_BASE = [
     items: [['principal', 'أصل ضريبة الفروق'], ['art87', 'مادة 87 مكرر'], ['div', 'ضريبة التوزيعات'], ['divlate', 'غرامة تأخير ض التوزيعات']] },
   { key: 'vat', label: 'القيمة المضافة', exam: 'القيمة المضافة', start: 'vat', late: 'vat', lateLabel: 'الضريبة الإضافية', title: 'فحص ضريبة القيمة المضافة', ret: 'vat',
     items: [['principal', 'أصل الضريبة']] },
-  { key: 'payroll', label: 'المرتبات', exam: 'كسب العمل (المرتبات)', start: 'activity', late: 'cbe', lateLabel: 'مقابل التأخير', title: 'فحص ضريبة المرتبات', ret: 'payroll', calendar: true,
+  { key: 'payroll', label: 'المرتبات', exam: 'كسب العمل (المرتبات)', start: 'payroll', late: 'cbe', lateLabel: 'مقابل التأخير', title: 'فحص ضريبة المرتبات', ret: 'payroll', calendar: true,
     items: [['principal', 'أصل الفروق']] },
   { key: 'stamp', label: 'الدمغة', exam: 'الدمغة', start: 'activity', late: 'cbe', lateLabel: 'مقابل التأخير', title: 'فحص ضريبة الدمغة',
     items: [['principal', 'أصل الفروق']] }];
@@ -11154,7 +11158,7 @@ function tpTaxes() {
     .map(l => ({ key: 'ex:' + l, label: l, exam: l, start: 'activity', late: 'cbe', lateLabel: 'مقابل التأخير', title: 'فحص ' + l, dyn: true, items: [['principal', 'أصل الفروق']] }));
   return [...TP_BASE, ...extra, ...dyn];
 }
-const tpHasTax = (c, tax) => !tax.dyn || tasks.some(t => t.client === c.name && t.exam && isExamTask(t.title) && examTypeOf(t.exam) === tax.exam);
+const tpHasTax = (c, tax) => !tax.dyn && !(c.not_reg || []).includes(tax.key) || tasks.some(t => t.client === c.name && t.exam && isExamTask(t.title) && examTypeOf(t.exam) === tax.exam);
 const tpTaxesFor = c => tpTaxes().filter(x => tpHasTax(c, x));
 const tpTaxByExam = label => tpTaxes().find(x => x.exam === label);
 const tpTax = key => tpTaxes().find(x => x.key === key);
@@ -11180,7 +11184,9 @@ function tpEnd(c, tax, y) {
 }
 const tpLabel = (c, tax, y) => tpFiscal(c, tax) ? `${y}/${y - 1}` : String(y);
 const tpPeriodOf = (c, tax, d) => { const y = +d.slice(0, 4); return d <= tpEnd(c, tax, y) ? y : y + 1; };
-const tpStartDate = (c, tax) => (tax.start === 'vat' ? c.vat_reg_date : c.activity_start) || '';
+// المرتبات من تاريخ التسجيل فيها، ولو لسه ما اتكتبش بتبدأ من بداية النشاط (زي ما كانت محسوبة قبل كده)
+const tpStartDate = (c, tax) => (tax.start === 'vat' ? c.vat_reg_date : tax.start === 'payroll' ? c.payroll_reg_date || c.activity_start : c.activity_start) || '';
+const tpStartName = tax => tax.start === 'vat' ? 'تاريخ التسجيل في القيمة المضافة' : tax.start === 'payroll' ? 'تاريخ التسجيل في المرتبات' : 'تاريخ بداية النشاط';
 function tpEom(d, add) { const [y, m] = d.split('-').map(Number); return new Date(Date.UTC(y, m + add, 0)).toISOString().slice(0, 10); }   // آخر يوم في الشهر بعد add شهور
 const tpNextDay = d => examAddDays(d, 1);
 // بداية حساب مقابل التأخير: تاني يوم بعد مهلة الإقرار. الدخل: الشهر الرابع للفردي والخامس للشركات بعد نهاية الفترة. الباقي: أول الشهر التاني بعد الفترة
@@ -11358,11 +11364,11 @@ async function renderTaxPosition(el) {
 function tpClientHtml(c, live) {
   const asof = tpF.asof || cairoToday(), taxes = tpTaxesFor(c).filter(x => !tpF.tax || x.key === tpF.tax);
   const per = c.tax_period === 'fiscal' && c.period_end ? `متداخلة (${c.period_start || '—'} – ${c.period_end})` : 'مطابقة للسنة (يناير – ديسمبر)';
-  let h = `<div class="panel"><h2>⚖️ الموقف الضريبي — ${esc(c.name)}</h2>${voucherMeta([['الكيان', c.legal_entity], ['بداية النشاط', c.activity_start], ['التسجيل في القيمة المضافة', c.vat_reg_date], ['الفترة الضريبية', per], ['الموقف حتى', asof]])}</div>`;
+  let h = `<div class="panel"><h2>⚖️ الموقف الضريبي — ${esc(c.name)}</h2>${voucherMeta([['الكيان', c.legal_entity], ['بداية النشاط', c.activity_start], ['التسجيل في القيمة المضافة', c.vat_reg_date], ...(c.payroll_reg_date ? [['التسجيل في المرتبات', c.payroll_reg_date]] : []), ['الفترة الضريبية', per], ['الموقف حتى', asof]])}</div>`;
   taxes.forEach(tax => {
     const ps = tpPeriods(c, tax, asof);
     h += `<div class="panel"><h2>${esc(tax.label)}</h2>`;
-    if (!ps) { h += `<div class="empty">اكتب ${tax.start === 'vat' ? 'تاريخ التسجيل في القيمة المضافة' : 'تاريخ بداية النشاط'} للممول عشان الموقف يبدأ منه.</div></div>`; return; }
+    if (!ps) { h += `<div class="empty">اكتب ${tpStartName(tax)} للممول عشان الموقف يبدأ منه.</div></div>`; return; }
     const lr = tpLastReturn(c, tax), cols = tpAllItems(tax).filter(([k], i) => i === 0 || k === 'late' || ps.some(p => p.items[k]));   // البنود اللي كلها صفر مش بتظهر
     h += `<p style="margin:0 0 8px"><b>الإقرارات:</b> ${lr ? `تم تقديم الإقرارات حتى ${esc(lr.label)}${lr.date ? ` <span class="muted">(${esc(lr.date)})</span>` : ''}` : '<span class="muted">مفيش إقرارات متسجلة</span>'}</p>`;
     const rows = tpGroup(ps).map(g => {
@@ -11558,7 +11564,7 @@ function tpOtherForm(cid, key, item) {
   const it = item || (document.getElementById('tpOI') || {}).value || 'other', items = tpAllItems(tax).filter(([k]) => k !== 'late');
   openVModal('tpOtherFormM', '➕ فروق ضريبية جديدة', `<p class="muted" style="margin:0 0 10px;line-height:1.9">أي مبلغ مستحق على الفترة غير نتيجة الفحص (مثلاً فروق إقرار معدّل أو مطالبة من المأمورية). بيدخل في الموقف والتسوية${tax.late ? `، ولو البند «${esc(tax.items[0][1])}» بيتحسب عليه ${esc(tax.lateLabel)}` : ''}.</p><div class="formgrid">
     <div class="form-group"><label>نوع الضريبة</label><select id="tpOT" onchange="tpOtherForm('${esc(cid)}',this.value)">${taxes.map(x => `<option value="${x.key}" ${x.key === tax.key ? 'selected' : ''}>${esc(x.label)}</option>`).join('')}</select></div>
-    <div class="form-group"><label>الفترة</label>${ps.length ? `<select id="tpOP">${ps.map(p => `<option value="${p.y}" ${p.y === y ? 'selected' : ''}>${esc(p.label)}</option>`).join('')}</select>` : `<div class="muted" style="color:var(--red)">اكتب ${tax.start === 'vat' ? 'تاريخ التسجيل في القيمة المضافة' : 'تاريخ بداية النشاط'} للممول الأول</div>`}</div>
+    <div class="form-group"><label>الفترة</label>${ps.length ? `<select id="tpOP">${ps.map(p => `<option value="${p.y}" ${p.y === y ? 'selected' : ''}>${esc(p.label)}</option>`).join('')}</select>` : `<div class="muted" style="color:var(--red)">اكتب ${tpStartName(tax)} للممول الأول</div>`}</div>
     <div class="form-group"><label>البند</label><select id="tpOI">${items.map(([k, l]) => `<option value="${k}" ${k === it ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select></div>
     <div class="form-group"><label>المبلغ *</label><input type="number" step="0.01" min="0" class="money" id="tpOA"></div>
     <div class="form-group full"><label>البيان *</label><input id="tpON" maxlength="200" placeholder="مثلاً: فروق إقرار ضريبي معدّل"></div>
@@ -11630,6 +11636,7 @@ async function tpSaveOverride(cid, key, y) {
 /* ── بيانات الممول: خانات في نموذج الممول + نموذج سريع من التقرير ── */
 const tpHasCols = () => tpReady === true || (billingClients[0] && Object.prototype.hasOwnProperty.call(billingClients[0], 'activity_start'));
 function tpClientFields(c) {
+  if (exHas()) { exInit(c, 'bc'); return '<div id="exBox"></div>'; }
   if (!tpHasCols()) return '';
   const fis = c.tax_period === 'fiscal';
   return `<div style="border:1px solid var(--line);border-radius:10px;padding:10px;margin-top:10px;background:#faf8f3"><b>⚖️ بيانات الموقف الضريبي</b><div class="grid2" style="gap:10px;margin-top:8px">
@@ -11640,6 +11647,7 @@ function tpClientFields(c) {
     ${hasNameEn() ? `<div class="form-group full" style="grid-column:1/-1"><label>اسم الممول بالإنجليزي (بيظهر في التقارير لما تختار English)</label><input id="tpcNameEn" dir="ltr" placeholder="Company name in English" value="${esc(c.name_en || '')}"></div>` : ''}</div></div>`;
 }
 function tpClientRead() {
+  if (document.getElementById('exBox')) return exRead();
   if (!document.getElementById('tpcAct')) return null;
   const v = id => document.getElementById(id).value.trim(), fis = v('tpcPer') === 'fiscal', dm = /^(0?[1-9]|[12]\d|3[01])\/(0?[1-9]|1[0-2])$/;
   if (fis && !(dm.test(v('tpcFrom')) && dm.test(v('tpcTo')))) { showToast('اكتب الفترة المتداخلة بالشكل يوم/شهر، مثلاً 01/07 و 30/06'); return false; }
@@ -11647,6 +11655,7 @@ function tpClientRead() {
 }
 function tpClientForm(cid) {
   if (!isGM()) return denied();
+  if (exHas()) return exForm(cid);
   const c = tpClients.find(x => x.id === cid); if (!c) return;
   openVModal('tpCForm', `✏️ بيانات الموقف — ${esc(c.name)}`, `${tpClientFields(c)}<div class="form-group" style="margin-top:8px"><label>الكيان القانوني</label><select id="tpcEnt"><option ${c.legal_entity === 'الفردي' ? 'selected' : ''}>الفردي</option><option ${c.legal_entity === 'الشركات' ? 'selected' : ''}>الشركات</option></select></div>
     <div class="actions"><button class="btn-success" onclick="tpSaveClient('${esc(cid)}')">✓ حفظ</button></div>`, 640);
@@ -12242,10 +12251,10 @@ function rxLabel(c, tax, ys) {
   return g.map(([a, b]) => a === b ? tpLabel(c, tax, a) : `${tpLabel(c, tax, a)} – ${tpLabel(c, tax, b)}`).join('، ');
 }
 const rxRange = (a, b) => { const o = []; for (let y = a; y <= b && o.length < 80; y++) o.push(y); return o; };
-function rxClientRows(c, today = cairoToday()) {
+function rxClientRows(c, today = cairoToday(), prepOf = rxPrepOf) {
   const out = [];
   tpTaxes().filter(x => !x.dyn).forEach(tax => {
-    const p = rxPrepOf(c, tax); if (p.last_exam === 'na') return;
+    const p = prepOf(c, tax); if (p.last_exam === 'na') return;
     const ex = tpExams(c, tax).map(t => ({ t, r: tpExamYears(t) })).filter(x => x.r), closed = ex.filter(x => !isOpen(x.t)), open = ex.filter(x => isOpen(x.t));
     const typed = +p.last_exam || 0, last = Math.max(typed, ...closed.map(x => x.r[1]), 0), sd = tpStartDate(c, tax), first = sd ? tpPeriodOf(c, tax, sd) : 0;
     let end = tpPeriodOf(c, tax, today); if (tpEnd(c, tax, end) > today) end--;   // آخر فترة خلصت
@@ -12270,10 +12279,10 @@ function rxRows(all = false) {
   const rows = rxMine().filter(c => all || ((!rxF.client || c.id === rxF.client) && (!rxF.acc || (rxAcc(c) || 'بدون محاسب') === rxF.acc))).flatMap(c => rxClientRows(c));
   return all ? rows : rows.filter(r => (!rxF.tax || r.tax.key === rxF.tax) && (!rxF.stage || (rxF.stage === 'miss' ? r.kind === 'miss' : r.stage === rxF.stage)));
 }
-const RX_HEAD = ['م', 'الكود', 'الممول', 'الكيان', 'بداية النشاط', 'التسجيل في ق.م', 'الضريبة', 'آخر سنة اتفحصت', 'السنوات المطلوب فحصها', 'عددها', 'المرحلة', 'رقم الإخطار', 'استلام الإخطار', 'ميعاد الفحص', 'آخر ميعاد للمستندات', 'المحاسب', 'ملاحظات'];
+const RX_HEAD = ['م', 'الكود', 'الممول', 'الكيان', 'بداية النشاط', 'تاريخ التسجيل', 'الضريبة', 'آخر سنة اتفحصت', 'السنوات المطلوب فحصها', 'عددها', 'المرحلة', 'رقم الإخطار', 'استلام الإخطار', 'ميعاد الفحص', 'آخر ميعاد للمستندات', 'المحاسب', 'ملاحظات'];
 const rxDocTxt = r => { const l = r.t ? ((hasGuides && guideOf(r.t)) || { docs: [] }).docs : ecPrepDocs(r.tax.title, r.p.method, r.p.docs), [a, b] = ecGot(l); return b ? `${a} من ${b}` : 'المستندات'; };
-const rxNote = r => [r.kind === 'miss' ? `محتاج ${r.tax.start === 'vat' ? 'تاريخ التسجيل في القيمة المضافة' : 'تاريخ بداية النشاط'} أو آخر سنة اتفحصت` : r.kind === 'exam' ? (r.notice || {}).note : r.p.note, r.kind !== 'exam' && r.gaps.length ? `سنين قبل آخر فحص مالهاش فحص متسجل: ${rxLabel(r.c, r.tax, r.gaps)}` : ''].filter(Boolean).join(' — ');
-const rxCells = (r, i) => { const n = r.notice || {}; return [i + 1, (tpfByClient(r.c.id) || {}).code || '', r.c.name, (tpfByClient(r.c.id) || {}).legal_entity || r.c.legal_entity || '', r.c.activity_start || '', r.c.vat_reg_date || '', r.tax.label, r.lastTxt, rxLabel(r.c, r.tax, r.ys), r.ys.length || '',
+const rxNote = r => [r.kind === 'miss' ? `محتاج ${tpStartName(r.tax)} أو آخر سنة اتفحصت` : r.kind === 'exam' ? (r.notice || {}).note : r.p.note, r.kind !== 'exam' && r.gaps.length ? `سنين قبل آخر فحص مالهاش فحص متسجل: ${rxLabel(r.c, r.tax, r.gaps)}` : ''].filter(Boolean).join(' — ');
+const rxCells = (r, i) => { const n = r.notice || {}; return [i + 1, (tpfByClient(r.c.id) || {}).code || '', r.c.name, (tpfByClient(r.c.id) || {}).legal_entity || r.c.legal_entity || '', r.c.activity_start || '', (r.tax.start === 'vat' ? r.c.vat_reg_date : r.tax.start === 'payroll' ? r.c.payroll_reg_date : '') || '', r.tax.label, r.lastTxt, rxLabel(r.c, r.tax, r.ys), r.ys.length || '',
   r.stage ? rxStage(r.stage)[1] : 'ناقص بيانات', n.no || '', n.date || '', n.exam_date || '', n.docs_due || '', rxAcc(r.c) || 'بدون محاسب', rxNote(r)]; };
 const rxChip = k => { const s = rxStage(k); return s ? `<span class="rx-chip" style="display:inline-block;background:${s[3]};color:${s[2]};border-radius:99px;padding:3px 10px;font-weight:700;white-space:nowrap">${s[1]}</span>` : '<span style="color:#b03a2e;font-weight:700">ناقص بيانات</span>'; };
 function rxTable(rows, live) {
@@ -12301,7 +12310,7 @@ function rxDrawPage() {
   const mine = rxMine().sort((a, b) => a.name.localeCompare(b.name, 'ar')), all = rxRows(true), rows = rxRows(), accs = [...new Set(mine.map(c => rxAcc(c) || 'بدون محاسب'))].sort((a, b) => a.localeCompare(b, 'ar'));
   const opt = (v, l, cur) => `<option value="${esc(v)}" ${String(cur) === String(v) ? 'selected' : ''}>${esc(l)}</option>`, sel = (l, k, o) => `<div class="form-group"><label>${l}</label><select onchange="rxF.${k}=this.value;rxDraw()">${o}</select></div>`;
   const miss = all.filter(r => r.kind === 'miss').length;
-  el.innerHTML = title + tabs + `<div class="panel"><div class="filters">${sel('الممول', 'client', opt('', 'كل الممولين', rxF.client) + mine.map(c => opt(c.id, c.name, rxF.client)).join(''))}
+  el.innerHTML = title + tabs + exBar() + `<div class="panel"><div class="filters">${sel('الممول', 'client', opt('', 'كل الممولين', rxF.client) + mine.map(c => opt(c.id, c.name, rxF.client)).join(''))}
       ${sel('نوع الضريبة', 'tax', opt('', 'كل الضرايب', rxF.tax) + tpTaxes().filter(x => !x.dyn).map(x => opt(x.key, x.label, rxF.tax)).join(''))}
       ${sel('المرحلة', 'stage', opt('', 'كل المراحل', rxF.stage) + RX_STAGES.map(x => opt(x[0], x[1], rxF.stage)).join('') + opt('miss', 'ناقص بيانات', rxF.stage))}
       ${isGM() ? sel('المحاسب', 'acc', opt('', 'كل المحاسبين', rxF.acc) + accs.map(a => opt(a, a, rxF.acc)).join('')) : ''}</div>
@@ -12396,15 +12405,15 @@ async function examNoticeTask(f, d, src) {
 }
 
 /* ── شيت البيانات: بداية النشاط والتسجيل والفترة وآخر سنة اتفحصت. الخانة الفاضية مش بتمسح حاجة متسجلة ── */
-const RX_SHEET = ['الكود', 'اسم الممول', 'المحاسب المسؤول', 'تاريخ بداية النشاط', 'تاريخ التسجيل في القيمة المضافة', 'الفترة الضريبية', 'نهاية الفترة المتداخلة (يوم/شهر)'];
+const RX_SHEET = ['الكود', 'اسم الممول', 'المحاسب المسؤول', 'تاريخ بداية النشاط', 'تاريخ التسجيل في القيمة المضافة', 'الفترة الضريبية', 'نهاية الفترة المتداخلة (يوم/شهر)'], RX_PAY = 'تاريخ التسجيل في المرتبات';
 const RX_LAST = { income: 'الدخل', vat: 'القيمة المضافة', payroll: 'المرتبات', stamp: 'الدمغة' };
 function rxSheet() {
   if (typeof XLSX === 'undefined') return showToast('تعذر تحميل مكتبة Excel');
   const keys = Object.keys(RX_LAST), rows = rxMine().sort((a, b) => a.name.localeCompare(b.name, 'ar')).map(c => { const fis = c.tax_period === 'fiscal';
-    return [(tpfByClient(c.id) || {}).code || '', c.name, rxAcc(c), c.activity_start || '', c.vat_reg_date || '', fis ? 'متداخلة' : 'مطابقة', fis ? c.period_end : '', ...keys.map(k => { const tax = tpTax(k), p = rxPrepOf(c, tax), done = tpExams(c, tax).filter(t => !isOpen(t)).map(tpExamYears).filter(Boolean).map(x => x[1]);
+    return [(tpfByClient(c.id) || {}).code || '', c.name, rxAcc(c), c.activity_start || '', c.vat_reg_date || '', fis ? 'متداخلة' : 'مطابقة', fis ? c.period_end : '', ...(exHas() ? [c.payroll_reg_date || ''] : []), ...keys.map(k => { const tax = tpTax(k), p = rxPrepOf(c, tax), done = tpExams(c, tax).filter(t => !isOpen(t)).map(tpExamYears).filter(Boolean).map(x => x[1]);
       return p.last_exam === 'na' ? RX_NA : Math.max(+p.last_exam || 0, ...done, 0) || (p.last_exam === 'none' ? RX_NONE : ''); })]; });
-  const ws = XLSX.utils.aoa_to_sheet([['اكتب التاريخ سنة-شهر-يوم (2019-04-01)، وآخر سنة اتفحصت لكل ضريبة، أو «لم يُفحص»، أو «لا ينطبق». الفترة المتداخلة: اكتب سنة نهايتها. الخانة الفاضية مش بتمسح حاجة.'], [...RX_SHEET, ...keys.map(k => 'آخر سنة اتفحصت: ' + RX_LAST[k])], ...rows]);
-  ws['!cols'] = [11, 44, 20, 16, 18, 14, 18, 16, 16, 16, 16].map(wch => ({ wch })); ws['!views'] = [{ rightToLeft: true }];
+  const ws = XLSX.utils.aoa_to_sheet([['اكتب التاريخ سنة-شهر-يوم (2019-04-01)، وآخر سنة اتفحصت لكل ضريبة، أو «لم يُفحص»، أو «لا ينطبق». الفترة المتداخلة: اكتب سنة نهايتها. الخانة الفاضية مش بتمسح حاجة.'], [...RX_SHEET, ...(exHas() ? [RX_PAY] : []), ...keys.map(k => 'آخر سنة اتفحصت: ' + RX_LAST[k])], ...rows]);
+  ws['!cols'] = [11, 44, 20, 16, 18, 14, 18, 16, 16, 16, 16, 16].map(wch => ({ wch })); ws['!views'] = [{ rightToLeft: true }];
   const wb = XLSX.utils.book_new(); wb.Workbook = { Views: [{ RTL: true }] }; XLSX.utils.book_append_sheet(wb, ws, 'الفحوصات'); XLSX.writeFile(wb, `بيانات_الفحوصات_المطلوبة_${todayStr()}.xlsx`);
 }
 let rxImp = null;
@@ -12420,7 +12429,7 @@ function rxImpShow(aoa) {
   aoa.slice(hi + 1).forEach(r => {
     const name = String(at(r, 'اسم الممول') ?? '').trim(); if (!name) return;
     const c = tpFindClient(name); if (!c) return out.bad.push(`ممول مش موجود: ${name}`);
-    const row = {}; [['activity_start', RX_SHEET[3]], ['vat_reg_date', RX_SHEET[4]]].forEach(([k, h]) => { const v = at(r, h); if (v === '' || v === null) return; const x = tpDate(v); if (!/^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/.test(x)) out.bad.push(`${name}: ${h} مش مفهوم (${v})`); else if (x !== c[k]) row[k] = x; });
+    const row = {}; [['activity_start', RX_SHEET[3]], ['vat_reg_date', RX_SHEET[4]], ...(exHas() ? [['payroll_reg_date', RX_PAY]] : [])].forEach(([k, h]) => { const v = at(r, h); if (v === '' || v === null) return; const x = tpDate(v); if (!/^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/.test(x)) out.bad.push(`${name}: ${h} مش مفهوم (${v})`); else if (x !== c[k]) row[k] = x; });
     const per = String(at(r, RX_SHEET[5])).trim(), pe = tpDM(at(r, RX_SHEET[6]));
     if (per === 'متداخلة') { const m = /^(\d{1,2})\/(\d{1,2})$/.exec(pe), ok = m && +m[2] >= 1 && +m[2] <= 12 && +m[1] >= 1 && +m[1] <= new Date(Date.UTC(2023, +m[2], 0)).getUTCDate();
       if (!ok) out.bad.push(`${name}: اكتب نهاية الفترة المتداخلة يوم/شهر`);
@@ -12436,7 +12445,7 @@ function rxImpShow(aoa) {
   });
   rxImp = out; const n = out.clients.length + out.prep.length;
   openVModal('rxImpForm', '⬆ استيراد شيت البيانات', `<ul style="margin:0 18px;line-height:1.9"><li>ممولين هتتحدث تواريخهم أو فترتهم: <b>${out.clients.length}</b></li><li>آخر سنة اتفحصت (ممول × ضريبة): <b>${out.prep.length}</b></li></ul>
-    ${out.clients.length ? `<div style="max-height:180px;overflow:auto;font-size:12px;margin-top:8px">${out.clients.map(x => `<b>${esc(x.name)}</b>: ${esc([x.row.activity_start && 'بداية النشاط ' + x.row.activity_start, x.row.vat_reg_date && 'التسجيل ' + x.row.vat_reg_date, x.row.period_end && 'فترة متداخلة تنتهي ' + x.row.period_end].filter(Boolean).join('، '))}`).join('<br>')}</div>` : ''}
+    ${out.clients.length ? `<div style="max-height:180px;overflow:auto;font-size:12px;margin-top:8px">${out.clients.map(x => `<b>${esc(x.name)}</b>: ${esc([x.row.activity_start && 'بداية النشاط ' + x.row.activity_start, x.row.vat_reg_date && 'التسجيل في القيمة المضافة ' + x.row.vat_reg_date, x.row.payroll_reg_date && 'التسجيل في المرتبات ' + x.row.payroll_reg_date, x.row.period_end && 'فترة متداخلة تنتهي ' + x.row.period_end].filter(Boolean).join('، '))}`).join('<br>')}</div>` : ''}
     ${out.bad.length ? `<div style="color:var(--red);margin-top:8px"><b>محتاج مراجعة (${out.bad.length}) ومش هيدخل:</b><div style="max-height:150px;overflow:auto;font-size:12px">${out.bad.map(esc).join('<br>')}</div></div>` : ''}
     <div class="actions">${n ? '<button class="btn-success" onclick="rxImportGo()">✓ تأكيد الاستيراد</button>' : '<span class="muted">مفيش جديد في الشيت</span>'}</div>`, 640);
 }
@@ -12449,6 +12458,110 @@ async function rxImportGo() {
     await logActivity('exam', 'استيراد بيانات الفحوصات المطلوبة', `${o.clients.length} ممول، ${o.prep.length} آخر سنة اتفحصت`);
     await rxLoad(); if (currentView === 'required-exams') rxDraw();
   } finally { rxBusy = false; }
+}
+
+/* ═══════════════════ بيانات الفحص الضريبي لكل ممول (sql/exam-data.sql) ═══════════════════
+   الدخل والدمغة من بداية النشاط. القيمة المضافة والمرتبات: مسجل (وتاريخه) أو لا. «لا» = last_exam 'na' في exam_prep.
+   المدير العام لكل الممولين، والمحاسب المسؤول للممولين بتوعه. السنوات المطلوبة بتتحسب بنفس دالة تقرير الفحوصات المطلوبة. */
+let exD = null, exBusy = false;
+const exHas = () => [tpClients[0], billingClients[0]].some(c => c && Object.prototype.hasOwnProperty.call(c, 'payroll_reg_date'));
+const exCan = c => !isActing() && (isGM() || tpfSame(rxAcc(c), currentUser.name));
+const EX_REG = { vat: 'vat_reg_date', payroll: 'payroll_reg_date' };       // الضرايب اللي ليها تسجيل
+const exDone = (c, tax) => Math.max(0, ...tpExams(c, tax).filter(t => !isOpen(t)).map(tpExamYears).filter(Boolean).map(x => x[1]));   // آخر سنة في مهام الفحص المقفولة
+function exMissing(c, prepOf = rxPrepOf) {      // الناقص في بيانات الممول
+  return TP_BASE.flatMap(tax => { const p = prepOf(c, tax); if (p.last_exam === 'na') return [];
+    if (!(EX_REG[tax.key] ? c[EX_REG[tax.key]] : c.activity_start)) return [tax.key];
+    return p.last_exam || exDone(c, tax) ? [] : [tax.key]; });
+}
+const exList = () => rxMine().filter(exCan).sort((a, b) => a.name.localeCompare(b.name, 'ar'));
+const exLeft = () => exList().filter(c => exMissing(c).length);
+function exBar() {                              // العداد فوق تقرير الفحوصات المطلوبة
+  if (!exHas()) return ''; const n = exList().length, left = exLeft().length; if (!n) return '';
+  return `<div class="panel" style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:12px 16px"><b>⚖️ بيانات الفحص كاملة عند ${n - left} من ${n} ممول</b>${left ? '<button class="btn-gold btn-sm" style="margin-right:auto" onclick="exNext()">كمّل الناقص</button>' : '<b style="color:var(--green);margin-right:auto">✓ كله كامل</b>'}</div>`;
+}
+async function exInit(c, mode) {
+  const d = exD = { mode, id: c.id || '', c: null };
+  if (rxReady !== true || tpReady !== true || mode === 'bc') await rxLoad();
+  if (exD !== d || !document.getElementById('exBox')) return;
+  if (rxReady !== true) { document.getElementById('exBox').innerHTML = '<div class="panel muted">بيانات الفحص مش متاحة دلوقتي. التواريخ المتسجلة مش هتتغير عند الحفظ.</div>'; return; }
+  const cur = tpClients.find(x => x.id === d.id) || c; d.last = {}; d.reg = {};
+  d.c = { name: '', tax_period: 'calendar', period_start: '', period_end: '', name_en: '', ...cur, id: d.id };
+  TP_BASE.forEach(tax => { const l = rxPrepOf(d.c, tax).last_exam || ''; d.last[tax.key] = l; if (EX_REG[tax.key]) d.reg[tax.key] = l === 'na' ? false : d.c[EX_REG[tax.key]] ? true : null; });
+  d.old = { ...d.last }; exDraw();
+}
+const exPrep = (c, tax) => ({ ...rxPrepOf(c, tax), last_exam: exD.last[tax.key] || '' });
+// وانت بتكتب السنة رقم رقم التاريخ بيبقى ناقص: بيتخزن بس، والجدول يترسم لما يكمل
+function exSet(k, v) { if (!exD || !exD.c) return; exD.c[k] = v; if (/_(date|start)$/.test(k) && k !== 'period_start' && v < '1950') return; exDraw(); document.querySelector(`#exBox input[data-k="${k}"]`)?.focus(); }
+function exLast(k, v) { exD.last[k] = v; exDraw(); }
+function exReg(k, on) {
+  if (!on && tpExams(exD.c, tpTax(k)).length) return showToast('فيه مهمة فحص متسجلة للضريبة دي، فماينفعش تبقى «لا»');
+  exD.reg[k] = on; if (!on) { exD.last[k] = 'na'; } else if (exD.last[k] === 'na') exD.last[k] = ''; exDraw();
+}
+function exDraw() {
+  const box = document.getElementById('exBox'), d = exD; if (!box || !d || !d.c) return;
+  const c = d.c, can = exCan(c), fis = c.tax_period === 'fiscal', okC = { ...c, vat_reg_date: d.reg.vat === false ? '' : c.vat_reg_date, payroll_reg_date: d.reg.payroll === false ? '' : c.payroll_reg_date };
+  const rows = rxClientRows(okC, cairoToday(), exPrep), miss = exMissing(okC, exPrep), yNow = +cairoToday().slice(0, 4);
+  const date = (k, v, l) => `<input type="date" data-k="${k}" aria-label="${l}" max="${cairoToday()}" value="${esc(v || '')}" onchange="exSet('${k}',this.value)">`;
+  const body = TP_BASE.map(tax => {
+    const k = tax.key, f = EX_REG[k], off = f && d.reg[k] === false, done = exDone(c, tax), typed = +d.last[k] || 0, cur = done && done >= typed ? String(done) : d.last[k];
+    const yn = !f ? '<span class="muted">كل الممولين</span>' : `<span style="display:inline-flex;gap:4px">${[[true, 'نعم', 'var(--green)'], [false, 'لا', 'var(--muted)']].map(([v, l, col]) => `<button type="button" class="btn-sm" aria-pressed="${d.reg[k] === v}" style="border:1px solid ${d.reg[k] === v ? col : 'var(--line)'};background:${d.reg[k] === v ? col : 'var(--card)'};color:${d.reg[k] === v ? '#fff' : 'var(--ink)'};min-width:46px" onclick="exReg('${k}',${v})">${l}</button>`).join('')}</span>`;
+    const from = off ? '—' : f ? (d.reg[k] ? date(f, c[f], tpStartName(tax)) : '—') : c.activity_start ? `<b style="white-space:nowrap">${esc(c.activity_start)}</b><div class="muted" style="font-size:11.5px">من بداية النشاط</div>` : '<span class="muted">اكتب بداية النشاط</span>';
+    const opts = [...(done ? [] : [['', 'اختار…'], ['none', RX_NONE]]), ...(!f && d.last[k] === 'na' ? [['na', RX_NA]] : []), ...rxRange(done || 2000, Math.max(done, tpEnd(c, tax, yNow) > cairoToday() ? yNow - 1 : yNow)).reverse().map(y => [String(y), tpLabel(c, tax, y)])];
+    if (typed && !opts.some(o => +o[0] === typed) && typed > done) opts.push([String(typed), tpLabel(c, tax, typed)]);
+    const last = off ? '—' : `<select aria-label="آخر سنة فحص ${esc(tax.label)}" ${can ? '' : 'disabled'} style="min-width:120px" onchange="exLast('${k}',this.value)">${opts.map(([v, l]) => `<option value="${v}" ${v === cur ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select>${done && done >= typed ? '<div class="muted" style="font-size:11.5px">من مهام الفحص</div>' : ''}`;
+    const req = rows.filter(r => r.tax.key === k && r.kind === 'req'), run = rows.filter(r => r.tax.key === k && r.kind === 'exam');
+    const need = off ? '<span class="muted">غير مسجل</span>' : miss.includes(k) ? `<span style="color:var(--amber);font-weight:700">${f && d.reg[k] === null ? 'اختار نعم أو لا' : f && !c[f] ? 'اكتب تاريخ التسجيل' : !f && !c.activity_start ? 'اكتب بداية النشاط' : 'اختار آخر سنة فحص'}</span>`
+      : (req.map(r => `<b style="color:var(--red);white-space:nowrap">${esc(rxLabel(c, tax, r.ys))}</b> <span class="muted">(${r.ys.length})</span>`).join('') || (run.length ? '' : `<b style="color:var(--green)">${d.last[k] === 'na' ? RX_NA : 'مفيش سنين مطلوبة ✓'}</b>`)) + run.map(r => `<div class="muted" style="font-size:12px">جاري فحص ${esc(rxLabel(c, tax, r.ys))}</div>`).join('');
+    return `<tr data-tax="${k}"><td><b>${esc(tax.label)}</b></td><td data-l="مسجل؟">${yn}</td><td data-l="من تاريخ">${from}</td><td data-l="آخر سنة فحص">${last}</td><td data-l="المطلوب فحصه">${need}</td></tr>`;
+  });
+  const n = exList().length, more = exLeft().some(x => x.id !== d.id);
+  box.innerHTML = `<style>@media(max-width:700px){#exBox thead{display:none}#exBox tr[data-tax]{display:grid;grid-template-columns:1fr 1fr;padding:8px 0;border-bottom:1px solid var(--line)}#exBox tr[data-tax] td{border:0;padding:5px 10px}#exBox tr[data-tax] td:first-child{grid-column:1/-1}#exBox td[data-l]::before{content:attr(data-l);display:block;font-size:12px;color:var(--muted)}}</style><div style="border:1px solid var(--line);border-radius:10px;padding:12px;margin:10px 0"><b>⚖️ بيانات الفحص الضريبي</b><div class="grid2" style="gap:10px;margin:8px 0">
+      <div class="form-group"><label>تاريخ بداية النشاط</label>${date('activity_start', c.activity_start, 'تاريخ بداية النشاط')}</div>
+      <div class="form-group"><label>الفترة الضريبية</label><select onchange="exSet('tax_period',this.value)"><option value="calendar">مطابقة للسنة (يناير – ديسمبر)</option><option value="fiscal" ${fis ? 'selected' : ''}>متداخلة</option></select></div>
+      ${fis ? `<div class="form-group"><label>الفترة من (يوم/شهر) — إلى (يوم/شهر)</label><div style="display:flex;gap:6px"><input placeholder="01/07" value="${esc(c.period_start || '')}" onchange="exSet('period_start',this.value.trim())"><input placeholder="30/06" value="${esc(c.period_end || '')}" onchange="exSet('period_end',this.value.trim())"></div></div>` : ''}
+      ${hasNameEn() && (d.mode === 'bc' || isGM()) ? `<div class="form-group"><label>اسم الممول بالإنجليزي (للتقارير الإنجليزي)</label><input dir="ltr" value="${esc(c.name_en || '')}" onchange="exSet('name_en',this.value.trim())"></div>` : ''}
+      ${d.mode === 'ex' && isGM() ? `<div class="form-group"><label>الكيان القانوني</label><select onchange="exSet('legal_entity',this.value)">${['الفردي', 'الشركات'].map(x => `<option ${x === c.legal_entity ? 'selected' : ''}>${x}</option>`).join('')}</select></div>` : ''}</div>
+    ${vTable(['نوع الضريبة', 'مسجل؟', 'من تاريخ', 'آخر سنة فحص ضريبي', 'المطلوب فحصه'], body, '')}
+    <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:10px">${d.mode === 'ex' ? '<button type="button" class="btn-success" onclick="exSave()">✓ حفظ</button>' : ''}${more && d.id ? `<button type="button" class="btn-gold" onclick="${d.mode === 'ex' ? 'exSave(true)' : `saveBillingClient('${esc(d.id)}',true)`}">حفظ والممول الناقص اللي بعده</button>` : ''}
+      ${n ? `<span class="muted" style="margin-right:auto">بيانات الفحص كاملة عند <b>${n - exLeft().length}</b> من <b>${n}</b> ممول</span>` : ''}</div></div>`;
+}
+// التواريخ والفترة للحفظ. false = فيه غلط، null = البيانات ما اتحملتش فمفيش حاجة تتغير
+function exRead() {
+  const d = exD; if (!d || !d.c) return null;
+  const c = d.c, fis = c.tax_period === 'fiscal', dm = /^(0?[1-9]|[12]\d|3[01])\/(0?[1-9]|1[0-2])$/;
+  if (fis && !(dm.test(c.period_start || '') && dm.test(c.period_end || ''))) { showToast('اكتب الفترة المتداخلة بالشكل يوم/شهر، مثلاً 01/07 و 30/06'); return false; }
+  const reg = k => d.reg[k] === false ? null : c[EX_REG[k]] || null, out = { activity_start: c.activity_start || null, vat_reg_date: reg('vat'), payroll_reg_date: reg('payroll'), tax_period: fis ? 'fiscal' : 'calendar', period_start: fis ? c.period_start : '', period_end: fis ? c.period_end : '' };
+  if ([out.activity_start, out.vat_reg_date, out.payroll_reg_date].some(x => x && (x > cairoToday() || x < '1950-01-01'))) { showToast('راجع التواريخ: فيه تاريخ في المستقبل أو قديم جداً'); return false; }
+  return { ...out, ...(hasNameEn() && (d.mode === 'bc' || isGM()) ? { name_en: c.name_en || '' } : {}) };
+}
+const exChanged = () => Object.fromEntries(Object.entries(exD.last).filter(([k, v]) => v !== exD.old[k]));
+async function exSaveLast(cid) {                // من صفحة الممول: التواريخ اتحفظت معاها، وده آخر سنة فحص. بيرجّع نص الخطأ أو ''
+  if (!document.getElementById('exBox') || !exD || !exD.c || !exCan({ ...exD.c, id: cid })) return '';
+  const last = exChanged(); if (!Object.keys(last).length) return '';
+  const { error } = await db.rpc('exam_data_save', { p_client_id: cid, p_row: { last } }); return error ? error.message : '';
+}
+async function exForm(cid) {
+  if (tpReady !== true || rxReady !== true) await rxLoad();
+  if (!exHas()) return showToast('شغّل ملف sql/exam-data.sql في Supabase الأول');
+  const c = tpClients.find(x => x.id === cid); if (!c) return showToast('الممول مش موجود — حدّث الصفحة'); if (!exCan(c)) return denied();
+  openVModal('exForm', `⚖️ ${esc(c.name)}`, '<div id="exBox"></div>', 900); await exInit(c, 'ex');
+}
+async function exSave(next = false) {
+  const d = exD; if (!d || !d.c || exBusy) return; const v = exRead(); if (!v) return;
+  const { name_en, ...row } = v; exBusy = true;
+  try {
+    const { error } = await db.rpc('exam_data_save', { p_client_id: d.id, p_row: { ...row, last: exChanged() } }); if (error) return showToast('خطأ: ' + error.message);
+    if (isGM()) { const u = await db.from('billing_clients').update({ legal_entity: d.c.legal_entity, ...(name_en === undefined ? {} : { name_en }) }).eq('id', d.id); if (u.error) return showToast('خطأ: ' + u.error.message); }
+    document.getElementById('exForm')?.remove(); showToast('اتحفظ ✓');
+    await logActivity('exam', 'بيانات الفحص الضريبي', d.c.name);
+    await rxLoad(); if (currentView === 'required-exams') rxDraw(); else if (activeReport === 'tax-position' && document.getElementById('reportBody')) await renderTaxPosition(document.getElementById('reportBody'));
+    if (next) await exNext(d.id);
+  } finally { exBusy = false; }
+}
+async function exNext(after = '') {             // أول ممول ناقص بعد ده بالترتيب الأبجدي، وبعد الآخر بيلف من الأول
+  if (after) await rxLoad();
+  const all = exList(), i = all.findIndex(c => c.id === after), nx = [...all.slice(i + 1), ...all.slice(0, Math.max(i, 0))].find(c => exMissing(c).length);
+  if (!nx) return showToast('✓ بيانات الفحص كاملة لكل الممولين'); await exForm(nx.id);
 }
 
 /* ═══════════════════ AUTO-LOGIN ON LOAD ═══════════════════ */
