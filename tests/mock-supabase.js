@@ -64,6 +64,10 @@
       if (localStorage.getItem('__mock_nomsg')) return { data: null, error: { message: 'Could not find the function' } };
       return { data: window.__msg(name, args || {}), error: null };
     }
+    if (name === 'rating_data' && localStorage.getItem('__mock_rating')) return { data: { settings: null, grace: 15,
+      users: [{ id: 'u-w1', name: WORKER.name, role: 'worker' }, { id: 'u-w2', name: 'محاسب تاني', role: 'worker' }],
+      att: [{ emp: 'u-w1', d: today, s: 'present', late: 0, early: 0 }, { emp: 'u-w2', d: today, s: 'present', late: 40, early: 0 }], logs: [],
+      tasks: [{ id: 't-2', title: 'فحص ضريبي', who: WORKER.name, created: today, due: today, done: today, quality: 90, returns: 0 }] }, error: null };
     if (name === 'app_schema_status') return { data: STATUS, error: null };
     if (name === 'app_schema_dump') return { data: '-- test', error: null };
     return { data: null, error: null };
