@@ -469,3 +469,42 @@ test('تنبيه المدير العام بمحاولة فتح مهمة بعد �
   expect(await page.evaluate(() => window.__rpc.find(x => x[0] === 'task_open_set')[1])).toEqual({ p_user: 'u-w1', p_on: true });
   expect(errors).toEqual([]);
 });
+
+test('صور الموظفين: المدير بيرفع أو يختار أفاتار، والمكبّرة عليها اسم اللي فاتحها ومن غير حفظ', async ({ page }) => {
+  const errors = await openApp(page, 'gm');
+  await page.evaluate(() => { hrTab = 'hr-employees'; navigateTo('hr'); });
+  await page.locator('.ep-l').nth(1).click();
+  await expect(page.locator('#phS')).toBeDisabled();
+  await page.locator('.ep-g button').nth(6).click();
+  await expect(page.locator('#phS')).toBeEnabled();
+  const png = await page.evaluate(() => { const c = document.createElement('canvas'); c.width = 300; c.height = 600; const g = c.getContext('2d'); g.fillStyle = '#c00'; g.fillRect(0, 0, 300, 600); return c.toDataURL().split(',')[1]; });
+  await page.locator('#phF').setInputFiles({ name: 'a.png', mimeType: 'image/png', buffer: Buffer.from(png, 'base64') });
+  await expect(page.locator('#phZ')).toBeVisible();
+  await page.locator('#phS').click();
+  await expect(page.locator('.ep-l').nth(1)).toHaveText('تغيير الصورة');
+  const sent = await page.evaluate(() => window.__rpc.find(x => x[0] === 'emp_photo_set')[1]);
+  expect(sent.p_user).toBe('u-w1');
+  expect(sent.p_photo.startsWith('/9j/')).toBe(true);
+  expect(sent.p_thumb.length).toBeLessThan(60000);
+  await page.evaluate(() => { window.__txt = []; const f = CanvasRenderingContext2D.prototype.fillText; CanvasRenderingContext2D.prototype.fillText = function (t, ...a) { window.__txt.push(t); return f.call(this, t, ...a); }; });
+  await page.locator('.ep .ms-av').nth(1).click();
+  await expect(page.locator('#phView canvas')).toBeVisible();
+  expect(await page.evaluate(() => window.__txt.includes('المدير العام'))).toBe(true);
+  expect(await page.evaluate(() => document.querySelector('#phView canvas').dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true })))).toBe(false);
+  await page.evaluate(() => window.dispatchEvent(new Event('blur')));
+  await expect(page.locator('#phView')).toHaveCount(0);
+  await page.evaluate(() => { window.confirm = () => true; });
+  await page.locator('.ep-l').nth(1).click();
+  await page.getByRole('button', { name: 'مسح الصورة' }).click();
+  await expect(page.locator('.ep-l').nth(1)).toHaveText('إضافة صورة');
+  expect(errors).toEqual([]);
+});
+
+test('صور الموظفين قبل تشغيل ملف SQL: البرنامج شغال والزرار بيقول المطلوب', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('__mock_nophoto', '1'));
+  const errors = await openApp(page, 'gm');
+  await page.evaluate(() => { hrTab = 'hr-employees'; navigateTo('hr'); });
+  await page.locator('.ep-l').first().click();
+  await expect(page.locator('#phEdit')).toContainText('emp-photos.sql');
+  expect(errors).toEqual([]);
+});

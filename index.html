@@ -1335,6 +1335,14 @@ td,.stat .num{font-variant-numeric:tabular-nums}
 .ms-r{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:11px;padding:10px;border-radius:10px;align-items:center;width:100%;border:0;background:none;color:var(--ink);text-align:right;cursor:pointer}
 .ms-r:hover{background:var(--raised)}.ms-r.on{background:var(--accent-soft)}
 .ms-av{width:44px;height:44px;border-radius:50%;background:var(--raised);color:var(--accent-ink);display:grid;place-items:center;font-weight:700;font-size:17px;position:relative;flex:none;border:1px solid var(--line)}
+/* صور الموظفين: الصورة خلفية مش <img>، والمكبّرة canvas مكتوب عليها اسم اللي فاتحها */
+.ep{display:flex;gap:12px;align-items:center}.ep>div{min-width:0}.ep .ms-av{width:46px;height:46px}
+.ep-l{background:none!important;border:0!important;box-shadow:none!important;padding:0!important;min-height:0!important;display:block;font-size:13px;font-weight:400;color:var(--accent-ink)!important;text-decoration:underline;text-underline-offset:4px;line-height:1.9;white-space:nowrap}
+.ep-v{display:block;width:100%;max-width:360px;margin:0 auto 12px;border-radius:14px;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.ep-e{display:flex;gap:18px;align-items:center;margin-bottom:14px}.ep-e canvas{width:140px;height:140px;border-radius:50%;border:1px solid var(--line);background:var(--raised);flex:none;touch-action:none;cursor:grab}.ep-e>div{flex:1;min-width:0}.ep-e input[type=range]{width:100%;padding:0}
+.ep-g{display:grid;grid-template-columns:repeat(6,1fr);gap:10px;margin:8px 0 16px}.ep-g button{padding:0!important;min-height:0!important;aspect-ratio:1;border-radius:50%;overflow:hidden;border:1px solid var(--line);background:var(--raised)}.ep-g button.on{outline:3px solid var(--accent);outline-offset:2px}.ep-g svg{display:block;width:100%;height:100%}
+@media(max-width:480px){.ep-g{grid-template-columns:repeat(4,1fr)}.ep-e canvas{width:110px;height:110px}}
+@media print{[data-ph],.ep-l,#phView,#phEdit{display:none!important}}
 .ms-av.g{background:var(--accent);color:var(--on-accent);border:0}
 .ms-av.o::after{content:'';position:absolute;bottom:0;left:0;width:11px;height:11px;border-radius:50%;background:#22A06B;border:2px solid var(--card)}
 .ms-r b{display:block;font-size:14.5px;color:var(--strong);line-height:1.7}
@@ -2359,6 +2367,7 @@ async function doLogout() {
 
   currentUser = null;
   realUser = null;
+  phs = null; phCss(); phHide();
 
   localStorage.removeItem(SESSION_KEY);
 
@@ -2412,7 +2421,7 @@ async function enterApp() {
   await Promise.all([fetchAll(), loadMyPerms()]);
   if (!currentUser) return;
   await sapLoad().catch(e => console.error('sap:', e));
-  await Promise.all([hwLoad().catch(e => console.error('hourly:', e)), attLoad().catch(e => console.error('attendance:', e)), susLoad().catch(e => console.error('suspension:', e)), msLoad().catch(e => console.error('messages:', e)), outPoll().catch(e => console.error('task tries:', e))]);
+  await Promise.all([hwLoad().catch(e => console.error('hourly:', e)), attLoad().catch(e => console.error('attendance:', e)), susLoad().catch(e => console.error('suspension:', e)), msLoad().catch(e => console.error('messages:', e)), outPoll().catch(e => console.error('task tries:', e)), phLoad().catch(e => console.error('photos:', e))]);
   hrTab = ''; gmAlerts = { drafts: 0, quality: 0 };
   buildSidebar();
   setupRealtime(); msStart();
@@ -2471,6 +2480,7 @@ function isActing() { return !!(realUser && currentUser && realUser.id !== curre
 function updateUserPill() {
   document.getElementById('userNameDisplay').textContent = isActing() ? `بصفة: ${currentUser.name}` : currentUser.name;
   document.getElementById('avatarInit').textContent = currentUser.name.charAt(0);
+  ['avatarInit', 'umAvatar'].forEach(i => { document.getElementById(i).dataset.ph = currentUser.id; });
   document.getElementById('userPill').classList.toggle('acting', isActing());
   const role = roleLabel(currentUser);
   document.getElementById('userRoleDisplay').textContent = isActing() ? 'بصفة موظف' : role;
@@ -6180,7 +6190,7 @@ const msKey = m => m.to === null ? MS_ALL : m.from === msMe().id ? m.to : m.from
 const msArg = k => k === MS_ALL ? null : k;
 const msName = id => id === MS_ALL ? 'المكتب كله' : (users.find(u => u.id === id) || {}).name || 'موظف سابق';
 const msOnline = id => !!msData && (msData.online || []).includes(id);
-const msAv = id => id === MS_ALL ? `<span class="ms-av g">${msSvg(MS_IC.msg, 21)}</span>` : `<span class="ms-av${msOnline(id) ? ' o' : ''}">${esc(msName(id).charAt(0))}</span>`;
+const msAv = id => id === MS_ALL ? `<span class="ms-av g">${msSvg(MS_IC.msg, 21)}</span>` : `<span class="ms-av${msOnline(id) ? ' o' : ''}" data-ph="${esc(id)}">${esc(msName(id).charAt(0))}</span>`;
 const msDayOf = at => new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Cairo' }).format(new Date(at));
 const msTime = at => new Date(at).toLocaleTimeString('ar-EG-u-nu-latn', { timeZone: 'Africa/Cairo', hour: 'numeric', minute: '2-digit' });
 function msDay(at) {
@@ -6229,7 +6239,7 @@ setInterval(() => {
 async function renderMessages(el) {
   if (msReady !== true) { await msLoad(); if (currentView !== 'messages') return; }
   if (msReady !== true) { el.innerHTML = msReady === false ? '<div class="notice">شغّل ملف <b>sql/messages.sql</b> في Supabase الأول، وبعدها حدّث الصفحة.</div>' : '<div class="empty">تعذّر تحميل الرسائل، جرّب تاني بعد شوية</div>'; return; }
-  buildSidebar(); msStart();
+  buildSidebar(); msStart(); phLoad().catch(() => {});
   el.innerHTML = `<div class="ms" id="msBox"><div class="ms-list"><div class="ms-lh"><h2>الرسائل</h2><button class="btn-primary btn-sm" type="button" onclick="msNew()">＋ رسالة جديدة</button></div>
     <div class="ms-s"><input id="msQ" type="search" placeholder="دوّر باسم زميل أو كلمة في الرسايل" aria-label="بحث في الرسايل" oninput="msSearch()"></div><div class="ms-rows" id="msRows"></div></div>
     <div class="ms-chat" id="msChat"></div></div>`;
@@ -6526,8 +6536,137 @@ const hrPeople = () => users.filter(u => u.status === 'approved').slice().sort((
 const hrSelf = id => !isGM() && id === currentUser.id;       // محدش يعدّل حضوره أو مرتبه أو مكافأته غير المدير العام
 
 /* ── الموظفون ── */
+/* ═══════════════════ صور الموظفين (sql/emp-photos.sql) ═══════════════════ */
+// الصورة بتتحط بـCSS على أي عنصر عليه data-ph="كود الموظف"، فأي مكان جديد محتاج الخاصية دي بس. من غير صورة بيفضل الحرف الأول.
+let phs = null, phEd = null;   // null = الملف لسه ما اتشغّلش
+const PH_BIG = 480, PH_SMALL = 96;
+async function phLoad() {
+  const { data, error } = await db.rpc('emp_photos_list');
+  if (error) { if (sqlMissing(error)) phs = null; else console.error('photos:', error); } else phs = data || {};
+  phCss();
+}
+function phCss() {
+  let s = document.getElementById('phCss'); if (!s) { s = document.createElement('style'); s.id = 'phCss'; document.head.appendChild(s); }
+  s.textContent = Object.entries(phs || {}).filter(([, b]) => /^[A-Za-z0-9+/=]+$/.test(b)).map(([id, b]) => `[data-ph="${CSS.escape(id)}"]{background:url(data:image/jpeg;base64,${b}) center/cover!important;color:transparent!important}`).join('\n');
+}
+const phHas = id => !!(phs && phs[id]);
+document.addEventListener('click', e => {
+  const a = e.target.closest && e.target.closest('.ms-av[data-ph]');
+  if (a && phHas(a.dataset.ph)) { e.preventDefault(); e.stopPropagation(); phView(a.dataset.ph); }
+}, true);
+['contextmenu', 'dragstart'].forEach(ev => document.addEventListener(ev, e => { if (e.target.closest && e.target.closest('[data-ph],#phView')) e.preventDefault(); }));
+// المكبّرة بتتقفل أول ما البرنامج يبقى مش هو اللي قدام المستخدم
+const phHide = () => document.getElementById('phView')?.remove();
+window.addEventListener('blur', phHide);
+document.addEventListener('visibilitychange', () => { if (document.hidden) phHide(); });
+const phImg = src => new Promise((ok, bad) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => bad(new Error('img')); i.src = src; });
+
+async function phView(id) {
+  const u = users.find(x => x.id === id); if (!u) return;
+  const { data, error } = await db.rpc('emp_photo_get', { p_user: id });
+  if (error || !data) return showToast('تعذّر فتح الصورة، جرّب تاني');
+  let img; try { img = await phImg('data:image/jpeg;base64,' + data); } catch (e) { return showToast('تعذّر فتح الصورة، جرّب تاني'); }
+  openVModal('phView', esc(u.name), `<canvas class="ep-v" width="${PH_BIG}" height="${PH_BIG}" aria-label="صورة ${esc(u.name)}"></canvas>
+    <p class="muted" style="text-align:center;margin:0">اسمك ووقت فتح الصورة مكتوبين عليها</p>`, 420);
+  const c = document.querySelector('#phView canvas'), x = c.getContext('2d');
+  x.drawImage(img, 0, 0, PH_BIG, PH_BIG);
+  // الاسم بتاع صاحب الحساب الحقيقي، حتى لو شغال بصفة موظف
+  const who = (realUser || currentUser).name, at = new Date().toLocaleString('ar-EG-u-nu-latn', { timeZone: 'Africa/Cairo', day: 'numeric', month: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' });
+  x.translate(PH_BIG / 2, PH_BIG / 2); x.rotate(-0.42);
+  x.textAlign = 'center'; x.direction = 'rtl'; x.fillStyle = 'rgba(255,255,255,.62)'; x.shadowColor = 'rgba(0,0,0,.6)'; x.shadowBlur = 4;
+  const f = getComputedStyle(document.body).fontFamily;
+  for (let r = -4; r <= 4; r++) for (let k = -2; k <= 2; k++) {
+    const px = k * 215 + (r % 2 ? 107 : 0), py = r * 92;
+    x.font = `600 20px ${f}`; x.fillText(who, px, py, 195);
+    x.font = `500 15px ${f}`; x.fillText(at, px, py + 22, 195);
+  }
+}
+
+// أفاتارات جاهزة مرسومة: [الخلفية، الهدوم، البشرة، الشعر/الطرحة، الشكل]
+const PH_AV = [['#c9d6e8', '#24406b', '#e3b594', '#2b2320', 'm'], ['#e9dcc3', '#7a5c1c', '#d9a27c', '#1d1a19', 'mb'], ['#d9e4dd', '#2e5b4c', '#c98f68', '#17120f', 'mg'], ['#e4dfd8', '#4b4f58', '#e6bd9e', '#8d8b88', 'mgb'], ['#d5dbe6', '#3a3f4d', '#dca985', '#4a2f20', 'mb'], ['#dfe8ea', '#1f5a68', '#b97f5b', '#17120f', 'm'],
+  ['#dfe7e2', '#2e6b57', '#f0c8a8', '#46505f', 'h'], ['#efe0df', '#6b3040', '#e3b594', '#8c4a57', 'h'], ['#e2e0ee', '#3c3660', '#d9a27c', '#b9b2d6', 'hg'], ['#ece3da', '#5b4636', '#edc3a2', '#3b2a20', 'w'], ['#dbe5ef', '#29507a', '#dca985', '#17120f', 'wg'], ['#e8e6d9', '#5d6132', '#c98f68', '#5a3420', 'w']];
+const PH_SHAPE = { m: 'رجل', h: 'ست بالحجاب', w: 'ست' };
+function phSvg([bg, cl, sk, hr, k]) {
+  const t = k[0], glasses = k.includes('g'), beard = k.includes('b'), dark = 'rgba(20,16,14,.82)';
+  const back = t === 'w' ? `<path d="M100 28c-42 0-54 32-52 68 2 32-4 52 2 68h100c6-16 0-36 2-68 2-36-10-68-52-68z" fill="${hr}"/>` : t === 'h' ? `<path d="M100 26c-44 0-56 36-52 74 2 30-12 52-10 72h124c2-20-12-42-10-72 4-38-8-74-52-74z" fill="${hr}"/>` : '';
+  const front = t === 'm' ? `<path d="M64 90c-5-36 12-50 38-50 24 0 38 16 34 50-4-14-8-20-13-23-15 5-32 5-46 0-7 5-10 11-13 23z" fill="${hr}"/>`
+    : t === 'w' ? `<path d="M65 94c0-36 18-46 37-46s33 14 34 46c-14-7-24-17-31-30-8 15-22 25-40 30z" fill="${hr}"/>`
+    : `<path fill-rule="evenodd" d="M100 34c-32 0-44 26-42 58 2 34 18 62 42 62s40-28 42-62c2-32-10-58-42-58zm0 24c20 0 29 16 28 36-1 24-12 42-28 42s-27-18-28-42c-1-20 8-36 28-36z" fill="${hr}"/><path d="M62 138c18 20 58 20 76 0 8 14 6 30-2 40-22 12-50 12-72 0-8-10-10-26-2-40z" fill="${hr}"/><path d="M66 150c20 16 50 14 70-4" fill="none" stroke="rgba(0,0,0,.16)" stroke-width="3" stroke-linecap="round"/>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="480" height="480" aria-hidden="true"><rect width="200" height="200" fill="${bg}"/>${back}<path d="M18 200c4-38 34-50 82-50s78 12 82 50z" fill="${cl}"/><path d="M83 126h34v26a17 13 0 0 1-34 0z" fill="${sk}"/><path d="M83 132c10 8 24 8 34 0v8c-10 8-24 8-34 0z" fill="rgba(0,0,0,.1)"/><ellipse cx="100" cy="94" rx="33" ry="42" fill="${sk}"/>${beard ? `<path d="M67 98c0 28 14 40 33 40s33-12 33-40c-5 12-12 16-18 16-8-4-22-4-30 0-6 0-13-4-18-16z" fill="${hr}"/>` : ''}${front}
+    <g fill="${dark}"><circle cx="87" cy="93" r="3.4"/><circle cx="113" cy="93" r="3.4"/></g><path d="M80 84q7-4 13-1M107 83q7-3 13 1" fill="none" stroke="${dark}" stroke-width="2.6" stroke-linecap="round"/><path d="M90 ${beard ? 121 : 116}q10 8 20 0" fill="none" stroke="${beard ? '#f4e6dc' : dark}" stroke-width="2.8" stroke-linecap="round"/>${glasses ? `<g fill="none" stroke="${dark}" stroke-width="2.6"><rect x="75" y="84" width="22" height="18" rx="7"/><rect x="103" y="84" width="22" height="18" rx="7"/><path d="M97 91h6"/></g>` : ''}</svg>`;
+}
+
+function phEdit(id) {
+  const u = users.find(x => x.id === id); if (!u || !isGM() || isActing()) return denied();
+  if (!phs) return openVModal('phEdit', 'صور الموظفين', `<p>لازم تشغّل ملف <b>emp-photos.sql</b> مرة واحدة الأول:</p><p class="muted">دوس «نسخ الكود»، وبعدها الصقه في Supabase → SQL Editor ودوس Run، وارجع حدّث الصفحة.</p>
+    <div class="actions"><button class="btn-primary" onclick="copySqlFile('emp-photos.sql')">📋 نسخ الكود</button></div>`, 460);
+  phEd = { id, img: null, z: 1, x: .5, y: .5 };
+  openVModal('phEdit', `صورة ${esc(u.name)}`, `<div class="ep-e"><canvas id="phCv" width="${PH_BIG}" height="${PH_BIG}" aria-label="معاينة الصورة"></canvas>
+      <div><b id="phT">${phHas(id) ? 'الصورة الحالية' : 'مفيش صورة لسه'}</b><p class="muted" id="phH" style="margin:4px 0 8px">ارفع صورة، أو اختار أفاتار من تحت.</p>
+        <div id="phZ" hidden><label for="phR">تكبير</label><input type="range" id="phR" min="1" max="3" step="0.02" value="1" oninput="phEd.z=+this.value;phDraw()"></div>
+        <button class="btn-ghost btn-sm" type="button" onclick="document.getElementById('phF').click()">اختيار صورة من الجهاز</button><input type="file" id="phF" accept="image/*" hidden onchange="phFile(this)"></div></div>
+    <b>أو اختار أفاتار</b><div class="ep-g">${PH_AV.map((a, i) => `<button type="button" onclick="phPick(${i},this)" aria-label="أفاتار ${i + 1}: ${PH_SHAPE[a[4][0]]}">${phSvg(a)}</button>`).join('')}</div>
+    <div class="actions"><button class="btn-success" id="phS" disabled onclick="phSave()">✓ حفظ</button>${phHas(id) ? '<button class="btn-danger" onclick="phDel()">مسح الصورة</button>' : ''}</div>`, 520);
+  if (phHas(id)) phImg('data:image/jpeg;base64,' + phs[id]).then(i => { const c = document.getElementById('phCv'); if (c && phEd && phEd.id === id && !phEd.img) c.getContext('2d').drawImage(i, 0, 0, PH_BIG, PH_BIG); }).catch(() => {});
+  const c = document.getElementById('phCv'); let p = null;
+  c.onpointerdown = e => { if (phEd.img && !phEd.av) { p = [e.clientX, e.clientY]; c.setPointerCapture(e.pointerId); } };
+  c.onpointermove = e => {
+    if (!p) return;
+    const { img, z } = phEd, s = Math.max(1 / img.width, 1 / img.height) * z, w = c.clientWidth, dx = img.width * s - 1, dy = img.height * s - 1, cl = v => Math.min(1, Math.max(0, v));
+    if (dx > 0) phEd.x = cl(phEd.x - (e.clientX - p[0]) / w / dx);
+    if (dy > 0) phEd.y = cl(phEd.y - (e.clientY - p[1]) / w / dy);
+    p = [e.clientX, e.clientY]; phDraw();
+  };
+  c.onpointerup = c.onpointercancel = () => { p = null; };
+}
+function phDraw() {
+  const c = document.getElementById('phCv'); if (!c || !phEd.img) return;
+  const { img, z, x, y } = phEd, s = Math.max(PH_BIG / img.width, PH_BIG / img.height) * z, w = img.width * s, h = img.height * s, g = c.getContext('2d');
+  g.imageSmoothingQuality = 'high'; g.fillStyle = '#fff'; g.fillRect(0, 0, PH_BIG, PH_BIG); g.drawImage(img, (PH_BIG - w) * x, (PH_BIG - h) * y, w, h);
+}
+async function phUse(src, av, btn) {
+  const ed = phEd, img = await phImg(src);
+  if (ed !== phEd || !document.getElementById('phCv')) return;
+  // الصورة الطولية: الوش غالبًا في النص اللي فوق
+  Object.assign(phEd, { img, av, z: 1, x: .5, y: !av && img.height > img.width ? .2 : .5 });
+  document.getElementById('phR').value = 1; document.getElementById('phZ').hidden = av;
+  document.getElementById('phT').textContent = 'كده هتظهر في البرنامج';
+  document.getElementById('phH').textContent = av ? 'دوس حفظ لو مناسب.' : 'حرّك الصورة بالماوس أو صباعك لحد ما الوش يبقى في النص.';
+  document.querySelectorAll('.ep-g button').forEach(b => b.classList.toggle('on', b === btn));
+  document.getElementById('phS').disabled = false; phDraw();
+}
+const phPick = (i, btn) => phUse('data:image/svg+xml;charset=utf-8,' + encodeURIComponent(phSvg(PH_AV[i])), true, btn).catch(() => showToast('تعذّر تحميل الأفاتار'));
+async function phFile(inp) {
+  const f = inp.files[0]; inp.value = ''; if (!f) return;
+  const url = URL.createObjectURL(f);
+  try { await phUse(url, false, null); }
+  catch (e) { alert('الملف ده مش صورة يقدر المتصفح يفتحها. لو الصورة من آيفون (HEIC)، حوّلها JPG أو ابعتها لنفسك على واتساب ونزّلها.'); }
+  finally { URL.revokeObjectURL(url); }
+}
+// التصغير بيشيل أي بيانات مستخبية في ملف الصورة (زي مكان التصوير)
+function phOut(size, q) {
+  const c = document.createElement('canvas'); c.width = c.height = size; const g = c.getContext('2d'); g.imageSmoothingQuality = 'high';
+  g.drawImage(document.getElementById('phCv'), 0, 0, size, size); return c.toDataURL('image/jpeg', q).split(',')[1];
+}
+async function phSend(id, args, msg, log) {
+  const { error } = await db.rpc('emp_photo_set', { p_user: id, ...args });
+  if (error) { showToast('خطأ: ' + error.message); return false; }
+  if (args.p_thumb) phs[id] = args.p_thumb; else delete phs[id];
+  phCss(); document.getElementById('phEdit')?.remove(); showToast(msg);
+  await logActivity('user', log, (users.find(u => u.id === id) || {}).name || '');
+  if (currentView === 'hr') navigateTo('hr');
+  return true;
+}
+async function phSave() {
+  const b = document.getElementById('phS'); if (!phEd || !phEd.img || b.disabled) return; b.disabled = true;
+  if (!await phSend(phEd.id, { p_thumb: phOut(PH_SMALL, .85), p_photo: phOut(PH_BIG, .85) }, 'تم حفظ الصورة ✓', 'تغيير صورة موظف')) b.disabled = false;
+}
+async function phDel() {
+  if (confirm('تمسح الصورة؟ هيرجع الحرف الأول من الاسم مكانها.')) await phSend(phEd.id, { p_thumb: null, p_photo: null }, 'اتمسحت الصورة', 'مسح صورة موظف');
+}
+
 async function renderEmployees(el) {
-  await susLoadRows();
+  await Promise.all([susLoadRows(), phLoad()]);
   const list = hrPeople(), gm = isGM();
   const mayPerm = u => !u.is_gm && u.id !== currentUser.id && pcan('hr-perms') && (gm || u.role === 'worker');
   el.innerHTML = `<div class="panel">
@@ -6535,7 +6674,7 @@ async function renderEmployees(el) {
         <h2 style="margin:0"><span class="icon">👤</span> الموظفون (${list.length})</h2>
         ${pcan('hr-employees', 'e') ? '<button class="btn-gold btn-sm" onclick="openAddEmployee()">＋ إضافة موظف</button>' : ''}</div>
       <div class="tablewrap"><table><thead><tr><th>الاسم</th><th>البريد</th><th>الموبايل / واتساب</th><th>التصنيف</th><th>المهام المفتوحة</th><th>تاريخ الانضمام</th><th>إجراء</th></tr></thead>
-      <tbody>${list.map(u => `<tr><td><b>${esc(u.name)}</b>${u.id === currentUser.id ? ' <span class="muted">(أنت)</span>' : ''}${susTag(u)}</td><td>${esc(u.email)}</td><td style="white-space:nowrap" dir="ltr">${esc(u.phone || '—')}${pcan('hr-employees', 'e') && (gm || !u.is_gm) ? ` <button class="btn-ghost btn-sm" title="تعديل رقم الموبايل / الواتساب" onclick="editEmpPhone('${esc(u.id)}')">✏️</button>` : ''}</td>
+      <tbody>${list.map(u => `<tr><td><div class="ep"><span class="ms-av" data-ph="${esc(u.id)}"${phHas(u.id) ? ' title="تكبير الصورة"' : ''}>${esc(u.name.charAt(0))}</span><div><b>${esc(u.name)}</b>${u.id === currentUser.id ? ' <span class="muted">(أنت)</span>' : ''}${susTag(u)}${gm && !isActing() ? `<button type="button" class="ep-l" onclick="phEdit('${esc(u.id)}')">${phHas(u.id) ? 'تغيير الصورة' : 'إضافة صورة'}</button>` : ''}</div></div></td><td>${esc(u.email)}</td><td style="white-space:nowrap" dir="ltr">${esc(u.phone || '—')}${pcan('hr-employees', 'e') && (gm || !u.is_gm) ? ` <button class="btn-ghost btn-sm" title="تعديل رقم الموبايل / الواتساب" onclick="editEmpPhone('${esc(u.id)}')">✏️</button>` : ''}</td>
         <td>${gm ? `<select data-u="${esc(u.id)}" onchange="changeRole(this.dataset.u,this.value)">${[['worker', 'موظف'], ['admin', 'مدير'], ['gm', 'مدير عام']].map(([v, l]) => `<option value="${v}" ${(u.is_gm ? 'gm' : u.role) === v ? 'selected' : ''}>${l}</option>`).join('')}</select>` : `<span class="pill ${u.role === 'admin' ? 'p-admin' : 'p-approved'}">${roleLabel(u)}</span>`}</td>
         <td>${tasks.filter(t => t.assignee === u.name && isOpen(t)).length}</td><td>${esc(String(u.created_at || '').slice(0, 10))}</td>
         <td style="white-space:nowrap">${mayPerm(u) ? `<button class="btn-gold btn-sm" onclick="permUser='${esc(u.id)}';hrTab='hr-perms';navigateTo('hr')">🔐 الصلاحيات</button> ` : ''}${susBtns(u)}${u.id !== currentUser.id && !u.is_gm && pcan('hr-employees', 'd') && (gm || u.role === 'worker') ? `<button class="btn-danger btn-sm" onclick="removeEmployee('${esc(u.id)}')">إزالة</button>` : ''}</td></tr>`).join('')}</tbody></table></div></div>`;
@@ -10264,6 +10403,7 @@ const SQL_CHECKS = [
   ['taxpayers-master.sql', 'الممولين: التاسك مصدر البورتال', ['col:billing_clients.portal_email', 'tbl:taxpayer_deleted', 'fn:app_taxpayers_for_portal', 'fn:app_taxpayer_delete', 'trg:tpf_one_name']],
   ['obligations.sql', 'جدول الالتزامات', ['tbl:tax_obligations', 'col:tasks.oblig']],
   ['task-lock.sql', 'قفل المهام بعد الانصراف', ['tbl:task_tries', 'tbl:task_lock_days', 'fn:task_gate', 'fn:task_try', 'fn:task_leaving', 'trg:a_1_out']],
+  ['emp-photos.sql', 'صور الموظفين', ['tbl:emp_photos', 'fn:emp_photos_list', 'fn:emp_photo_get', 'fn:emp_photo_set', 'trg:emp_photo_drop']],
   ['link-ids.sql', 'الربط بالكود جنب الاسم', ['col:tasks.assignee_id', 'col:tasks.client_id', 'col:taxpayer_files.accountant_id', 'trg:tasks_link_ids', 'fn:app_unlinked_names']]];
 const SQL_RAW = 'https://raw.githubusercontent.com/doma20091212-creator/task-manager/main/sql/';
 let sysStatusCache = null;
