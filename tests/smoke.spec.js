@@ -110,6 +110,56 @@ test('الحضور إلزامي: كل الصفحات مقفولة لحد ما ي
   expect(errors).toEqual([]);
 });
 
+test('الإيقاف الكامل: كل الصفحات مقفولة ورسالة الإيقاف ظاهرة', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('__mock_sus', JSON.stringify({ kind: 'full', items: [], reason: 'سبب تجريبي', from: '2026-01-01', to: null, by: 'المدير العام' })));
+  const errors = await openApp(page, 'worker');
+  for (const v of VIEWS) {
+    await page.evaluate(x => navigateTo(x), v);
+    await expect(page.locator('#mainContent'), v).toContainText('أنت موقوف عن العمل');
+  }
+  await expect(page.locator('#mainContent')).toContainText('سبب تجريبي');
+  await expect(page.locator('#sidebarNav .nav-item')).toHaveCount(1);
+  await expect(page.locator('#portalBtn')).toBeHidden();
+  await page.evaluate(() => openStagesModal('t-1'));
+  await expect(page.locator('#stagesModal')).toBeHidden();
+  await page.evaluate(() => { localStorage.removeItem('__mock_sus'); return susRefresh(); });
+  await expect(page.locator('#mainContent')).not.toContainText('أنت موقوف');
+  await expect(page.locator('#sidebarNav .nav-item')).not.toHaveCount(1);
+  expect(errors).toEqual([]);
+});
+
+test('الإيقاف الجزئي: الموقوف عنه بس هو اللي بيتقفل', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('__mock_sus', JSON.stringify({ kind: 'partial', items: ['new_tasks', 'cash', 'custody'], reason: 'سبب', from: '2026-01-01', to: '2099-01-01', by: 'المدير العام' })));
+  const errors = await openApp(page, 'worker');
+  await expect(page.locator('.sus-card li')).toHaveText(['استلام مهام جديدة', 'إذن صرف نقدية', 'العهدة']);
+  const r = await page.evaluate(() => { const f = () => [routeAllowed('my-tasks'), routeAllowed('cash-vouchers'), routeAllowed('my-custody'), routeAllowed('exam-sessions'), canEditTask(tasks[0])]; const a = f(); susMe.items = ['cur_tasks', 'sessions']; return [a, f()]; });
+  expect(r).toEqual([[true, false, false, true, true], [true, true, true, false, false]]);
+  await expect(page.getByRole('button', { name: /إضافة مهمة/ })).toHaveCount(0);
+  expect(errors).toEqual([]);
+});
+
+test('إيقاف موظف من صفحة الموظفون', async ({ page }) => {
+  const errors = await openApp(page, 'gm');
+  await page.evaluate(() => navigateTo('hr-employees'));
+  await page.locator('#hrBody .sus-btn').click();
+  await page.locator('#susM .sus-item', { hasText: 'المأموريات' }).click();
+  await page.locator('#susReason').fill('سبب الاختبار');
+  await page.locator('#susSave').click();
+  expect(await page.evaluate(() => window.__rpc.some(x => x[0] === 'sus_set'))).toBe(false);   // من غير نهاية ولا «من غير مدة»
+  await page.locator('#susNoEnd').check();
+  await page.locator('#susSave').click();
+  expect(await page.evaluate(() => window.__rpc.some(x => x[0] === 'sus_set'))).toBe(false);   // لازم يجاوب على سؤال الراتب
+  await page.locator('#susPay .sus-type', { hasText: 'نعم' }).click();
+  await expect(page.locator('#susPrev')).toContainText('الراتب: موقوف');
+  await expect(page.locator('#susPrev')).toContainText('أنت موقوف عن: المأموريات');
+  await page.evaluate(() => localStorage.setItem('__mock_sus_list', JSON.stringify([{ employee_id: 'u-w1', kind: 'partial', items: ['missions'], reason: 'سبب الاختبار', from: '2026-01-01', to: null }])));
+  await page.locator('#susSave').click();
+  await expect(page.locator('#hrBody')).toContainText('موقوف عن: المأموريات');
+  expect(await page.evaluate(() => window.__rpc.find(x => x[0] === 'sus_set')[1])).toMatchObject({ p_user: 'u-w1', p_kind: 'partial', p_items: ['missions'], p_reason: 'سبب الاختبار', p_to: null, p_pay_stop: true });
+  await expect(page.locator('#hrBody button', { hasText: 'رفع الإيقاف' })).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
 test('الفحوصات المطلوبة: السنوات من بعد آخر فحص لحد آخر سنة خلصت', async ({ page }) => {
   const errors = await openApp(page, 'gm');
   await page.evaluate(() => navigateTo('required-exams'));

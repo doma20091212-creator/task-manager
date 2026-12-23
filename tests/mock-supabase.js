@@ -37,6 +37,9 @@
     if (name === 'tax_pos_clients') return { data: [{ id: '1', name: 'ممول تجريبي', legal_entity: 'الشركات', activity_start: '2019-03-01', vat_reg_date: null, tax_period: 'calendar', period_start: '', period_end: '' }], error: null };
     if (name === 'att_gate') return { data: JSON.parse(localStorage.getItem('__mock_gate') || 'null'), error: null };
     if (name === 'hr_punch') { localStorage.setItem('__mock_gate', '{"req":true,"ok":true}'); return { data: { check_in: '10:00' }, error: null }; }
+    if (name === 'sus_mine') return { data: JSON.parse(localStorage.getItem('__mock_sus') || 'null'), error: null };
+    if (name === 'sus_list') return { data: JSON.parse(localStorage.getItem('__mock_sus_list') || '[]'), error: null };
+    if (name === 'sus_lift') { localStorage.setItem('__mock_sus_list', '[]'); return { data: null, error: null }; }
     if (name === 'hw_state') return { data: JSON.parse(localStorage.getItem('__mock_hw') || 'null'), error: null };
     if (name === 'app_schema_status') return { data: STATUS, error: null };
     if (name === 'app_schema_dump') return { data: '-- test', error: null };
@@ -54,7 +57,7 @@
   const channel = () => { const c = { on: () => c, subscribe: () => c, unsubscribe: () => c }; return c; };
   window.supabase = {
     createClient() {
-      return { from: builder, rpc: rpcBuilder, channel, removeChannel() {}, removeAllChannels() {} };
+      return { from: builder, rpc: (n, a) => { (window.__rpc = window.__rpc || []).push([n, a]); return rpcBuilder(n); }, channel, removeChannel() {}, removeAllChannels() {} };
     }
   };
 })();
