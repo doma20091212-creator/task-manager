@@ -8975,7 +8975,7 @@ const soStatus = o => (o.status === 'draft' || o.status === 'sent') && o.valid_u
 async function fetchOffers() {
   if (!isGM()) return;
   const r = await fetchAllRows('service_offers', ['offer_date', 'created_at']);
-  offersReady = !r.error; offersList = (r.data || []).slice().sort((a, b) => String(b.created_at || '').localeCompare(String(a.created_at || '')));
+  offersReady = !r.error; offersList = (r.data || []).slice().sort((a, b) => String(b.created_at || '').localeCompare(String(a.created_at || '')));   // الأحدث الأول: «نفس خطة ممول تاني» بتاخد آخر خطة
 }
 async function renderServiceOffers(el) {
   if (!isGM()) return;
@@ -8986,6 +8986,7 @@ async function renderServiceOffers(el) {
 function drawServiceOffers() {
   const f = soFilter, q = f.q.trim().toLowerCase();
   const list = offersList.filter(o => (!f.status || soStatus(o) === f.status) && (!q || [o.client_name, o.offer_no, ...(o.items || []).map(i => i.title)].some(v => String(v || '').toLowerCase().includes(q))));
+  list.sort((a, b) => String(a.offer_no || '').localeCompare(String(b.offer_no || '')));   // العرض بترتيب المسلسل
   const count = st => offersList.filter(o => soStatus(o) === st).length;
   const svc = o => (o.items || []).map(i => esc(i.title)).join('، ') || '—';
   offersEl.innerHTML = `<div class="section-title"><span class="accent">📨</span> عروض الخدمات
