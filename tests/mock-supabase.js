@@ -75,6 +75,14 @@
       tasks: [{ id: 't-2', title: 'فحص ضريبي', who: WORKER.name, created: today, due: today, done: today, quality: 90, returns: 0 }] }, error: null };
     if (name === 'app_taxpayer_delete') return { data: { blocked: { tasks: 2 } }, error: null };
     if (name === 'app_schema_status') return { data: STATUS, error: null };
+    if (name.startsWith('emp_photo')) {
+      if (localStorage.getItem('__mock_nophoto')) return { data: null, error: { message: 'Could not find the function' } };
+      const ph = JSON.parse(localStorage.getItem('__mock_ph') || '{}');
+      if (name === 'emp_photos_list') return { data: Object.fromEntries(Object.entries(ph).map(([k, v]) => [k, v[0]])), error: null };
+      if (name === 'emp_photo_get') return { data: (ph[args.p_user] || [])[1] || null, error: null };
+      if (args.p_photo) ph[args.p_user] = [args.p_thumb, args.p_photo]; else delete ph[args.p_user];
+      localStorage.setItem('__mock_ph', JSON.stringify(ph)); return { data: null, error: null };
+    }
     if (name === 'app_schema_dump') return { data: '-- test', error: null };
     return { data: null, error: null };
   }
