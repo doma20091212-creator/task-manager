@@ -6054,6 +6054,29 @@ async function hrsLoad(f = hrsF, keep = true) {
   return data;
 }
 
+// حسابات كل موظف على البوابة: بنفس الإيميل، أو إيميل حساب اتدمج فيه، أو (للي شايف الكل) حساب بإيميل مش بتاع حد وبنفس الاسم.
+// اللي اسمه مش محدد موظف واحد بس مش بيتربط بحد، وبيظهر في تنبيه «مش مربوطة».
+const hrsMail = v => String(v || '').trim().toLowerCase();
+const hrsName = v => String(v || '').trim().toLowerCase().replace(/[\u064B-\u0652\u0640]/g, '').replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').replace(/\s+/g, ' ');
+function hrsLinks(P) {
+  if (P.links) return P.links;
+  const map = {}, loose = [], staff = P.staff || [], put = (u, s) => (map[u.id] = map[u.id] || []).push(s);
+  if (P.all === false) { if (currentUser) staff.forEach(s => put(currentUser, s)); return P.links = { map, loose }; }   // البوابة رجّعت حساباته هو بس
+  staff.forEach(s => {
+    const mails = [s.email, ...(s.aliases || [])].map(hrsMail).filter(Boolean), u = users.find(x => x.email && mails.includes(hrsMail(x.email)));
+    if (u) put(u, s); else if (!s.owner) loose.push(s);
+  });
+  const near = (a, b) => { const [x, y] = a.length < b.length ? [a, b] : [b, a]; return x.includes(' ') && y.startsWith(x + ' '); };   // «سلمى إيهاب» و«سلمى إيهاب محمد»
+  const left = loose.filter(s => {
+    const n = hrsName(s.name); if (!n) return true;
+    let hit = users.filter(u => hrsName(u.name) === n);
+    if (!hit.length) { hit = users.filter(u => near(hrsName(u.name), n)); if (hit.length === 1 && loose.filter(o => near(hrsName(hit[0].name), hrsName(o.name))).length > 1) return true; }
+    if (hit.length !== 1) return true;
+    put(hit[0], s); return false;
+  });
+  return P.links = { map, loose: left };
+}
+
 // كل الأحداث لموظف في يوم: {k, a (دقيقة البداية), b (النهاية لو مدة), text}
 function hrsEvents(u, day) {
   const ev = [], add = (k, a, b, text) => { if (a !== null && a !== undefined) ev.push({ k, a, b: b ?? null, text }); };
@@ -6085,11 +6108,13 @@ function hrsEvents(u, day) {
     if (n.title === 'تحديث مراحل الإجراء' && n.task_id && stageTasks.has(n.task_id)) return;
     add('act', toMin(c.time), null, `${n.title}${n.details ? ': ' + n.details : ''}`);
   });
-  const P = hrsData.portal || {}, ps = (P.staff || []).find(s => s.email && s.email === String(u.email || '').trim().toLowerCase());
-  if (ps) {
-    (P.uploads || []).filter(x => x.staff_id === ps.id && x.day === day).forEach(x => { const a = toMin(x.time), m = Math.round((+x.sec || 0) / 60); add('pup', m > 0 ? Math.max(0, a - m) : a, m > 0 ? a : null, `${x.what} «${x.name}»${x.client ? ' · ' + x.client : ''}${m > 0 ? ` (${m} د)` : ''}`); });
-    (P.actions || []).filter(x => x.staff_id === ps.id && x.day === day).forEach(x => add('pact', toMin(x.time), null, `${x.what}${x.client ? ' · ' + x.client : ''}`));
-    (P.seen || []).filter(x => x.staff_id === ps.id && x.day === day).forEach(x => { add('pact', toMin(x.first_seen), null, 'أول دخول على البوابة (مش حضور)'); if (x.last_seen && x.last_seen !== x.first_seen) add('pact', toMin(x.last_seen), null, 'آخر نشاط على البوابة'); });
+  const P = hrsData.portal || {}, ids = new Set((hrsLinks(P).map[u.id] || []).map(x => x.id)), own = x => ids.has(x.staff_id) && x.day === day;
+  if (ids.size) {
+    (P.uploads || []).filter(own).forEach(x => { const a = toMin(x.time), m = Math.round((+x.sec || 0) / 60); add('pup', m > 0 ? Math.max(0, a - m) : a, m > 0 ? a : null, `${x.what} «${x.name}»${x.client ? ' · ' + x.client : ''}${m > 0 ? ` (${m} د)` : ''}`); });
+    (P.actions || []).filter(own).forEach(x => add('pact', toMin(x.time), null, `${x.what}${x.client ? ' · ' + x.client : ''}`));
+    const seen = (P.seen || []).filter(own), first = seen.map(x => x.first_seen).filter(Boolean).sort()[0], last = seen.map(x => x.last_seen).filter(Boolean).sort().pop();
+    if (first) add('pact', toMin(first), null, 'أول دخول على البوابة (مش حضور)');
+    if (last && last !== first) add('pact', toMin(last), null, 'آخر نشاط على البوابة');
   }
   return { A, ev };
 }
@@ -6167,9 +6192,22 @@ function hrsDetail(u, day, d) {
   return `${status}${d.slots.length ? sum : ''}${slots}${ntH}${!d.slots.length && !nt.length ? '<div class="empty">مفيش شغل مسجل</div>' : ''}`;
 }
 
+// للمدير: موظفين مالهمش حساب مربوط على البوابة، وحسابات عليها شغل في الفترة ومش معروف بتاعة مين
+function hrsUnlinkedNote(P) {
+  if (!P.all || !hrsAll()) return '';
+  const { map, loose } = hrsLinks(P), cnt = (l, s) => (l || []).filter(x => x.staff_id === s.id).length;
+  const none = hrsEmployees().filter(u => !map[u.id]);
+  const act = loose.map(s => ({ s, up: cnt(P.uploads, s), ac: cnt(P.actions, s), se: cnt(P.seen, s) })).filter(x => x.up || x.ac || x.se);
+  if (!none.length && !act.length) return '';
+  return `<div class="panel" style="border-right:4px solid #e0b400;padding:10px 14px;margin-bottom:10px"><b>شغل على البوابة مش داخل في التقرير</b>
+    ${none.length ? `<div style="margin-top:4px">موظفين مالهمش حساب مربوط على البوابة: ${none.map(u => `<b>${esc(u.name)}</b>${u.email ? ` (<span dir="ltr">${esc(u.email)}</span>)` : ''}`).join('، ')}</div>` : ''}
+    ${act.length ? `<div style="margin-top:4px">حسابات على البوابة عليها نشاط في الفترة دي ومش مربوطة بموظف:</div><ul style="margin:2px 0;padding-inline-start:20px">${act.map(x => `<li><b>${esc(x.s.name)}</b> (<span dir="ltr">${esc(x.s.email)}</span>): ${x.up ? `رفع ${x.up} مستند` : ''}${x.up && x.ac ? '، و' : ''}${x.ac ? `${x.ac} عملية تانية` : ''}${!x.up && !x.ac ? 'دخول بس' : ''}</li>`).join('')}</ul>` : ''}
+    <div class="muted" style="font-size:12px;margin-top:4px">للربط: افتح <a href="${esc(PORTAL_URL)}" target="_blank" rel="noopener">البوابة</a> ← المشرفين، وخلّي إيميل الموظف هو نفس إيميله هنا، أو ادمج الحسابين لو عنده اتنين. الشغل القديم هيظهر لوحده بعدها.</div></div>`;
+}
+
 function hrsPortalNote() {
   const P = hrsData && hrsData.portal || {};
-  if (!P.error) return '';
+  if (!P.error) return hrsUnlinkedNote(P);
   const why = P.error === 'http_401' ? 'البوابة مقدرتش تتأكد من حسابك' : P.error === 'offline' ? 'البوابة مش بترد دلوقتي (ممكن تكون بتصحى، جرّب تحدّث بعد دقيقة)' : 'نشاط البوابة مش متاح دلوقتي';
   return `<div class="panel" style="border-right:4px solid #e0b400;padding:10px 14px;margin-bottom:10px">${why}، فالتقرير طالع من التاسك مانجر بس.</div>`;
 }

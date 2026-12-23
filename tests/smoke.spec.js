@@ -182,3 +182,30 @@ test('التزامات الممولين: توزيع الإقرارات والا�
   expect([r.route, r.tabs]).toEqual([true, false]);
   expect(errors).toEqual([]);
 });
+
+test('تقرير الساعات: شغل البوابة بيتربط بالموظف حتى لو حسابه بإيميل تاني', async ({ page }) => {
+  const errors = await openApp(page, 'gm');
+  const day = await page.evaluate(() => cairoToday()), up = (staff_id, name) => ({ staff_id, day, time: '11:20', name, client: 'ممول', what: 'رفع استكمال', sec: 0 });
+  const staff = [
+    { id: 1, name: 'اسم مختلف', email: 'w1@test.local' },                                // نفس الإيميل
+    { id: 2, name: 'اسم تاني', email: 'x@old.local', aliases: ['w1@test.local'] },       // حساب اتدمج فيه
+    { id: 3, name: 'محاسب تجريبى', email: 'old@old.local' },                             // نفس الاسم بإيميل تاني
+    { id: 4, name: 'حد غريب', email: 'who@old.local' },
+    { id: 5, name: 'محاسب تجريبي', email: 'owner@old.local', owner: true },
+  ];
+  const P = { all: true, staff, uploads: staff.map(s => up(s.id, `ملف${s.id}`)), actions: [], seen: [1, 3].map(id => ({ staff_id: id, day, first_seen: id === 1 ? '10:30' : '10:05', last_seen: '12:00' })) };
+  await page.route('**/api/tm/hours**', r => r.fulfill({ contentType: 'application/json', body: JSON.stringify(P) }));
+  const texts = () => page.evaluate(async d => { hrsF = { from: d, to: d, emp: '' }; await hrsLoad(); return { ev: hrsEvents(users.find(u => u.id === 'u-w1'), d).ev.map(e => e.text).join('|'), note: hrsPortalNote() }; }, day);
+  const a = await texts();
+  for (const n of [1, 2, 3]) expect(a.ev).toContain(`ملف${n}`);
+  for (const n of [4, 5]) expect(a.ev).not.toContain(`ملف${n}`);
+  expect(a.ev.match(/أول دخول/g)).toHaveLength(1);
+  expect(a.note).toContain('who@old.local');
+  expect(a.note).not.toContain('owner@old.local');
+  expect(a.note).not.toContain('مالهمش حساب');
+  P.staff = [staff[3]];
+  const b = await texts();
+  expect(b.ev).not.toContain('ملف');
+  expect(b.note).toContain('مالهمش حساب');
+  expect(errors).toEqual([]);
+});
