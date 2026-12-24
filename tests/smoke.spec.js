@@ -969,6 +969,10 @@ test('تفاصيل المهمة جنبها: السنين للفحص بس، وا�
     await expect(main, v).toContainText('2018 – 2019'); await expect(main, v).toContainText('الفحص حاليًا في: لجنة الطعن'); await expect(main, v).toContainText('سامي');
   }
   await page.evaluate(() => openStagesModal('d2')); await expect(page.locator('#stagesMeta')).toContainText('اكتمل: اتفاق مباشر مع المأمورية');
+  // استكمال البيانات: الحالة والمرحلة والمراجع تحت اسم المهمة، من غير تكرار «غير مسجلة» جنب خانات الناقص
+  await page.evaluate(() => { window.__t.forEach(t => { t.due_date = ''; }); tasks = window.__t.slice(); });
+  const q = await page.evaluate(() => { const d = document.createElement('div'); d.innerHTML = dqTable(dqItems(['exam'])); return [...d.querySelectorAll('tbody tr')].map(x => x.cells[0].textContent).join(' | '); });
+  expect(q).toContain('الفحص حاليًا في: لجنة الطعن · المراجع: سامي'); expect(q).toContain('مكتمل'); expect(q).toContain('اكتمل: اتفاق مباشر مع المأمورية · المراجع: سامي'); expect(q).not.toContain('غير مسجلة');
   const m = await page.evaluate(() => eisMatrixHtml(tasks)); expect(m).toContain('الفحص حاليًا في: لجنة الطعن'); expect(m).toContain('2018 – 2019');
   expect(errors).toEqual([]);
 });
