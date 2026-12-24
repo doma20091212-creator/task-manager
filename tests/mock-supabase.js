@@ -91,6 +91,14 @@
       if (args.p_on) args.p_ids.forEach(i => S.na.push({ k: args.p_kind, i, f: args.p_field, r: args.p_reason, by: who().name, at }));
       return save();
     }
+    if (/^(tpm_|tps_)/.test(name)) {      // صلاحيات الممولين: شغالة بس لو الاختبار حط __mock_tpm = { base, rows, sec }
+      const raw = localStorage.getItem('__mock_tpm'); if (!raw) return { data: null, error: { message: 'Could not find the function' } };
+      const S = JSON.parse(raw), a = args || {};
+      if (name === 'tps_mine') return { data: S.sec || [], error: null };
+      if (name === 'tps_save') { S.saved = a; localStorage.setItem('__mock_tpm', JSON.stringify(S)); return { data: null, error: null }; }
+      if (name === 'tpm_save') { S.sent = a.p_rows; S.base = (a.p_rows.find(x => x.id === '*') || { p: {} }).p; S.rows.forEach(r => { r.p = (a.p_rows.find(x => x.id === r.id) || { p: {} }).p; }); localStorage.setItem('__mock_tpm', JSON.stringify(S)); }
+      return { data: { base: S.base, rows: S.rows }, error: null };
+    }
     if (name === 'app_taxpayer_delete') return { data: { blocked: { tasks: 2 } }, error: null };
     if (name === 'app_schema_status') return { data: STATUS, error: null };
     if (name.startsWith('emp_photo')) {
