@@ -1032,3 +1032,57 @@ test('الفحص المكتمل: مرحلة الاكتمال بدل مرحلة �
   expect(s).toEqual([true, '2017', 'لجنة الطعن', 5, true]);
   expect(errors).toEqual([]);
 });
+
+// ── صلاحيات الممولين: لكل موظف على كل ممول ──
+const tpmSet = (page, d) => page.addInitScript(v => { if (!localStorage.getItem('__mock_tpm')) localStorage.setItem('__mock_tpm', v); }, JSON.stringify({ base: {}, rows: [
+  { id: '1', name: 'ممول تجريبي', acc: true, task: true, rev: false, p: {} }, { id: '2', name: 'ممول المراجعة', acc: false, task: false, rev: true, p: {} }], sec: [], ...d }));
+const tpmRow = (page, label) => page.locator('.yp-r').filter({ hasText: label });
+const tpmGo = async page => { await page.evaluate(() => navigateTo('hr-perms')); await page.getByRole('button', { name: 'الممولين', exact: true }).last().click(); };
+
+test('صلاحيات الممولين: الأساسي والمختلف على ممول، والحفظ بيبعت المتحدد بس', async ({ page }) => {
+  await tpmSet(page); const errors = await openApp(page, 'gm'); await tpmGo(page);
+  await expect(page.locator('.yp-r')).toHaveCount(13);
+  await expect(page.locator('#hrBody')).not.toContainText(/أتعاب|مطالبات|تحصيل|كشف حساب/);       // الحسابات للمدير العام بس
+  await expect(tpmRow(page, 'الموقف الضريبي').locator('[aria-pressed=true]')).toHaveText('مقفول');   // من غير صلاحية التقارير
+  await expect(page.locator('.yp-b.p')).toBeDisabled();
+  await tpmRow(page, 'التسوية الضريبية').getByText('تعديل').click();                       // بيفتح رؤية الموقف معاه
+  await expect(tpmRow(page, 'الموقف الضريبي').locator('[aria-pressed=true]')).toHaveText('رؤية');
+  await page.locator('.yp-li', { hasText: 'ممول المراجعة' }).click();
+  await expect(tpmRow(page, 'ملف الممول').locator('[aria-pressed=true]')).toHaveText('مقفول');       // مراجع، مش المحاسب المسؤول
+  await tpmRow(page, 'ملف الممول').getByText('رؤية').click(); await tpmRow(page, 'الفحوصات المطلوبة').getByText('مقفول').click();
+  await expect(page.locator('.yp-li.on i')).toHaveText('2');
+  await page.locator('.yp-b.p').click(); await expect(page.locator('.yp-b.p')).toBeDisabled();
+  const sent = (await page.evaluate(() => JSON.parse(localStorage.getItem('__mock_tpm')))).sent;
+  expect(sent.find(x => x.id === '2').p).toEqual({ file: 1, req: 0 });
+  expect(sent.find(x => x.id === '*').p).toEqual({ pos: 1, settle: 2, req: 2, cycle: 2, sess: 0, ob: 1, amt: 2, sap: 2, file: 2, tasks: 1, sapw: 2, einv: 1, tok: 2 });
+  await page.getByRole('button', { name: 'جدول واحد' }).click(); await expect(page.locator('.yp-m tbody tr')).toHaveCount(3);
+  await page.locator('.yp-m tbody tr').nth(1).locator('button').first().click();
+  await expect(page.locator('.yp-m tbody tr').nth(1).locator('button').first()).toHaveClass(/i2 d/);
+  await page.getByRole('button', { name: 'ممول ممول' }).click(); await page.getByRole('button', { name: 'رجوع للأساسي' }).click();
+  await expect(page.locator('.yp-li.on i')).toHaveCount(0);
+  expect(errors).toEqual([]);
+});
+
+test('صلاحيات الممولين: من غير ملف SQL بيظهر زرار نسخ الكود', async ({ page }) => {
+  const errors = await openApp(page, 'gm'); await tpmGo(page);
+  await expect(page.locator('#hrBody').getByRole('button', { name: /نسخ الكود/ })).toBeVisible(); expect(errors).toEqual([]);
+});
+
+test('صلاحيات الممولين: الموظف بيشوف المفتوح له بس', async ({ page }) => {
+  await tpmSet(page, { base: { pos: 1, settle: 0, req: 1, cycle: 0, ob: 0, amt: 0, file: 0, sapw: 1, einv: 0, tok: 2 }, sec: [{ file_id: 'TPF-1', sap_user: 'su', sap_pass: 'sp', token_pass: 'tp' }] });
+  const errors = await openApp(page, 'worker');
+  expect(await page.evaluate(() => ['tax-position', 'chart-accounts', 'required-exams'].map(v => routeAllowed(v)))).toEqual([true, true, true]);
+  await page.evaluate(() => { navigateTo('tax-position'); }); await page.waitForTimeout(400);
+  await page.evaluate(() => { tpF.client = 'ممول تجريبي'; return renderTaxPosition(document.getElementById('reportBody')); });
+  await expect(page.locator('#mainContent')).toContainText('الموقف الضريبي — ممول تجريبي');
+  await expect(page.locator('#mainContent')).not.toContainText('التسوية الضريبية ومذكرة'); await expect(page.locator('#mainContent')).not.toContainText('فروق ضريبية جديدة');
+  expect(await page.evaluate(() => [exCan(tpClients[0]), obTasks().length, ecCycleTasks().length, taxBtn({ tax_kind: 'vat', client: 'ممول تجريبي' })])).toEqual([false, 0, 0, '']);
+  await page.evaluate(() => { chartSel = null; navigateTo('chart-accounts'); });
+  await expect(page.locator('#chartDetail')).toContainText('باسورد منظومة الساب'); await expect(page.locator('#chartDetail')).toContainText('باسورد التوكن');
+  await expect(page.locator('#chartDetail')).not.toContainText('الفاتورة الإلكترونية'); await expect(page.locator('#chartDetail')).not.toContainText('📇');
+  await page.getByRole('button', { name: /تعديل بيانات الدخول/ }).click();
+  await expect(page.locator('#tps_sap_pass')).toBeDisabled(); await page.locator('#tps_token_pass').fill('جديد'); await page.locator('#tpfSecForm').getByRole('button', { name: 'حفظ' }).click();
+  await expect(page.locator('#tpfSecForm')).toHaveCount(0);
+  expect((await page.evaluate(() => JSON.parse(localStorage.getItem('__mock_tpm')))).saved).toEqual({ p_file: 'TPF-1', p_row: { token_pass: 'جديد' } });
+  expect(errors).toEqual([]);
+});
