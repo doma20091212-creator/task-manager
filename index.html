@@ -2040,7 +2040,7 @@ const EN = {
 // جمل فيها أرقام أو أسماء: الترتيب بيختلف في الإنجليزي
 const EN_RX = [
   [/^عدد المهام المعروضة: (\d+) من (\d+)$/, 'Tasks shown: $1 of $2'], [/^مفتوحة: (\d+) \| منتهية: (\d+)$/, 'Open: $1 | Done: $2'],
-  [/^(.+) — (\d+) مهمة$/, '$1 — $2 tasks'], [/^انتهى في (.+)$/, (m, x) => 'Ended at ' + (EN[x] ?? x)], [/^اكتمل: (.+)$/, (m, x) => 'Completed: ' + (EN[x] ?? x)], [/^انتهى الفحص في (.+)$/, (m, x) => 'Exam ended at ' + (EN[x] ?? x)], [/^منها (\d+) متأخرة$/, '$1 overdue'],
+  [/^(.+) — (\d+) مهمة$/, '$1 — $2 tasks'], [/^انتهى في (.+)$/, (m, x) => 'Ended at ' + (EN[x] ?? x)], [/^اكتمل: (.+)$/, (m, x) => 'Completed: ' + (EN[x] ?? x)], [/^خلص: ?(.*)$/, (m, x) => 'Ended: ' + (EN[x] ?? x)], [/^المرحلة: ?(.*)$/, (m, x) => 'Stage: ' + (EN[x] ?? x)], [/^انتهى الفحص في (.+)$/, (m, x) => 'Exam ended at ' + (EN[x] ?? x)], [/^منها (\d+) متأخرة$/, '$1 overdue'],
 ];
 const AR_RE = /[\u0600-\u06FF]/, AR_SEG = /[\u0600-\u06FF][\u0600-\u06FF\u064B-\u0652 ]*[\u0600-\u06FF]|[\u0600-\u06FF]/g;
 // اسم الممول بالإنجليزي (sql/client-name-en.sql): بيتحط بدل الاسم العربي جوه التقرير الإنجليزي
@@ -2907,11 +2907,11 @@ function openStagesModal(id) {
     <div><b>رقم الإجراء:</b> ${esc(getProcedureNo(t))}</div>
     <div><b>الممول:</b> ${esc(t.client)}</div>
     <div><b>الإجراء:</b> ${esc(tName(t))}</div>
-    ${isExamTask(t.title) ? `<div><b>سنوات الفحص:</b> ${esc(examYears(t.exam || {}).replace('—', 'غير مسجلة'))}</div><div><b>موقف الفحص:</b> ${esc(taskInfo(t, 4))}</div>` : ''}
+    ${isExamTask(t.title) ? `<div><b>سنوات الفحص:</b> ${esc(examYears(t.exam || {}).replace('—', 'غير مسجلة'))}</div>` : ''}
     <div><b>القسم:</b> ${esc(t.category || '—')}</div>
     <div><b>المحاسب المسؤول:</b> ${esc(t.assignee || '—')}</div>
     ${t.reviewer || noRev(t) ? `<div><b>المراجع:</b> ${esc(t.reviewer || noRev(t))}</div>` : ''}
-    <div><b>الحالة:</b> <span class="pill ${statusClass(t)}">${esc(t.status)}</span></div>
+    <div><b>الحالة:</b> ${statusCell(t)}</div>
   ` + reviewLogHtml(t);
   document.getElementById('newStageDate').value = todayStr();
   document.getElementById('newStageTime').value = hrsNowHM();
@@ -4218,7 +4218,7 @@ function renderChartDetail() {
         <div class="stat"><small>الرسوم والمصروفات المحمّلة</small><div class="num">${fmtMoney(feesT)}</div></div>
         <div class="stat"><small>الفواتير + الرسوم والمصروفات − التوريدات</small><div class="num" style="color:${billed + feesT - received > 0 ? 'var(--red)' : 'var(--green)'}">${fmtMoney(billed + feesT - received)}</div></div></div>` : ''}
       ${taxClientPanel(c)}<div class="panel"><h2>الإجراءات المفتوحة</h2>${vTable(['رقم الإجراء', 'الإجراء', 'الحالة', 'مصروفات + رسوم', ...(rv ? ['مورَّد عليه'] : [])],
-        open.map(t => `<tr><td>${esc(getProcedureNo(t))}</td><td style="text-align:right">${taskCell(t, 1)}</td><td><span class="pill ${statusClass(t)}">${esc(t.status)}</span></td><td>${fmtMoney(taskStagesTotal(t))}</td>${rv ? `<td>${fmtMoney(sum(recs.filter(r => r.task_id === t.id)))}</td>` : ''}</tr>`), 'لا توجد إجراءات مفتوحة')}</div>
+        open.map(t => `<tr><td>${esc(getProcedureNo(t))}</td><td style="text-align:right">${taskCell(t, 9)}</td><td>${statusCell(t)}</td><td>${fmtMoney(taskStagesTotal(t))}</td>${rv ? `<td>${fmtMoney(sum(recs.filter(r => r.task_id === t.id)))}</td>` : ''}</tr>`), 'لا توجد إجراءات مفتوحة')}</div>
       ${rv ? `<div class="panel"><h2>الأتعاب المسجلة</h2>${vTable(['الخدمة', 'الدورية', 'القيمة'], svc.map(s => `<tr><td style="text-align:right">${esc(lbl(s.service_code))}</td><td>${FREQ_LABEL[s.frequency] || '—'}</td><td>${fmtMoney(s.amount)}</td></tr>`), 'لا توجد خدمات مسجلة')}</div>
       <div class="panel"><h2>آخر التوريدات</h2>${vTable(['الإذن', 'التاريخ', 'النوع', 'المبلغ'], recs.slice(0, 10).map(r => `<tr><td>${esc(r.receipt_no)}</td><td>${esc(r.receipt_date)}</td><td>${r.mode === 'procedure' ? 'مقابل إجراء ' + esc(r.procedure_no) : 'تحت الحساب'}</td><td>${fmtMoney(r.amount)}</td></tr>`), 'لا توجد توريدات')}</div>` : ''}`;
     return;
@@ -4355,7 +4355,7 @@ function tpfDetail(box, id) {
   if (!f) { box.innerHTML = '<div class="panel empty">الملف غير موجود</div>'; return; }
   const open = tpfTasks(f).filter(isOpen);
   box.innerHTML = `<div class="panel"><h2><span class="icon">👤</span> ${esc(f.approved_name)}</h2><p class="muted">${esc(f.legal_entity || '—')}</p></div>${tpfCard(f)}
-    <div class="panel"><h2>المهام المفتوحة</h2>${vTable(['رقم الإجراء', 'الإجراء', 'المحاسب', 'الحالة'], open.map(t => `<tr><td>${esc(getProcedureNo(t))}</td><td style="text-align:right">${taskCell(t, 1)}</td><td>${esc(t.assignee || '—')}</td><td><span class="pill ${statusClass(t)}">${esc(t.status)}</span></td></tr>`), 'لا توجد مهام مفتوحة')}</div>`;
+    <div class="panel"><h2>المهام المفتوحة</h2>${vTable(['رقم الإجراء', 'الإجراء', 'المحاسب', 'الحالة'], open.map(t => `<tr><td>${esc(getProcedureNo(t))}</td><td style="text-align:right">${taskCell(t, 9)}</td><td>${esc(t.assignee || '—')}</td><td>${statusCell(t)}</td></tr>`), 'لا توجد مهام مفتوحة')}</div>`;
 }
 
 /* ── تعديل الملف (المدير العام) ── */
@@ -5730,13 +5730,13 @@ function myTasksReport() {
     if (b) { tot.n++; tot.base += b.base_amount; tot.acc += share(b.acc); tot.rev += share(b.rev); b.parts.forEach(p => { tot[p.status] += share(p); }); }
     const q = b && b.quality != null ? Number(b.quality) : '', money = !mode ? [] : all ? (b ? [b.base_amount, q, share(b.acc), b.rev ? share(b.rev) : '', BONUS_STATUS[b.status]] : ['', '', '', '', 'غير منطبق']) : b ? [share(b.acc) + share(b.rev), q, BONUS_STATUS[b.status]] : ['', '', 'غير منطبق'];
     return { t, cells: [getProcedureNo(t), t.client, taskTxt(t), ...(people ? [t.assignee || '—'] : []), ...(hasReview ? [t.reviewer || '—'] : []), t.due_date || '—', isLate(t) ? `${t.status} (متأخرة)` : t.status, t.completed_date || '—', eisName(eisQuad(t)) || '—', ...(anyExam ? [examKindOf(t) || '—'] : [])], money }; });
-  const lead = 3 + people + !!hasReview + 3 + 1 + anyExam, m = v => v === '' ? '—' : fmtMoney(v);
+  const si = 4 + people + !!hasReview, lead = 3 + people + !!hasReview + 3 + 1 + anyExam, m = v => v === '' ? '—' : fmtMoney(v);
   const cols = lead + (mode ? (all ? 5 : 3) : 0); let lastG = null;
   const body = data.map(({ t, cells, money }) => { const n = getCleanNotes(t), qi = all ? 1 : mode ? 1 : -1, g = f.group ? repGroupKey(t, f.group) : null;
     let gh = '';
     if (f.group && g !== lastG) { lastG = g; const gr = rows.filter(x => repGroupKey(x, f.group) === g), gl = gr.filter(isLate).length;
       gh = `<tr><td colspan="${cols}" style="text-align:right;background:#f3ecd8;font-weight:700;color:#1C3457">${esc(g)} — ${gr.length} مهمة${gl ? ` (منها ${gl} متأخرة)` : ''}</td></tr>`; }
-    return gh + `<tr>${cells.map((c, i) => `<td${i === 1 || i === 2 ? ' style="text-align:right"' : ''}>${esc(i === 2 ? tName(t) : c)}${i === 2 ? `${taskLines(t).length ? `<div style="font-size:11.5px;color:#444">${taskHtml(t)}</div>` : ''}<div style="font-size:11px;color:#666">${esc(t.category || '')}${n ? ' — ' + esc(n) : ''}</div>` : ''}</td>`).join('')}${money.map((v, i) => `<td>${i === qi ? (v === '' ? '—' : v + '%') : typeof v === 'number' || v === '' ? m(v) : esc(v)}</td>`).join('')}</tr>`; });
+    return gh + `<tr>${cells.map((c, i) => `<td${i === 1 || i === 2 ? ' style="text-align:right"' : ''}>${esc(i === 2 ? tName(t) : c)}${i === 2 ? `${taskLines(t, 8).length ? `<div style="font-size:11.5px;color:#444">${taskHtml(t, 8)}</div>` : ''}<div style="font-size:11px;color:#666">${esc(t.category || '')}${n ? ' — ' + esc(n) : ''}</div>` : i === si ? stageHtml(t) : ''}</td>`).join('')}${money.map((v, i) => `<td>${i === qi ? (v === '' ? '—' : v + '%') : typeof v === 'number' || v === '' ? m(v) : esc(v)}</td>`).join('')}</tr>`; });
   const sums = !mode ? [] : all ? [tot.base, '', tot.acc, tot.rev, ''] : [tot.acc + tot.rev, '', ''];
   if (mode) body.push(`<tr class="stages-total"><td colspan="${lead}">الإجمالي</td>${sums.map(v => `<td>${v === '' ? '' : fmtMoney(v)}</td>`).join('')}</tr>`);
   const pairs = [['المحاسب', adm ? (f.employee || 'كل المحاسبين') : `${currentUser.name}${f.role === 'acc' ? '' : ' — ' + REP_ROLE[f.role]}`], ...(adm ? [['الممول', f.client || 'كل الممولين'], ...(f.reviewer ? [['المراجع', f.reviewer === '-' ? 'بدون مراجع' : f.reviewer]] : [])] : []), ...(f.category ? [['القسم', f.category]] : []), ...(f.exam ? [['نوع الفحص', REP_EXAM[f.exam]]] : []), ...(f.quad ? [['خانة المصفوفة', eisName(f.quad)]] : []), ...(f.group ? [['تجميع حسب', REP_GROUP[f.group]]] : []), ['التقرير', MY_REP_STATUS[f.status] + (mode && f.bonus ? ` — ${REP_BONUS[f.bonus]}` : '')],
@@ -8183,7 +8183,7 @@ function bonusTaskTable() {
   const list = tasks.filter(F[bonusTaskFilter][1]), shown = list.slice(0, 200);
   return `<div class="panel"><div class="actions" style="justify-content:flex-start;margin-bottom:12px">${Object.entries(F).map(([k, v]) => `<button class="${bonusTaskFilter === k ? 'btn-primary' : 'btn-ghost'} btn-sm" onclick="bonusTaskFilter='${k}';drawBonuses()">${v[0]} (${tasks.filter(v[1]).length})</button>`).join('')}</div>
     ${vTable(['رقم الإجراء', 'الممول / الإجراء', 'المحاسب / المراجع', 'الحالة', 'قيمة المكافأة', 'نسبة المحاسب %', 'جودة الإنجاز %', 'المستحق', ''], shown.map(t => { const b = taskBonus(t.id), lock = !ed || !hasReview || (b && b.locked) || taskHasSelf(t);
-      return `<tr data-task="${esc(t.id)}"><td>${esc(getProcedureNo(t))}</td><td style="text-align:right"><b>${esc(t.client)}</b><div>${taskCell(t)}</div></td><td>${peopleCell(t)}</td><td><span class="pill ${statusClass(t)}">${esc(t.status)}</span></td>
+      return `<tr data-task="${esc(t.id)}"><td>${esc(getProcedureNo(t))}</td><td style="text-align:right"><b>${esc(t.client)}</b><div>${taskCell(t, 8)}</div></td><td>${peopleCell(t)}</td><td>${statusCell(t)}</td>
         <td><input type="number" min="0" step="0.01" class="tb-a" style="width:110px" value="${b ? esc(b.base_amount) : ''}" placeholder="0" oninput="bonusPreview(this)" ${lock ? 'disabled' : ''}></td>
         <td>${t.reviewer ? `<input type="number" min="0" max="100" step="1" class="tb-p" style="width:80px" value="${b ? b.pct : DEFAULT_SPLIT}" ${lock ? 'disabled' : ''}>` : '100%'}</td>
         <td><input type="number" min="0" max="100" step="1" class="tb-q" style="width:90px" value="${b && b.quality != null ? Number(b.quality) : ''}" placeholder="${done(t) ? '0 – 100' : 'بعد الإنجاز'}" oninput="bonusPreview(this)" ${lock || !gm || !done(t) ? 'disabled' : ''}></td>
@@ -8998,7 +8998,7 @@ function gmDailyHtml(d) {
     d.late.map((t, i) => `<tr><td>${i + 1}</td><td>${P(t)}</td>${L(esc(t.client || ''))}${L(N(t))}<td>${esc(t.assignee || '—')}</td><td>${esc(t.due_date)}</td><td><b style="color:#b03a2e">${gmDaysSince(t.due_date)} يوم</b></td></tr>`), 'مفيش مهام متأخرة ✓');
   // 3) المراجعة والاعتماد
   h += H(3, 'المراجعة والاعتماد') + T(['م', 'رقم الإجراء', 'الممول', 'الإجراء', 'المحاسب', 'الحالة', 'مستنية عند', 'من تاريخ', 'من كام يوم'],
-    d.pending.map((x, i) => `<tr><td>${i + 1}</td><td>${P(x.t)}</td>${L(esc(x.t.client || ''))}${L(taskCell(x.t, 1))}<td>${esc(x.t.assignee || '—')}</td><td>${esc(x.t.status)}</td><td>${esc(x.who)}</td><td>${esc(x.since || '—')}</td><td>${x.since ? `<b style="color:${gmDaysSince(x.since) > 2 ? '#b03a2e' : '#1d2a44'}">${gmDaysSince(x.since)}</b>` : '—'}</td></tr>`), 'مفيش مهام مستنية مراجعة أو اعتماد ✓');
+    d.pending.map((x, i) => `<tr><td>${i + 1}</td><td>${P(x.t)}</td>${L(esc(x.t.client || ''))}${L(taskCell(x.t, 9))}<td>${esc(x.t.assignee || '—')}</td><td>${esc(x.t.status)}${stageHtml(x.t)}</td><td>${esc(x.who)}</td><td>${esc(x.since || '—')}</td><td>${x.since ? `<b style="color:${gmDaysSince(x.since) > 2 ? '#b03a2e' : '#1d2a44'}">${gmDaysSince(x.since)}</b>` : '—'}</td></tr>`), 'مفيش مهام مستنية مراجعة أو اعتماد ✓');
   // 4) الفحوصات
   h += H(4, 'الفحوصات') + h3('📅 جلسات النهارده وبكرة') + T(['م', 'التاريخ', 'الممول', 'الإجراء', 'المرحلة', 'المحاسب'],
     d.sessions.map((t, i) => { const st = EXAM_STATUSES.find(x => x[0] === t.exam.status); return `<tr><td>${i + 1}</td><td><b>${esc(t.exam.session_date)}</b>${t.exam.session_date === d.now ? ' (النهارده)' : ' (بكرة)'}</td>${L(esc(t.client || ''))}${L(N(t))}<td>${esc(st ? st[2] : '—')}${t.exam.committee_no ? ' — لجنة ' + esc(t.exam.committee_no) : ''}${t.exam.court ? ' — ' + esc(t.exam.court) : ''}</td><td>${esc(t.assignee || '—')}</td></tr>`; }), 'مفيش جلسات النهارده أو بكرة')
@@ -9727,9 +9727,9 @@ function renderUpcoming() {
   const open = tasks.filter(t => t.status !== 'مكتمل' && t.due_date).sort((a, b) => a.due_date.localeCompare(b.due_date)).slice(0, 8);
   if (!open.length) return '<div class="empty">لا توجد مواعيد مسجلة</div>';
   return `<div class="tablewrap"><table><thead><tr><th>رقم الإجراء</th><th>الممول</th><th>الإجراء</th><th>المحاسب</th><th>الاستحقاق</th><th>الحالة</th><th>المراحل</th></tr></thead>
-    <tbody>${open.map(t => `<tr><td><span class="muted">${esc(getProcedureNo(t))}</span></td><td>${esc(t.client)}</td><td>${taskCell(t)}</td><td>${peopleCell(t)}</td>
+    <tbody>${open.map(t => `<tr><td><span class="muted">${esc(getProcedureNo(t))}</span></td><td>${esc(t.client)}</td><td>${taskCell(t, 8)}</td><td>${peopleCell(t)}</td>
     <td>${esc(t.due_date)}${isLate(t) ? ' <span class="pill p-late">متأخرة</span>' : ''}</td>
-    <td><span class="pill ${statusClass(t)}">${esc(t.status)}</span></td>
+    <td>${statusCell(t)}</td>
     <td>${stagesBtn(t)}</td></tr>`).join('')}</tbody></table></div>`;
 }
 
@@ -11704,13 +11704,20 @@ function exportRatingWeights() {
 
 /* ═══════════════════ المراجعة والاعتماد النهائي ═══════════════════ */
 /* شكل المهمة الموحّد في كل مكان: الاسم، وتحته سطر سنوات الفحص (للفحص بس)، وسطر الحالة ومعاها مرحلة الفحص أو خلص فين، وسطر المراجع.
-   who: 1 المراجع، 2 الحالة، 3 الاتنين، و4 تشيل السنوات (اللي ليه خانة لوحده في الجدول مايتكررش).
+   who: 1 المراجع، 2 الحالة، 3 الاتنين، و4 تشيل السنوات، و8 تشيل المرحلة (اللي ليه خانة لوحده في الجدول مايتكررش).
+   الجدول اللي فيه خانة «الحالة»: المرحلة بتتكتب تحت الحالة نفسها بـ statusCell، والاسم بياخد 8.
    gaps = false: من غير «غير مسجلة» (صفحة استكمال البيانات بتعرض الناقص لوحده) */
 const noRev = t => hasReview && !isTaxPosProc(t) ? 'غير محدد' : '';
+// مرحلة الفحص: واقف فين لو شغال، وخلص فين لو اكتمل
+const stageTxt = (t, gaps = true) => {
+  if (!isExamTask(t.title)) return ''; const o = isOpen(t), p = o ? (EXAM_STATUSES.find(x => x[0] === (t.exam || {}).status) || [])[2] : examEndOf(t);
+  return p ? (o ? 'المرحلة: ' + p : examEndTxt(p)) : gaps ? (o ? 'المرحلة: غير مسجلة' : 'خلص: غير مسجلة') : '';
+};
+const stageHtml = t => { const x = stageTxt(t), i = x.indexOf(': '); return x ? `<div style="margin-top:4px;font-size:12px;line-height:1.6;min-width:110px;white-space:normal">${esc(x.slice(0, i + 2))}<b>${esc(x.slice(i + 2))}</b></div>` : ''; };
+const statusCell = t => `<span class="pill ${statusClass(t)}">${esc(t.status)}</span>${stageHtml(t)}`;
 const taskLines = (t, who = 0, gaps = true) => {
-  const ex = isExamTask(t.title), e = t.exam || {}, y = examYears(e), st = (EXAM_STATUSES.find(x => x[0] === e.status) || [])[2], end = examEndOf(t), miss = x => gaps ? x + ': غير مسجلة' : '';
-  return [ex && !(who & 4) ? (y === '—' ? miss('سنوات الفحص') : 'سنوات الفحص: ' + y) : '',
-    [who & 2 ? 'الحالة: ' + (t.status || '—') : '', !ex ? '' : isOpen(t) ? (st ? 'الفحص حاليًا في: ' + st : miss('مرحلة الفحص')) : end ? examEndTxt(end) : miss('مرحلة الاكتمال')].filter(Boolean).join(' · '),
+  const ex = isExamTask(t.title), y = examYears(t.exam || {}), miss = x => gaps ? x + ': غير مسجلة' : '';
+  return [ex && !(who & 4) ? (y === '—' ? miss('سنوات الفحص') : 'سنوات الفحص: ' + y) : '', who & 2 ? 'الحالة: ' + (t.status || '—') : '', who & 8 ? '' : stageTxt(t, gaps),
     who & 1 && (t.reviewer || (gaps && noRev(t))) ? 'المراجع: ' + (t.reviewer || noRev(t)) : ''].filter(Boolean);
 };
 /* ترتيب الفحوصات في كل مكان: الشركة، وبعدها الدخل ثم المضافة ثم المرتبات ثم الدمغة ثم الباقي، وسنوات كل ضريبة تحت بعض.
@@ -11755,8 +11762,8 @@ function finishBtn(t) { return t.status === ST_REV || t.status === ST_FIN ? revi
 function reviewNotice() { return isGM() && hasReview === false ? '<div class="panel" style="border-right:4px solid var(--red);margin-bottom:14px"><b>المراجع وتقسيم المكافأة لسه متفعلوش.</b><p class="muted" style="margin-top:6px">شغّل ملف <code>sql/review.sql</code> في Supabase → SQL Editor ثم أعد تحميل الصفحة.</p></div>' : ''; }
 function renderTaskReview(el) {
   const byDue = (a, b) => String(a.due_date || '9999').localeCompare(String(b.due_date || '9999')), all = pcan('tasks-all'), get = f => tasks.filter(f).sort(byDue);
-  const table = (list, empty) => vTable(['رقم الإجراء', 'الممول', 'الإجراء', 'المحاسب / المراجع', 'الاستحقاق', 'الحالة', 'إجراء'], list.map(t => `<tr><td><span class="muted">${esc(getProcedureNo(t))}</span></td><td><b>${esc(t.client)}</b><div class="muted">${esc(t.category)}</div></td><td>${taskCell(t)}</td><td>${peopleCell(t)}</td>
-      <td>${esc(t.due_date || '—')}${isLate(t) ? '<div><span class="pill p-late">متأخرة</span></div>' : ''}</td><td><span class="pill ${statusClass(t)}">${esc(t.status)}</span></td><td style="white-space:nowrap">${reviewBtn(t)} ${stagesBtn(t)}</td></tr>`), empty);
+  const table = (list, empty) => vTable(['رقم الإجراء', 'الممول', 'الإجراء', 'المحاسب / المراجع', 'الاستحقاق', 'الحالة', 'إجراء'], list.map(t => `<tr><td><span class="muted">${esc(getProcedureNo(t))}</span></td><td><b>${esc(t.client)}</b><div class="muted">${esc(t.category)}</div></td><td>${taskCell(t, 8)}</td><td>${peopleCell(t)}</td>
+      <td>${esc(t.due_date || '—')}${isLate(t) ? '<div><span class="pill p-late">متأخرة</span></div>' : ''}</td><td>${statusCell(t)}</td><td style="white-space:nowrap">${reviewBtn(t)} ${stagesBtn(t)}</td></tr>`), empty);
   const box = (title, list, empty, always) => list.length || always ? `<div class="panel" style="margin-bottom:14px"><h2>${title} (${list.length})</h2>${table(list, empty)}</div>` : '';
   el.innerHTML = `<div class="section-title"><span class="accent">🔍</span> المراجعة والاعتماد</div>${outBox()}
     ${isGM() ? box('✅ بانتظار تقييمك واعتمادك النهائي', get(canFinal), 'مفيش مهام مستنية اعتمادك 🎉', true) : ''}
@@ -11888,11 +11895,11 @@ function taskRow(t) {
   return `<tr>
     <td><span class="muted">${esc(getProcedureNo(t))}</span></td>
     <td><b>${esc(t.client)}</b><div class="muted">${esc(t.category)}</div></td>
-    <td>${taskCell(t)}${recurTag(t)}${cleanNotes ? `<div class="muted">${esc(cleanNotes)}</div>` : ''}${returnedNote(t)}</td>
+    <td>${taskCell(t, 8)}${recurTag(t)}${cleanNotes ? `<div class="muted">${esc(cleanNotes)}</div>` : ''}${returnedNote(t)}</td>
     <td>${peopleCell(t)}</td>${document.getElementById('fBonus') ? bonusCell(t) : ''}
     <td>${esc(t.due_date || '—')}${isLate(t) ? '<div><span class="pill p-late">متأخرة</span></div>' : ''}</td>
     <td>${esc(t.priority)}</td>
-    <td><span class="pill ${statusClass(t)}">${esc(t.status)}</span></td>
+    <td>${statusCell(t)}</td>
     <td style="white-space:nowrap">
       ${stagesBtn(t)}
       ${!canEditTask(t) ? reviewBtn(t) : `${canEditForm(t) ? `<button class="btn-ghost btn-sm" onclick="editTask('${t.id}')">تعديل</button>` : ''}
@@ -11911,9 +11918,9 @@ function renderTodayTasks(el) {
       <p class="muted" style="margin-bottom:12px">تاريخ اليوم: ${todayStr()}</p>
       <div class="tablewrap"><table><thead><tr><th>رقم الإجراء</th><th>الممول</th><th>المهمة</th><th>المحاسب</th><th>الاستحقاق</th><th>الحالة</th><th>إجراء</th></tr></thead>
       <tbody>${arr.length ? arr.map(t => `<tr>
-        <td>${esc(getProcedureNo(t))}</td><td>${esc(t.client)}</td><td>${taskCell(t)}</td><td>${peopleCell(t)}</td>
+        <td>${esc(getProcedureNo(t))}</td><td>${esc(t.client)}</td><td>${taskCell(t, 8)}</td><td>${peopleCell(t)}</td>
         <td>${esc(t.due_date)}${isLate(t) ? ' <span class="pill p-late">متأخرة</span>' : ''}</td>
-        <td><span class="pill ${statusClass(t)}">${esc(t.status)}</span></td>
+        <td>${statusCell(t)}</td>
         <td style="white-space:nowrap">${stagesBtn(t)}
         ${canEditTask(t) ? `${canEditForm(t) ? `<button class="btn-ghost btn-sm" onclick="editTask('${t.id}')">تعديل</button>` : ''}
         ${finishBtn(t)}` : reviewBtn(t)}${canDeleteTask(t) && currentView === 'my-tasks' ? ` <button class="btn-danger btn-sm" onclick="deleteTask('${t.id}')">حذف</button>` : ''}</td>
@@ -12332,12 +12339,12 @@ async function exportPDF() {
     return `<tr>
       <td><b>${esc(getProcedureNo(t))}</b></td>
       <td><b>${esc(t.client)}</b><br><span style="color:#666;font-size:9.5px">${esc(t.category || '—')}</span></td>
-      <td>${taskCell(t)}</td>
+      <td>${taskCell(t, 8)}</td>
       <td>${peopleCell(t)}</td>
       <td>${esc(t.created_date || '—')}</td>
       <td>${esc(t.due_date || '—')}</td>
       <td>${esc(t.priority || '—')}</td>
-      <td>${esc(t.status || '—')}${t.completed_date ? `<br><span style="color:#1e8c56;font-size:9px">${esc(t.completed_date)}</span>` : ''}</td>
+      <td>${esc(t.status || '—')}${stageHtml(t)}${t.completed_date ? `<br><span style="color:#1e8c56;font-size:9px">${esc(t.completed_date)}</span>` : ''}</td>
       <td>${esc(details || '—')}</td>
     </tr>`;
   }).join('');
@@ -12417,10 +12424,10 @@ function renderWorkerTasks(el) {
         return `<tr>
         <td><span class="muted">${esc(getProcedureNo(t))}</span></td>
         <td><b>${esc(t.client)}</b><div class="muted">${esc(t.category)}</div></td>
-        <td>${taskCell(t, 1)}${cleanNotes ? `<div class="muted">${esc(cleanNotes)}</div>` : ''}${returnedNote(t)}</td>
+        <td>${taskCell(t, 9)}${cleanNotes ? `<div class="muted">${esc(cleanNotes)}</div>` : ''}${returnedNote(t)}</td>
         <td>${esc(t.due_date || '—')}${isLate(t) ? '<div><span class="pill p-late">متأخرة</span></div>' : ''}</td>
         <td>${esc(t.priority)}</td>
-        <td><span class="pill ${statusClass(t)}">${esc(t.status)}</span></td>
+        <td>${statusCell(t)}</td>
         <td style="white-space:nowrap">${stagesBtn(t)}
         ${canEditTask(t) ? `${canEditForm(t) ? `<button class="btn-ghost btn-sm" onclick="editTask('${t.id}')">تعديل</button>` : ''}
         ${finishBtn(t)}` : reviewBtn(t)}${canDeleteTask(t) && currentView === 'my-tasks' ? ` <button class="btn-danger btn-sm" onclick="deleteTask('${t.id}')">حذف</button>` : ''}</td>
@@ -12438,9 +12445,9 @@ function renderWorkerToday(el) {
       <p class="muted" style="margin-bottom:12px">تاريخ اليوم: ${todayStr()}</p>
       <div class="tablewrap"><table><thead><tr><th>رقم الإجراء</th><th>الممول</th><th>المهمة</th><th>الاستحقاق</th><th>الحالة</th><th>إجراء</th></tr></thead>
       <tbody>${arr.length ? arr.map(t => `<tr>
-        <td>${esc(getProcedureNo(t))}</td><td>${esc(t.client)}</td><td>${taskCell(t, 1)}</td>
+        <td>${esc(getProcedureNo(t))}</td><td>${esc(t.client)}</td><td>${taskCell(t, 9)}</td>
         <td>${esc(t.due_date)}${isLate(t) ? ' <span class="pill p-late">متأخرة</span>' : ''}</td>
-        <td><span class="pill ${statusClass(t)}">${esc(t.status)}</span></td>
+        <td>${statusCell(t)}</td>
         <td style="white-space:nowrap">${stagesBtn(t)}
         ${canEditTask(t) ? `${canEditForm(t) ? `<button class="btn-ghost btn-sm" onclick="editTask('${t.id}')">تعديل</button>` : ''}
         ${finishBtn(t)}` : reviewBtn(t)}${canDeleteTask(t) && currentView === 'my-tasks' ? ` <button class="btn-danger btn-sm" onclick="deleteTask('${t.id}')">حذف</button>` : ''}</td>
@@ -13195,7 +13202,7 @@ const TP_DOCS = ['خصم وإضافة', 'جمارك', 'دفعات مقدمة', '
 // الفحص اكتمل إزاي: المفتاح هو اللي متخزّن في المهام من الأول، والاسم هو اللي بيظهر. «لجنة فض المنازعات» بتظهر بس لو متسجلة قبل كده
 const EXAM_END = { 'المأمورية': 'اتفاق مباشر مع المأمورية', 'اللجنة الداخلية': 'اتفاق مع اللجنة الداخلية', 'لجنة الطعن': 'قرار لجنة طعن وموافقة الممول',
   'لجنة إعادة النظر': 'قرار لجنة إعادة النظر وموافقة الممول', 'لجنة إنهاء المنازعات': 'قرار لجنة إنهاء المنازعات وموافقة الممول', 'المحكمة': 'قرار محكمة وموافقة الممول' };
-const examEnd = v => EXAM_END[v] || v || '', examEndTxt = v => EXAM_END[v] ? 'اكتمل: ' + EXAM_END[v] : 'انتهى في ' + v;
+const examEnd = v => EXAM_END[v] || v || '', examEndTxt = v => 'خلص: ' + examEnd(v);
 const examEndOf = t => t && !isOpen(t) && isExamTask(t.title) ? ((t.exam || {}).result || {}).ended || '' : '';
 const examEndOpts = cur => `<option value="">اختر المرحلة</option>${[...new Set([...Object.keys(EXAM_END), cur].filter(Boolean))].map(k => `<option value="${esc(k)}" ${k === cur ? 'selected' : ''}>${esc(examEnd(k))}</option>`).join('')}`;
 let tpReady = null, tpClients = [], tpEntries = [], tpSet = { rates: {}, lock: false, taxes: [] };
@@ -14251,8 +14258,8 @@ const ecCnt = n => n === 1 ? 'فحص واحد' : n === 2 ? 'فحصين' : `${n} 
 const ecSum = rows => { const o = rows.filter(r => isOpen(r.t)).length; return [ecCnt(rows.length), o ? `شغال ${o}` : '', rows.length - o ? `خلص ${rows.length - o}` : ''].filter(Boolean).join(' · '); };
 // الحالة، وتحتها المرحلة: واقف فين لو شغال، وخلص فين لو اكتمل
 function ecStatus(r) {
-  const t = r.t, s = ecStageOf(r.s), p = isOpen(t) ? ecPlace(t) : examEnd(examEndOf(t));
-  return `<span class="pill ${statusClass(t)}">${esc(t.status)}</span><div class="ec-at">${isOpen(t) ? 'المرحلة: ' : 'خلص: '}${p ? `<b>${esc(p)}</b>` : 'غير مسجلة'}</div>${r.s === 'done' ? '' : `<div class="muted ec-s">${s[1]} <span style="white-space:nowrap">(${s[4]} من ${isGM() ? 15 : 11})</span></div>`}`;
+  const t = r.t, s = ecStageOf(r.s);
+  return `${statusCell(t)}${r.s === 'done' ? '' : `<div class="muted ec-s">${s[1]} <span style="white-space:nowrap">(${s[4]} من ${isGM() ? 15 : 11})</span></div>`}`;
 }
 function ecCells(r, i) {
   const t = r.t, g = (hasGuides && guideOf(t)) || { docs: [] }, [a, b] = ecGot(g.docs), n = ecNext(t), m = r.m, s = ecStageOf(r.s), w = t.exam.ws;
@@ -14275,10 +14282,10 @@ function ecOpen(id) {
 }
 const EC_COL = { 'ضريبة الدخل': '#2f5a94', 'القيمة المضافة': '#0f766e', 'كسب العمل (المرتبات)': '#a5691a', 'الدمغة': '#7b4fb3' }, ecCol = t => EC_COL[examTypeOf(t.exam)] || '#7a8492';
 const EC_CSS = `<style>.ec-g{border:1px solid var(--line);border-radius:12px;margin-bottom:16px;overflow:hidden;background:var(--card)}.ec-g>header{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:11px 16px;background:var(--raised)}.ec-g>header b{font-size:16px}.ec-g>header span{font-size:13px;color:var(--muted)}.ec-g .tablewrap{border:0;margin:0;border-radius:0}
-.ec-g table{width:100%;margin:0;border-collapse:collapse;table-layout:fixed}.ec-g td,.ec-g th{text-align:right;vertical-align:middle}.ec-g td.ec-k{vertical-align:top;font-weight:700;border-right:4px solid var(--k);border-left:1px solid var(--line)}.ec-g td.ec-k small{display:block;font-weight:400;color:var(--muted);margin-top:2px}.ec-at{margin-top:5px;font-size:13px;line-height:1.7}.ec-s{font-size:11.5px;line-height:1.7}
+.ec-g table{width:100%;margin:0;border-collapse:collapse;table-layout:fixed}.ec-g td,.ec-g th{text-align:right;vertical-align:middle}.ec-g td.ec-k{vertical-align:top;font-weight:700;border-right:4px solid var(--k);border-left:1px solid var(--line)}.ec-g td.ec-k small{display:block;font-weight:400;color:var(--muted);margin-top:2px}.ec-s{font-size:11.5px;line-height:1.7}
 .ec-bar{display:flex;gap:12px 20px;flex-wrap:wrap;align-items:center;margin-bottom:16px}.ec-seg{display:inline-flex;flex-wrap:wrap;border:1px solid var(--line);border-radius:9px;overflow:hidden;background:var(--card)}.ec-seg button{border:0;border-radius:0;background:none;color:var(--ink);padding:8px 14px;box-shadow:none}.ec-seg button.on{background:var(--accent);color:var(--on-accent);font-weight:700}
 .ec-g .ec-map td,.ec-g .ec-map th{text-align:center;padding:5px 3px}.ec-g .ec-map td.ec-k{text-align:right;padding:8px 12px;vertical-align:middle}.ec-c{display:block;width:100%;border:0;border-radius:7px;padding:5px 4px;font:inherit;font-size:12px;line-height:1.5;overflow-wrap:anywhere;white-space:normal}.ec-c b{display:block}.ec-c.d{background:#dff1e7;color:#125c39}.ec-c.w{background:#fbeecb;color:#6d4c08}.ec-c.n{border:1.5px dashed var(--line);color:var(--muted)}.ec-leg{display:flex;gap:8px 18px;flex-wrap:wrap;font-size:13px;color:var(--muted);margin-bottom:12px}.ec-leg i{display:inline-block;width:15px;height:15px;border-radius:4px;vertical-align:-3px;margin-left:6px;padding:0}
-.ec-p{--card:#fff;--raised:#eef1f6;--line:#d5dbe4;--ink:#14233c;--muted:#5c6675}.ec-p .ec-g{page-break-inside:avoid}.mrep .rx-pdf .ec-at,.mrep .rx-pdf .ec-s{font-size:9.5px;margin-top:2px;line-height:1.5}.mrep .rx-pdf td.ec-h{background:#e9edf4;font-weight:700;font-size:11.5px!important;text-align:right;padding:6px 8px}</style>`;
+.ec-p{--card:#fff;--raised:#eef1f6;--line:#d5dbe4;--ink:#14233c;--muted:#5c6675}.ec-p .ec-g{page-break-inside:avoid}.mrep .rx-pdf td .pill~div{min-width:0!important;font-size:9.5px!important}.mrep .rx-pdf .ec-s{font-size:9.5px;margin-top:2px;line-height:1.5}.mrep .rx-pdf td.ec-h{background:#e9edf4;font-weight:700;font-size:11.5px!important;text-align:right;padding:6px 8px}</style>`;
 const ecBox = (title, rows, body) => `<section class="ec-g"><header><b>${esc(title)}</b><span>${ecSum(rows)}</span></header>${body}</section>`;
 const ecWhen = t => { const n = ecNext(t); return n[0] ? `${esc(n[1])}<br><span style="white-space:nowrap">${esc(gDay(n[0]))}</span><br><b style="color:${examDays(n[0]) <= 7 ? '#b03a2e' : '#9a5f08'};font-size:11.5px">${examLeft(n[0])}</b>` : '—'; };
 // على الشاشة: كارت لكل مجموعة، وأول خانة (الضريبة أو الشركة) مكتوبة مرة واحدة والسنوات تحت بعض قدامها
@@ -14468,7 +14475,7 @@ function renderTasksHome(el) {
     ...(late.length > 5 ? [['مهام متأخرة أخرى', 'في متابعة اليوم', 'bad', String(late.length - 5), "navigateTo('tasks-today')"]] : [])];
   el.innerHTML = `<div class="g" data-p="tasks">${gHead('المهام', `موقف المهام حتى ${gDay(today)}`, `<button class="g-b" onclick="gExport('المهام')">تصدير</button><button class="g-b" onclick="openMyTasksReport()">تقرير المهام</button>${pcan('tasks-all', 'e') ? '<button class="g-b p" onclick="openForm()">إضافة مهمة</button>' : ''}`)}
     ${gK4([['المهام المفتوحة', open.length, wait ? `منها ${wait} بانتظار مستندات` : 'لا يوجد ما ينتظر مستندات'], ['مستحقة اليوم', open.filter(t => t.due_date === today).length, `اكتمل اليوم: ${doneToday}`], ['متأخرة', late.length, late.length ? `أقدمها من ${obDays(gmDaysSince(late[0].due_date))}` : 'لا يوجد متأخرات'], ['للمراجعة والاعتماد', rev.length, `بانتظارك: ${mine.length}`]])}
-    <div class="g-r">${gBox('مستحقة اليوم وغدًا', routeAllowed('tasks-today') ? gLink('متابعة اليوم', "navigateTo('tasks-today')") : '', gTable([['المهمة'], ['المحاسب', 'hm'], ['الاستحقاق'], ['الحالة', 'n']], due.slice(0, 8).map(t => gRow(`${gLink(`<b>${esc(tName(t))}</b>`, go(t.id))}<small>${escNl([t.client, taskInfo(t, 1, true, '\n')].filter(Boolean).join('\n'))}</small>`, [esc(t.assignee || '—'), 'hm'], [gDay(t.due_date), 'm'], [st(t), 'n'])), 'لا توجد مهام مستحقة اليوم أو غدًا') + gMore(due.length - 8, "navigateTo('tasks-all')"))}
+    <div class="g-r">${gBox('مستحقة اليوم وغدًا', routeAllowed('tasks-today') ? gLink('متابعة اليوم', "navigateTo('tasks-today')") : '', gTable([['المهمة'], ['المحاسب', 'hm'], ['الاستحقاق'], ['الحالة', 'n']], due.slice(0, 8).map(t => gRow(`${gLink(`<b>${esc(tName(t))}</b>`, go(t.id))}<small>${escNl([t.client, taskInfo(t, 9, true, '\n')].filter(Boolean).join('\n'))}</small>`, [esc(t.assignee || '—'), 'hm'], [gDay(t.due_date), 'm'], [`${st(t)}${stageHtml(t)}`, 'n'])), 'لا توجد مهام مستحقة اليوم أو غدًا') + gMore(due.length - 8, "navigateTo('tasks-all')"))}
       ${gBox('المهام المفتوحة لكل محاسب', gLink('كل المهام', "navigateTo('tasks-all')"), gBars(load.slice(0, 8), 'لا توجد مهام مفتوحة'))}</div>
     ${gTodo(todo)}</div>`;
 }

@@ -988,23 +988,26 @@ test('تفاصيل المهمة جنبها: السنين للفحص بس، وا�
       { ...b, id: 'd3', title: 'إقرار', exam: { years_from: '2018', years_to: '2019' } }, { ...b, id: 'd4', title: 'فحص ضريبة الدخل', exam: null, reviewer: '' }];
     fetchTasks = async () => { tasks = window.__t.slice(); };
   });
-  expect(await page.evaluate(() => tasks.map(t => taskInfo(t, 1)))).toEqual(['سنوات الفحص: 2018 – 2019 · الفحص حاليًا في: لجنة الطعن · المراجع: سامي', 'سنوات الفحص: 2018 – 2019 · اكتمل: اتفاق مباشر مع المأمورية · المراجع: سامي', 'المراجع: سامي', 'سنوات الفحص: غير مسجلة · مرحلة الفحص: غير مسجلة · المراجع: غير محدد']);
+  expect(await page.evaluate(() => tasks.map(t => taskInfo(t, 1)))).toEqual(['سنوات الفحص: 2018 – 2019 · المرحلة: لجنة الطعن · المراجع: سامي', 'سنوات الفحص: 2018 – 2019 · خلص: اتفاق مباشر مع المأمورية · المراجع: سامي', 'المراجع: سامي', 'سنوات الفحص: غير مسجلة · المرحلة: غير مسجلة · المراجع: غير محدد']);
   expect(await page.evaluate(() => taskTxt(tasks[2]).includes('2018'))).toBe(false);      // السنين للفحص بس
+  // المرحلة تحت الحالة، ومش متكررة تحت الاسم
+  const row = await page.evaluate(() => tasks.map(t => { const d = document.createElement('table'); d.innerHTML = taskRow(t); const c = [...d.querySelectorAll('td')], i = c.findIndex(x => x.querySelector('.pill') && x.textContent.startsWith(t.status)); return [c[2].textContent.includes('المرحلة') || c[2].textContent.includes('خلص'), c[i].textContent.replace(t.status, '')]; }));
+  expect(row).toEqual([[false, 'المرحلة: لجنة الطعن'], [false, 'خلص: اتفاق مباشر مع المأمورية'], [false, ''], [false, 'المرحلة: غير مسجلة']]);
   const main = page.locator('#mainContent');
   for (const v of ['tasks-home', 'tasks-all', 'tasks-today', 'task-review', 'gm-daily']) {
     await page.evaluate(v => navigateTo(v), v); if (v === 'task-review') await page.evaluate(() => { window.__t.forEach(t => { if (t.id === 'd1') t.status = ST_FIN; }); tasks = window.__t.slice(); navigateTo('task-review'); });
-    if (v === 'gm-daily') { await page.evaluate(() => { const h = gmDailyHtml(gmDailyData(cairoToday())); if (!h.includes('سنوات الفحص: 2018 – 2019</span> <br>الفحص حاليًا في: لجنة الطعن <br>المراجع: سامي')) throw new Error('daily'); }); continue; }
-    await expect(main, v).toContainText('2018 – 2019'); await expect(main, v).toContainText('الفحص حاليًا في: لجنة الطعن'); await expect(main, v).toContainText('سامي');
+    if (v === 'gm-daily') { await page.evaluate(() => { const h = gmDailyHtml(gmDailyData(cairoToday())); if (!h.includes('سنوات الفحص: 2018 – 2019</span> <br>المراجع: سامي') || !h.includes('المرحلة: <b>لجنة الطعن</b>')) throw new Error('daily'); }); continue; }
+    await expect(main, v).toContainText('2018 – 2019'); await expect(main, v).toContainText('المرحلة: لجنة الطعن'); await expect(main, v).toContainText('سامي');
   }
-  await page.evaluate(() => openStagesModal('d2')); await expect(page.locator('#stagesMeta')).toContainText('اكتمل: اتفاق مباشر مع المأمورية');
+  await page.evaluate(() => openStagesModal('d2')); await expect(page.locator('#stagesMeta')).toContainText('خلص: اتفاق مباشر مع المأمورية');
   // استكمال البيانات: الحالة والمرحلة والمراجع تحت اسم المهمة، من غير تكرار «غير مسجلة» جنب خانات الناقص
   await page.evaluate(() => { window.__t.forEach(t => { t.due_date = ''; }); tasks = window.__t.slice(); });
   const q = await page.evaluate(() => { const d = document.createElement('div'); d.innerHTML = dqTable(dqItems(['exam'])); return [...d.querySelectorAll('tbody tr')].map(x => x.cells[0].textContent).join(' | '); });
-  expect(q).toContain('الفحص حاليًا في: لجنة الطعن المراجع: سامي'); expect(q).toContain('سنوات الفحص: 2018 – 2019 الحالة: مكتمل · اكتمل: اتفاق مباشر مع المأمورية المراجع: سامي'); expect(q).not.toContain('غير مسجلة');
+  expect(q).toContain('المرحلة: لجنة الطعن المراجع: سامي'); expect(q).toContain('سنوات الفحص: 2018 – 2019 الحالة: مكتمل خلص: اتفاق مباشر مع المأمورية المراجع: سامي'); expect(q).not.toContain('غير مسجلة');
   // قوايم الاختيار في الإدخال، والتقارير اللي فيها رقم المهمة بس
   const o = await page.evaluate(() => [taskOpt(tasks[1]), taskRef('', getProcedureNo(tasks[0])), taskRef('x', 'y', 'قديم'), taskCell({ ...tasks[2], title: '<b>x</b>', tax_label: '' }, 3), obCell({ ...tasks[2], tax_data: {} })]);
-  expect(o[0]).toContain('سنوات الفحص: 2018 – 2019 · الحالة: مكتمل · اكتمل: اتفاق مباشر مع المأمورية · المراجع: سامي'); expect(o[1]).toContain('المراجع: سامي'); expect(o[2]).toBe('قديم'); expect(o[3]).toContain('&lt;b&gt;x'); expect(o[4]).toContain('المراجع: سامي');
-  const m = await page.evaluate(() => eisMatrixHtml(tasks)); expect(m).toContain('الفحص حاليًا في: لجنة الطعن'); expect(m).toContain('2018 – 2019');
+  expect(o[0]).toContain('سنوات الفحص: 2018 – 2019 · الحالة: مكتمل · خلص: اتفاق مباشر مع المأمورية · المراجع: سامي'); expect(o[1]).toContain('المراجع: سامي'); expect(o[2]).toBe('قديم'); expect(o[3]).toContain('&lt;b&gt;x'); expect(o[4]).toContain('المراجع: سامي');
+  const m = await page.evaluate(() => eisMatrixHtml(tasks)); expect(m).toContain('المرحلة: لجنة الطعن'); expect(m).toContain('2018 – 2019');
   expect(errors).toEqual([]);
 });
 test('الفحص المكتمل: مرحلة الاكتمال بدل مرحلة الفحص، والسنة جنب الاسم', async ({ page }) => {
@@ -1017,7 +1020,7 @@ test('الفحص المكتمل: مرحلة الاكتمال بدل مرحلة �
   });
   expect(r).toEqual([['e2', true, 'ended', 0], ['e3', true, 'status', 1]]);
   await page.evaluate(() => navigateTo('completed'));
-  await expect(page.locator('#mainContent')).toContainText('اكتمل: قرار لجنة طعن وموافقة الممول');
+  await expect(page.locator('#mainContent')).toContainText('خلص: قرار لجنة طعن وموافقة الممول');
   await page.evaluate(() => { tpReady = true; openExamResult('e1'); });
   await expect(page.locator('#exrEnded option')).toHaveText(['اختر المرحلة', 'اتفاق مباشر مع المأمورية', 'اتفاق مع اللجنة الداخلية', 'قرار لجنة طعن وموافقة الممول', 'قرار لجنة إعادة النظر وموافقة الممول', 'قرار لجنة إنهاء المنازعات وموافقة الممول', 'قرار محكمة وموافقة الممول']);
   await expect(page.locator('#exrEnded')).toHaveValue('لجنة الطعن');      // القيمة المتخزّنة ما اتغيّرتش
