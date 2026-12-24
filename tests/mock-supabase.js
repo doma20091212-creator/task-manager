@@ -74,6 +74,15 @@
       users: [{ id: 'u-w1', name: WORKER.name, role: 'worker' }, { id: 'u-w2', name: 'محاسب تاني', role: 'worker' }],
       att: [{ emp: 'u-w1', d: today, s: 'present', late: 0, early: 0 }, { emp: 'u-w2', d: today, s: 'present', late: 40, early: 0 }], logs: [],
       tasks: [{ id: 't-2', title: 'فحص ضريبي', who: WORKER.name, created: today, due: today, done: today, quality: 90, returns: 0 }] }, error: null };
+    if (/^data_/.test(name)) {      // استكمال البيانات: شغالة بس لو الاختبار حط __mock_dq
+      const raw = localStorage.getItem('__mock_dq'); if (!raw) return { data: null, error: { message: 'Could not find the function' } };
+      const S = JSON.parse(raw), save = () => { localStorage.setItem('__mock_dq', JSON.stringify(S)); return { data: null, error: null }; };
+      if (name === 'data_check_state') return { data: S, error: null };
+      if (name === 'data_check_from_set') { S.from = args.p_from; return save(); }
+      S.na = S.na.filter(x => !(x.k === args.p_kind && x.f === args.p_field && args.p_ids.includes(x.i)));
+      if (args.p_on) args.p_ids.forEach(i => S.na.push({ k: args.p_kind, i, f: args.p_field, r: args.p_reason, by: who().name, at }));
+      return save();
+    }
     if (name === 'app_taxpayer_delete') return { data: { blocked: { tasks: 2 } }, error: null };
     if (name === 'app_schema_status') return { data: STATUS, error: null };
     if (name.startsWith('emp_photo')) {

@@ -803,3 +803,63 @@ test('نظرة عامة في كل قسم، والتقرير اليومي الش�
   expect(w).toEqual([false, false, false, false, false, true]);
   expect(errors).toEqual([]);
 });
+
+// ── استكمال البيانات ──
+const dqSet = (page, from) => page.addInitScript(f => { if (!localStorage.getItem('__mock_dq')) localStorage.setItem('__mock_dq', JSON.stringify({ from: f, na: [] })); }, from);
+const dqSeed = page => page.evaluate(() => {      // مهمة كاملة ومهمة من غير ميعاد
+  const b = { client: 'ممول تجريبي', category: 'ضريبة الدخل', assignee: 'محاسب تجريبي', reviewer: 'المدير العام', status: 'قيد التنفيذ', priority: 'متوسطة', stages: [] };
+  tasks = [{ ...b, id: 'd-1', procedure_no: 'PR-0001', title: 'إجراء كامل', due_date: '2099-01-01' }, { ...b, id: 'd-2', procedure_no: 'PR-0002', title: 'إجراء ناقص', due_date: null }]; hasReview = true;
+  fetchTasks = async () => {}; navigateTo(currentView === 'dashboard' ? 'tasks-all' : currentView);
+});
+
+test('استكمال البيانات: الشريط وغير منطبق', async ({ page }) => {
+  await dqSet(page, '2099-01-01'); const errors = await openApp(page, 'gm'); await dqSeed(page);
+  await expect(page.locator('#dqBar')).toContainText('سجل واحد محتاج استكمال');
+  await expect(page.locator('#dqBar')).toContainText('ميعاد التسليم: 1');
+  await page.locator('#dqBar button').click();
+  await expect(page.locator('#dqM tbody tr')).toHaveCount(1);
+  await page.locator('#dqM').getByRole('button', { name: 'غير منطبق' }).click();
+  await page.locator('#dqNaGo').click(); await expect(page.locator('#dqNa')).toBeVisible();      // من غير سبب مش بيتحفظ
+  await page.locator('#dqNaR').fill('إجراء مستمر'); await page.locator('#dqNaGo').click();
+  await expect(page.locator('#dqM')).toContainText('مفيش بيانات ناقصة'); await expect(page.locator('#dqBar')).toBeHidden();
+  await page.evaluate(() => navigateTo('data-check'));
+  await expect(page.locator('#mainContent')).toContainText('إجراء مستمر');
+  await page.getByRole('button', { name: 'رجّعها مطلوبة' }).click();
+  await expect(page.locator('#dqList')).toContainText('إجراء ناقص');
+  expect(errors).toEqual([]);
+});
+
+for (const [from, stop] of [['2099-01-01', false], ['2026-01-01', true]]) {
+  test(`استكمال البيانات: التقرير الناقص ${stop ? 'بيقف' : 'بينبّه بس'}`, async ({ page }) => {
+    await dqSet(page, from); const errors = await openApp(page, 'gm'); await dqSeed(page);
+    await page.evaluate(() => { window.__out = []; downloadPdf = async h => { __out.push(h); return 'ok'; }; });
+    const go = no => page.evaluate(n => { openReportPreview('تقرير', `<table><tr><td>${n}</td></tr></table>`); reportChoose('pdf'); }, no), out = () => page.evaluate(() => window.__out);
+    await go('PR-0001'); await expect.poll(async () => (await out()).length).toBe(1);        // التقرير الكامل بيطلع زي ما هو
+    expect((await out())[0]).toBe('<table><tr><td>PR-0001</td></tr></table>');
+    await go('PR-0002');
+    if (!stop) { await expect.poll(async () => (await out()).length).toBe(2); expect((await out())[1]).not.toContain('مبدئي'); }
+    else {
+      await expect(page.locator('#rpPreview .dq-note')).toContainText('بيانات أساسية');
+      await expect(page.locator('#dqStop')).toContainText('ميعاد التسليم'); expect((await out()).length).toBe(1);
+      await page.getByRole('button', { name: 'طلّعه كتقرير مبدئي' }).click();
+      await expect.poll(async () => (await out()).length).toBe(2); expect((await out())[1]).toContain('تقرير مبدئي');
+    }
+    expect(errors).toEqual([]);
+  });
+}
+
+test('استكمال البيانات: الإكسيل بيقف، والموظف مالوش استثناء ومابيشوفش الماليات', async ({ page }) => {
+  await dqSet(page, '2026-01-01'); const errors = await openApp(page, 'worker');
+  await page.evaluate(() => { if (currentView !== 'my-tasks') navigateTo('my-tasks'); }); await dqSeed(page);
+  const r = await page.evaluate(() => {
+    const wb = v => ({ Sheets: { a: { A1: { v } } } });
+    return { ok: dqXlsx(wb('PR-0001'), 'x.xlsx', () => {}), bad: dqXlsx(wb('PR-0002'), 'x.xlsx', () => {}), backup: dqXlsx(wb('PR-0002'), 'office_tasks_1.xlsx', () => {}), fin: dqScan(['inv', 'rec', 'svc', 'claim']).length };
+  });
+  expect(r).toEqual({ ok: true, bad: false, backup: true, fin: 0 });
+  await expect(page.locator('#dqStop')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'طلّعه كتقرير مبدئي' })).toHaveCount(0);
+  await page.evaluate(() => { dqStopEnd(true); navigateTo('data-check'); });
+  await expect(page.locator('#dqList')).toContainText('إجراء ناقص');
+  await expect(page.locator('#mainContent')).not.toContainText('وقف التقارير الناقصة');
+  expect(errors).toEqual([]);
+});

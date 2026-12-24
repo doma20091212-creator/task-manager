@@ -13,6 +13,7 @@ npx serve .
 تقييم المحاسبين: `rating.sql` ثم `procedures.sql` ثم `entities.sql` ثم `task-weight.sql` (الوزن اليدوي للمهمة).
 الفحوصات الضريبية المطلوبة: `required-exams.sql` (بعد `tax-position.sql` و `taxpayer-files.sql` و `review.sql` و `claims.sql`).
 جدول الالتزامات (نموذج 41 والتأمينات وتسوية المرتبات والعقارية): `obligations.sql` (بعد `tax.sql`).
+استكمال البيانات (تنبيه البيانات الناقصة، «غير منطبق»، ووقف التقارير الناقصة بعد أسبوع): `data-check.sql` (بعد `security.sql`).
 حماية البيانات: `protect.sql` (بعد `security.sql`) بيقفل كل الجداول على اللي مسجّل دخول، ويخلي درجة الجودة للمدير العام بس، ويضيف دالة تغيير اسم الممول في كل السجلات.
 
 ## الملفات
