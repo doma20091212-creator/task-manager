@@ -704,7 +704,7 @@ test('الإدارة المالية والضريبية: القايمة والأ�
   const where = await page.evaluate(() => Object.fromEntries(navList().filter(s => s.group).map(s => [s.key, s.pages.map(p => p[0])])));
   expect(where['fin-inv']).toEqual(['invoices', 'claims', 'uncollected']);
   expect(where['fin-cash']).toEqual(['custody', 'cash-vouchers', 'office-expenses', 'financial']);
-  expect(where['tax-ob']).toEqual(['obligations', 'client-obligations']);
+  expect(where['tax-ob']).toEqual(['obligations', 'client-obligations', 'tax-amounts']);
   await page.locator('#sidebarNav .nav-top', { hasText: 'الإدارة المالية' }).click();
   await expect(page.locator('.g[data-p="fin"] h1')).toHaveText('الإدارة المالية');
   await expect(page.locator('#sidebarNav .nav-sub.open .nav-item')).toHaveCount(6);
@@ -737,5 +737,27 @@ test('الموظف مايشوفش الإدارة المالية', async ({ page 
   const m = await page.evaluate(() => { Object.assign(currentUser, { role: 'admin', acts: { custody: 'v', financial: 'v', 'office-expenses': 'v', 'chart-accounts': 'v' } }); buildSidebar(); return navList().filter(s => s.group === 'fin').map(s => s.pages.map(p => p[0])); });
   expect(m).toEqual([['custody', 'cash-vouchers', 'office-expenses', 'financial'].filter(x => m[0].includes(x)), ['chart-accounts']]);
   expect(m.flat()).not.toContain('invoices');
+  expect(errors).toEqual([]);
+});
+
+test('كل تقرير في مكان واحد: الضريبي والمالي مش مكررين في «التقارير»', async ({ page }) => {
+  const errors = await openApp(page, 'gm');
+  await page.evaluate(() => { hasTax = true; navigateTo('reports'); });
+  await expect(page.locator('.report-tabs button')).toHaveText([/التقرير اليومي الشامل/, /إنجازات الموظفين/, /تقرير الساعات/, /تقرير المهام والمكافآت/]);
+  for (const v of ['tax-position', 'client-statement', 'tax-amounts']) {
+    await page.evaluate(v => navigateTo(v), v);
+    await expect(page.locator('#reportBody')).not.toBeEmpty();
+    await expect(page.locator('.report-tabs')).toHaveCount(0);
+    await expect(page.locator('#mainContent .section-title')).toHaveCount(1);
+  }
+  // زرار English شغال في الصفحتين دول بس، وبيرجع عربي في باقي الصفحات
+  for (const v of ['tax-position', 'client-statement']) {
+    await page.evaluate(v => navigateTo(v), v);
+    await page.locator('.rep-lang button', { hasText: 'English' }).click();
+    await expect(page.locator('body')).toHaveClass(/rep-en/);
+    await page.evaluate(() => navigateTo('reports'));
+    await expect(page.locator('body')).not.toHaveClass(/rep-en/);
+    await page.evaluate(() => setRepLang('ar'));
+  }
   expect(errors).toEqual([]);
 });

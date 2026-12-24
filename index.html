@@ -1778,17 +1778,17 @@ body:has(.ms) #hwBar{bottom:auto;top:78px}
 
 <script>
 /* ═══════════════════ التقارير بالإنجليزي ═══════════════════ */
-// البرنامج عربي. الموقف الضريبي (والتسوية والمذكرة) وكشف حساب الممول في صفحة التقارير بس فيهم زرار عربي / English.
+// البرنامج عربي. الموقف الضريبي (والتسوية والمذكرة) وكشف حساب الممول بس فيهم زرار عربي / English.
 // لما يبقى English بنترجم النصوص الثابتة جوه التقرير وهي بتظهر (قاموس EN)، وكمان الطباعة والـ PDF والـ Excel.
 // البيانات اللي بيكتبها المستخدمين (أسماء الممولين، الملاحظات...) بتفضل زي ما هي.
 let repLang = localStorage.getItem('rep_lang') === 'en' ? 'en' : 'ar';
-const REP_EN_REPORTS = ['tax-position', 'client-statement'];   // الموقف الضريبي (ومعاه التسوية والمذكرة) وكشف حساب الممول بس
-const repEn = () => repLang === 'en' && currentView === 'reports' && REP_EN_REPORTS.includes(activeReport);
+const REP_EN_VIEWS = ['tax-position', 'client-statement'];   // الموقف الضريبي (ومعاه التسوية والمذكرة) وكشف حساب الممول بس
+const repEn = () => repLang === 'en' && REP_EN_VIEWS.includes(currentView);
 const REP_ROOTS = '#reportBody,#mtRep,#rpPreview,#rpChoose,#pdfPrintArea';
 function syncRepLang() { document.body.classList.toggle('rep-en', repEn()); }
 function setRepLang(l) {
   repLang = l === 'en' ? 'en' : 'ar'; localStorage.setItem('rep_lang', repLang); syncRepLang();
-  if (currentView === 'reports') navigateTo('reports');
+  if (REP_EN_VIEWS.includes(currentView)) navigateTo(currentView);
 }
 const repLangBtn = () => `<span class="rep-lang" data-notr><button type="button" class="${repLang === 'ar' ? 'on' : ''}" onclick="setRepLang('ar')">عربي</button><button type="button" class="${repLang === 'en' ? 'on' : ''}" onclick="setRepLang('en')">English</button></span>`;
 const EN = {
@@ -2551,7 +2551,7 @@ const SECTIONS = [
   { key: 'messages', icon: '💬', label: 'الرسائل', pages: [['messages', 'الرسائل']] },
   { key: 'tasks', icon: '📋', label: 'المهام', pages: [['tasks-all', 'كل المهام', 'جميع المهام', '📋'], ['tasks-today', 'اليوم', 'متابعة اليوم', '📅'], ['task-review', 'المراجعة والاعتماد', 'المراجعة والاعتماد', '🔍'], ['completed', 'المنجزات', 'سجل المنجزات', '✅']] },
   { key: 'tax-home', group: 'tax', icon: '🏛️', label: 'نظرة عامة', pages: [['tax-home', 'نظرة عامة']] },
-  { key: 'tax-ob', group: 'tax', icon: '🗓️', label: 'الالتزامات والإقرارات', pages: [['obligations', 'جدول الالتزامات', 'جدول الالتزامات', '🗓️'], ['client-obligations', 'التزامات الممولين', 'التزامات الممولين', '🗓️']] },
+  { key: 'tax-ob', group: 'tax', icon: '🗓️', label: 'الالتزامات والإقرارات', pages: [['obligations', 'جدول الالتزامات', 'جدول الالتزامات', '🗓️'], ['client-obligations', 'التزامات الممولين', 'التزامات الممولين', '🗓️'], ['tax-amounts', 'مبالغ الإقرارات والسداد', 'مبالغ الإقرارات والسداد', '💵']] },
   { key: 'tax-exams', group: 'tax', icon: '⚖️', label: 'الفحوصات واللجان', pages: [['required-exams', 'الفحوصات المطلوبة', 'الفحوصات الضريبية المطلوبة', '📋'], ['exam-sessions', 'مواعيد جلسات لجان ومحاكم', 'مواعيد جلسات لجان ومحاكم', '⚖️']] },
   { key: 'tax-pos', group: 'tax', icon: '⚖️', label: 'الموقف الضريبي', pages: [['tax-position', 'الموقف الضريبي']] },
   { key: 'tax-sap', group: 'tax', icon: '🔁', label: 'متابعة منظومة الساب', pages: [['sap-check', 'متابعة منظومة الساب']] },
@@ -2774,11 +2774,12 @@ function navigateTo(view) {
     case 'cash-vouchers': pending = renderCashVouchers(main); break;
     case 'receipts': pending = renderReceipts(main); break;
     case 'reports': pending = renderReportsHub(main); break;
-    case 'tax-position': activeReport = 'tax-position'; pending = renderReportsHub(main); break;   // نفس تقرير الموقف الضريبي، من «الإدارة الضريبية»
+    case 'tax-position': main.innerHTML = `<div class="section-title"><span class="accent">⚖️</span> الموقف الضريبي ${repLangBtn()}</div><div id="reportBody"></div>`; pending = renderTaxPosition(document.getElementById('reportBody')); break;
+    case 'tax-amounts': main.innerHTML = '<div class="section-title"><span class="accent">💵</span> مبالغ الإقرارات والسداد</div><div id="reportBody"></div>'; renderTaxReports(document.getElementById('reportBody')); break;
     case 'ratings': pending = renderRatings(main); break;
     case 'daily-report': renderDailyActivityReport(main); break;
     case 'office-expenses': pending = renderOfficeExpenses(main); break;
-    case 'client-statement': pending = renderClientStatement(main); break;
+    case 'client-statement': main.innerHTML = '<div id="reportBody"></div>'; pending = renderClientStatement(document.getElementById('reportBody')); break;
     case 'custody': pending = renderCustodyAdmin(main); break;
     case 'my-custody': pending = renderCustodyEmployee(main, currentUser); break;
     default: main.innerHTML = '<div class="empty">صفحة غير موجودة</div>';
@@ -4781,7 +4782,7 @@ function drawStatement(el) {
     const prof = d.prof.map(x => ({ date: x.fee_date, procedure: x.procedure_no || '—', client: x.client_name, description: x.description, amount: x.amount, service: x.service_description || '' }));
     extra = `<p class="muted" style="margin:14px 4px 0">الرسوم والمصروفات المرحّلة داخلة في الكشف فوق. الجدول التالي فيه كل مصروفات الإجراءات، ومنه تضيف أي مصروف لحساب الممول أو تعدّل المبلغ المرحّل.</p>${statementTable('مصروفات الإجراءات', exp, true)}${statementTable('الأتعاب المهنية', prof)}`;
   }
-  stmtEl.innerHTML = `<div class="section-title"><span class="accent">🧾</span> كشف حساب الممولين
+  stmtEl.innerHTML = `<div class="section-title"><span class="accent">🧾</span> كشف حساب الممولين ${repLangBtn()}
       <span style="margin-right:auto;display:flex;gap:6px;flex-wrap:wrap"><button class="btn-gold btn-sm" onclick="exportClientStatement()">📊 Excel</button><button class="btn-ghost btn-sm" onclick="previewClientStatement()">👁 معاينة</button><button class="btn-primary btn-sm" onclick="printClientStatement()">📄 PDF / طباعة</button></span></div>
     ${financialSchemaNotice()}${voucherNotice()}
     <div class="panel"><div class="formgrid">
@@ -6605,7 +6606,7 @@ const can = p => p === 'revenue' ? isGM() : p === 'vouchers' ? pcan('vouchers-ma
 const roleLabel = u => u.is_gm ? 'مدير عام' : u.role === 'admin' ? 'مدير' : 'موظف';
 const ROUTE_ALIAS = { employees: 'hr-employees', approvals: 'hr-approvals' };
 const hrTabs = () => HR_TABS.filter(t => t[0] === 'hr-docs' ? hqCan() : t[0] === 'hr-reg' || t[0] === 'hr-permits' ? isGM() : pcan(t[0]));
-const routeAllowed = v => susFull() ? false : v === 'my-reg' || v === 'my-perm' ? regReady() && !isGM() : !attLocked() && regLocked() && !REG_FREE.includes(v) ? false : attLocked() ? v === 'my-attendance' : v === 'messages' ? !!currentUser && !isActing() && (msReady === true || isGM()) : v === 'fin-home' ? isGM() : v === 'tax-home' ? pcan('reports') || (canAssignTax() && (hasTax === true || isGM())) : v === 'tax-position' ? pcan('reports') : v === 'client-obligations' ? canAssignTax() && (hasTax === true || isGM()) : v === 'obligations' ? !!currentUser && (hasTax === true || hasOb === true) : v === 'ratings' || v === 'required-exams' ? !!currentUser : v === 'sap-check' ? !!currentUser && (isGM() || (sapReady === true && sapFiles.length > 0)) : v === 'hr' ? hrTabs().length > 0 : v === 'my-docs' ? !!currentUser && !isGM() && hq.ready === true : v === 'daily-report' ? pcan('reports') : v === 'guides' ? hasGuides !== false && !!currentUser : v === 'task-review' ? !!hasReview && (pcan('tasks-all') || tasks.some(isReviewer)) : v === 'chart-accounts' ? pcan(v) || tpfMine().length > 0 : pcan(v);
+const routeAllowed = v => susFull() ? false : v === 'my-reg' || v === 'my-perm' ? regReady() && !isGM() : !attLocked() && regLocked() && !REG_FREE.includes(v) ? false : attLocked() ? v === 'my-attendance' : v === 'messages' ? !!currentUser && !isActing() && (msReady === true || isGM()) : v === 'fin-home' ? isGM() : v === 'tax-home' ? pcan('reports') || (canAssignTax() && (hasTax === true || isGM())) : v === 'tax-position' ? pcan('reports') : v === 'tax-amounts' ? pcan('reports') && hasTax === true : v === 'client-obligations' ? canAssignTax() && (hasTax === true || isGM()) : v === 'obligations' ? !!currentUser && (hasTax === true || hasOb === true) : v === 'ratings' || v === 'required-exams' ? !!currentUser : v === 'sap-check' ? !!currentUser && (isGM() || (sapReady === true && sapFiles.length > 0)) : v === 'hr' ? hrTabs().length > 0 : v === 'my-docs' ? !!currentUser && !isGM() && hq.ready === true : v === 'daily-report' ? pcan('reports') : v === 'guides' ? hasGuides !== false && !!currentUser : v === 'task-review' ? !!hasReview && (pcan('tasks-all') || tasks.some(isReviewer)) : v === 'chart-accounts' ? pcan(v) || tpfMine().length > 0 : pcan(v);
 function homeView() { return susFull() ? 'suspended' : attLocked() ? 'my-attendance' : regLocked() ? 'my-reg' : pcan('dashboard') ? 'dashboard' : pcan('my-tasks') ? 'my-tasks' : (navList()[0] || { pages: [['settings']] }).pages[0][0]; }
 const ownTask = t => !!t && t.assignee === currentUser.name;
 const canEditTask = t => !outLocked() && !(ownTask(t) && susHas('cur_tasks')) && (pcan('tasks-all', 'e') || (ownTask(t) && pcan('my-tasks', 'e')));
@@ -9026,21 +9027,13 @@ async function gmDailyAuto() {
 let activeReport = 'accomplishments';
 function renderReportsHub(el) {
   if (!pcan('reports')) return;
-  if ((activeReport === 'procedure-expenses' && !pcan('financial')) || (activeReport === 'office-expenses' && !pcan('office-expenses')) || (activeReport === 'client-statement' && !isGM()) || (activeReport === 'tax' && hasTax !== true)) activeReport = 'accomplishments';
-  syncRepLang();
-  el.innerHTML = `<div class="section-title"><span class="accent">📑</span> التقارير ${REP_EN_REPORTS.includes(activeReport) ? repLangBtn() : ''}</div>
-    <div class="panel"><p class="muted">اختر التقرير المطلوب. بتظهر لك التقارير المسموح لك بيها.</p>
+  el.innerHTML = `<div class="section-title"><span class="accent">📑</span> التقارير</div>
+    <div class="panel"><p class="muted">اختر التقرير المطلوب. التقارير الضريبية مكانها «الإدارة الضريبية»، والمالية مكانها «الإدارة المالية».</p>
       <div class="report-tabs">
         ${isGM() ? `<button class="${activeReport==='gm-daily'?'active':''}" onclick="selectReport('gm-daily')">📊 التقرير اليومي الشامل</button>` : ''}
         <button class="${activeReport==='accomplishments'?'active':''}" onclick="selectReport('accomplishments')">إنجازات الموظفين</button>
         <button class="${activeReport==='hours'?'active':''}" onclick="selectReport('hours')">⏱️ تقرير الساعات</button>
         ${pcan('tasks-all') ? '<button onclick="openMyTasksReport()">📋 تقرير المهام والمكافآت</button>' : ''}
-        ${hasTax === true ? `<button class="${activeReport==='tax'?'active':''}" onclick="selectReport('tax')">💵 مبالغ الإقرارات والسداد</button>` : ''}
-        <button class="${activeReport==='tax-position'?'active':''}" onclick="selectReport('tax-position')">⚖️ الموقف الضريبي للممول</button>
-        <button onclick="navigateTo('required-exams')">📋 الفحوصات الضريبية المطلوبة</button>
-        ${pcan('financial') ? `<button class="${activeReport==='procedure-expenses'?'active':''}" onclick="selectReport('procedure-expenses')">مصروفات الإجراءات</button>` : ''}
-        ${pcan('office-expenses') ? `<button class="${activeReport==='office-expenses'?'active':''}" onclick="selectReport('office-expenses')">مصروفات المكتب</button>` : ''}
-        ${can('revenue') ? `<button class="${activeReport==='client-statement'?'active':''}" onclick="selectReport('client-statement')">كشف حساب الممولين</button>` : ''}
       </div></div><div id="reportBody"></div>`;
   renderSelectedReport();
 }
@@ -9048,13 +9041,8 @@ function selectReport(name) { activeReport=name; renderReportsHub(document.getEl
 function renderSelectedReport() {
   const body=document.getElementById('reportBody'); if(!body) return;
   if(activeReport==='gm-daily') return isGM() ? renderGmDaily(body) : renderDailyActivityReport(body);
-  if(activeReport==='accomplishments') return renderDailyActivityReport(body);
   if(activeReport==='hours') return renderHoursReport(body);
-  if(activeReport==='tax') return renderTaxReports(body);
-  if(activeReport==='tax-position') return renderTaxPosition(body);
-  if(activeReport==='procedure-expenses') return renderFinancialCenter(body);
-  if(activeReport==='office-expenses') return renderOfficeExpenses(body);
-  return renderClientStatement(body);
+  return renderDailyActivityReport(body);
 }
 async function saveDisbursement(){const u=users.find(x=>x.id===document.getElementById('disbUser').value), amount=toAmount(document.getElementById('disbAmt').value), description=document.getElementById('disbDesc').value.trim();if(!u||!amount||!description)return showToast('أكمل الموظف والوصف والمبلغ');const row={id:genId('DISB'),employee_id:u.id,employee_name:u.name,transaction_date:document.getElementById('disbDate').value||todayStr(),amount,description,reference:document.getElementById('disbRef').value.trim(),notes:document.getElementById('disbNotes').value.trim(),created_by:currentUser.name};const {error}=await db.from('employee_disbursements').insert(row);if(error)return showToast('خطأ في حفظ الصرف: '+error.message);await logActivity('user','صرف مستقل',`${u.name} — ${fmtMoney(amount)} ج.م`);document.getElementById('disbForm').remove();navigateTo(currentView);}
 let employeeDisbursements = [], officeExpenses = [], professionalFees = [];
@@ -9993,7 +9981,7 @@ async function saveTaxData(id, finish) {
   if (finish) await completeTask(id);
 }
 
-/* ── مبالغ الإقرارات والسداد (في صفحة التقارير): جدول لكل نوع إقرار ── */
+/* ── مبالغ الإقرارات والسداد (صفحة في الإدارة الضريبية): جدول لكل نوع إقرار ── */
 const TAX_FREQ = { m: 'شهري', q: 'ربع سنوي', y: 'سنوي' };
 const taxFreq = p => /-Q\d$/.test(p || '') ? 'q' : /-\d{2}$/.test(p || '') ? 'm' : 'y';
 function taxRows() {
@@ -10102,7 +10090,7 @@ function taxClientPanel(c) {
   const kinds = taxClientKinds(c.id), obs = obList.filter(o => o.active && o.client_id === String(c.id)); if (!kinds.length && !obs.length && !(isGM() && hasOb)) return '';
   const open = tasks.filter(t => t.tax_client_id === c.id && t.tax_kind && isOpen(t)).length;
   return `<div class="panel"><h2>🧾 الالتزامات الضريبية</h2>${vTable(['الإقرار', 'المحاسب والمراجع'], Object.keys(TAX_KINDS).filter(k => kinds.some(s => s.kind === k)).map(k => `<tr><td style="text-align:right">${TAX_KINDS[k]}</td><td>${taxPeopleCell(c.id, k)}</td></tr>`).concat(obs.map(o => `<tr><td style="text-align:right">${OB_KINDS[o.kind]}</td><td><div class="muted" style="font-size:11px">${OB_WHEN[o.kind]}</div>${esc(o.accountant)}<div class="muted">مراجع: ${esc(o.reviewer)}</div></td></tr>`)), 'لسه مفيش التزامات متسجلة للممول')}
-    <div class="actions">${obCanEdit(c.id) ? `<button class="btn-ghost btn-sm" onclick="openObClient('${esc(c.id)}')">✏️ التزامات الممول والمحاسبين</button>` : ''}<button class="btn-ghost btn-sm" data-c="${esc(c.name)}" onclick="obGo({client:this.dataset.c,year:cairoToday().slice(0,4)})">سنة الممول كاملة</button>${pcan('reports') ? `<button class="btn-ghost btn-sm" data-c="${esc(c.name)}" onclick="taxFilter={...TAX_F0,client:this.dataset.c};activeReport='tax';navigateTo('reports')">📑 إقراراته${open ? ` (${open} مفتوح)` : ''}</button>` : ''}</div></div>`;
+    <div class="actions">${obCanEdit(c.id) ? `<button class="btn-ghost btn-sm" onclick="openObClient('${esc(c.id)}')">✏️ التزامات الممول والمحاسبين</button>` : ''}<button class="btn-ghost btn-sm" data-c="${esc(c.name)}" onclick="obGo({client:this.dataset.c,year:cairoToday().slice(0,4)})">سنة الممول كاملة</button>${pcan('reports') ? `<button class="btn-ghost btn-sm" data-c="${esc(c.name)}" onclick="taxFilter={...TAX_F0,client:this.dataset.c};navigateTo('tax-amounts')">📑 إقراراته${open ? ` (${open} مفتوح)` : ''}</button>` : ''}</div></div>`;
 }
 // حفظ التوزيع، والمهام المفتوحة اللي ملهاش محاسب بتاخده. بيرجّع عدد المهام اللي اتوزعت، أو -1 لو فيه خطأ
 async function saveTaxPeople(rows) {        // rows: {client_id, kind, accountant, reviewer}
@@ -14066,7 +14054,7 @@ async function exSave(next = false) {
     if (isGM()) { const u = await db.from('billing_clients').update({ legal_entity: d.c.legal_entity, ...(name_en === undefined ? {} : { name_en }) }).eq('id', d.id); if (u.error) return showToast('خطأ: ' + u.error.message); }
     document.getElementById('exForm')?.remove(); showToast('اتحفظ ✓');
     await logActivity('exam', 'بيانات الفحص الضريبي', d.c.name);
-    await rxLoad(); if (currentView === 'required-exams') rxDraw(); else if (activeReport === 'tax-position' && document.getElementById('reportBody')) await renderTaxPosition(document.getElementById('reportBody'));
+    await rxLoad(); if (currentView === 'required-exams') rxDraw(); else if (currentView === 'tax-position' && document.getElementById('reportBody')) await renderTaxPosition(document.getElementById('reportBody'));
     if (next) await exNext(d.id);
   } finally { exBusy = false; }
 }
