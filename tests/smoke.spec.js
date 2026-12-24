@@ -1120,3 +1120,35 @@ test('وثيقة بيانات الممول: المحاسب بيعدّل من غ�
   expect(await page.evaluate(() => { tpmD.base.file = 0; return [routeAllowed('taxpayer-card'), tcdAll().length]; })).toEqual([false, 0]);
   expect(errors).toEqual([]);
 });
+test('وثيقة بيانات الممول: نوع النشاط بيحدد المطلوب', async ({ page }) => {
+  await cardSet(page, { activity: 'طبيب أسنان' }); const errors = await openApp(page, 'gm');
+  expect(await page.evaluate(() => [['طبيب أسنان', 'فردي'], ['عيادة باطنة', ''], ['محاسب قانوني', 'فردي'], ['محاماة', 'فردي'], ['سيارة أجرة', 'فردي'], ['سيارات', 'فردي'], ['تجارة سيارات', 'فردي'], ['صيانة سيارات', 'فردي'], ['استشارات هندسية - مهندس', 'شركة مساهمة'], ['تجارة مستلزمات عيادات أسنان', 'فردي'], ['', '']].map(a => tcdKindOf(...a))))
+    .toEqual(['doctor', 'doctor', 'pro', 'pro', 'car', 'car', 'trade', 'trade', 'trade', 'trade', 'trade']);
+  expect(await page.evaluate(() => ['استيراد وتصدير', 'استيراد أجهزة', 'التصدير', 'تجارة'].map(tcdTradeOf))).toEqual(['both', 'imp', 'exp', 'no']);
+  await page.evaluate(() => { navigateTo('taxpayer-card'); }); const doc = page.locator('.tcdoc');
+  await expect(doc).toContainText('ليس له سجل تجاري'); await expect(doc.locator('tbody tr').nth(1)).toContainText('غير خاضع'); await expect(doc.locator('tbody tr').nth(2)).not.toContainText('غير خاضع');
+  await doc.locator('.miss[data-f="address"]').click(); await expect(page.locator('#exBox tr[data-tax="vat"]')).toContainText('غير مسجل');
+  await expect(page.locator('#tcdForm [data-w="cr_no"]')).toBeHidden(); await expect(page.locator('#tcdForm [data-w="imp_no"]')).toBeHidden();
+  await page.locator('#tcd_activity').fill('استيراد وتجارة أجهزة'); await expect(page.locator('#tcdForm [data-w="imp_exp"]')).toBeVisible(); await expect(page.locator('#tcdForm [data-w="exp_no"]')).toBeHidden(); await expect(page.locator('#tcdForm [data-w="cr_no"]')).toBeVisible();
+  await expect(page.locator('#exBox tr[data-tax="vat"]')).not.toContainText('غير مسجل');
+  await page.locator('#tcd_imp_no').fill('77'); await page.locator('#tcdForm').getByRole('button', { name: 'حفظ', exact: true }).click(); await expect(page.locator('#tcdForm')).toHaveCount(0);
+  expect((await page.evaluate(() => JSON.parse(localStorage.getItem('__mock_card_saved')))).p_row).toEqual({ activity: 'استيراد وتجارة أجهزة', imp_no: '77' });
+  expect(errors).toEqual([]);
+});
+test('وثيقة بيانات الممول: فحص ضريبة مش على النشاط بيتعرض على المدير العام قبل الحذف', async ({ page }) => {
+  await cardSet(page, { activity: 'سيارة أجرة' });
+  await page.addInitScript(() => { const ex = (id, status, y) => ({ id, title: 'فحص ضريبة القيمة المضافة', client: 'ممول تجريبي', assignee: 'محاسب تجريبي', status, category: 'الفحوصات', created_date: '2026-01-01', stages: [], exam: { type: 'القيمة المضافة', tax: 'القيمة المضافة', years_from: y, years_to: y } });
+    localStorage.setItem('__mock_exam', JSON.stringify([ex('x-1', 'قيد التنفيذ', 2022), ex('x-2', 'مكتمل', 2020)])); });
+  const errors = await openApp(page, 'gm');
+  await page.evaluate(() => { navigateTo('taxpayer-card'); }); const doc = page.locator('.tcdoc');
+  for (const n of [1, 2, 3]) await expect(doc.locator('tbody tr').nth(n)).toContainText('غير خاضع');
+  expect(await page.evaluate(() => rxClientRows(tpClients[0]).filter(r => r.kind !== 'exam').map(r => r.tax.key))).not.toContain('vat');
+  expect(await page.evaluate(() => rxClientRows(tpClients[0]).filter(r => r.kind !== 'exam').map(r => r.tax.key))).not.toContain('payroll');
+  await page.getByRole('button', { name: 'راجعها واحذفها' }).click(); const m = page.locator('#tcdClean');
+  await expect(m.locator('[data-v$="|x-1"]')).toBeVisible(); await expect(m.locator('[data-v$="|x-2"]')).not.toBeChecked(); await expect(m).toContainText('آخر سنة فحص: 2020');
+  expect(await page.evaluate(() => window.__exSaved)).toBeUndefined();       // العرض لوحده مابيمسحش حاجة
+  await page.evaluate(() => { window.confirm = () => true; }); await m.locator('input[data-v]').first().uncheck(); await m.locator('[data-v$="|x-2"]').check(); await m.locator('[data-v$="|x-1"]').uncheck();
+  await m.locator('#tcdCleanGo').click(); await expect(m).toHaveCount(0);
+  expect((await page.evaluate(() => window.__exSaved.p_row))).toEqual({ payroll_reg_date: null, last: { payroll: 'na' } });      // القيمة المضافة لسه عليها فحص، فبياناتها مابتتلمسش
+  expect(errors).toEqual([]);
+});

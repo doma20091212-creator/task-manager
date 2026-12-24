@@ -17,6 +17,7 @@
       { id: '1|stamp', client_id: '1', client_name: 'ممول تجريبي', tax: 'stamp', stage: 'none', last_exam: 'na', note: '' }],
     hr_settings: []
   };
+  FIX.tasks.push(...JSON.parse(localStorage.getItem('__mock_exam') || '[]'));
   if (localStorage.getItem('__mock_card')) Object.assign(FIX.taxpayer_files[0], { reviewer: null, accountant: WORKER.name, card: JSON.parse(localStorage.getItem('__mock_card')) });      // بعد sql/taxpayer-card.sql
   const STATUS = { fn: ['app_schema_status', 'app_schema_dump', 'app_login'], tbl: ['tasks'], col: ['tasks.id'], pol: [], rls: ['tasks'], trg: [] };
   function result(table, single) {
@@ -56,6 +57,7 @@
     all.push(m); return m;
   };
   function rpcResult(name, args) {
+    if (name === 'exam_data_save') window.__exSaved = args;
     if (name === 'tpf_card_save') { localStorage.setItem('__mock_card_saved', JSON.stringify(args)); return { data: null, error: null }; }
     if (name === 'app_me') return { data: who(), error: null };
     if (name === 'tax_pos_clients') return { data: [{ id: '1', name: 'ممول تجريبي', legal_entity: 'الشركات', activity_start: '2019-03-01', vat_reg_date: null, payroll_reg_date: null, tax_period: 'calendar', period_start: '', period_end: '' }], error: null };
