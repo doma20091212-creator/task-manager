@@ -1433,6 +1433,18 @@ td,.stat .num{font-variant-numeric:tabular-nums}
 .py-doc{direction:rtl;font-variant-numeric:tabular-nums;color:#1b2430;--strong:#141c28;--ink:#1b2430;--muted:#5b6472;--line:#d5dae1;--line-soft:#e6e9ee;--good:#1c7a4b;--accent-soft:#e8ecf3;--accent-ink:#1F3B63}.py-doc .py-dh{background:#12233f;color:#fff;border-radius:8px;padding:12px 18px}.py-doc .py-dh span{color:#c3ccda}.py-doc .py-p{padding:14px 6px}.py-sg{display:flex;justify-content:space-between;color:var(--muted);font-size:11.5px;margin-top:16px}
 @page pyland{size:A4 landscape;margin:10mm}
 @media print{.py-doc.land{page:pyland}#pdfPrintArea .py-t th,#pdfPrintArea .py-t td{background:none!important;color:var(--ink)!important;border:0!important;border-bottom:1px solid var(--line-soft)!important;text-align:center!important;padding:9px 5px!important;vertical-align:middle!important}#pdfPrintArea .py-t th{color:var(--muted)!important;font-weight:500;border-bottom-color:var(--strong)!important}#pdfPrintArea .py-t .gr th{color:var(--strong)!important;font-weight:700;border-bottom-color:var(--line)!important}#pdfPrintArea .py-t .s{border-inline-start:1px solid var(--line)!important}#pdfPrintArea .py-t .k,#pdfPrintArea .py-t tfoot td{font-weight:700;color:var(--strong)!important}#pdfPrintArea .py-t tfoot td{border-top:2px solid var(--strong)!important;border-bottom:0!important}#pdfPrintArea .py-t th:first-child,#pdfPrintArea .py-t td:first-child{text-align:right!important;width:16%}.py-doc .py-av{display:none}}
+/* وثيقة بيانات الممول */
+.tcd{display:grid;gap:14px;line-height:1.7;margin-bottom:16px}.tcd>*{min-width:0;margin:0}.tcd [hidden]{display:none!important}.tcd .mu{color:var(--muted);font-size:13px}.tcd .sp{flex:1}.tcd .miss{color:var(--red);font-weight:700}.tcd .miss[data-f]{cursor:pointer;text-decoration:underline;text-underline-offset:3px}.tcd-amb{color:var(--amber);font-weight:700}.tcd-ok{color:var(--green);font-weight:700}
+.tcd-c{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px}.tcd-c h3,#tcdForm h3{font-size:15.5px;margin:0 0 8px;font-weight:700;color:var(--strong)}.tcd-g{display:grid;grid-template-columns:1fr 1fr;gap:14px;align-items:start}
+.tcd-c dl{display:grid;grid-template-columns:138px minmax(0,1fr);margin:0;font-size:13.5px}.tcd-c dt,.tcd-c dd{margin:0;padding:7px 0;border-top:1px solid var(--line)}.tcd-c dt:first-of-type,.tcd-c dt:first-of-type+dd{border-top:0}.tcd-c dt{color:var(--muted)}.tcd-c dd{font-weight:600;overflow-wrap:anywhere}.tcd-c .need{color:var(--red);font-weight:600}
+.tcd-c.tcd-bar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:12px 16px}.tcd-bar select{width:340px;max-width:100%;margin:0}.tcd-hd{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}.tcd-hd h1{font-size:23px;margin:0;color:var(--strong)}
+.tcd-seg{display:inline-flex;background:var(--raised);border-radius:10px;padding:4px}.tcd-seg button{border:0;background:none;box-shadow:none;border-radius:7px;padding:5px 16px;min-height:0;font-weight:600;color:var(--muted)}.tcd-seg .on{background:var(--card);color:var(--strong);box-shadow:0 1px 2px rgba(20,32,50,.16)}
+.tcd-flt{display:flex;gap:10px;flex-wrap:wrap;align-items:center}.tcd-flt input{width:270px;margin:0}.tcd-flt select{width:auto;margin:0}.tcd-t td small{display:block}.tcd-t input[type=checkbox]{width:18px;height:18px;margin:0}
+.tcd-sheet{overflow-x:auto;padding:4px}.tcd-sheet>div{background:#fff;width:760px;margin:0 auto;box-shadow:0 2px 14px rgba(0,0,0,.16)}
+.tcd-f{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px 16px}.tcd-f .form-group{margin:0}.tcd-f input,.tcd-f select{width:100%;margin:0}.tcd .bad{border-color:var(--red)!important}.tcd-f .bad::placeholder{color:var(--red);opacity:1}
+.tcd-yn{display:flex;gap:6px;border:1px solid transparent;border-radius:9px}.tcd-yn button{flex:1;border:1px solid var(--line);background:var(--card);color:var(--ink);box-shadow:none;border-radius:8px;font-weight:600}.tcd-yn .on{background:var(--navy);border-color:var(--navy);color:#fff}
+.tcd-foot{display:flex;gap:10px;flex-wrap:wrap;position:sticky;bottom:-20px;background:var(--card);padding:12px 0;z-index:2;border-top:1px solid var(--line)}
+@media(max-width:900px){.tcd-g{grid-template-columns:1fr}.tcd-f{grid-template-columns:1fr 1fr}}@media(max-width:560px){.tcd-f{grid-template-columns:1fr}.tcd-flt>*{flex:1 1 100%;width:100%!important}.tcd-c dl{grid-template-columns:120px minmax(0,1fr)}}
 /* صور الموظفين: الصورة خلفية مش <img>، والمكبّرة canvas مكتوب عليها اسم اللي فاتحها */
 .ep{display:flex;gap:12px;align-items:center}.ep>div{min-width:0}.ep .ms-av{width:46px;height:46px}
 .ep-l{background:none!important;border:0!important;box-shadow:none!important;padding:0!important;min-height:0!important;display:block;font-size:13px;font-weight:400;color:var(--accent-ink)!important;text-decoration:underline;text-underline-offset:4px;line-height:1.9;white-space:nowrap}
@@ -2586,6 +2598,7 @@ const SECTIONS = [
   { key: 'tax-sap', group: 'tax', icon: '🔁', label: 'متابعة منظومة الساب', pages: [['sap-check', 'متابعة منظومة الساب']] },
   { key: 'cl-home', group: 'cl', icon: '👥', label: 'نظرة عامة', pages: [['clients-home', 'نظرة عامة']] },
   { key: 'cl-data', group: 'cl', icon: '👥', label: 'بيانات الممولين', pages: [['clients-data', 'بيانات الممولين']] },
+  { key: 'cl-card', group: 'cl', icon: '📇', label: 'وثيقة بيانات الممول', pages: [['taxpayer-card', 'وثيقة بيانات الممول']] },
   { key: 'fin-home', group: 'fin', icon: '💰', label: 'نظرة عامة', pages: [['fin-home', 'نظرة عامة']] },
   { key: 'fin-inv', group: 'fin', icon: '🧾', label: 'الفواتير والتوريدات', pages: [['invoices', 'الفواتير والتوريدات'], ['claims', 'المطالبات'], ['uncollected', 'غير المحصّلة']] },
   { key: 'fin-stmt', group: 'fin', icon: '📄', label: 'كشف حساب الممولين', pages: [['client-statement', 'كشف الحساب'], ['accounts-summary', 'إجمالي الحسابات']] },
@@ -2803,6 +2816,7 @@ function navigateTo(view) {
     case 'financial': pending = renderFinancialCenter(main); break;
     case 'clients-home': pending = renderClientsHome(main); break;
     case 'clients-data': pending = renderClientsData(main); break;
+    case 'taxpayer-card': pending = renderTcd(main); break;
     case 'invoices': pending = renderInvoices(main); break;
     case 'chart-accounts': pending = renderChartAccounts(main); break;
     case 'accounts-summary': pending = renderAccountsSummary(main); break;
@@ -4140,19 +4154,20 @@ function printReceiptVoucher(id) {
 /* ───────── دليل الحسابات (قايمة يمين + تفاصيل) ───────── */
 async function renderChartAccounts(el) {
   const full = pcan('chart-accounts');      // من غير صلاحية الدليل: المحاسب بيشوف ملفات ممولينه بس
-  await Promise.all([full ? fetchVoucherData() : null, fetchTaxpayerFiles()]);
+  await Promise.all([full ? fetchVoucherData() : null, fetchTaxpayerFiles(), tcdLoad()]);
   if (!full && !tpfMine().length) { el.innerHTML = '<div class="empty">🔒 غير مصرّح لك بفتح هذه الصفحة</div>'; return; }
   if (!full && !chartSel && tpfMine().length === 1) chartSel = 't:' + tpfMine()[0].id;
   el.innerHTML = `<div class="section-title"><span class="accent">📚</span> دليل الحسابات
       <span style="margin-right:auto;display:flex;gap:6px;flex-wrap:wrap">${tpfReady === true && tpfMine().length ? `<button class="btn-ghost btn-sm" onclick="exportTpf()">📤 تصدير ملف الممولين</button>` : ''}${isGM() && tpfReady === true ? `<button class="btn-ghost btn-sm" onclick="openTpfLists()">⚙️ قوائم ملف الممولين</button>` : ''}${isGM() ? `<button class="btn-ghost btn-sm" onclick="document.getElementById('chartImportFile').click()">📥 استيراد Excel</button><button class="btn-ghost btn-sm" onclick="esExport()">⬇ تنزيل شيت بيانات الفحص</button><button class="btn-ghost btn-sm" onclick="document.getElementById('esFile').click()">⬆ رفع شيت بيانات الفحص</button><input type="file" id="esFile" accept=".xlsx,.xls" style="display:none" onchange="esImport(this.files[0]);this.value=''">` : ''}
       <input type="file" id="chartImportFile" accept=".xlsx,.xls" style="display:none" onchange="handleChartImport(this)"></span></div>
-    ${full ? voucherNotice() : ''}${tpfNotice()}
+    ${full ? voucherNotice() : ''}${tpfNotice()}${tcdNotice()}
     <div class="chart-layout">
       <div class="panel" style="margin:0">${full && can('chart') ? '<button class="btn-success btn-sm" style="width:100%;margin-bottom:10px" onclick="openNewAccount()">＋ حساب جديد</button>' : ''}
         <input type="text" placeholder="بحث بالاسم أو الكود" value="${esc(chartQ)}" oninput="chartQ=this.value;renderChartList()">${tpfFilterHtml()}
         <div id="chartList" style="margin-top:8px;max-height:68vh;overflow:auto"></div></div>
       <div id="chartDetail"></div></div>`;
   renderChartList(); renderChartDetail();
+  if (tcdGo) { const g = tcdGo; tcdGo = null; tcdForm(...g); }      // جاي من «استكمال» في الوثيقة
 }
 const CHART_ORDER = ['النقدية', 'الممولين', 'الإيرادات', 'المصروفات'];
 const REVENUE_TYPE_RE = /إيراد/;
@@ -4208,7 +4223,7 @@ function renderChartDetail() {
     const lbl = code => BILLING_SERVICE_COLS.find(x => x.code === code)?.label || code, rv = can('revenue');
     box.innerHTML = `<div class="panel"><h2><span class="icon">👤</span> ${esc(c.name)}</h2>
       <p class="muted">${esc(c.legal_entity || '—')} · الحساب المركزي: ${esc(c.central_account || '—')}</p>${rv ? `<p class="muted">الإيراد المخطط من الأتعاب: <b>${fmtMoney(planClientAnnual(c.id))}</b> ج.م سنوياً · متوسط شهري <b>${fmtMoney(planClientAnnual(c.id) / 12)}</b> ج.م</p>` : ''}
-      <div class="actions">${pcan('clients-data', 'e') ? `<button class="btn-ghost btn-sm" onclick="openBillingClientForm('${c.id}')">تعديل البيانات</button>` : ''}
+      <div class="actions">${pcan('clients-data', 'e') ? `<button class="btn-ghost btn-sm" onclick="openBillingClientForm('${c.id}')">تعديل بيانات الحساب</button>` : ''}
         ${rv ? `<button class="btn-gold btn-sm" onclick="openInvoiceFor('${c.id}')">🧾 ${INVOICE_TITLE}</button>
         <button class="btn-success btn-sm" onclick="openReceiptVoucher('${c.id}')">＋ إذن توريد نقدية</button>
         <button class="btn-primary btn-sm" data-s="c:${esc(c.name)}" onclick="openStatementFor(this.dataset.s)">📄 كشف حساب الممول</button>
@@ -4315,7 +4330,8 @@ function tpfCard(f, c) {
   if (!f) return isGM() && c ? `<div class="panel" style="border-right:4px solid var(--gold)"><b>📇 مفيش ملف ممول متسجّل للاسم ده.</b>
     <div class="actions" style="justify-content:flex-start;margin-top:8px"><button class="btn-gold btn-sm" onclick="openTpfForm('','${esc(c.id)}')">＋ إنشاء ملف الممول</button></div></div>` : '';
   const val = v => tpfTrim(v) ? esc(v) : '<span class="muted">—</span>';
-  const cells = TPF_FIELDS.map(([k, l]) => [l, val(f[k])]).concat(tpfList('column').map(col => [esc(col.value), val((f.extra || {})[col.id])]));
+  const x = f.client_id && tcdReady() ? tcdRow(f.client_id) : null;      // البيانات نفسها في tcdPanel، والكارت ده للملاحظات والمهام
+  const cells = TPF_FIELDS.filter(([k]) => !x || k === 'notes').map(([k, l]) => [l, val(f[k])]).concat(tpfList('column').map(col => [esc(col.value), val((f.extra || {})[col.id])]));
   if (!isGM() && !tpfMine().includes(f)) return '';
   const seeF = tpfLvl(f, 'file') >= 1, tk = tpfTasks(f).filter(t => tpmTask(t, tpfLvl(f, 'tasks') >= 1)), open = tk.filter(isOpen), who = {};
   tk.forEach(t => { if (t.assignee) who[t.assignee] = (who[t.assignee] || 0) + 1; });
@@ -4324,8 +4340,8 @@ function tpfCard(f, c) {
   if (mayS && isGM()) setTimeout(() => showSecretLog(f.id), 0);
   const secRows = TPF_SECRETS.filter(([k]) => tpfSees(f, k)).map(([k, l]) => `<tr><td style="text-align:right">${l}</td><td style="direction:ltr;font-family:monospace">${tpfTrim(sec[k]) ? (tpfReveal ? esc(sec[k]) : '••••••••') : '<span class="muted">—</span>'}</td>
     <td>${tpfTrim(sec[k]) ? `<button class="btn-ghost btn-sm" title="نسخ" onclick="copyTpfSecret('${esc(f.id)}','${k}')">📋 نسخ</button>` : ''}</td></tr>`).join('');
-  const exc = f.client_id && { id: f.client_id }, exb = exc && exCan(exc) ? `<button class="btn-gold btn-sm" onclick="exForm('${esc(exc.id)}')">⚖️ بيانات الفحص الضريبي</button>` : '';
-  return `${!seeF ? '' : `<div class="panel" style="border-right:4px solid var(--gold)"><h2><span class="icon">📇</span> ملف الممول <span class="pill" style="direction:ltr;margin-right:8px">${esc(f.code || tpfCode(f))}</span></h2>
+  const exc = f.client_id && { id: f.client_id }, exb = !x && exc && exCan(exc) ? `<button class="btn-gold btn-sm" onclick="exForm('${esc(exc.id)}')">⚖️ بيانات الفحص الضريبي</button>` : '';
+  return `${!seeF ? '' : `${x ? tcdPanel(x) : ''}<div class="panel" style="border-right:4px solid var(--gold)"><h2><span class="icon">📇</span> ملف الممول <span class="pill" style="direction:ltr;margin-right:8px">${esc(f.code || tpfCode(f))}</span></h2>
     <div class="grid2" style="gap:6px 18px;font-size:13px">${cells.map(([l, v]) => `<div><span class="muted">${l}:</span> <b>${v}</b></div>`).join('')}</div>
     ${isGM() ? `<div class="actions" style="justify-content:flex-start;margin-top:10px"><button class="btn-ghost btn-sm" onclick="openTpfForm('${esc(f.id)}')">✏️ تعديل الملف</button><button class="btn-danger btn-sm" onclick="deleteTpf('${esc(f.id)}')">حذف الملف</button>${exb}</div>` : exb ? `<div class="actions" style="justify-content:flex-start;margin-top:10px">${exb}</div>` : ''}</div>`}
     ${mayS ? `<div class="panel"><h2><span class="icon">🔐</span> بيانات الدخول</h2>${vTable(['البيان', 'القيمة', ''], [secRows], '')}
@@ -5410,7 +5426,9 @@ function pdfFixArabic(root) {
   while (w.nextNode()) if (/[\u0600-\u06FF]/.test(w.currentNode.nodeValue) && /\S\s+\S/.test(w.currentNode.nodeValue)) nodes.push(w.currentNode);
   nodes.forEach(n => {
     const f = document.createDocumentFragment(); let latin = null, gap = false;
-    const box = t => { const s = document.createElement('span'); s.style.display = 'inline-block'; s.textContent = t; f.appendChild(s); return s; };
+    const box = t => { const s = document.createElement('span'); s.style.display = 'inline-block';
+      s.textContent = !/[A-Za-z]/.test(t) && /^[(«\[]|[،؛:.)»\]؟!]$/.test(t) ? '\u200F' + t + '\u200F' : t;      // علامة اتجاه: المحرك بيرسم من الشمال، فالفاصلة والقوس كانوا بيروحوا الناحية الغلط
+      f.appendChild(s); return s; };
     n.nodeValue.split(/(\s+)/).forEach(t => {
       if (!t) return;
       if (/^\s+$/.test(t)) { gap = true; return; }
@@ -6691,7 +6709,7 @@ const can = p => p === 'revenue' ? isGM() : p === 'vouchers' ? pcan('vouchers-ma
 const roleLabel = u => u.is_gm ? 'مدير عام' : u.role === 'admin' ? 'مدير' : 'موظف';
 const ROUTE_ALIAS = { employees: 'hr-employees', approvals: 'hr-approvals', receipts: 'invoices', reports: 'rep-home', 'daily-report': 'rep-done' };
 const hrTabs = () => HR_TABS.filter(t => t[0] === 'hr-home' ? isGM() || pcan('hr-attendance') : t[0] === 'hr-docs' ? hqCan() : t[0] === 'hr-reg' || t[0] === 'hr-permits' ? isGM() : pcan(t[0]));
-const routeAllowed = v => susFull() ? false : v === 'my-reg' || v === 'my-perm' ? regReady() && !isGM() : !attLocked() && regLocked() && !REG_FREE.includes(v) ? false : attLocked() ? v === 'my-attendance' : v === 'messages' ? !!currentUser && !isActing() && (msReady === true || isGM()) : v === 'fin-home' || v === 'gm-daily' || v === 'dup-review' ? isGM() : v.startsWith('hr-') ? hrTabs().some(t => t[0] === v) : v === 'tasks-home' ? pcan('tasks-all') : v === 'clients-home' ? pcan('clients-data') : v === 'rep-tasks' ? pcan('reports') && pcan('tasks-all') : v.startsWith('rep-') ? pcan('reports') : v === 'tax-home' ? pcan('reports') || (canAssignTax() && (hasTax === true || isGM())) : v === 'tax-position' ? pcan('reports') || tpmAny('pos') : v === 'tax-amounts' ? (pcan('reports') || tpmAny('amt')) && hasTax === true : v === 'exam-sessions' ? pcan(v) || (tpmAny('sess') && !(susOn() && susHas(SUS_PAGES[v]))) : v === 'client-obligations' ? canAssignTax() && (hasTax === true || isGM()) : v === 'obligations' ? !!currentUser && (hasTax === true || hasOb === true) : v === 'ratings' || v === 'required-exams' || v === 'data-check' ? !!currentUser : v === 'sap-check' ? !!currentUser && (isGM() || (sapReady === true && sapFiles.length > 0)) : v === 'hr' ? hrTabs().length > 0 : v === 'my-docs' ? !!currentUser && !isGM() && hq.ready === true : v === 'guides' ? hasGuides !== false && !!currentUser : v === 'task-review' ? !!hasReview && (pcan('tasks-all') || tasks.some(isReviewer)) : v === 'chart-accounts' ? pcan(v) || tpfMine().length > 0 : pcan(v);
+const routeAllowed = v => susFull() ? false : v === 'my-reg' || v === 'my-perm' ? regReady() && !isGM() : !attLocked() && regLocked() && !REG_FREE.includes(v) ? false : attLocked() ? v === 'my-attendance' : v === 'messages' ? !!currentUser && !isActing() && (msReady === true || isGM()) : v === 'fin-home' || v === 'gm-daily' || v === 'dup-review' ? isGM() : v.startsWith('hr-') ? hrTabs().some(t => t[0] === v) : v === 'tasks-home' ? pcan('tasks-all') : v === 'clients-home' ? pcan('clients-data') : v === 'rep-tasks' ? pcan('reports') && pcan('tasks-all') : v.startsWith('rep-') ? pcan('reports') : v === 'tax-home' ? pcan('reports') || (canAssignTax() && (hasTax === true || isGM())) : v === 'tax-position' ? pcan('reports') || tpmAny('pos') : v === 'tax-amounts' ? (pcan('reports') || tpmAny('amt')) && hasTax === true : v === 'exam-sessions' ? pcan(v) || (tpmAny('sess') && !(susOn() && susHas(SUS_PAGES[v]))) : v === 'client-obligations' ? canAssignTax() && (hasTax === true || isGM()) : v === 'obligations' ? !!currentUser && (hasTax === true || hasOb === true) : v === 'ratings' || v === 'required-exams' || v === 'data-check' ? !!currentUser : v === 'sap-check' ? !!currentUser && (isGM() || (sapReady === true && sapFiles.length > 0)) : v === 'hr' ? hrTabs().length > 0 : v === 'my-docs' ? !!currentUser && !isGM() && hq.ready === true : v === 'guides' ? hasGuides !== false && !!currentUser : v === 'task-review' ? !!hasReview && (pcan('tasks-all') || tasks.some(isReviewer)) : v === 'chart-accounts' ? pcan(v) || tpfMine().length > 0 : v === 'taxpayer-card' ? !!currentUser && (isGM() || tpfFiles.some(f => f.client_id && tcdSee(f))) : pcan(v);
 function homeView() { return susFull() ? 'suspended' : attLocked() ? 'my-attendance' : regLocked() ? 'my-reg' : pcan('dashboard') ? 'dashboard' : pcan('my-tasks') ? 'my-tasks' : (navList()[0] || { pages: [['settings']] }).pages[0][0]; }
 const ownTask = t => !!t && t.assignee === currentUser.name;
 const canEditTask = t => !outLocked() && !(ownTask(t) && susHas('cur_tasks')) && (pcan('tasks-all', 'e') || (ownTask(t) && pcan('my-tasks', 'e')));
@@ -12179,7 +12197,8 @@ const SQL_CHECKS = [
   ['data-check.sql', 'استكمال البيانات: غير منطبق ووقف التقارير الناقصة', ['tbl:data_na', 'fn:data_check_state', 'fn:data_na_set', 'fn:data_check_from_set']],
   ['data-jobs.sql', 'تحويل البيانات الناقصة للموظفين بديدلاين', ['tbl:data_jobs', 'fn:data_jobs_state', 'fn:data_jobs_give', 'fn:data_job_fill']],
   ['link-ids.sql', 'الربط بالكود جنب الاسم', ['col:tasks.assignee_id', 'col:tasks.client_id', 'col:taxpayer_files.accountant_id', 'trg:tasks_link_ids', 'fn:app_unlinked_names']],
-  ['taxpayer-perms.sql', 'صلاحيات الممولين: لكل موظف على كل ممول', ['tbl:taxpayer_perms', 'fn:tpm_list', 'fn:tpm_save', 'fn:tps_mine', 'fn:tps_save', 'trg:tpm_tasks_guard']]];
+  ['taxpayer-perms.sql', 'صلاحيات الممولين: لكل موظف على كل ممول', ['tbl:taxpayer_perms', 'fn:tpm_list', 'fn:tpm_save', 'fn:tps_mine', 'fn:tps_save', 'trg:tpm_tasks_guard']],
+  ['taxpayer-card.sql', 'وثيقة بيانات الممول', ['col:taxpayer_files.card', 'col:taxpayer_files.reviewer', 'fn:tpf_card_save', 'fn:tpf_card_ids']]];
 const SQL_RAW = 'https://raw.githubusercontent.com/doma20091212-creator/task-manager/main/sql/';
 let sysStatusCache = null;
 
@@ -14963,7 +14982,7 @@ function exDraw() {
       ${hasNameEn() && (d.mode === 'bc' || isGM()) ? `<div class="form-group"><label>اسم الممول بالإنجليزي (للتقارير الإنجليزي)</label><input dir="ltr" value="${esc(c.name_en || '')}" onchange="exSet('name_en',this.value.trim())"></div>` : ''}
       ${d.mode === 'ex' && isGM() ? `<div class="form-group"><label>الكيان القانوني</label><select onchange="exSet('legal_entity',this.value)">${['الفردي', 'الشركات'].map(x => `<option ${x === c.legal_entity ? 'selected' : ''}>${x}</option>`).join('')}</select></div>` : ''}</div>
     ${vTable(['نوع الضريبة', 'مسجل؟', 'من تاريخ', 'آخر سنة فحص ضريبي', 'المطلوب فحصه'], body, '')}
-    <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:10px">${d.mode === 'ex' ? '<button type="button" class="btn-success" onclick="exSave()">✓ حفظ</button>' : ''}${more && d.id ? `<button type="button" class="btn-gold" onclick="${d.mode === 'ex' ? 'exSave(true)' : `saveBillingClient('${esc(d.id)}',true)`}">حفظ والممول الناقص اللي بعده</button>` : ''}
+    <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:10px">${d.mode === 'ex' ? '<button type="button" class="btn-success" onclick="exSave()">✓ حفظ</button>' : ''}${more && d.id && d.mode !== 'card' ? `<button type="button" class="btn-gold" onclick="${d.mode === 'ex' ? 'exSave(true)' : `saveBillingClient('${esc(d.id)}',true)`}">حفظ والممول الناقص اللي بعده</button>` : ''}
       ${n ? `<span class="muted" style="margin-right:auto">بيانات الفحص كاملة عند <b>${n - exLeft().length}</b> من <b>${n}</b> ممول</span>` : ''}</div></div>`;
 }
 // التواريخ والفترة للحفظ. false = فيه غلط، null = البيانات ما اتحملتش فمفيش حاجة تتغير
@@ -15003,6 +15022,234 @@ async function exNext(after = '') {             // أول ممول ناقص بع
   if (after) await rxLoad();
   const all = exList(), i = all.findIndex(c => c.id === after), nx = [...all.slice(i + 1), ...all.slice(0, Math.max(i, 0))].find(c => exMissing(c).length);
   if (!nx) return showToast('✓ بيانات الفحص كاملة لكل الممولين'); await exForm(nx.id);
+}
+
+/* ═══════════════════ وثيقة بيانات الممول (sql/taxpayer-card.sql) ═══════════════════
+   تقرير من صفحة واحدة لكل ممول. البيانات كلها في «دليل الحسابات» وبتتعدل من هناك بس، واللي ناقص بيطلع «استكمال».
+   الصلاحية: بند «ملف الممول وبيانات الفحص» (رؤية = يشوف ويطبع، تعديل = يعدّل في الدليل). مفيش أتعاب ولا حسابات ولا باسوردات على الوثيقة. */
+const TCD_LAW = { 91: 'قانون 91 لسنة 2005', 6: 'التيسيرات (قانون 6 لسنة 2025)' };
+const TCD_TURN = ['أقل من 500 ألف جنيه', 'من 500 ألف إلى 2 مليون جنيه', 'من 2 إلى 3 مليون جنيه', 'من 3 إلى 10 مليون جنيه', 'من 10 إلى 20 مليون جنيه', 'أكثر من 20 مليون جنيه'];
+const TCD_BOOKS = ['حسابات منتظمة', 'حسابات غير منتظمة', 'بدون حسابات'];
+const TCD_NONE = 'لا يوجد', TCD_GM = ['name', 'code', 'file_status', 'legal_entity', 'accountant', 'reviewer'];      // TCD_GM: يعدّلها المدير العام بس
+let tcdExp = {}, tcdExpAt = 0, tcdMode = 'one', tcdSel = '', tcdPick = new Set(), tcdF = { q: '', law: '', st: '', miss: '' }, tcdGo = null, tcdOld = null, tcdBusy = false;
+const tcdReady = () => tpfFiles.some(f => Object.prototype.hasOwnProperty.call(f, 'card'));
+const tcdSee = f => tpfLvl(f, 'file') >= 1;
+const tcdEdits = x => !isActing() && (x.f ? tcdReady() && tpfLvl(x.f, 'file') >= 2 : isGM());
+const tcdRow = id => { const f = tpfByClient(id) || null, c = tpClients.find(x => x.id === id) || billingClients.find(x => x.id === id); return c && (f ? tcdSee(f) : isGM()) ? { id, f, c } : null; };
+const tcdAll = () => [...new Set([...tpfFiles.map(f => f.client_id).filter(Boolean), ...(isGM() ? tpClients.map(c => c.id) : [])])].map(tcdRow).filter(Boolean).sort((a, b) => a.c.name.localeCompare(b.c.name, 'ar'));
+const tcdNotice = () => tpfReady === true && !tcdReady() && isGM() && tpfFiles.length ? '<div class="panel" style="border-right:4px solid var(--red)"><b>خانات الوثيقة الجديدة لسه مش متفعّلة.</b><p class="muted" style="margin-top:6px">من الإعدادات ← حالة النظام (ملفات SQL) انسخ كود <code>taxpayer-card.sql</code> وشغّله في Supabase، وبعدها حدّث الصفحة.</p></div>' : '';
+
+async function tcdLoad() { await Promise.all([rxLoad(), rcEnsureClients()]); tcdPortal(); }
+// تواريخ انتهاء البطاقة والسجل المتسجلة على البورتال: بتظهر لو الخانة فاضية في الدليل، ومش بتتخزن هنا
+async function tcdPortal() {
+  if (Date.now() - tcdExpAt < 3e5) return; tcdExpAt = Date.now();
+  const tok = (() => { try { return JSON.parse(localStorage.getItem(SESSION_KEY) || 'null')?.token || ''; } catch (e) { return ''; } })(); if (!tok) return;
+  try {
+    const r = await fetch(`${PORTAL_URL}/api/tm/expiries`, { headers: { 'x-app-session': tok } }); if (!r.ok) return;
+    tcdExp = (await r.json()).expiries || {}; if (!Object.keys(tcdExp).length) return;
+    if (currentView === 'taxpayer-card') tcdDraw(); else if (currentView === 'chart-accounts') renderChartDetail();
+  } catch (e) { /* البورتال مش متاح دلوقتي: الخانة بتفضل «استكمال» */ }
+}
+
+// تاريخ جنب حالة الملف: لو الملف مش «مستمر»
+const tcdEndName = st => !tpfTrim(st) || /^(مستمر|ممول جديد)$/.test(tpfTrim(st)) ? '' : /ترك/.test(st) ? 'تاريخ ترك المكتب' : /مؤقت/.test(st) ? 'تاريخ الإيقاف المؤقت' : /شطب|إيقاف|توقف|تصفية/.test(st) ? 'تاريخ التوقف النهائي' : 'تاريخ ترك المكتب أو التوقف';
+function tcdVals(x) {                 // القيمة الفعلية لكل خانة، من مكانها الأصلي
+  const f = x.f || {}, k = f.card || {}, b = billingClients.find(c => c.id === x.id) || {}, p = tcdExp[x.id] || {};
+  return { ...k, file_status: tpfTrim(f.file_status), legal_entity: tpfTrim(f.legal_entity), accountant: tpfTrim(f.accountant), reviewer: tpfTrim(f.reviewer),
+    phone: k.phone || b.report_whatsapp || b.portal_phone || '', email: k.email || b.report_email || b.portal_email || '',
+    tax_card_exp: k.tax_card_exp || p.tax_card_exp || '', cr_exp: k.cr_exp || p.cr_exp || '', adv: k.adv || (k.law === '6' ? 'no' : '') };
+}
+const tcdDays = d => Math.round((Date.parse(d) - Date.parse(cairoToday())) / 864e5);
+const tcdFreq = (x, v, tax) => {      // دورية الإقرار: المكتوب، وإلا من القانون، وإلا من آخر مهمة إقرار نازلة
+  if (tax.key === 'income') return 'سنوي'; const own = v[tax.key + '_freq']; if (own) return FREQ_LABEL[own];
+  if (v.law === '6') return tax.key === 'vat' ? 'ربع سنوي' : 'سنوي';
+  const p = tasks.filter(t => t.tax_kind === tax.ret && (t.tax_client_id === x.id || t.client === x.c.name)).map(t => String(t.tax_period || '')).sort().pop() || '';
+  return /^\d{4}-Q\d$/.test(p) ? 'ربع سنوي' : /^\d{4}-\d{2}$/.test(p) ? 'شهري' : /^\d{4}$/.test(p) ? 'سنوي' : '';
+};
+function tcdData(x) {
+  const v = tcdVals(x), c = x.c, no = s => tpfTrim(s) === TCD_NONE, D = d => d ? stmDate(d) : '';
+  const it = (k, l, t, o = {}) => ({ k, l, t: tpfTrim(t), ...o }), date = (k, l) => it(k, l, D(v[k]), { ltr: 1 });
+  const exp = (k, l, num) => { if (no(v[num])) return it(k, l, TCD_NONE); const n = v[k] ? tcdDays(v[k]) : null; return { ...date(k, l), n, note: n === null || n > 60 ? '' : n < 0 ? 'منتهي' : n === 0 ? 'آخر يوم' : `باقي ${n} يوم` }; };
+  const end = tcdEndName(v.file_status), fis = c.tax_period === 'fiscal';
+  const secs = [['البيانات الأساسية', [it('name', 'اسم الممول', c.name), it('code', 'كود الملف بالمكتب', x.f ? x.f.code || tpfCode(x.f) : '', { ltr: 1 }), it('file_status', 'حالة الملف', v.file_status), ...(end ? [date('end_date', end)] : []),
+      it('trade_name', 'الاسم التجاري', v.trade_name), it('legal_entity', 'الكيان القانوني', v.legal_entity), it('activity', 'النشاط', v.activity), it('address', 'عنوان النشاط', v.address), it('activity_start', 'تاريخ بداية النشاط', D(c.activity_start), { ltr: 1 }), it('branches', 'الفروع', v.branches)]],
+    ['السجلات والبطاقات', [it('tax_no', 'رقم التسجيل الضريبي', v.tax_no, { ltr: 1 }), it('tax_office', 'المأمورية المختصة', v.tax_office), it('file_no', 'رقم الملف الضريبي', v.file_no, { ltr: 1 }), exp('tax_card_exp', 'انتهاء البطاقة الضريبية', 'tax_no'),
+      it('cr_no', 'رقم السجل التجاري', v.cr_no, { ltr: 1 }), exp('cr_exp', 'انتهاء السجل التجاري', 'cr_no'), it('ins_no', 'رقم منشأة التأمينات', v.ins_no, { ltr: 1 })]],
+    ['النظام الضريبي', [it('law', 'القانون المتبع', TCD_LAW[v.law]), ...(v.law === '6' ? [date('law_date', 'تاريخ الانضمام'), ...(v.law_date ? [it('law_date', 'ملتزم به حتى', D(`${+v.law_date.slice(0, 4) + 5}${v.law_date.slice(4)}`), { ltr: 1 })] : [])] : []),
+      it('adv', 'الدفعات المقدمة', { yes: 'خاضع', no: 'غير خاضع' }[v.adv]), ...(v.adv === 'yes' ? [date('adv_date', 'تاريخ الخضوع للدفعات')] : []), it('turnover', 'حجم الأعمال السنوي', v.turnover),
+      it('tax_period', 'الفترة الضريبية', fis ? (c.period_start && c.period_end ? `من ${c.period_start} إلى ${c.period_end}` : '') : 'يناير إلى ديسمبر'), it('books', 'نوع الحسابات', v.books)]],
+    ['المسؤولين والتواصل', [it('manager', 'المدير المسؤول', v.manager), ...(/فرد/.test(v.legal_entity) ? [] : [it('partners', 'الشركاء', v.partners)]), it('phone', 'الموبايل', v.phone, { ltr: 1 }), it('email', 'الإيميل', v.email, { wrap: 1 }),
+      it('accountant', 'المحاسب المسؤول', v.accountant), it('reviewer', 'المراجع', v.reviewer), it('einv_date', 'الفاتورة الإلكترونية', v.einv === 'no' ? 'غير مسجل' : v.einv_date ? `مسجل من ${D(v.einv_date)}` : '')]]];
+  const rows = rxReady === true ? rxClientRows(c) : [], miss = rxReady === true ? exMissing(c) : TP_BASE.map(t => t.key);
+  const taxes = TP_BASE.map(tax => {
+    const k = tax.key, p = rxPrepOf(c, tax), reg = EX_REG[k], T = (key, t, o) => it(key, '', t, o), dash = T('', '—'), name = k === 'vat' || k === 'income' ? tax.label : 'ضريبة ' + tax.label;
+    if (p.last_exam === 'na') return { k, name, cells: [T('', reg ? 'غير مسجل' : RX_NA), dash, dash, dash, dash, dash] };
+    const from = reg ? c[reg] : c.activity_start, last = Math.max(+p.last_exam || 0, exDone(c, tax)), mine = rows.filter(r => r.tax.key === k), lr = tax.ret ? tpLastReturn(c, tax) : null;
+    const need = miss.includes(k) ? '' : [...mine.filter(r => r.kind === 'req').map(r => rxLabel(c, tax, r.ys)), ...mine.filter(r => r.kind === 'exam').map(r => 'جاري فحص ' + rxLabel(c, tax, r.ys))].join('، ') || 'لا يوجد';
+    return { k, name, cells: [T(reg || 'activity_start', from ? 'مسجل' : ''), T(reg || 'activity_start', D(from), { ltr: 1 }), tax.ret ? T(k === 'income' ? '' : k + '_freq', tcdFreq(x, v, tax)) : dash, tax.ret ? T('ret', lr ? lr.label : '') : dash,
+      T('last_' + k, last ? tpLabel(c, tax, last) : p.last_exam === 'none' ? RX_NONE : ''), T('last_' + k, need, { need: need && need !== 'لا يوجد' })] };
+  });
+  const keys = [...secs.flatMap(s => s[1]), ...taxes.flatMap(t => t.cells)].filter(i => !i.t).map(i => i.k);
+  return { v, secs, taxes, end, miss: [...new Set(keys)] };
+}
+const TCD_TH = ['نوع الضريبة', 'الموقف', 'تاريخ التسجيل', 'دورية الإقرار', 'آخر إقرار', 'آخر سنة فحص', 'المطلوب فحصه'];
+const tcdVal = (i, note) => i.t ? (i.ltr ? `<bdi>${esc(i.t)}</bdi>` : i.wrap ? `<span dir="ltr" style="overflow-wrap:anywhere">${esc(i.t)}</span>` : esc(i.t)) + (i.note && (note || i.n < 0) ? ` <span class="${i.n < 0 ? 'miss' : 'tcd-amb'}">${esc(i.note)}</span>` : '') : `<span class="miss" data-f="${esc(i.k)}">استكمال</span>`;
+const tcdMissTxt = n => n === 0 ? 'البيانات كاملة' : n === 1 ? 'ناقص بيان واحد' : n === 2 ? 'ناقص بيانين' : n <= 10 ? `ناقص ${n} بيانات` : `ناقص ${n} بيان`;
+
+/* ── في دليل الحسابات: البيانات للقراءة، والتعديل من زرار واحد ── */
+function tcdPanel(x) {
+  const d = tcdData(x), can = tcdEdits(x);
+  return `<div class="tcd" onclick="tcdFix(event,'${esc(x.id)}')"><div class="tcd-c tcd-bar"><span class="mu">${tcdMissTxt(d.miss.length)}</span><span class="sp"></span>${can ? `<button class="btn-ghost btn-sm" onclick="tcdForm('${esc(x.id)}')">تعديل البيانات</button>` : ''}<button class="btn-primary btn-sm" onclick="tcdShow('${esc(x.id)}')">وثيقة بيانات الممول</button></div>
+    <div class="tcd-g">${d.secs.map(([t, l]) => `<div class="tcd-c"><h3>${t}</h3><dl>${l.map(i => `<dt>${esc(i.l)}</dt><dd>${tcdVal(i, true)}</dd>`).join('')}</dl></div>`).join('')}</div>
+    <div class="tcd-c"><h3>موقف كل ضريبة</h3><div class="tablewrap"><table><thead><tr>${TCD_TH.map(h => `<th>${h}</th>`).join('')}</tr></thead><tbody>${d.taxes.map(t => `<tr><td><b>${esc(t.name)}</b></td>${t.cells.map(i => `<td${i.need ? ' class="need"' : ''}>${tcdVal(i)}</td>`).join('')}</tr>`).join('')}</tbody></table></div></div></div>`;
+}
+function tcdShow(id) { tcdSel = id; tcdMode = 'one'; navigateTo('taxpayer-card'); }
+// الضغط على «استكمال» بيفتح الخانة نفسها في دليل الحسابات
+function tcdFix(e, id) {
+  const m = e.target.closest('.miss[data-f]'); if (!m) return; const k = m.dataset.f, x = tcdRow(id); if (!x) return;
+  if (k === 'ret') return showToast('آخر إقرار بييجي لوحده من مهام الإقرارات لما يتسجل عليها تاريخ التقديم');
+  if (!tcdEdits(x)) return showToast(tcdReady() || !isGM() ? 'التعديل مش مفتوح لك على الممول ده' : 'شغّل ملف taxpayer-card.sql الأول من الإعدادات ← حالة النظام');
+  if (!isGM() && TCD_GM.includes(k)) return showToast('البيان ده بيحدده المدير العام');
+  if (currentView === 'chart-accounts') return tcdForm(id, k);
+  chartSel = pcan('chart-accounts') ? 'c:' + id : 't:' + x.f.id; tcdGo = [id, k]; navigateTo('chart-accounts');
+}
+
+/* ── التعديل ── */
+function tcdForm(id, focus = '') {
+  const x = tcdRow(id); if (!x || !tcdEdits(x)) return denied(); if (!x.f) return openTpfForm('', id);
+  const d = tcdData(x), v = d.v, gm = isGM(), raw = x.f.card || {}, por = tcdExp[id] || {}; tcdOld = { id, v: { ...v, vat_freq: raw.vat_freq || '', payroll_freq: raw.payroll_freq || '' } };
+  const bad = k => d.miss.includes(k), box = (k, l, h, hint = '') => `<div class="form-group" data-w="${k}"><label for="tcd_${k}">${l}</label>${h}${hint ? `<small class="mu">${hint}</small>` : ''}</div>`;
+  const cls = k => bad(k) ? ' class="bad"' : '', ro = k => gm || !TCD_GM.includes(k) ? '' : ' disabled title="يحددها المدير العام"';
+  const inp = (k, l, o = {}) => box(k, l, `<input id="tcd_${k}"${cls(k)} maxlength="500" ${o.ltr ? 'dir="ltr" style="text-align:right"' : ''} placeholder="${bad(k) ? 'استكمال' : ''}" value="${esc(v[k] || '')}">`, o.hint);
+  const day = (k, l, hint) => box(k, l, `<input type="date" id="tcd_${k}"${cls(k)} min="1950-01-01" ${/_exp$/.test(k) ? '' : `max="${cairoToday()}"`} value="${esc(v[k] || '')}">`, hint);
+  const sel = (k, l, opts, blank = 'استكمال') => { const cur = tcdOld.v[k] || '', all = opts.map(o => Array.isArray(o) ? o : [o, o]); if (cur && !all.some(o => o[0] === cur)) all.push([cur, cur]);
+    return box(k, l, `<select id="tcd_${k}"${cls(k)}${ro(k)} onchange="tcdSync('${k}')"><option value="">${blank}</option>${all.map(([a, b]) => `<option value="${esc(a)}" ${a === cur ? 'selected' : ''}>${esc(b)}</option>`).join('')}</select>`); };
+  const yn = (k, l, a) => box(k, l, `<input type="hidden" id="tcd_${k}" value="${esc(v[k] || '')}"><div class="tcd-yn${bad(k) ? ' bad' : ''}" id="tcd_yn_${k}">${a.map(([c, t]) => `<button type="button" data-v="${c}" onclick="document.getElementById('tcd_${k}').value=this.dataset.v;tcdSync('${k}')">${t}</button>`).join('')}</div>`);
+  const ppl = users.filter(u => u.status === 'approved').map(u => u.name), port = k => !raw[k] && por[k] ? 'من البورتال' : '';
+  const fq = k => { const a = tcdFreq(x, { ...v, [k + '_freq']: '' }, TP_BASE.find(t => t.key === k)); return a ? `تلقائي: ${a}` : 'استكمال'; }, sec = (t, h) => `<h3>${t}</h3><div class="tcd-f">${h}</div>`;
+  openVModal('tcdForm', `تعديل بيانات ${esc(x.c.name)}`, `<div class="tcd"><p class="mu">المتسجل قبل كده نازل مكتوب لوحده، والمطلوب الخانات الحمرا بس. لو البيان مش موجود عند الممول أصلاً اكتب «${TCD_NONE}».</p>
+    ${sec('البيانات الأساسية', box('name', 'اسم الممول', `<input value="${esc(x.c.name)}" disabled>`, gm ? `<a href="#" onclick="event.preventDefault();document.getElementById('tcdForm').remove();openTpfForm('${esc(x.f.id)}')">تغيير الاسم أو المسلسل</a>` : '') + box('code', 'كود الملف بالمكتب', `<input dir="ltr" style="text-align:right" value="${esc(x.f.code || tpfCode(x.f))}" disabled>`, 'بيتحسب لوحده')
+      + sel('file_status', 'حالة الملف', tpfList('status').map(s => s.value)) + day('end_date', d.end || 'تاريخ ترك المكتب') + inp('trade_name', 'الاسم التجاري') + sel('legal_entity', 'الكيان القانوني', tpfList('entity').map(s => s.value)) + inp('activity', 'النشاط') + inp('address', 'عنوان النشاط') + inp('branches', 'الفروع'))}
+    ${sec('السجلات والبطاقات', inp('tax_no', 'رقم التسجيل الضريبي', { ltr: 1 }) + inp('tax_office', 'المأمورية المختصة') + inp('file_no', 'رقم الملف الضريبي', { ltr: 1 }) + day('tax_card_exp', 'انتهاء البطاقة الضريبية', port('tax_card_exp')) + inp('cr_no', 'رقم السجل التجاري', { ltr: 1 }) + day('cr_exp', 'انتهاء السجل التجاري', port('cr_exp')) + inp('ins_no', 'رقم منشأة التأمينات', { ltr: 1 }))}
+    ${sec('النظام الضريبي', yn('law', 'القانون المتبع', [['91', 'قانون 91'], ['6', 'التيسيرات']]) + day('law_date', 'تاريخ الانضمام للتيسيرات') + yn('adv', 'الدفعات المقدمة', [['yes', 'خاضع'], ['no', 'غير خاضع']]) + day('adv_date', 'تاريخ الخضوع للدفعات المقدمة') + sel('turnover', 'حجم الأعمال السنوي', TCD_TURN) + sel('books', 'نوع الحسابات', TCD_BOOKS)
+      + sel('vat_freq', 'دورية إقرار القيمة المضافة', [['monthly', 'شهري'], ['quarterly', 'ربع سنوي']], fq('vat')) + sel('payroll_freq', 'دورية إقرار المرتبات', [['monthly', 'شهري'], ['quarterly', 'ربع سنوي'], ['annual', 'سنوي']], fq('payroll')))}
+    ${sec('المسؤولين والتواصل', inp('manager', 'المدير المسؤول') + inp('partners', 'الشركاء ونسبهم') + inp('phone', 'الموبايل', { ltr: 1 }) + inp('email', 'الإيميل', { ltr: 1 }) + sel('accountant', 'المحاسب المسؤول', ppl) + sel('reviewer', 'المراجع', ppl) + yn('einv', 'الفاتورة الإلكترونية', [['yes', 'مسجل'], ['no', 'غير مسجل']]) + day('einv_date', 'تاريخ التسجيل في الفاتورة الإلكترونية'))}
+    <div id="exBox"></div>
+    <div class="tcd-foot"><button class="btn-primary" onclick="tcdSave()">حفظ</button><button class="btn-gold" onclick="tcdSave(true)">حفظ والممول الناقص اللي بعده</button><button class="btn-ghost" onclick="document.getElementById('tcdForm').remove()">إلغاء</button></div></div>`, 1000);
+  if (v.einv_date && !v.einv) document.getElementById('tcd_einv').value = tcdOld.v.einv = 'yes';
+  tcdSync(); if (exHas() && exCan(x.c)) exInit(x.c, 'card').then(() => tcdFocus(focus)); tcdFocus(focus);
+}
+function tcdFocus(k) {
+  const box = document.getElementById('tcdForm'); if (!k || !box) return;
+  const el = /^last_/.test(k) ? box.querySelector(`#exBox tr[data-tax="${k.slice(5)}"] select`) : box.querySelector(`#tcd_yn_${k} button, #tcd_${k}:not([type=hidden]), #exBox [data-k="${k}"]`) || (/_reg_date$/.test(k) ? box.querySelector(`#exBox tr[data-tax="${k.split('_')[0]}"] button`) : null);
+  if (el) { el.scrollIntoView({ block: 'center' }); el.focus({ preventScroll: true }); }
+}
+function tcdSync(changed) {
+  const g = k => document.getElementById('tcd_' + k), show = (k, on) => { document.querySelector(`#tcdForm [data-w="${k}"]`).hidden = !on; };
+  if (changed === 'law') g('adv').value = g('law').value === '6' ? 'no' : tcdOld.v.law === '6' ? '' : g('adv').value;      // التيسيرات معفية من الدفعات المقدمة
+  ['law', 'adv', 'einv'].forEach(k => document.querySelectorAll(`#tcd_yn_${k} button`).forEach(b => { b.classList.toggle('on', b.dataset.v === g(k).value); b.setAttribute('aria-pressed', b.dataset.v === g(k).value); }));
+  const end = tcdEndName(g('file_status').value); show('end_date', !!end); if (end) document.querySelector('#tcdForm [data-w="end_date"] label').textContent = end;
+  show('law_date', g('law').value === '6'); show('adv_date', g('adv').value === 'yes'); show('einv_date', g('einv').value === 'yes'); show('partners', !/فرد/.test(g('legal_entity').value));
+}
+async function tcdSave(next = false) {
+  const o = tcdOld, x = o && tcdRow(o.id); if (!x || !x.f || tcdBusy || !document.getElementById('tcdForm')) return; if (!tcdEdits(x)) return denied();
+  const gm = isGM(), row = {}, up = {}, at = k => document.getElementById('tcd_' + k);
+  for (const el of document.querySelectorAll('#tcdForm [id^="tcd_"]:not([id^="tcd_yn_"])')) {
+    const k = el.id.slice(4), val = el.value.trim();
+    if (el.type === 'date' && el.validity.badInput) { el.focus(); return showToast('فيه تاريخ مش مكتوب كامل'); }
+    if (el.type === 'date' && val && (val < '1950-01-01' || (el.max && val > el.max))) { el.focus(); return showToast('راجع التواريخ: فيه تاريخ في المستقبل أو قديم جداً'); }
+    if (val === (o.v[k] || '')) continue;
+    if (['file_status', 'legal_entity', 'accountant'].includes(k)) { if (gm) up[k] = val || null; } else if (k !== 'reviewer' || gm) row[k] = val;
+  }
+  if (at('law').value === '6' && at('turnover').value === TCD_TURN[5] && !confirm('قانون التيسيرات لحد 20 مليون جنيه في السنة، وانت مختار «أكثر من 20 مليون». تكمّل الحفظ؟')) return;
+  const ex = exD && exD.mode === 'card' && exD.id === o.id && document.querySelector('#tcdForm #exBox table') ? exRead() : null; if (ex === false) return;
+  tcdBusy = true;
+  try {
+    if (Object.keys(row).length) { const r = await db.rpc('tpf_card_save', { p_client_id: o.id, p_row: row }); if (r.error) return showToast('خطأ: ' + r.error.message); }
+    if (ex) { const { name_en, ...e } = ex, r = await db.rpc('exam_data_save', { p_client_id: o.id, p_row: { ...e, last: exChanged() } }); if (r.error) return showToast('خطأ: ' + r.error.message);
+      if (gm && name_en !== undefined) { const u = await db.from('billing_clients').update({ name_en }).eq('id', o.id); if (u.error) return showToast('خطأ: ' + u.error.message); } }
+    if (Object.keys(up).length) { const r = await db.from('taxpayer_files').update({ ...up, code: tpfCode({ ...x.f, ...up }), updated_by: currentUser.name, updated_at: new Date().toISOString() }).eq('id', x.f.id); if (r.error) return showToast('خطأ: ' + r.error.message); portalSync(); }
+    await logActivity('user', 'تعديل بيانات ممول', x.c.name);
+    document.getElementById('tcdForm')?.remove(); showToast('اتحفظ ✓');
+    await Promise.all([fetchTaxpayerFiles(), rxLoad()]);
+    if (currentView === 'chart-accounts') { renderChartList(); renderChartDetail(); }
+    if (next) tcdNext(o.id);
+  } finally { tcdBusy = false; }
+}
+const tcdTodo = x => tcdData(x).miss.filter(k => k !== 'ret' && (isGM() || !TCD_GM.includes(k)));
+function tcdNext(after) {             // الممول الناقص اللي بعده بالترتيب الأبجدي، وبعد الآخر بيلف من الأول
+  const all = tcdAll().filter(x => x.f && tcdEdits(x) && !tcdEndName(x.f.file_status)), i = all.findIndex(x => x.id === after), nx = [...all.slice(i + 1), ...all.slice(0, Math.max(i, 0))].find(x => tcdTodo(x).length);
+  if (!nx) return showToast('✓ بيانات كل الممولين كاملة');
+  chartSel = pcan('chart-accounts') ? 'c:' + nx.id : 't:' + nx.f.id; if (currentView === 'chart-accounts') { renderChartList(); renderChartDetail(); }
+  tcdForm(nx.id, tcdTodo(nx)[0]);
+}
+
+/* ── الوثيقة نفسها: صفحة A4 على ورق المكتب ── */
+const TCD_DOC_CSS = `<style>.stm.tcdoc{break-after:page}.stm.tcdoc:last-child{break-after:auto}.tcdoc .hd{padding-top:11px;padding-bottom:9px}.tcdoc .emb{width:60px;height:60px}.tcdoc .emb img{width:32px}.tcdoc .pg{padding-top:10px}.tcdoc .two{display:grid;grid-template-columns:1fr 1fr;gap:0 22px}.tcdoc .kv{display:grid;grid-template-columns:112px minmax(0,1fr);margin:0;font-size:10.5px;line-height:1.5}.tcdoc .kv dt,.tcdoc .kv dd{margin:0;padding:2.6px 6px;border-bottom:1px solid #E9E6DD}.tcdoc .kv dt{color:#6B7385}.tcdoc .kv dd{font-weight:700;color:#0A1830;overflow-wrap:anywhere}.tcdoc .cl{margin:9px 0 3px;padding:4px 10px}.tcdoc table tbody td{padding:4px 5px}.tcdoc .miss{color:#a52d24;font-weight:800}.tcdoc .sign{margin-top:12px}.tcdoc .sign .c{width:72px;height:72px}.tcdoc .ft{margin-top:6px}</style>`;
+const tcdTitle = x => `وثيقة بيانات الممول — ${x.c.name}`;
+function tcdDoc(x, css = true) {
+  const d = tcdData(x), v = d.v, today = stmDate(cairoToday()), micro = `<div class="micro">${'HAMADA AHMED ALI · ACCOUNTING · AUDITING · TAXATION · '.repeat(24)}</div>`;
+  const reg = [OFFICE_INFO.reg && `رقم القيد بسجل المحاسبين والمراجعين: <b>${esc(OFFICE_INFO.reg)}</b>`, OFFICE_INFO.tax && `رقم التسجيل الضريبي: <b>${esc(OFFICE_INFO.tax)}</b>`].filter(Boolean).join('<br>');
+  return `${css ? STM_CSS + TCD_DOC_CSS : ''}<div class="stm tcdoc"><img class="stmt-wm" style="position:absolute" src="${LOGO_NAVY_URL}" alt=""><div class="body">
+    <div class="hd"><div class="emb"><div><img src="${LOGO_URL}" alt=""></div></div><div class="brand"><div class="en">Hamada Ahmed Ali</div><div class="tag">ACCOUNTING · AUDITING · TAXATION</div><div class="ar">مكتب حمادة أحمد علي — محاسبون ومراجعون</div></div>${reg ? `<div class="reg">${reg}</div>` : ''}</div><div class="goldline"></div>${micro}
+    <div class="pg"><div class="title"><h1>وثيقة بيانات الممول<span class="en">TAXPAYER DATA SHEET</span></h1><dl class="meta"><dt>كود الملف</dt><dd><bdi>${esc(x.f ? x.f.code || tpfCode(x.f) : '—')}</bdi></dd><dt>تاريخ الطباعة</dt><dd class="num">${today}</dd></dl></div>
+      <div style="margin:9px 0 0"><div class="who" style="font-size:18px">${esc(x.c.name)}</div>${v.tax_no ? `<div class="ent">رقم التسجيل الضريبي <bdi>${esc(v.tax_no)}</bdi></div>` : ''}</div>
+      <div class="two">${d.secs.map(([t, l]) => `<div><div class="cl"><b>${t}</b></div><dl class="kv">${l.map(i => `<dt>${esc(i.l)}</dt><dd>${tcdVal(i)}</dd>`).join('')}</dl></div>`).join('')}</div>
+      <div class="cl"><b>موقف كل ضريبة</b><span>حتى ${today}</span></div><table><colgroup><col style="width:16%"><col style="width:11%"><col style="width:13%"><col style="width:13%"><col style="width:16%"><col style="width:12%"><col style="width:19%"></colgroup><thead><tr>${TCD_TH.map((h, i) => `<th${i ? '' : ' class="r"'}>${h}</th>`).join('')}</tr></thead>
+        <tbody>${d.taxes.map(t => `<tr><td class="r bal">${esc(t.name)}</td>${t.cells.map(i => `<td>${tcdVal(i)}</td>`).join('')}</tr>`).join('')}</tbody></table>
+      <div class="sign"><div class="s"><b>إعداد</b><i></i>${esc(v.accountant || 'المحاسب المسؤول')}</div><div class="s"><b>مراجعة</b><i></i>${esc(v.reviewer || 'المراجع')}</div><div class="stamp"><div class="s" style="flex:1"><b>اعتماد</b><i></i>المدير المسئول</div><div class="c"><div>ختم<br>المكتب</div></div></div></div></div>
+    ${micro}<div class="ft"><div class="in"><span>طبعها: ${esc(currentUser.name)}، <bdi>${today}</bdi></span><span>${esc(tcdTitle(x))}</span></div></div></div></div>`;
+}
+function tcdOut(kind) {               // طباعة / PDF / واتساب للممول المفتوح
+  const x = tcdRow(tcdSel); if (!x) return showToast('اختار الممول');
+  reportStash = { title: tcdTitle(x), html: tcdDoc(x), opts: { wide: false, task: { client: x.c.name } } };
+  return kind === 'wa' ? openReportExport('c') : reportChoose(kind, 'tcdPdf');
+}
+
+/* ── صفحة «وثيقة بيانات الممول» ── */
+async function renderTcd(el) {
+  el.innerHTML = '<div class="panel empty">جاري التحميل…</div>';
+  await Promise.all([fetchTaxpayerFiles(), tcdLoad()]); if (currentView !== 'taxpayer-card') return;
+  el.innerHTML = `<div class="tcd" id="tcdPage"></div>`; tcdDraw();
+}
+const tcdHits = () => { const q = tcdF.q.trim().toLowerCase(); return tcdAll().map(x => ({ x, d: tcdData(x) })).filter(({ x, d }) => (!q || [x.c.name, d.v.tax_no, d.v.cr_no, x.f && x.f.code, d.v.trade_name].some(s => String(s || '').toLowerCase().includes(q)))
+  && (!tcdF.law || (tcdF.law === '-' ? !d.v.law : d.v.law === tcdF.law)) && (!tcdF.st || d.v.file_status === tcdF.st) && (!tcdF.miss || (tcdF.miss === '1') === d.miss.length > 0)); };
+function tcdDraw() {
+  const box = document.getElementById('tcdPage'); if (!box) return; const all = tcdAll();
+  if (!all.length) { box.innerHTML = tpfNotice() + '<div class="panel empty">مفيش ممولين مفتوحين لك</div>'; return; }
+  if (!all.some(x => x.id === tcdSel)) tcdSel = all[0].id;
+  const x = tcdRow(tcdSel), n = tcdMode === 'one' ? tcdData(x).miss.length : 0, opt = (v, l, cur) => `<option value="${esc(v)}" ${v === cur ? 'selected' : ''}>${esc(l)}</option>`;
+  const seg = `<div class="tcd-seg" role="group">${[['one', 'ممول ممول'], ['all', 'كل الممولين']].map(([k, l]) => `<button type="button" class="${tcdMode === k ? 'on' : ''}" aria-pressed="${tcdMode === k}" onclick="tcdMode='${k}';tcdDraw()">${l}</button>`).join('')}</div>`;
+  box.innerHTML = `<div class="tcd-hd"><h1>وثيقة بيانات الممول</h1>${seg}</div>${tcdNotice()}` + (tcdMode === 'one'
+    ? `<div class="tcd-c tcd-bar"><select aria-label="الممول" onchange="tcdSel=this.value;tcdDraw()">${all.map(a => opt(a.id, a.c.name, tcdSel)).join('')}</select><span class="mu">${tcdMissTxt(n)}${n && tcdEdits(x) ? '. اضغط على «استكمال» عشان تكمّلها في دليل الحسابات' : ''}</span><span class="sp"></span>
+        <button class="btn-ghost" onclick="tcdOut('wa')">إرسال واتساب</button><button class="btn-ghost" id="tcdPdf" onclick="tcdOut('pdf')">تحميل PDF</button><button class="btn-primary" onclick="tcdOut('print')">طباعة</button></div>
+      <div class="tcd-sheet" onclick="tcdFix(event,'${esc(tcdSel)}')"><div>${tcdDoc(x)}</div></div>`
+    : `<div class="tcd-flt"><input type="search" placeholder="ابحث بالاسم أو الكود أو رقم التسجيل" value="${esc(tcdF.q)}" oninput="tcdF.q=this.value;tcdRows()">
+        <select aria-label="القانون" onchange="tcdF.law=this.value;tcdRows()">${opt('', 'كل القوانين', tcdF.law) + opt('91', 'قانون 91', tcdF.law) + opt('6', 'التيسيرات', tcdF.law) + opt('-', 'القانون ناقص', tcdF.law)}</select>
+        <select aria-label="حالة الملف" onchange="tcdF.st=this.value;tcdRows()">${opt('', 'كل حالات الملف', tcdF.st)}${tpfList('status').map(s => opt(s.value, s.value, tcdF.st)).join('')}</select>
+        <select aria-label="اكتمال البيانات" onchange="tcdF.miss=this.value;tcdRows()">${opt('', 'الكامل والناقص', tcdF.miss) + opt('1', 'الناقص بس', tcdF.miss) + opt('0', 'الكامل بس', tcdF.miss)}</select>
+        <span class="sp"></span><button class="btn-ghost" onclick="tcdExcel()">تصدير Excel</button><button class="btn-primary" id="tcdPrintSel" onclick="tcdPrintPicked()"></button></div>
+      <div class="tcd-c" style="padding:0"><div class="tablewrap"><table class="tcd-t"><thead><tr><th><input type="checkbox" aria-label="اختيار الكل" id="tcdPickAll" onchange="tcdPickAll(this.checked)"></th>${['الممول', 'النشاط', 'رقم التسجيل الضريبي', 'السجل التجاري', 'القيمة المضافة', 'القانون المتبع', 'البطاقة الضريبية', 'الناقص', ''].map(h => `<th>${h}</th>`).join('')}</tr></thead><tbody id="tcdBody"></tbody></table></div></div><p class="mu" id="tcdCount"></p>`);
+  if (tcdMode === 'all') tcdRows();
+}
+function tcdRows() {
+  const hits = tcdHits(), by = (d, k) => d.secs.flatMap(s => s[1]).find(i => i.k === k), M = '<span class="miss">استكمال</span>';
+  document.getElementById('tcdBody').innerHTML = hits.map(({ x, d }) => { const e = by(d, 'tax_card_exp'), end = d.end && by(d, 'end_date'), vat = d.taxes.find(t => t.k === 'vat').cells[0].t;
+    return `<tr><td><input type="checkbox" aria-label="اختيار ${esc(x.c.name)}" ${tcdPick.has(x.id) ? 'checked' : ''} onchange="tcdPick[this.checked?'add':'delete']('${esc(x.id)}');tcdPickTxt()"></td><td><b>${esc(x.c.name)}</b>${d.end ? `<small class="mu">${esc(d.v.file_status)}${end.t ? ` من <bdi>${esc(end.t)}</bdi>` : ''}</small>` : ''}</td><td>${esc(d.v.activity || '') || M}</td><td>${d.v.tax_no ? `<bdi>${esc(d.v.tax_no)}</bdi>` : M}</td><td>${d.v.cr_no ? `<bdi>${esc(d.v.cr_no)}</bdi>` : M}</td><td>${esc(vat) || M}</td><td>${{ 91: 'قانون 91', 6: 'التيسيرات' }[d.v.law] || M}</td>
+      <td>${!e.t ? M : e.n == null ? esc(e.t) : e.note ? `<span class="${e.n < 0 ? 'miss' : 'tcd-amb'}">${esc(e.note)}</span>` : '<span class="tcd-ok">سارية</span>'}</td><td>${d.miss.length ? d.miss.length : '<span class="tcd-ok">كاملة</span>'}</td><td><button class="btn-ghost btn-sm" onclick="tcdSel='${esc(x.id)}';tcdMode='one';tcdDraw()">فتح</button></td></tr>`; }).join('') || '<tr><td colspan="10" class="empty">مفيش ممولين بالاختيار ده</td></tr>';
+  document.getElementById('tcdCount').textContent = `${hits.length} ممول${isGM() ? '' : '. بيظهر هنا الممولين المفتوحين لك بس'}`; tcdPickTxt();
+}
+function tcdPickTxt() { const b = document.getElementById('tcdPrintSel'), n = tcdAll().filter(x => tcdPick.has(x.id)).length; if (b) { b.textContent = `طباعة وثائق المختارين (${n})`; b.disabled = !n; } }
+function tcdPickAll(on) { tcdHits().forEach(({ x }) => tcdPick[on ? 'add' : 'delete'](x.id)); tcdRows(); }
+function tcdPrintPicked() {
+  const l = tcdAll().filter(x => tcdPick.has(x.id)); if (!l.length) return;
+  reportStash = { title: `وثائق بيانات الممولين (${l.length})`, html: l.map((x, i) => tcdDoc(x, !i)).join(''), opts: { wide: false } }; reportChoose('print');
+}
+function tcdExcel() {                 // المختارين، ولو مفيش اختيار فاللي ظاهر في الجدول
+  const hits = tcdHits(), rows = tcdPick.size && hits.some(h => tcdPick.has(h.x.id)) ? hits.filter(h => tcdPick.has(h.x.id)) : hits; if (!rows.length) return showToast('مفيش بيانات');
+  const heads = []; rows.forEach(({ d }) => d.secs.forEach(s => s[1].forEach(i => { if (!heads.includes(i.l)) heads.push(i.l); })));
+  const th = TCD_TH.slice(1), tx = TP_BASE.flatMap((t, n) => th.map(h => `${rows[0].d.taxes[n].name}: ${h}`)), out = i => !i ? '' : i.t || 'استكمال';
+  exportRowsExcel('وثيقة_بيانات_الممولين', [...heads, ...tx, 'عدد البيانات الناقصة'], rows.map(({ d }) => { const m = Object.fromEntries(d.secs.flatMap(s => s[1]).map(i => [i.l, i])); return [...heads.map(h => out(m[h])), ...d.taxes.flatMap(t => t.cells.map(out)), d.miss.length]; }));
 }
 
 /* ── شيت بيانات الفحص (دليل الحسابات، المدير العام): بينزل بكل الممولين واللي متسجل، ويتملا ويترفع مرة واحدة ──
