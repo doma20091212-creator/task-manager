@@ -615,6 +615,18 @@ body.rep-en .stm{direction:ltr!important;font-family:'Inter','Segoe UI',Arial,'C
 .sus-type b,.sus-type small{display:block}.sus-type input{position:absolute;opacity:0;width:auto}.sus-type:focus-within{outline:2px solid var(--gold)}.sus-type.on,.sus-item.on{border-color:#B23B31;background:#FDF4F3}
 .sus-item input,.sus-open input{width:auto;accent-color:#B23B31}.sus-open{display:flex;gap:8px;align-items:center;margin-bottom:14px}
 .sus-prev{background:#FDF4F3;border:1px solid #EBC9C5;border-radius:12px;padding:12px 16px;line-height:2;margin:4px 0 14px}.sus-prev b{color:#B23B31}
+/* استكمال البيانات */
+#dqBar,.dq-note{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;background:#fff6df;color:#4a3a10;border:1px solid var(--gold);border-radius:10px;padding:10px 14px;line-height:1.8}
+#dqBar{margin:14px 24px 0}#dqBar[hidden]{display:none}#dqBar span{display:block;font-size:13px}.dq-note{margin-bottom:12px;font-size:13px}.dq-note>div{flex:1 1 260px}
+#dqBar.soft,.dq-note.soft{background:#f3f0ea;border-color:#d9d2c2;color:#4a4a4a}
+.dq-f{display:inline-flex;align-items:center;gap:6px;border:1px solid #d9d2c2;background:#f3f0ea;color:#4a4a4a;border-radius:8px;padding:2px 8px;margin:2px 0;font-size:12.5px;white-space:nowrap}
+.dq-f.must{background:#fdecea;border-color:#e3b1ac;color:#8e2a20}.dq-f button{background:none;border:0;padding:4px 0;font:inherit;font-size:11.5px;text-decoration:underline;color:inherit;cursor:pointer}
+.dq-fs{display:flex;flex-wrap:wrap;gap:6px;min-width:0}#dqBar .dq-i,.dq-note .dq-i{display:inline}#dqBar .dq-i svg,.dq-note .dq-i svg{vertical-align:-3px}
+.dq-leg{margin-bottom:12px;line-height:2.2}
+.dq-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-top:14px}
+.dq-cards button{text-align:right;background:var(--white);color:var(--navy-deep);border:1px solid var(--line,#e5e0d5);border-radius:10px;padding:10px 12px;cursor:pointer;font:inherit;display:grid;gap:4px}
+.dq-cards button.on{border-color:var(--gold);box-shadow:0 0 0 2px var(--gold-light)}.dq-cards b{font-size:20px}.dq-cards i{display:block;height:5px;border-radius:3px;background:#ece7db;overflow:hidden}.dq-cards u{display:block;height:100%}.dq-cards small{font-size:12px;color:#5f5b52}
+@media(max-width:800px){#dqBar{margin:10px 12px 0}}
 </style>
 <style id="look">
 /* ═══════════════════ شكل 2027: ألوان قابلة للاختيار وتصميم موحّد مع البوابة ═══════════════════
@@ -2084,6 +2096,7 @@ if (typeof XLSX !== 'undefined') {
   U.json_to_sheet = (rows, o) => json(repEn() ? rows.map(r => Object.fromEntries(Object.entries(r).map(([k, v]) => [trEn(k), cell(v)]))) : rows, o);
   U.book_append_sheet = (wb, ws, name, ...r) => app(wb, ws, repEn() && name ? trEn(name).replace(/[\\\/?*:\[\]]/g, ' ').slice(0, 31) : name, ...r);
   XLSX.writeFile = (wb, name, ...r) => {
+    if (!wb.dqOk && !dqXlsx(wb, name, n => { wb.dqOk = true; XLSX.writeFile(wb, n, ...r); })) return;
     if (repEn()) {
       wb.Workbook = { ...(wb.Workbook || {}), Views: [{ RTL: false }] };
       Object.values(wb.Sheets || {}).forEach(ws => { ws['!views'] = [{ rightToLeft: false }]; });
@@ -2536,6 +2549,7 @@ async function enterApp() {
   if (!currentUser) return;
   await sapLoad().catch(e => console.error('sap:', e));
   await Promise.all([hwLoad().catch(e => console.error('hourly:', e)), attLoad().catch(e => console.error('attendance:', e)), susLoad().catch(e => console.error('suspension:', e)), msLoad().catch(e => console.error('messages:', e)), outPoll().catch(e => console.error('task tries:', e)), phLoad().catch(e => console.error('photos:', e)), hqLoad().catch(e => console.error('hire docs:', e)), regLoad().catch(e => console.error('regulation:', e))]);
+  await dqLoad().catch(e => console.error('data check:', e));
   hrTab = ''; gmAlerts = { drafts: 0, quality: 0 };
   buildSidebar();
   setupRealtime(); msStart();
@@ -2554,6 +2568,7 @@ const NAV_GROUPS = { tasks: { label: 'المهام', icon: '📋' }, tax: { labe
 const SECTIONS = [
   { key: 'home', icon: '🏠', label: 'الرئيسية', pages: [['dashboard', 'الرئيسية']] },
   { key: 'day', icon: '📊', label: 'التقرير اليومي الشامل', pages: [['gm-daily', 'التقرير اليومي الشامل']] },
+  { key: 'data-check', icon: '⚠️', label: 'استكمال البيانات', pages: [['data-check', 'استكمال البيانات']] },
   { key: 'messages', icon: '💬', label: 'الرسائل', pages: [['messages', 'الرسائل']] },
   { key: 'tasks-home', group: 'tasks', icon: '📋', label: 'نظرة عامة', pages: [['tasks-home', 'نظرة عامة']] },
   { key: 'tasks-all', group: 'tasks', icon: '📋', label: 'كل المهام', pages: [['tasks-all', 'كل المهام']] },
@@ -2580,14 +2595,14 @@ const SECTIONS = [
   { key: 'rep-home', group: 'rep', icon: '📑', label: 'نظرة عامة', pages: [['rep-home', 'نظرة عامة']] },
   { key: 'rep-perf', group: 'rep', icon: '⭐', label: 'أداء الموظفين', pages: [['ratings', 'تقييم المحاسبين', 'تقييم المحاسبين', '⭐'], ['rep-done', 'الإنجازات', 'إنجازات الموظفين', '🗓️'], ['rep-hours', 'الساعات', 'تقرير الساعات', '⏱️']] },
   { key: 'rep-tasks', group: 'rep', icon: '📋', label: 'المهام والمكافآت', pages: [['rep-tasks', 'المهام والمكافآت']] },
-  { key: 'my-work', personal: true, icon: '📋', label: 'مهامي', pages: [['my-tasks', 'كل مهامي', 'مهامي', '📋'], ['my-today', 'اليوم', 'متابعة اليوم', '📅'], ['task-review', 'للمراجعة', 'للمراجعة', '🔍'], ['my-completed', 'المنجزات', 'المنجزات', '✅'], ['obligations', 'جدول الالتزامات', 'جدول الالتزامات', '🗓️'], ['exam-sessions', 'مواعيد جلسات لجان ومحاكم', 'مواعيد جلسات لجان ومحاكم', '⚖️'], ['sap-check', 'متابعة الساب', 'متابعة منظومة الساب', '🔁'], ['required-exams', 'الفحوصات المطلوبة', 'الفحوصات الضريبية المطلوبة', '📋']] },
+  { key: 'my-work', personal: true, icon: '📋', label: 'مهامي', pages: [['my-tasks', 'كل مهامي', 'مهامي', '📋'], ['my-today', 'اليوم', 'متابعة اليوم', '📅'], ['data-check', 'استكمال البيانات', 'استكمال البيانات', '⚠️'], ['task-review', 'للمراجعة', 'للمراجعة', '🔍'], ['my-completed', 'المنجزات', 'المنجزات', '✅'], ['obligations', 'جدول الالتزامات', 'جدول الالتزامات', '🗓️'], ['exam-sessions', 'مواعيد جلسات لجان ومحاكم', 'مواعيد جلسات لجان ومحاكم', '⚖️'], ['sap-check', 'متابعة الساب', 'متابعة منظومة الساب', '🔁'], ['required-exams', 'الفحوصات المطلوبة', 'الفحوصات الضريبية المطلوبة', '📋']] },
   { key: 'my-daily', personal: true, icon: '📝', label: 'أعمالي اليومية', pages: [['my-daily', 'أعمالي اليومية']] },
   { key: 'my-money', personal: true, icon: '💰', label: 'العهدة والصرف', pages: [['my-custody', 'عهدتي', 'عهدتي', '💰'], ['cash-vouchers', 'أذون الصرف', 'إذن صرف نقدية', '💵']] },
   { key: 'my-file', personal: true, icon: '👤', label: 'ملفي', pages: [['my-attendance', 'الحضور والانصراف', 'حضوري وانصرافي', '🕘'], ['my-payroll', 'المرتب', 'مرتبي', '💵'], ['my-bonuses', 'المكافآت', 'مكافآتي', '🏆'], ['my-docs', 'مسوغات التعيين', 'مسوغات التعيين', '📂'], ['my-perm', 'طلب إذن', 'طلب إذن', '📨'], ['my-reg', 'اللائحة والإقرارات', 'اللائحة والإقرارات', '📘']] },
   { key: 'settings', icon: '⚙️', label: 'الإعدادات', pages: [['settings', 'الإعدادات', 'الإعدادات', '⚙️'], ['guides', 'دليل الإجراءات', 'دليل الإجراءات', '📘']] },
 ];
 // صفحات مشتركة: بتروح لقسم الإدارة لو المستخدم عنده صفحات تانية فيه، وإلا بتتحط مع صفحاته الشخصية
-const SHARED_PAGES = { 'obligations': ['tax', 'my-work'], 'task-review': ['tasks', 'my-work'], 'exam-sessions': ['tax', 'my-work'], 'sap-check': ['tax', 'my-work'], 'required-exams': ['tax', 'my-work'], 'cash-vouchers': ['fin', 'my-money'] };
+const SHARED_PAGES = { 'data-check': ['data-check', 'my-work'], 'obligations': ['tax', 'my-work'], 'task-review': ['tasks', 'my-work'], 'exam-sessions': ['tax', 'my-work'], 'sap-check': ['tax', 'my-work'], 'required-exams': ['tax', 'my-work'], 'cash-vouchers': ['fin', 'my-money'] };
 const navKey = sec => sec.group || sec.key;
 function navSections() {        // المسموح فقط، والقسم الفاضي بيختفي. الصفحات الشخصية مش للمدير العام
   const allowed = (sec, id) => !(sec.personal && isGM()) && routeAllowed(id);
@@ -2744,6 +2759,7 @@ function navigateTo(view) {
   if (view.startsWith('hr-')) { hrTab = view; view = 'hr'; }
   if (view === 'hr' && !routeAllowed(hrTab)) hrTab = (hrTabs()[0] || [''])[0];
   currentView = view; syncRepLang();
+  const dq0 = document.getElementById('dqBar'); if (dq0) dq0.hidden = true;      // بيرجع بعد ما الصفحة تتحمّل
   markNav();
   const main = document.getElementById('mainContent');
   let pending = null;
@@ -2799,6 +2815,7 @@ function navigateTo(view) {
     case 'rep-tasks': pending = renderRepTasks(main); break;
     case 'tax-position': main.innerHTML = `<div class="section-title"><span class="accent">⚖️</span> الموقف الضريبي ${repLangBtn()}</div><div id="reportBody"></div>`; pending = renderTaxPosition(document.getElementById('reportBody')); break;
     case 'tax-amounts': main.innerHTML = '<div class="section-title"><span class="accent">💵</span> مبالغ الإقرارات والسداد</div><div id="reportBody"></div>'; renderTaxReports(document.getElementById('reportBody')); break;
+    case 'data-check': pending = renderDataCheck(main); break;
     case 'ratings': pending = renderRatings(main); break;
     case 'office-expenses': pending = renderOfficeExpenses(main); break;
     case 'client-statement': main.innerHTML = '<div id="reportBody"></div>'; pending = renderClientStatement(document.getElementById('reportBody')); break;
@@ -2811,6 +2828,7 @@ function navigateTo(view) {
   if (view === 'my-tasks') Promise.resolve(pending).then(() => { if (currentView === view && !main.querySelector('.hq-note')) main.insertAdjacentHTML('afterbegin', hqBanner()); });
   if (susOn() && ['dashboard', 'tasks-all', 'tasks-today', 'my-tasks', 'my-today', 'my-attendance'].includes(view))
     Promise.resolve(pending).then(() => { if (currentView === view && !main.querySelector('.sus-card')) main.insertAdjacentHTML('afterbegin', susCard()); });
+  dqAfter(view, pending);
   if (isActing()) {
     const addBanner = () => { if (!main.querySelector('.acting-banner')) main.insertAdjacentHTML('afterbegin',
       `<div class="acting-banner">🔁 أنت تعمل الآن بصفة <b>${esc(currentUser.name)}</b> — أي إضافة أو تعديل هيتسجل باسمه
@@ -5290,7 +5308,7 @@ window.print = function () {
   const title = (t ? t.getAttribute('data-report-title') : h1 ? h1.textContent : 'تقرير').replace(/^Hamada Ahmed Ali\s*[—-]\s*/, '').trim() || 'تقرير';
   reportStash = { title, html: area.innerHTML, opts: { watermark: area.innerHTML.includes('stmt-wm') } };
   document.body.classList.remove('printing-report');
-  openVModal('rpChoose', '📄 ' + esc(title), `<p class="muted" style="margin-bottom:12px">اختار طريقة إخراج التقرير:</p>
+  openVModal('rpChoose', '📄 ' + esc(title), `${dqNote(area.innerHTML)}<p class="muted" style="margin-bottom:12px">اختار طريقة إخراج التقرير:</p>
     <div class="actions"><button class="btn-gold" onclick="reportChoose('preview')">👁 معاينة</button><button class="btn-primary" id="rpPdf" onclick="reportChoose('pdf')">⬇ تحميل PDF</button><button class="btn-ghost" onclick="reportChoose('print')">🖨 طباعة</button></div>`, 460);
 };
 // طباعة مستند كامل له هيدره الخاص (من غير هيدر التقارير العادي)
@@ -5303,6 +5321,7 @@ function printDocument(html) {
 }
 async function reportChoose(kind, btnId) {
   const r = reportStash; if (!r) return;
+  if (kind !== 'preview' && !(await dqStash())) return;
   if (kind === 'preview') return openReportPreview(r.title, r.html, r.opts);
   if (kind === 'pdf') {
     const res = await downloadPdf(r.html, `${r.title}_${todayStr()}`, btnId || 'rpPdf', r.opts);
@@ -5450,7 +5469,7 @@ function openReportPreview(title, html, opts) {
   document.getElementById('mainContent').insertAdjacentHTML('beforeend', `<div class="modal show" id="rpPreview" style="z-index:9999"><div class="modalbox" style="width:min(${wide ? 1180 : 900}px,98vw);max-height:94vh;overflow:auto;padding:14px;background:#e9e6de">
     <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px;position:sticky;top:-14px;background:#e9e6de;padding:8px 0;z-index:5"><b style="flex:1">👁 معاينة — ${esc(title)}</b>
       <button class="btn-primary btn-sm" id="rpPvPdf" onclick="reportChoose('pdf','rpPvPdf')">⬇ تحميل PDF</button><button class="btn-success btn-sm" title="${esc(rcBtnTip(tg.c, 'الممول'))}" onclick="openReportExport('c')">🟢 واتساب للممول</button><button class="btn-success btn-sm" title="${esc(rcBtnTip(tg.c, 'الممول') + '\n' + rcBtnTip(tg.u, 'الموظف'))}" onclick="openReportExport('cu')">🟢 واتساب للممول والموظف</button><button class="btn-success btn-sm" title="${esc(rcBtnTip(tg.u, 'الموظف'))}" onclick="openReportExport('u')">🟢 واتساب للموظف</button><button class="btn-ghost btn-sm" onclick="openReportExport()">📤 تصدير</button><button class="btn-ghost btn-sm" onclick="reportChoose('print')">🖨 طباعة</button><button class="btn-ghost btn-sm" onclick="document.getElementById('rpPreview').remove()">إغلاق ✕</button></div>
-    <div class="pv-paper" style="background:#fff;box-shadow:0 2px 14px rgba(0,0,0,.2);padding:22px;margin:0 auto;direction:rtl;overflow:hidden">${PDF_CSS}<div class="mrep">${html}</div></div></div></div>`);
+    ${dqNote(html)}<div class="pv-paper" style="background:#fff;box-shadow:0 2px 14px rgba(0,0,0,.2);padding:22px;margin:0 auto;direction:rtl;overflow:hidden">${PDF_CSS}<div class="mrep">${html}</div></div></div></div>`);
 }
 
 /* ───────── تصدير التقرير على الواتساب أو الميل ─────────
@@ -5501,7 +5520,7 @@ function rcPickEmp(name) {
 }
 // who (زراير الواتساب في المعاينة): 'c' = للممول بس، 'u' = للموظف بس، 'cu' = للممول والموظف — من غيره: تصدير عادي بأقرب اسم في التقرير
 async function openReportExport(who) {
-  const r = reportStash; if (!r) return;
+  const r = reportStash; if (!r || !(await dqStash())) return;
   const tok = {}; repShare = { tok, file: null, client: null, to: null, who: who || '' };
   await rcEnsureClients(); if (repShare?.tok !== tok) return;
   const tg = who ? rcTargets(r) : null, to = (r.opts || {}).to, c = who ? tg[who === 'u' ? 'u' : 'c'] : to !== undefined ? rcPeople().find(x => x.kind === 'u' && x.name === to.trim()) || null : rcGuess(r.title, r.html), u = who === 'cu' ? tg.u : null, people = rcPeople();
@@ -5732,7 +5751,8 @@ function printMyTasksReport() {
 async function downloadMyTasksReport() {
   const r = myTasksReport(); if (!r) return;
   const header = `<div class="pdf-header"><div><h1>Hamada Ahmed Ali — ${esc(r.title)}</h1><div class="sub">ACCOUNTING, AUDITING AND TAXATION</div></div><div class="meta">تاريخ التقرير: ${todayStr()}</div></div>`;
-  const res = await downloadPdf(header + r.html, `${r.title}_${todayStr()}`, 'mtPdf');
+  const h = await dqHtml(header + r.html); if (h === null) return;
+  const res = await downloadPdf(h, `${r.title}_${todayStr()}`, 'mtPdf');
   if (res === 'ok') document.getElementById('mtRep')?.remove(); else if (res === 'fallback') printMyTasksReport();
 }
 
@@ -6625,7 +6645,7 @@ const can = p => p === 'revenue' ? isGM() : p === 'vouchers' ? pcan('vouchers-ma
 const roleLabel = u => u.is_gm ? 'مدير عام' : u.role === 'admin' ? 'مدير' : 'موظف';
 const ROUTE_ALIAS = { employees: 'hr-employees', approvals: 'hr-approvals', receipts: 'invoices', reports: 'rep-home', 'daily-report': 'rep-done' };
 const hrTabs = () => HR_TABS.filter(t => t[0] === 'hr-home' ? isGM() || pcan('hr-attendance') : t[0] === 'hr-docs' ? hqCan() : t[0] === 'hr-reg' || t[0] === 'hr-permits' ? isGM() : pcan(t[0]));
-const routeAllowed = v => susFull() ? false : v === 'my-reg' || v === 'my-perm' ? regReady() && !isGM() : !attLocked() && regLocked() && !REG_FREE.includes(v) ? false : attLocked() ? v === 'my-attendance' : v === 'messages' ? !!currentUser && !isActing() && (msReady === true || isGM()) : v === 'fin-home' || v === 'gm-daily' ? isGM() : v.startsWith('hr-') ? hrTabs().some(t => t[0] === v) : v === 'tasks-home' ? pcan('tasks-all') : v === 'clients-home' ? pcan('clients-data') : v === 'rep-tasks' ? pcan('reports') && pcan('tasks-all') : v.startsWith('rep-') ? pcan('reports') : v === 'tax-home' ? pcan('reports') || (canAssignTax() && (hasTax === true || isGM())) : v === 'tax-position' ? pcan('reports') : v === 'tax-amounts' ? pcan('reports') && hasTax === true : v === 'client-obligations' ? canAssignTax() && (hasTax === true || isGM()) : v === 'obligations' ? !!currentUser && (hasTax === true || hasOb === true) : v === 'ratings' || v === 'required-exams' ? !!currentUser : v === 'sap-check' ? !!currentUser && (isGM() || (sapReady === true && sapFiles.length > 0)) : v === 'hr' ? hrTabs().length > 0 : v === 'my-docs' ? !!currentUser && !isGM() && hq.ready === true : v === 'guides' ? hasGuides !== false && !!currentUser : v === 'task-review' ? !!hasReview && (pcan('tasks-all') || tasks.some(isReviewer)) : v === 'chart-accounts' ? pcan(v) || tpfMine().length > 0 : pcan(v);
+const routeAllowed = v => susFull() ? false : v === 'my-reg' || v === 'my-perm' ? regReady() && !isGM() : !attLocked() && regLocked() && !REG_FREE.includes(v) ? false : attLocked() ? v === 'my-attendance' : v === 'messages' ? !!currentUser && !isActing() && (msReady === true || isGM()) : v === 'fin-home' || v === 'gm-daily' ? isGM() : v.startsWith('hr-') ? hrTabs().some(t => t[0] === v) : v === 'tasks-home' ? pcan('tasks-all') : v === 'clients-home' ? pcan('clients-data') : v === 'rep-tasks' ? pcan('reports') && pcan('tasks-all') : v.startsWith('rep-') ? pcan('reports') : v === 'tax-home' ? pcan('reports') || (canAssignTax() && (hasTax === true || isGM())) : v === 'tax-position' ? pcan('reports') : v === 'tax-amounts' ? pcan('reports') && hasTax === true : v === 'client-obligations' ? canAssignTax() && (hasTax === true || isGM()) : v === 'obligations' ? !!currentUser && (hasTax === true || hasOb === true) : v === 'ratings' || v === 'required-exams' || v === 'data-check' ? !!currentUser : v === 'sap-check' ? !!currentUser && (isGM() || (sapReady === true && sapFiles.length > 0)) : v === 'hr' ? hrTabs().length > 0 : v === 'my-docs' ? !!currentUser && !isGM() && hq.ready === true : v === 'guides' ? hasGuides !== false && !!currentUser : v === 'task-review' ? !!hasReview && (pcan('tasks-all') || tasks.some(isReviewer)) : v === 'chart-accounts' ? pcan(v) || tpfMine().length > 0 : pcan(v);
 function homeView() { return susFull() ? 'suspended' : attLocked() ? 'my-attendance' : regLocked() ? 'my-reg' : pcan('dashboard') ? 'dashboard' : pcan('my-tasks') ? 'my-tasks' : (navList()[0] || { pages: [['settings']] }).pages[0][0]; }
 const ownTask = t => !!t && t.assignee === currentUser.name;
 const canEditTask = t => !outLocked() && !(ownTask(t) && susHas('cur_tasks')) && (pcan('tasks-all', 'e') || (ownTask(t) && pcan('my-tasks', 'e')));
@@ -9057,6 +9077,280 @@ async function gmDailyAuto() {
   try { await gmDailyLoad(gmDay); openReportPreview(`التقرير اليومي الشامل - ${gmDay}`, gmDailyHtml(gmDailyData(gmDay))); } catch (e) { console.warn('daily report', e); }
 }
 
+/* ═══════════════════ استكمال البيانات (sql/data-check.sql) ═══════════════════
+   شريط فوق كل صفحة بالبيانات الناقصة + صفحة مجمّعة + تنبيه (وبعد المهلة وقف) للتقارير المبنية على بيان أساسي ناقص.
+   بيقرا البيانات المحمّلة بس، ومش بيغيّر أي سجل. req: 1 = أساسي ملزم، 0 = تكميلي (تنبيه بس). */
+let dqS = null, dqPay = null, dqAtt = null, dqFl = { kind: '', who: '', lvl: '1' }, dqAll = false, dqScope = null, dqHitsNow = null, dqWait = null;
+const dqE = v => v === null || v === undefined || String(v).trim() === '';
+const dqAmt = v => dqE(v) || !(Number(v) > 0);           // مبلغ لازم يكون أكبر من صفر
+const dqTaxT = t => !!t.tax_kind, dqDone = t => t.status === 'مكتمل';
+const dqMineView = () => ['my-tasks', 'my-today', 'my-completed'].includes(currentView);
+const dqTasks = () => pcan('tasks-all') && !dqMineView() ? tasks : tasks.filter(t => ownTask(t) || isReviewer(t));
+const dqExam = t => t.exam || {}, dqComm = t => [...EXAM_COMMITTEES, 'court'].includes(dqExam(t).status);
+const dqSent = t => dqDone(t) || !!(t.tax_data || {}).sent_date;
+const dqTaskKey = t => ({ tok: [t.procedure_no], both: [t.client, tName(t)], who: t.assignee });
+const dqTaskCan = () => isGM();                           // تعديل المهمة نفسها للمدير العام بس (canEditForm)
+const dqTaxId = c => tpfByClient(c.id);
+const DQ = {
+  task: { label: 'المهام', rows: () => dqTasks().filter(t => !dqTaxT(t)), name: t => `${tName(t) || 'مهمة'} — ${t.client || 'من غير ممول'}`, no: getProcedureNo, who: t => t.assignee, key: dqTaskKey, can: dqTaskCan, fix: t => editTask(t.id), f: [
+    ['client', 'الممول', 1, t => dqE(t.client)], ['category', 'القسم', 1, t => dqE(t.category)], ['title', 'الإجراء', 1, t => dqE(t.title)],
+    ['assignee', 'المحاسب', 1, t => dqE(t.assignee), t => !isTaxPosProc(t)], ['reviewer', 'المراجع', 1, t => dqE(t.reviewer), t => !!hasReview && !isTaxPosProc(t)],
+    ['due_date', 'ميعاد التسليم', 1, t => dqE(t.due_date), t => !isTaxPosProc(t)], ['completed_date', 'تاريخ الإنهاء', 1, t => dqE(t.completed_date), dqDone],
+    ['priority', 'الأولوية', 0, t => dqE(t.priority)]] },
+  exam: { label: 'الفحوصات والجلسات', rows: () => dqTasks().filter(t => isExamTask(t.title)), name: t => `${tName(t)} — ${t.client || 'من غير ممول'}`, no: getProcedureNo, who: t => t.assignee, key: dqTaskKey, can: dqTaskCan, fix: t => editTask(t.id), f: [
+    ['tax', 'نوع الضريبة', 1, t => dqE(examTypeOf(t.exam))], ['years', 'سنوات الفحص', 1, t => dqE(dqExam(t).years_from) && dqE(dqExam(t).years_to)],
+    ['status', 'مرحلة الفحص', 1, t => dqE(dqExam(t).status), t => !isTaxPosProc(t)], ['session_date', 'تاريخ الجلسة', 1, t => dqE(dqExam(t).session_date), dqComm],
+    ['committee_no', 'رقم اللجنة أو الدعوى', 0, t => dqE(dqExam(t).committee_no), dqComm], ['court', 'المحكمة', 0, t => dqE(dqExam(t).court), t => dqExam(t).status === 'court'],
+    ['committee_address', 'عنوان اللجنة', 0, t => dqE(dqExam(t).committee_address), dqComm]] },
+  ret: { label: 'الالتزامات والإقرارات', rows: () => dqTasks().filter(dqTaxT), name: t => `${tName(t)} — ${t.client || 'من غير ممول'}`, no: getProcedureNo, who: t => t.assignee, key: dqTaskKey,
+    can: (t, m) => m.some(f => ['sent_date', 'amount'].includes(f[0])) ? canEditTask(t) : isGM(), fix: (t, m) => m.some(f => ['sent_date', 'amount'].includes(f[0])) ? openTaxData(t.id) : editTask(t.id), f: [
+    ['assignee', 'المحاسب', 1, t => dqE(t.assignee)], ['due_date', 'آخر ميعاد', 1, t => dqE(t.due_date)],
+    ['sent_date', 'تاريخ الإرسال', 1, t => dqE((t.tax_data || {}).sent_date), dqDone], ['amount', 'مبلغ الإقرار', 1, t => taxSums(t).pay === '—', dqSent],
+    ['reviewer', 'المراجع', 0, t => dqE(t.reviewer), () => !!hasReview]] },
+  client: { label: 'الممولين', rows: () => billingClients.filter(c => c.active !== false && (isGM() || pcan('clients-data') || tpfMine().some(f => f.client_id === c.id))), name: c => c.name || 'ممول من غير اسم', who: c => (dqTaxId(c) || {}).accountant,
+    key: c => ({ tok: [c.name] }), can: (c, m) => m.every(f => f[0] === 'accountant') ? isGM() : pcan('clients-data', 'e'),
+    // بيانات الأتعاب لازم تتحمّل قبل ما فورم الممول يتفتح، لأن الحفظ بيكتبها كلها من الفورم
+    fix: async (c, m) => { if (m.every(f => f[0] === 'accountant')) return openTpfForm((dqTaxId(c) || {}).id || '', c.id); await fetchBilling(); if (billingReady === false) return showToast('تعذّر تحميل بيانات الممول، حاول تاني'); openBillingClientForm(c.id); }, f: [
+    ['name', 'الاسم', 1, c => dqE(c.name)], ['legal_entity', 'الكيان القانوني', 1, c => dqE(c.legal_entity)], ['accountant', 'المحاسب المسؤول', 1, c => dqE((dqTaxId(c) || {}).accountant), () => tpfReady === true && isGM()],
+    ['phone', 'رقم الواتساب', 0, c => dqE(c.report_whatsapp) && dqE(c.portal_phone), c => 'report_whatsapp' in c], ['email', 'الإيميل', 0, c => dqE(c.report_email) && dqE(c.portal_email), c => 'report_email' in c],
+    ['central_account', 'الحساب المركزي', 0, c => dqE(c.central_account)]] },
+  pos: { label: 'الموقف الضريبي', rows: () => can('revenue') || pcan('reports') ? tpEntries.filter(e => e.kind !== 'return') : [], name: e => `${(tpTax(e.tax) || {}).label || 'بند'} ${e.period || ''} — ${e.client_name || 'من غير ممول'}`, key: e => ({ tok: [e.client_name] }), can: () => pcan('reports'), page: 'tax-position', f: [
+    ['tax', 'نوع الضريبة', 1, e => dqE(e.tax)], ['period', 'السنة', 1, e => !(Number(e.period) > 0)], ['amount', 'المبلغ', 1, e => dqAmt(e.amount), e => e.kind === 'payment'],
+    ['entry_date', 'تاريخ السداد', 0, e => dqE(e.entry_date), e => e.kind === 'payment']] },
+  start: { label: 'بداية الموقف الضريبي', rows: () => tpMine().filter(c => c.active !== false), name: c => c.name, key: c => ({ tok: [c.name] }), can: () => isGM(), fix: async c => { await fetchBilling(); if (billingReady === false) return showToast('تعذّر تحميل بيانات الممول، حاول تاني'); openBillingClientForm(c.id); }, f: [
+    ['activity_start', 'تاريخ بداية النشاط', 1, c => dqE(c.activity_start)]] },
+  rate: { label: 'نسبة البنك المركزي', rows: () => { const out = []; for (let y = 2018; tpReady === true && isGM() && y <= +todayStr().slice(0, 4); y++) out.push({ id: String(y) }); return out; }, name: y => `سنة ${y.id}`, key: y => ({ tok: [y.id] }), can: () => isGM(), page: 'tax-position', f: [
+    ['rate', 'النسبة', 1, y => tpRate(+y.id) === null]] },
+  inv: { gm: 1, label: 'الفواتير', rows: () => invoicesList.filter(i => i.status !== 'cancelled'), name: i => `فاتورة ${i.invoice_no || ''} — ${i.client_name || 'من غير ممول'}`, key: i => ({ tok: [i.invoice_no] }), can: () => true, fix: i => viewInvoice(i.id), act: 'افتح', f: [
+    ['client', 'الممول', 1, i => dqE(i.client_name)], ['items', 'البنود', 1, i => !(i.items || []).length], ['total', 'المبلغ', 1, i => dqAmt(i.total)], ['issue_date', 'التاريخ', 1, i => dqE(i.issue_date)],
+    ['period_label', 'وصف الفترة', 0, i => dqE(i.period_label)]] },
+  claim: { gm: 1, label: 'المطالبات', rows: () => claimsList.filter(c => c.status !== 'cancelled'), name: c => `مطالبة ${c.claim_no || ''} — ${c.client_name || 'من غير ممول'}`, key: c => ({ tok: [c.claim_no] }), can: () => true, fix: c => openClaimView(c.id), act: 'افتح', f: [
+    ['client', 'الممول', 1, c => dqE(c.client_name)], ['total', 'المبلغ', 1, c => dqAmt(c.total)], ['claim_date', 'التاريخ', 1, c => dqE(c.claim_date)]] },
+  rec: { gm: 1, label: 'التوريدات', rows: () => cashReceipts, name: r => `إذن توريد ${r.receipt_no || ''} — ${r.client_name || 'من غير ممول'}`, key: r => ({ tok: [r.receipt_no] }), can: () => true, fix: r => openReceiptVoucher('', r.id), f: [
+    ['client', 'الممول', 1, r => dqE(r.client_name)], ['amount', 'المبلغ', 1, r => dqAmt(r.amount)], ['receipt_date', 'التاريخ', 1, r => dqE(r.receipt_date)]] },
+  svc: { gm: 1, label: 'الأتعاب وخطة الإيراد', rows: () => billingServices.filter(s => s.frequency !== 'none' && (billingClients.find(c => c.id === s.client_id) || { active: false }).active !== false), name: s => `${planSvcLabel(s.service_code)} — ${dqCn(s)}`, key: s => ({ tok: [dqCn(s)] }), can: () => true,
+    fix: async s => { await fetchBilling(); if (billingReady === false) return showToast('تعذّر تحميل بيانات الممول، حاول تاني'); openBillingClientForm(s.client_id); }, f: [
+    ['amount', 'قيمة الأتعاب', 1, s => dqAmt(s.amount)], ['frequency', 'الدورية', 1, s => dqE(s.frequency)], ['billing_month', 'شهر الاستحقاق', 1, s => dqE(s.billing_month), s => s.frequency === 'annual']] },
+  disb: { label: 'أذون الصرف', rows: () => pcan('custody') || pcan('vouchers-manage', 'e') ? employeeDisbursements : employeeDisbursements.filter(x => x.employee_id === currentUser.id), name: x => `إذن صرف ${x.voucher_no || ''} — ${x.employee_name || 'من غير موظف'}`, who: x => x.employee_name, key: x => ({ tok: [x.voucher_no] }), can: () => can('vouchers'), fix: x => openDisbursementVoucher(x.id), f: [
+    ['employee', 'الموظف', 1, x => dqE(x.employee_name)], ['item', 'بند المصروف', 1, x => dqE(x.expense_item) && dqE(x.description)], ['amount', 'المبلغ', 1, x => dqAmt(x.amount)], ['date', 'التاريخ', 1, x => dqE(x.transaction_date)]] },
+  dep: { label: 'إيداعات العهدة', rows: () => pcan('custody') ? custodyDeposits : custodyDeposits.filter(x => x.user_id === currentUser.id), name: x => `إيداع عهدة ${x.deposit_date || ''} — ${x.user_name || 'من غير موظف'}`, who: x => x.user_name, key: x => ({ tok: [x.user_name] }), can: () => pcan('custody', 'e'), page: 'custody', f: [
+    ['user', 'الموظف', 1, x => dqE(x.user_name)], ['amount', 'المبلغ', 1, x => dqAmt(x.amount)], ['date', 'التاريخ', 1, x => dqE(x.deposit_date)]] },
+  off: { label: 'مصروفات المكتب', rows: () => pcan('office-expenses') ? officeExpenses.filter(x => !x._voucher) : [], name: x => `${x.category || 'مصروف من غير بند'} — ${x.expense_date || 'من غير تاريخ'}`, key: () => ({ all: true }), can: () => pcan('office-expenses', 'e'), fix: x => openOfficeExpenseForm(x.id), f: [
+    ['category', 'البند', 1, x => dqE(x.category)], ['amount', 'المبلغ', 1, x => dqAmt(x.amount)], ['date', 'التاريخ', 1, x => dqE(x.expense_date)], ['description', 'البيان', 0, x => dqE(x.description)]] },
+  att: { label: 'الحضور والانصراف', rows: () => pcan('hr-attendance') ? dqAtt || [] : [], name: x => `${x.employee_name || 'موظف'} — ${String(x.work_date || '').slice(0, 10)}`, who: x => x.employee_name, key: x => ({ tok: [x.employee_name] }), can: () => pcan('hr-attendance', 'e'), page: 'hr-attendance', f: [
+    ['check_in', 'ساعة الحضور', 1, x => dqE(x.check_in)], ['check_out', 'ساعة الانصراف', 1, x => dqE(x.check_out)]] },
+  pay: { label: 'بيانات المرتب', rows: () => pcan('hr-payroll') && dqPay ? hrPeople().filter(u => !u.is_gm).map(u => ({ id: u.id, name: u.name, base: (dqPay.find(p => p.employee_id === u.id) || {}).base })) : [], name: x => x.name, who: x => x.name, key: x => ({ tok: [x.name] }), can: () => pcan('hr-payroll', 'e'), page: 'hr-payroll', f: [
+    ['base', 'المرتب الأساسي', 1, x => dqAmt(x.base)]] }
+};
+const dqCn = s => (billingClients.find(c => c.id === s.client_id) || {}).name || '';
+const DQ_T = ['task', 'exam', 'ret'], DQ_FIN = ['inv', 'rec', 'disb', 'off'];
+const DQ_PAGES = { dashboard: DQ_T, 'tasks-home': DQ_T, 'tasks-all': DQ_T, 'tasks-today': DQ_T, completed: DQ_T, 'task-review': DQ_T, 'my-tasks': DQ_T, 'my-today': DQ_T, 'my-completed': DQ_T,
+  'tax-home': ['ret', 'exam'], obligations: ['ret'], 'client-obligations': ['ret'], 'tax-amounts': ['ret'], 'exam-sessions': ['exam'], 'required-exams': ['exam'], 'tax-position': ['pos', 'start', 'rate', 'exam'],
+  'clients-home': ['client'], 'clients-data': ['client'], 'chart-accounts': ['client'], invoices: ['inv', 'rec'], claims: ['claim'], uncollected: ['inv', 'rec'], 'client-statement': DQ_FIN, 'accounts-summary': DQ_FIN,
+  'fin-home': [...DQ_FIN, 'svc'], financial: DQ_FIN, 'revenue-plan': ['svc'], 'cash-vouchers': ['disb'], custody: ['disb', 'dep'], 'my-custody': ['disb', 'dep'], 'office-expenses': ['off'],
+  'rep-tasks': DQ_T, 'rep-home': DQ_T, 'rep-done': DQ_T, 'rep-hours': ['att'], ratings: ['task', 'ret', 'att'], 'gm-daily': DQ_T, 'hr:hr-attendance': ['att'], 'hr:hr-home': ['att'], 'hr:hr-payroll': ['pay', 'att'] };
+// تقارير بتجمّع شغل المحاسب من غير رقم الإجراء: المهمة بتتحسب عليها لو اسم محاسبها في التقرير ومفتوحة أو خلصت قريب
+const DQ_BY_ACC = ['ratings', 'rep-home', 'gm-daily'];
+const dqPageKinds = () => (DQ_PAGES[currentView === 'hr' ? 'hr:' + hrTab : currentView] || []).filter(k => !DQ[k].gm || isGM());
+const dqNaKey = (k, i, f) => k + '|' + i + '|' + f;
+// بيرجّع لكل نوع: السجلات الناقصة + عدد الخانات الأساسية المطلوبة والمكتملة
+function dqScan(kinds) {
+  const na = new Set(((dqS && dqS.na) || []).map(x => dqNaKey(x.k, x.i, x.f))), out = [];
+  kinds.forEach(k => {
+    const d = DQ[k], o = { k, d, items: [], need: 0, have: 0 }; if (d.gm && !isGM()) return;
+    let rows = []; try { rows = d.rows() || []; } catch (e) { console.error('data check:', k, e); }
+    rows.forEach(r => {
+      const miss = [];
+      d.f.forEach(f => { if (f[4] && !f[4](r)) return; const bad = f[3](r) && !na.has(dqNaKey(k, r.id, f[0])); if (f[2]) { o.need++; if (!bad) o.have++; } if (bad) miss.push(f); });
+      if (miss.length) o.items.push({ k, d, r, miss, must: miss.filter(f => f[2]) });
+    });
+    o.items.sort((a, b) => b.must.length - a.must.length); out.push(o);
+  });
+  return out;
+}
+const dqItems = kinds => dqScan(kinds).flatMap(o => o.items);
+const dqN = (n, one, two, few, many) => n === 1 ? one : n === 2 ? two : `${n} ${n % 100 >= 3 && n % 100 <= 10 ? few : many}`;
+const dqRecs = n => dqN(n, 'سجل واحد', 'سجلين', 'سجلات', 'سجل');
+const dqBlocking = () => !!(dqS && dqS.from) && cairoToday() >= dqS.from;
+const dqWhen = () => dqBlocking() ? '' : dqS && dqS.from ? `دي فترة تنبيه. من يوم ${susDay(dqS.from)} التقرير اللي فيه بيان أساسي ناقص مش هيطلع.` : '';
+
+async function dqLoad() {
+  const { data, error } = await db.rpc('data_check_state');
+  dqS = error || !data || !Array.isArray(data.na) ? null : data;
+}
+async function dqLoadHr(kinds) {
+  const from = new Date(Date.now() - 45 * 864e5).toISOString().slice(0, 10), jobs = [];
+  if (kinds.includes('att') && pcan('hr-attendance')) jobs.push(pageAll(() => db.from('hr_attendance_log').select('*').eq('status', 'present').gte('work_date', from).lt('work_date', cairoToday()).order('work_date', { ascending: false }).order('id')).then(r => { if (!r.error) dqAtt = r.data || []; }));
+  if (kinds.includes('pay') && pcan('hr-payroll')) jobs.push(db.from('hr_pay_rates').select('*').then(r => { if (!r.error) dqPay = r.data || []; }));
+  await Promise.all(jobs);
+}
+
+/* ── الشريط فوق كل صفحة. مكانه بره محتوى الصفحة، فمش بيأثر على رسمها ── */
+function dqBar() {
+  let bar = document.getElementById('dqBar'); const main = document.getElementById('mainContent');
+  if (!bar) { main.insertAdjacentHTML('beforebegin', '<div id="dqBar" class="no-print" role="status" hidden></div>'); bar = document.getElementById('dqBar'); }
+  const items = currentUser && !susFull() && !attLocked() && !regLocked() && currentView !== 'data-check' ? dqItems(dqPageKinds()) : [];
+  bar.hidden = !items.length; if (!items.length) { bar.innerHTML = ''; return; }
+  const must = items.filter(x => x.must.length), top = {};
+  must.forEach(x => x.must.forEach(f => { top[f[1]] = (top[f[1]] || 0) + 1; }));
+  const list = Object.entries(top).sort((a, b) => b[1] - a[1]), opt = items.length - must.length;
+  bar.className = 'no-print' + (must.length ? '' : ' soft');
+  bar.innerHTML = `<div><b>${must.length ? `<span class="dq-i">⚠️</span> ${dqRecs(must.length)} ${must.length === 1 ? 'محتاج' : 'محتاجين'} استكمال بيانات أساسية` : `بيانات تكميلية ناقصة في ${dqRecs(items.length)}`}</b>
+    <span>${must.length ? list.slice(0, 4).map(([l, n]) => `${esc(l)}: ${n}`).join(' · ') + (list.length > 4 ? ' وغيرهم' : '') + (opt ? ` · تكميلي: ${opt}` : '') : 'مش بتأثر على صحة التقارير'}</span></div>
+    <button class="${must.length ? 'btn-gold' : 'btn-ghost'} btn-sm" type="button" onclick="dqOpen()">كمّل البيانات</button>`;
+}
+// بيتنادى بعد ما الصفحة تخلص تحميل
+async function dqAfter(view, pending) {
+  try {
+    const tab = hrTab, same = () => currentView === view && (view !== 'hr' || hrTab === tab);
+    await pending; if (!same()) return;
+    const kinds = dqPageKinds(); if (kinds.includes('att') || kinds.includes('pay')) await dqLoadHr(kinds);
+    if (same()) dqBar();
+  } catch (e) { console.error('data check:', e); }
+}
+setInterval(() => { if (currentUser && document.visibilityState === 'visible' && document.getElementById('dqBar') && !document.querySelector('.modal.show')) dqBar(); }, 10000);
+
+/* ── جدول السجلات الناقصة (في النافذة وفي الصفحة المجمّعة) ── */
+let dqShown = [];
+function dqTable(items) {
+  dqShown = items; const cap = dqAll ? items.length : 100;
+  if (!items.length) return '<div class="empty">✓ مفيش بيانات ناقصة هنا</div>';
+  return vTable(['السجل', 'القسم', 'البيانات الناقصة', 'المسؤول', ''], items.slice(0, cap).map((x, n) => `<tr><td style="text-align:right"><b>${esc(x.d.name(x.r))}</b>${x.d.no ? `<div class="muted">${esc(x.d.no(x.r))}</div>` : ''}</td><td>${esc(x.d.label)}</td>
+      <td><div class="dq-fs">${x.miss.map(f => `<span class="dq-f${f[2] ? ' must' : ''}" title="${f[2] ? 'أساسي ملزم' : 'تكميلي'}">${esc(f[1])}${dqNaCan(x) ? `<button type="button" onclick="dqNaAsk(${n},'${f[0]}')" title="الخانة دي مش لازمة للسجل ده">غير منطبق</button>` : ''}</span>`).join('')}</div></td>
+      <td>${esc((x.d.who && x.d.who(x.r)) || '—')}</td><td>${x.d.can(x.r, x.miss) ? `<button class="btn-primary btn-sm" type="button" onclick="dqFix(${n})">${x.d.page ? 'روح للصفحة' : x.d.act || 'كمّل'}</button>` : '<span class="muted">بيكمّلها المدير</span>'}</td></tr>`), '')
+    + (items.length > cap ? `<div class="actions" style="margin-top:10px"><span class="muted">ظاهر ${cap} من ${items.length}</span><button class="btn-ghost btn-sm" type="button" onclick="dqAll=true;dqRedraw()">اعرض الكل</button></div>` : '');
+}
+const dqLegend = '<p class="muted dq-leg"><span class="dq-f must">أساسي ملزم</span> التقرير بيطلع غلط من غيره. <span class="dq-f">تكميلي</span> تنبيه بس.</p>';
+function dqOpen(items) {
+  dqAll = false; dqScope = items || null; document.getElementById('dqM')?.remove();
+  openVModal('dqM', 'بيانات محتاجة استكمال', `${dqLegend}<div id="dqMBody"></div>`, 980); document.getElementById('dqM').style.zIndex = 10002; dqRedraw();
+}
+function dqRedraw() {
+  const b = document.getElementById('dqMBody');
+  if (b) { const ids = dqScope && new Set(dqScope.map(x => x.k + '|' + x.r.id)); b.innerHTML = dqTable(dqItems(dqPageKinds()).filter(x => !ids || ids.has(x.k + '|' + x.r.id))); } else if (currentView === 'data-check') dqDraw();
+}
+async function dqFix(n) {
+  const x = dqShown[n]; if (!x) return;
+  ['dqM', 'dqStop', 'rpChoose', 'rpPreview', 'rpExport'].forEach(i => document.getElementById(i)?.remove());
+  if (x.d.page) return navigateTo(x.d.page);
+  await x.d.fix(x.r, x.miss);
+}
+
+/* ── «غير منطبق» بسبب ── */
+const dqNaCan = x => !!dqS && (isGM() || (['task', 'exam', 'ret'].includes(x.k) && (ownTask(x.r) || isReviewer(x.r))));
+let dqNaNow = null;
+function dqNaAsk(n, field) {
+  const x = dqShown[n]; if (!x) return; const f = x.miss.find(y => y[0] === field); if (!f) return;
+  const more = isGM() && !f[2] ? dqShown.filter(y => y.k === x.k && y.miss.some(z => z[0] === field)) : [];
+  dqNaNow = { k: x.k, f: field, id: String(x.r.id), ids: more.map(y => String(y.r.id)) };
+  openVModal('dqNa', `«${esc(f[1])}» غير منطبق`, `<p style="margin-bottom:10px;line-height:1.9">${esc(x.d.name(x.r))}<br><span class="muted">التنبيه هيختفي عن الخانة دي، والسبب هيتسجّل باسمك.</span></p>
+    <div class="form-group"><label for="dqNaR">السبب *</label><input id="dqNaR" maxlength="300" placeholder="مثلاً: ممول مستقل مالوش حساب مركزي"></div>
+    ${more.length > 1 ? `<label style="display:flex;gap:8px;align-items:center;margin-bottom:12px"><input type="checkbox" id="dqNaAll" style="width:auto"> طبّقها على كل المعروض (${dqRecs(more.length)})</label>` : ''}
+    <div class="actions"><button class="btn-primary" id="dqNaGo" type="button" onclick="dqNaSave()">حفظ</button></div>`, 480);
+  document.getElementById('dqNa').style.zIndex = 10003; document.getElementById('dqNaR').focus();
+}
+async function dqNaSet(k, ids, f, reason, on) {
+  for (let i = 0; i < ids.length; i += 500) { const { error } = await db.rpc('data_na_set', { p_kind: k, p_ids: ids.slice(i, i + 500), p_field: f, p_reason: reason, p_on: on }); if (error) { showToast('خطأ: ' + error.message); return false; } }
+  await dqLoad(); return true;
+}
+async function dqNaSave() {
+  const v = document.getElementById('dqNaR').value.trim(), a = dqNaNow, all = document.getElementById('dqNaAll')?.checked, btn = document.getElementById('dqNaGo');
+  if (v.length < 3) return showToast('اكتب السبب');
+  btn.disabled = true; const ok = await dqNaSet(a.k, all ? a.ids : [a.id], a.f, v, true); btn.disabled = false; if (!ok) return;
+  document.getElementById('dqNa')?.remove(); showToast('اتسجّلت «غير منطبق» ✓'); dqRedraw(); dqBar();
+}
+async function dqNaUndo(n) { const x = dqS && dqS.na[n]; if (x && await dqNaSet(x.k, [x.i], x.f, '', false)) { showToast('رجعت مطلوبة ✓'); dqDraw(); } }
+
+/* ── الصفحة المجمّعة ── */
+async function renderDataCheck(el) {
+  el.innerHTML = '<div class="empty">جاري مراجعة البيانات… <span class="spinner"></span></div>';
+  const jobs = [dqLoad(), fetchTaxpayerFiles(), dqLoadHr(['att', 'pay'])];
+  if (isGM() || pcan('reports')) jobs.push(tpLoad());
+  jobs.push((async () => {      // ورا بعض: الاتنين بيملوا أذون الصرف
+    if (isGM() || pcan('cash-vouchers')) await fetchVoucherData(); else if (pcan('custody') || pcan('my-custody')) await fetchCustody();
+    if (!isGM() && pcan('clients-data')) await fetchBilling();
+    if (isGM() || pcan('office-expenses')) await fetchFinancialData();
+  })());
+  (await Promise.allSettled(jobs)).forEach(r => { if (r.status === 'rejected') console.error('data check:', r.reason); });
+  if (currentView !== 'data-check') return; dqAll = false; dqDraw();
+}
+function dqDraw() {
+  const el = document.getElementById('mainContent'); if (currentView !== 'data-check') return;
+  const res = dqScan(Object.keys(DQ)).filter(o => o.need), all = res.flatMap(o => o.items), who = x => String((x.d.who && x.d.who(x.r)) || '').trim() || 'من غير مسؤول';
+  const by = {}; all.forEach(x => { const o = by[who(x)] = by[who(x)] || { m: 0, o: 0 }; if (x.must.length) o.m++; else o.o++; });
+  const people = Object.entries(by).sort((a, b) => b[1].m - a[1].m), gm = isGM(), many = gm || pcan('tasks-all');
+  const list = all.filter(x => (!dqFl.kind || x.k === dqFl.kind) && (!dqFl.who || who(x) === dqFl.who) && (!dqFl.lvl || x.must.length));
+  const pct = o => Math.min(o.have < o.need ? 99 : 100, Math.round(o.have / o.need * 100)), need = res.reduce((n, o) => n + o.need, 0), have = res.reduce((n, o) => n + o.have, 0), must = all.filter(x => x.must.length).length;
+  const opt = (v, l, c) => `<option value="${esc(v)}" ${v === c ? 'selected' : ''}>${esc(l)}</option>`, na = (dqS && dqS.na) || [];
+  const flab = x => ((DQ[x.k] || { f: [] }).f.find(f => f[0] === x.f) || [0, x.f])[1], nm = x => { const d = DQ[x.k]; if (!d) return x.i; let r = null; try { r = d.rows().find(y => String(y.id) === x.i); } catch (e) { /* السجل مش محمّل */ } return r ? d.name(r) : x.i; };
+  el.innerHTML = `<div class="section-title"><span class="accent">⚠️</span> استكمال البيانات</div>
+    <div class="panel"><h2>${must ? `${dqRecs(must)} ${must === 1 ? 'محتاج' : 'محتاجين'} بيانات أساسية` : 'كل البيانات الأساسية كاملة ✓'}</h2>
+      <p class="muted" style="margin-top:4px">نسبة اكتمال البيانات الأساسية ${need ? pct({ need, have }) : 100}%. ${esc(dqWhen())}${dqBlocking() ? 'أي تقرير فيه بيان أساسي ناقص بيقف لحد ما يكمل.' : ''}</p>
+      <div class="dq-cards">${res.map(o => { const m = o.items.filter(x => x.must.length).length, p = pct(o); return `<button type="button" class="${dqFl.kind === o.k ? 'on' : ''}" onclick="dqFl.kind=dqFl.kind==='${o.k}'?'':'${o.k}';dqAll=false;dqDraw()"><span>${esc(o.d.label)}</span><b>${p}%</b><i><u style="width:${p}%;background:${m ? 'var(--gold)' : 'var(--green)'}"></u></i><small>${m ? dqRecs(m) + ' ناقص' : 'كامل ✓'}</small></button>`; }).join('')}</div></div>
+    ${gm ? dqCfgHtml() : ''}
+    ${many && people.length ? `<div class="panel"><h2>لكل موظف</h2>${vTable(['الموظف', 'أساسي ناقص', 'تكميلي ناقص', ''], people.map(([n, o]) => `<tr><td style="text-align:right"><b>${esc(n)}</b></td><td>${o.m ? `<b style="color:var(--red)">${o.m}</b>` : '✓'}</td><td>${o.o || '—'}</td><td><button class="btn-ghost btn-sm" type="button" data-w="${esc(n)}" onclick="dqFl.who=this.dataset.w;dqFl.lvl='';dqAll=false;dqDraw();document.getElementById('dqList').scrollIntoView({behavior:'smooth'})">اعرض</button></td></tr>`), '')}</div>` : ''}
+    <div class="panel" id="dqList"><h2>السجلات الناقصة</h2>${dqLegend}<div class="grid2" style="gap:10px;margin-bottom:12px">
+      <div class="form-group"><label>القسم</label><select onchange="dqFl.kind=this.value;dqAll=false;dqDraw()">${opt('', 'كل الأقسام', dqFl.kind)}${res.map(o => opt(o.k, o.d.label, dqFl.kind)).join('')}</select></div>
+      ${many ? `<div class="form-group"><label>الموظف</label><select onchange="dqFl.who=this.value;dqAll=false;dqDraw()">${opt('', 'الكل', dqFl.who)}${people.map(p => opt(p[0], p[0], dqFl.who)).join('')}</select></div>` : ''}
+      <div class="form-group"><label>نوع البيان</label><select onchange="dqFl.lvl=this.value;dqAll=false;dqDraw()">${opt('1', 'أساسي ملزم بس', dqFl.lvl)}${opt('', 'أساسي وتكميلي', dqFl.lvl)}</select></div></div>${dqTable(list)}</div>
+    ${gm && na.length ? `<div class="panel"><h2>خانات متعلّمة «غير منطبق» (${na.length})</h2>${vTable(['السجل', 'الخانة', 'السبب', 'مين', ''], na.slice(0, 200).map((x, n) => `<tr><td style="text-align:right">${esc(nm(x))}</td><td>${esc(flab(x))}</td><td style="text-align:right">${esc(x.r)}</td><td>${esc(x.by)}</td><td><button class="btn-ghost btn-sm" type="button" onclick="dqNaUndo(${n})">رجّعها مطلوبة</button></td></tr>`), '')}${na.length > 200 ? '<p class="muted">ظاهر آخر 200</p>' : ''}</div>` : ''}`;
+}
+function dqCfgHtml() {
+  if (!dqS) return `<div class="panel" style="border-right:4px solid var(--gold)"><b>«غير منطبق» ووقف التقارير لسه مش متفعّلين.</b><p class="muted" style="margin:6px 0 10px">شغّل ملف data-check.sql مرة واحدة في Supabase. التنبيهات شغالة من غيره.</p><button class="btn-gold btn-sm" type="button" onclick="copySqlFile('data-check.sql')">📋 نسخ الكود</button></div>`;
+  return `<div class="panel"><h2>وقف التقارير الناقصة</h2><p class="muted" style="margin:4px 0 10px">${dqS.from ? dqBlocking() ? `شغال من يوم ${susDay(dqS.from)}. إنت بس تقدر تطلّع تقرير ناقص، وبيتكتب عليه «تقرير مبدئي».` : esc(dqWhen()) : 'متوقف: التقارير بتنبّه بس.'}</p>
+    <div class="actions" style="justify-content:flex-start;align-items:center"><label for="dqFrom">الوقف يبدأ من</label><input type="date" id="dqFrom" value="${esc(dqS.from || '')}" style="width:auto"><button class="btn-primary btn-sm" type="button" onclick="dqFromSet(document.getElementById('dqFrom').value)">حفظ</button>${dqS.from ? '<button class="btn-ghost btn-sm" type="button" onclick="dqFromSet(\'\')">خليها تنبيه بس</button>' : ''}</div></div>`;
+}
+async function dqFromSet(v) {
+  const { error } = await db.rpc('data_check_from_set', { p_from: v || null }); if (error) return showToast('خطأ: ' + error.message);
+  await dqLoad(); showToast('اتحفظ ✓'); dqDraw();
+}
+
+/* ── التقارير: السجلات الناقصة اللي ظاهرة في التقرير نفسه. text = محتوى التقرير (HTML أو خلايا الإكسيل) ── */
+function dqHits(text) {
+  const has = v => !dqE(v) && [String(v).trim(), repEn() ? trEn(String(v).trim()) : ''].some(s => s && (text.includes(s) || text.includes(esc(s)))), since = examAddDays(todayStr(), -92), acc = DQ_BY_ACC.includes(currentView);
+  const items = dqItems(dqPageKinds()).filter(x => x.must.length), hit = items.filter(x => {
+    const y = x.d.key(x.r); if (y.all || (y.tok || []).some(has)) return true;
+    if (y.both && y.both.every(has)) return true;
+    return acc && y.both && has(y.who) && (isOpen(x.r) || String(x.r.completed_date || '') >= since);
+  });
+  return { hit, rest: items.length - hit.length };
+}
+function dqNote(html) {
+  const { hit, rest } = dqHits(html); dqHitsNow = hit; if (!hit.length && !rest) return '';
+  return `<div class="dq-note${hit.length ? '' : ' soft'}"><div>${hit.length ? `<b><span class="dq-i">⚠️</span> التقرير ده فيه ${dqRecs(hit.length)} ${hit.length === 1 ? 'ناقص' : 'ناقصة'} بيانات أساسية.</b> ` : ''}${rest ? `فيه ${dqRecs(rest)} ${hit.length ? 'كمان ' : ''}في القسم ده بيانات أساسية ناقصة، وممكن ما ${rest === 1 ? 'يكونش ظاهر' : 'تكونش ظاهرة'} في التقرير. ` : ''}${hit.length ? esc(dqWhen()) : ''}</div>
+    <button class="btn-gold btn-sm" type="button" onclick="${hit.length ? 'dqOpen(dqHitsNow)' : 'dqOpen()'}">اعرضها</button></div>`;
+}
+const DQ_STAMP = n => `<div style="border:2px solid #a5322a;color:#a5322a;background:#fff;border-radius:8px;padding:8px 12px;margin-bottom:10px;text-align:center;font-weight:700">تقرير مبدئي: فيه بيانات تحت الاستكمال (${dqRecs(n)})</div>`;
+// بيرجّع: 0 = مفيش مانع، عدد = المدير العام وافق يطلّعه مبدئي، null = وقف
+function dqAsk(text) {
+  const { hit } = dqHits(text); if (!hit.length) return 0;
+  if (!dqBlocking()) { showToast(`⚠️ تنبيه: التقرير فيه ${dqRecs(hit.length)} بيانات أساسية ناقصة`); return 0; }
+  return new Promise(done => {
+    if (dqWait) dqWait(null); dqHitsNow = hit; document.getElementById('dqStop')?.remove();
+    openVModal('dqStop', 'التقرير واقف: بيانات أساسية ناقصة', `<p style="line-height:1.9;margin-bottom:12px">التقرير ده مبني على ${dqRecs(hit.length)} فيها بيانات أساسية ناقصة. كمّلها وطلّع التقرير تاني.</p>
+      <ul style="margin:0 18px 14px;line-height:1.9">${hit.slice(0, 5).map(x => `<li>${esc(x.d.name(x.r))}: <b>${esc(x.must.map(f => f[1]).join('، '))}</b></li>`).join('')}${hit.length > 5 ? `<li>و${dqRecs(hit.length - 5)} كمان</li>` : ''}</ul>
+      <div class="actions"><button class="btn-primary" type="button" onclick="dqStopEnd(false);dqOpen(dqHitsNow)">كمّل البيانات</button>${isGM() ? '<button class="btn-ghost" type="button" onclick="dqStopEnd(true)">طلّعه كتقرير مبدئي</button>' : ''}</div>`, 560);
+    const m = document.getElementById('dqStop'); m.style.zIndex = 10001; m.querySelector('.modalhead button').onclick = () => dqStopEnd(false);
+    dqWait = ok => { dqWait = null; document.getElementById('dqStop')?.remove(); done(ok ? hit.length : null); };
+  });
+}
+function dqStopEnd(ok) { if (dqWait) dqWait(ok && isGM()); }
+// تقرير HTML: بيرجّع المحتوى اللي يطلع (عليه ختم «مبدئي» لو لازم) أو null لو واقف
+async function dqHtml(html) { const n = await dqAsk(html); return n === null ? null : n ? DQ_STAMP(n) + html : html; }
+async function dqStash() {
+  const r = reportStash; if (!r) return false; if (r.dq) return true;
+  const h = await dqHtml(r.html); if (h === null) return false;
+  r.html = h; r.dq = true; return true;
+}
+// الإكسيل: true = كمّل على طول. false = واقف، ولو المدير العام وافق go بتتنادى بالاسم الجديد
+function dqXlsx(wb, name, go) {
+  if (/^(office_tasks|backup)/.test(name) || !currentUser) return true;       // النسخة الاحتياطية مش تقرير
+  let text = ''; try { text = Object.values(wb.Sheets || {}).map(ws => Object.values(ws).map(c => c && c.v !== undefined ? String(c.v) : '').join('\n')).join('\n'); } catch (e) { return true; }
+  const r = dqAsk(text); if (r === 0) return true;
+  r.then(n => { if (!n) return; XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([['تقرير مبدئي: فيه بيانات تحت الاستكمال'], ['السجل', 'البيانات الأساسية الناقصة'], ...dqHitsNow.map(x => [x.d.name(x.r), x.must.map(f => f[1]).join('، ')])]), 'بيانات ناقصة'); go('مبدئي_' + name); });
+  return false;
+}
+
 /* ═══════════════════ TASK HELPERS ═══════════════════ */
 /* ═══════════════════ FINANCIAL MANAGEMENT ═══════════════════ */
 async function saveDisbursement(){const u=users.find(x=>x.id===document.getElementById('disbUser').value), amount=toAmount(document.getElementById('disbAmt').value), description=document.getElementById('disbDesc').value.trim();if(!u||!amount||!description)return showToast('أكمل الموظف والوصف والمبلغ');const row={id:genId('DISB'),employee_id:u.id,employee_name:u.name,transaction_date:document.getElementById('disbDate').value||todayStr(),amount,description,reference:document.getElementById('disbRef').value.trim(),notes:document.getElementById('disbNotes').value.trim(),created_by:currentUser.name};const {error}=await db.from('employee_disbursements').insert(row);if(error)return showToast('خطأ في حفظ الصرف: '+error.message);await logActivity('user','صرف مستقل',`${u.name} — ${fmtMoney(amount)} ج.م`);document.getElementById('disbForm').remove();navigateTo(currentView);}
@@ -11414,6 +11708,7 @@ const SQL_CHECKS = [
   ['hire-docs.sql', 'مسوغات التعيين', ['tbl:hire_docs', 'tbl:hire_files', 'tbl:hire_reviewers', 'fn:hire_state', 'fn:hire_list', 'fn:hire_put', 'fn:hire_review']],
   ['regulation.sql', 'اللائحة والإقرارات وطلبات الإذن', ['tbl:reg_docs', 'tbl:reg_signs', 'tbl:reg_items', 'tbl:perm_requests', 'fn:reg_state', 'fn:reg_sign', 'fn:perm_decide', 'fn:perm_days', 'trg:a_reg_need']],
   ['payroll.sql', 'كشف المرتبات والجزاءات ورصيد الإجازات', ['tbl:pay_people', 'tbl:pay_penalties', 'tbl:pay_details', 'col:hr_payslips.late_deduction', 'col:achievement_bonuses.pay_kind', 'fn:pay_month', 'fn:pay_mine', 'fn:pay_decide', 'tbl:pay_ratings', 'fn:pay_missed', 'fn:pay_rating_set', 'trg:a_2_pay_calc']],
+  ['data-check.sql', 'استكمال البيانات: غير منطبق ووقف التقارير الناقصة', ['tbl:data_na', 'fn:data_check_state', 'fn:data_na_set', 'fn:data_check_from_set']],
   ['link-ids.sql', 'الربط بالكود جنب الاسم', ['col:tasks.assignee_id', 'col:tasks.client_id', 'col:taxpayer_files.accountant_id', 'trg:tasks_link_ids', 'fn:app_unlinked_names']]];
 const SQL_RAW = 'https://raw.githubusercontent.com/doma20091212-creator/task-manager/main/sql/';
 let sysStatusCache = null;
@@ -14444,7 +14739,7 @@ async function openSharedReport() {
   const MAP = {"📋": "clipboard-list", "✏": "pencil", "✎": "pencil", "📄": "file-text", "⚖": "scale", "📊": "chart-column", "🧾": "receipt-text", "⚙": "settings", "👁": "eye", "🖨": "printer", "✅": "circle-check", "⬇": "download", "⬆": "upload", "✕": "x", "✖": "x", "🗑": "trash-2", "💰": "wallet", "🔒": "lock", "🔐": "lock", "🔁": "repeat", "💵": "banknote", "⚠": "triangle-alert", "🚗": "car", "📂": "folder-open", "👤": "user", "📤": "share-2", "💾": "save", "📅": "calendar", "⛔": "ban", "📨": "mail", "🔔": "bell", "🔍": "search", "🏢": "building-2", "📘": "book-open", "↩": "undo-2", "➕": "plus", "＋": "plus", "🗓": "calendar-days", "📝": "square-pen", "⏳": "hourglass", "📥": "inbox", "⭐": "star", "🏆": "trophy", "⏱": "timer", "📒": "notebook", "🕘": "clock", "🕐": "clock", "⏰": "alarm-clock", "👥": "users", "📑": "files", "✨": "sparkle", "📈": "trending-up", "⏪": "history", "📍": "map-pin", "📚": "library", "📱": "smartphone", "🟢": "message-circle", "📇": "contact", "🔗": "link", "🔄": "refresh-cw", "↻": "refresh-cw", "🏠": "house", "🏛": "landmark", "🧮": "calculator", "🏦": "landmark", "💳": "credit-card", "⚡": "zap", "✉": "mail", "📎": "paperclip", "🔓": "lock-open", "💬": "message-square", "📌": "pin", "🩺": "activity", "☁": "cloud"};
   const SKIP = '.mrep,.pv-paper,#pdfPrintArea,.stm,.stm-screen,#reportBody table';
   const RE = new RegExp('^\\s*(' + Object.keys(MAP).sort((a, b) => b.length - a.length).join('|') + ')\\uFE0F?\\s*');
-  const WHERE = 'button,.panel b,.sus-card h2,.icon,.accent,.tb-hit-ic,.notif-icon,h2,h3';
+  const WHERE = '.dq-i,button,.panel b,.sus-card h2,.icon,.accent,.tb-hit-ic,.notif-icon,h2,h3';
   function dress(el) {
     if (el.closest(SKIP)) return;
     const n = el.firstChild; if (!n || n.nodeType !== 3) return;
