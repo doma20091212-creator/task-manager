@@ -908,3 +908,45 @@ test('التكليفات: الموظف بيشوف المطلوب منه بس و�
   expect((await page.evaluate(() => JSON.parse(localStorage.getItem('__mock_jobs'))))[0].filled).toEqual({ legal_entity: 'الشركات', phone: '' });
   expect(errors).toEqual([]);
 });
+
+// ── مراجعة التكرار ──
+test('التكرار: المؤكد والمحتمل، والشهور والسنين المختلفة مش تكرار', async ({ page }) => {
+  const errors = await openApp(page, 'gm');
+  const r = await page.evaluate(() => {
+    const b = { client: 'أ', status: 'جديد', category: 'x', title: 'تجديد السجل التجاري', due_date: '2027-01-10', created_date: '2026-12-01' }, p = (x, y) => (dupPair({ ...b, id: '1', ...x }, { ...b, id: '2', ...y }) || ['-'])[0];
+    const ex = (a, c, t = 'ضريبة الدخل') => ({ title: 'فحص ضريبة الدخل', exam: { tax: t, years_from: a, years_to: c } }), v = { title: 'تقديم إقرار القيمة المضافة' };
+    return { same: p({}, {}), closed: p({}, { status: 'مكتمل' }), client: p({}, { client: 'ب' }),
+      exam: p(ex('2020', '2022'), { ...ex('2022', '2023'), status: 'مكتمل' }), years: p(ex('2020', '2021'), ex('2022', '2023')), tax: p(ex('2020', '2022'), ex('2020', '2022', 'الدمغة')), noYears: p(ex('2020', '2022'), { title: 'فحص ضريبة الدخل', exam: null }),
+      ret: p({ tax_kind: 'vat', tax_period: '2026-12' }, { tax_kind: 'vat', tax_period: '2026-12' }), retP: p({ tax_kind: 'vat', tax_period: '2026-12' }, { tax_kind: 'vat', tax_period: '2026-11' }),
+      manual: p({ tax_kind: 'vat', tax_period: '2026-12', title: 'تلقائي' }, v), manualMon: p({ tax_kind: 'vat', tax_period: '2026-12' }, { ...v, due_date: '2027-02-10' }),
+      recur: p({ recur: 'monthly' }, { recur_parent: '1', due_date: '2027-02-10' }) };
+  });
+  expect(r).toEqual({ same: 'maybe', closed: '-', client: '-', exam: 'sure', years: '-', tax: '-', noYears: 'maybe', ret: 'sure', retP: '-', manual: 'sure', manualMon: '-', recur: '-' });
+  expect(errors).toEqual([]);
+});
+
+test('التكرار: المرتبطة بفلوس مابتتحذفش، و«مش مكررين» بتختفي', async ({ page }) => {
+  await dqSet(page, null); const errors = await openApp(page, 'gm');
+  await page.evaluate(() => {
+    const b = { client: 'أ', status: 'جديد', category: 'x', title: 'فحص ضريبة الدخل', assignee: 'م', due_date: '2027-01-10', exam: { tax: 'ضريبة الدخل', years_from: '2020', years_to: '2021' }, stages: [] };
+    window.__list = [{ ...b, id: 'a', procedure_no: 'PR-1' }, { ...b, id: 'b', procedure_no: 'PR-2' }]; fetchTasks = async () => { tasks = window.__list.slice(); }; window.__del = 0;
+    const f = fetchVoucherData; fetchVoucherData = async () => { await f(); claimsList = [{ id: 'c', task_id: 'a', status: 'open' }]; }; navigateTo('dup-review');
+  });
+  await expect(page.locator('.dup-c')).toHaveCount(2); await expect(page.locator('.dup')).toContainText('مؤكد غالبًا');
+  await expect(page.locator('.dup-c').first()).toContainText('عليها مطالبة'); await expect(page.locator('.dup .btn-danger')).toHaveCount(1);
+  expect(await page.evaluate(() => { const h = x => dupHold({ ...tasks[1], ...x }).length; return [h({}), h({ tax_kind: 'vat' }), h({ recur: 'monthly' }), h({ exam: { ws: {} } })]; })).toEqual([0, 1, 1, 1]);
+  expect(await page.evaluate(() => { dupLinks.sap.add('b'); const x = dupHold(tasks[1]); dupLinks.sap.delete('b'); const l = dupLinks; dupLinks = null; const y = dupHold(tasks[1]).length; dupLinks = l; return [x, y]; })).toEqual([['مربوطة بمتابعة الساب'], 1]);      // ولو التحميل فشل الحذف بيقف
+  await page.getByRole('button', { name: /مش مكررين/ }).click(); await expect(page.locator('#mainContent')).toContainText('مفيش مهام مكررة');
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('__mock_dq')).na)).toMatchObject([{ k: 'dup', i: 'a|b' }]);
+  expect(errors).toEqual([]);
+});
+
+test('مهمة الفحص سطر واحد بكل نواقصها، وتكليفها عند الموظف فورم واحد', async ({ page }) => {
+  await dqSet(page, null); await jobsSet(page); const errors = await openApp(page, 'gm'); await dqSeed(page);
+  await page.evaluate(() => { tasks = [{ ...tasks[1], title: 'فحص ضريبة الدخل', exam: { tax: 'ضريبة الدخل', status: 'optional' } }]; });
+  const r = await page.evaluate(() => dqItems(DQ_T).map(x => [x.k, x.must.map(f => f[0])])); expect(r).toEqual([['exam', ['due_date', 'years']]]);
+  await page.evaluate(() => dqGive(dqItems(DQ_T))); await page.locator('#dqGU').selectOption('u-w1'); await page.locator('#dqGS').click();
+  await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('__mock_jobs')).map(j => [j.kind, j.must.join()]))).toEqual([['task', 'due_date'], ['exam', 'years']]);
+  const m = await page.evaluate(() => { const u = currentUser; currentUser = { ...u, id: 'u-w1' }; const j = dqMyJobs(); currentUser = u; return j.map(x => [x.parts.length, x.must]); });
+  expect(m).toEqual([[2, ['due_date', 'years']]]); expect(errors).toEqual([]);
+});
