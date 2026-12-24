@@ -1495,13 +1495,17 @@ body:has(.ms) #hwBar{bottom:auto;top:78px}
 .g-a{padding:9px 0}.g-a div{display:flex;justify-content:space-between;font-size:14.5px}.g-a b{font-weight:600;color:var(--strong)}.g-a i{display:block;height:8px;background:var(--raised);margin-top:7px}.g-a u{display:block;height:8px;background:var(--accent);border-radius:4px 0 0 4px}
 .g-lg{display:flex;gap:6px 20px;font-size:13.5px;color:var(--muted);font-weight:400;flex-wrap:wrap}.g-lg i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-inline-end:7px}
 .g-o{display:flex;gap:2px;height:8px;width:170px;margin-inline-start:auto}.g-e{color:var(--muted);font-size:14.5px;padding:14px 0 18px}
+/* شريط الفلاتر واختيار النوع جوه الصفحة */
+.g-f{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:10px}.g-f :is(input:not([type=checkbox]),select){font:inherit;font-size:14px;height:40px;padding:0 12px;border:1px solid var(--line);border-radius:5px;background-color:var(--card);color:var(--ink);width:auto;margin:0}.g-f input[type=text]{flex:1;min-width:200px;max-width:340px}.g-f .g-b{height:40px}
+.g-sg{display:inline-flex;border:1px solid var(--line);border-radius:5px;overflow:hidden}.g-sg button{border:0;height:38px;padding:0 18px;font:inherit;font-size:14px;cursor:pointer;background:var(--card);color:var(--muted)}.g-sg button.on{background:var(--accent);color:var(--on-accent)}
+.g .sm{display:none}.g-rm summary{cursor:pointer;color:var(--muted);font-size:18px;line-height:1;padding:4px 8px;border-radius:4px}.g-rm summary:hover{background:var(--raised)}.g-rm>div{top:32px}.g tr.off td{opacity:.55}.g tr.me td{background:var(--accent-soft)}
 .g-ch{display:block;width:100%;font-family:inherit}.g-ch text{fill:var(--muted);font-size:12.5px}.g-ch .v{fill:var(--strong)}.g-ch rect.h{fill:transparent}.g-ch g:hover rect.h{fill:var(--raised)}.g-ch .f1{fill:var(--accent)}.g-ch .f2{fill:var(--second)}
 @media(max-width:1100px){.g-r,.g-r.e{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:900px){
   .group-tabs:not([hidden]){display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;background:var(--card);padding:10px 14px;border-bottom:1px solid var(--line);flex:none}.group-tabs button{flex:none;font:inherit;font-size:14px;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:5px;padding:8px 13px}.group-tabs button.active{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
   .g-h{margin:-16px -14px 14px;padding:16px}
 }
-@media(max-width:640px){.g-h{display:block}.g-h .sp{margin-top:12px;display:grid;grid-template-columns:1fr 1fr}.g-h .sp>*,.g-menu summary{width:100%;justify-content:center;padding:0 8px}.g-menu>div{inset-inline:0}.g-k{grid-template-columns:1fr 1fr 1fr}.g-k>div{padding:12px 10px}.g-k>div:first-child{grid-column:1/-1;padding:16px 20px}.g-k>div:nth-child(2){border-inline-start:0}.g-k b{font-size:18px}.g-k span{font-size:13px}.g-k small{font-size:12px}.g-r,.g-r.e{gap:14px;margin-bottom:14px}.g-p{padding:16px}.g .hm{display:none}}
+@media(max-width:640px){.g-h{display:block}.g-h .sp{margin-top:12px;display:grid;grid-template-columns:1fr 1fr}.g-h .sp>*,.g-menu summary{width:100%;justify-content:center;padding:0 8px}.g-menu>div{inset-inline:0}.g-k{grid-template-columns:1fr 1fr 1fr}.g-k>div{padding:12px 10px}.g-k>div:first-child{grid-column:1/-1;padding:16px 20px}.g-k>div:nth-child(2){border-inline-start:0}.g-k b{font-size:18px}.g-k span{font-size:13px}.g-k small{font-size:12px}.g-r,.g-r.e{gap:14px;margin-bottom:14px}.g-p{padding:16px}.g .hm{display:none}.g .sm{display:block}#invList td,#invList th{font-size:13px}#invList :is(th+th,td+td){padding-inline-start:8px}#invList th{white-space:normal}.g-rm>div{inset-inline:auto 0}.g .g-rm summary{width:auto}.g-f input[type=text]{flex:1 1 100%;max-width:none}.g-f :is(input,select){flex:1;min-width:0}.g-sg{width:100%}.g-sg button{flex:1;padding:0 8px}.g-h .sp>input[type=date]{min-width:0}}
 </style>
 </head>
 <body>
@@ -2324,6 +2328,7 @@ document.addEventListener('click', (e) => {
   if (um && !um.contains(e.target)) closeUserMenu();
   const sb = document.getElementById('tbSearch');
   if (sb && !sb.contains(e.target)) closeTbSearch();
+  document.querySelectorAll('.g-menu[open]').forEach(m => { if (!m.contains(e.target)) m.open = false; });
 });
 
 /* ═══════════════════ REAL-TIME SUBSCRIPTIONS ═══════════════════ */
@@ -2335,11 +2340,11 @@ function setupRealtime() {
     .on('postgres_changes', { event: '*', schema: 'public', table: 'app_users' }, async () => {
       await fetchUsers();
       buildSidebar();
-      if (['dashboard'].includes(currentView) || (currentView === 'hr' && ['hr-employees', 'hr-approvals'].includes(hrTab) && !document.querySelector('.modal.show'))) navigateTo(currentView);
+      if (['dashboard'].includes(currentView) || (currentView === 'hr' && ['hr-home', 'hr-employees', 'hr-approvals'].includes(hrTab) && !document.querySelector('.modal.show'))) navigateTo(currentView);
     })
     .on('postgres_changes', { event: '*', schema: 'public', table: 'tasks' }, async () => {
       await fetchTasks(); buildSidebar();
-      if (['dashboard','tasks-all','tasks-today','completed','my-tasks','my-today','my-completed','task-review'].includes(currentView) && !document.querySelector('#mainContent .modal.show')) navigateTo(currentView);
+      if (['dashboard','tasks-home','tasks-all','tasks-today','completed','my-tasks','my-today','my-completed','task-review'].includes(currentView) && !document.querySelector('#mainContent .modal.show')) navigateTo(currentView);
     })
     .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'notifications' }, async (payload) => {
       await fetchNotifications();
@@ -2545,26 +2550,36 @@ async function enterApp() {
 // القائمة أقسام، وكل قسم جواه صفحاته كتبويبات فوق المحتوى. كل صفحة بتظهر حسب صلاحيتها زي ما هي.
 // page = [المعرّف، اسم التبويب، الاسم الكامل لو هي الصفحة الوحيدة الظاهرة في القسم، الأيقونة]
 // group = قسم كبير بيتفتح في القايمة وتحته أقسامه
-const NAV_GROUPS = { tax: { label: 'الإدارة الضريبية', icon: '🏛️' }, fin: { label: 'الإدارة المالية', icon: '💰' } };
+const NAV_GROUPS = { tasks: { label: 'المهام', icon: '📋' }, tax: { label: 'الإدارة الضريبية', icon: '🏛️' }, cl: { label: 'الممولين', icon: '👥' }, fin: { label: 'الإدارة المالية', icon: '💰' }, hr: { label: 'الموارد البشرية', icon: '🏢' }, rep: { label: 'التقارير', icon: '📑' } };
 const SECTIONS = [
   { key: 'home', icon: '🏠', label: 'الرئيسية', pages: [['dashboard', 'الرئيسية']] },
+  { key: 'day', icon: '📊', label: 'التقرير اليومي الشامل', pages: [['gm-daily', 'التقرير اليومي الشامل']] },
   { key: 'messages', icon: '💬', label: 'الرسائل', pages: [['messages', 'الرسائل']] },
-  { key: 'tasks', icon: '📋', label: 'المهام', pages: [['tasks-all', 'كل المهام', 'جميع المهام', '📋'], ['tasks-today', 'اليوم', 'متابعة اليوم', '📅'], ['task-review', 'المراجعة والاعتماد', 'المراجعة والاعتماد', '🔍'], ['completed', 'المنجزات', 'سجل المنجزات', '✅']] },
+  { key: 'tasks-home', group: 'tasks', icon: '📋', label: 'نظرة عامة', pages: [['tasks-home', 'نظرة عامة']] },
+  { key: 'tasks-all', group: 'tasks', icon: '📋', label: 'كل المهام', pages: [['tasks-all', 'كل المهام']] },
+  { key: 'tasks-today', group: 'tasks', icon: '📅', label: 'متابعة اليوم', pages: [['tasks-today', 'متابعة اليوم']] },
+  { key: 'tasks-review', group: 'tasks', icon: '🔍', label: 'المراجعة والاعتماد', pages: [['task-review', 'المراجعة والاعتماد']] },
+  { key: 'tasks-done', group: 'tasks', icon: '✅', label: 'سجل المنجزات', pages: [['completed', 'سجل المنجزات']] },
   { key: 'tax-home', group: 'tax', icon: '🏛️', label: 'نظرة عامة', pages: [['tax-home', 'نظرة عامة']] },
   { key: 'tax-ob', group: 'tax', icon: '🗓️', label: 'الالتزامات والإقرارات', pages: [['obligations', 'جدول الالتزامات', 'جدول الالتزامات', '🗓️'], ['client-obligations', 'التزامات الممولين', 'التزامات الممولين', '🗓️'], ['tax-amounts', 'مبالغ الإقرارات والسداد', 'مبالغ الإقرارات والسداد', '💵']] },
   { key: 'tax-exams', group: 'tax', icon: '⚖️', label: 'الفحوصات واللجان', pages: [['required-exams', 'الفحوصات المطلوبة', 'الفحوصات الضريبية المطلوبة', '📋'], ['exam-sessions', 'مواعيد جلسات لجان ومحاكم', 'مواعيد جلسات لجان ومحاكم', '⚖️']] },
   { key: 'tax-pos', group: 'tax', icon: '⚖️', label: 'الموقف الضريبي', pages: [['tax-position', 'الموقف الضريبي']] },
   { key: 'tax-sap', group: 'tax', icon: '🔁', label: 'متابعة منظومة الساب', pages: [['sap-check', 'متابعة منظومة الساب']] },
-  { key: 'clients', icon: '👥', label: 'الممولين', pages: [['clients-data', 'الممولين', 'الممولين', '👥']] },
+  { key: 'cl-home', group: 'cl', icon: '👥', label: 'نظرة عامة', pages: [['clients-home', 'نظرة عامة']] },
+  { key: 'cl-data', group: 'cl', icon: '👥', label: 'بيانات الممولين', pages: [['clients-data', 'بيانات الممولين']] },
   { key: 'fin-home', group: 'fin', icon: '💰', label: 'نظرة عامة', pages: [['fin-home', 'نظرة عامة']] },
-  { key: 'fin-inv', group: 'fin', icon: '🧾', label: 'الفواتير', pages: [['invoices', 'الفواتير'], ['claims', 'المطالبات'], ['uncollected', 'غير المحصّلة']] },
-  { key: 'fin-rec', group: 'fin', icon: '💵', label: 'التوريدات', pages: [['receipts', 'التوريدات']] },
+  { key: 'fin-inv', group: 'fin', icon: '🧾', label: 'الفواتير والتوريدات', pages: [['invoices', 'الفواتير والتوريدات'], ['claims', 'المطالبات'], ['uncollected', 'غير المحصّلة']] },
   { key: 'fin-stmt', group: 'fin', icon: '📄', label: 'كشف حساب الممولين', pages: [['client-statement', 'كشف الحساب'], ['accounts-summary', 'إجمالي الحسابات']] },
   { key: 'fin-cash', group: 'fin', icon: '💰', label: 'العهد والمصروفات', pages: [['custody', 'العهد', 'العهدة', '💰'], ['cash-vouchers', 'أذون الصرف', 'إذن صرف نقدية', '💵'], ['office-expenses', 'مصروفات المكتب', 'مصروفات المكتب', '🧮'], ['financial', 'مصروفات الإجراءات', 'مصروفات الإجراءات', '📒']] },
   { key: 'fin-plan', group: 'fin', icon: '📈', label: 'الخطة والدليل', pages: [['revenue-plan', 'خطة الإيراد'], ['service-offers', 'عروض الخدمات'], ['chart-accounts', 'دليل الحسابات', 'دليل الحسابات', '📚']] },
-  { key: 'hr', icon: '🏢', label: 'الموارد البشرية', pages: [['hr', 'الموارد البشرية']] },
-  { key: 'reports', icon: '📑', label: 'التقارير', pages: [['reports', 'التقارير']] },
-  { key: 'ratings', icon: '⭐', label: 'تقييم المحاسبين', pages: [['ratings', 'تقييم المحاسبين']] },
+  { key: 'hr-home', group: 'hr', icon: '🏢', label: 'نظرة عامة', pages: [['hr-home', 'نظرة عامة']] },
+  { key: 'hr-emp', group: 'hr', icon: '👤', label: 'الموظفون', pages: [['hr-employees', 'الموظفون', 'الموظفون', '👤'], ['hr-docs', 'مسوغات التعيين', 'مسوغات التعيين', '📂'], ['hr-approvals', 'طلبات التسجيل', 'طلبات التسجيل', '📨'], ['hr-perms', 'الصلاحيات', 'الصلاحيات', '🔐']] },
+  { key: 'hr-att', group: 'hr', icon: '🕘', label: 'الحضور والأذون', pages: [['hr-attendance', 'الحضور والانصراف', 'الحضور والانصراف', '🕘'], ['hr-permits', 'طلبات الإذن', 'طلبات الإذن', '📨']] },
+  { key: 'hr-pay', group: 'hr', icon: '💵', label: 'المرتبات والمكافآت', pages: [['hr-payroll', 'المرتبات', 'المرتبات', '💵'], ['hr-bonuses', 'مكافآت الإنجاز', 'مكافآت الإنجاز', '🏆']] },
+  { key: 'hr-reg', group: 'hr', icon: '📘', label: 'اللائحة والإقرارات', pages: [['hr-reg', 'اللائحة والإقرارات']] },
+  { key: 'rep-home', group: 'rep', icon: '📑', label: 'نظرة عامة', pages: [['rep-home', 'نظرة عامة']] },
+  { key: 'rep-perf', group: 'rep', icon: '⭐', label: 'أداء الموظفين', pages: [['ratings', 'تقييم المحاسبين', 'تقييم المحاسبين', '⭐'], ['rep-done', 'الإنجازات', 'إنجازات الموظفين', '🗓️'], ['rep-hours', 'الساعات', 'تقرير الساعات', '⏱️']] },
+  { key: 'rep-tasks', group: 'rep', icon: '📋', label: 'المهام والمكافآت', pages: [['rep-tasks', 'المهام والمكافآت']] },
   { key: 'my-work', personal: true, icon: '📋', label: 'مهامي', pages: [['my-tasks', 'كل مهامي', 'مهامي', '📋'], ['my-today', 'اليوم', 'متابعة اليوم', '📅'], ['task-review', 'للمراجعة', 'للمراجعة', '🔍'], ['my-completed', 'المنجزات', 'المنجزات', '✅'], ['obligations', 'جدول الالتزامات', 'جدول الالتزامات', '🗓️'], ['exam-sessions', 'مواعيد جلسات لجان ومحاكم', 'مواعيد جلسات لجان ومحاكم', '⚖️'], ['sap-check', 'متابعة الساب', 'متابعة منظومة الساب', '🔁'], ['required-exams', 'الفحوصات المطلوبة', 'الفحوصات الضريبية المطلوبة', '📋']] },
   { key: 'my-daily', personal: true, icon: '📝', label: 'أعمالي اليومية', pages: [['my-daily', 'أعمالي اليومية']] },
   { key: 'my-money', personal: true, icon: '💰', label: 'العهدة والصرف', pages: [['my-custody', 'عهدتي', 'عهدتي', '💰'], ['cash-vouchers', 'أذون الصرف', 'إذن صرف نقدية', '💵']] },
@@ -2584,14 +2599,16 @@ function navSections() {        // المسموح فقط، والقسم الفا
     .filter(sec => sec.pages.length)
     .map(sec => sec.pages.length === 1 && sec.pages[0][2] ? { ...sec, label: sec.pages[0][2], icon: sec.pages[0][3] } : sec);
   const office = list.filter(x => !x.personal && !['settings', 'messages'].includes(x.key)), mine = list.filter(x => x.personal);
-  (isAdmin() || !mine.length ? office : mine).splice(1, 0, ...list.filter(x => x.key === 'messages'));   // الرسائل تاني حاجة في القايمة
+  const top = isAdmin() || !mine.length ? office : mine;
+  top.splice(top.some(x => x.key === 'day') ? 2 : 1, 0, ...list.filter(x => x.key === 'messages'));   // الرسائل بعد الرئيسية (وبعد التقرير اليومي عند المدير العام)
   return { office, mine, settings: list.filter(x => x.key === 'settings') };
 }
 const navList = () => { const n = navSections(); return isAdmin() ? [...n.office, ...n.mine, ...n.settings] : [...n.mine, ...n.office, ...n.settings]; };
-const sectionOf = view => navList().find(sec => sec.pages.some(p => p[0] === (view === 'daily-report' ? 'reports' : view)));
+const sectionOf = view => navList().find(sec => sec.pages.some(p => p[0] === view));
+const navPage = () => currentView === 'hr' ? hrTab : currentView;        // صفحات الموارد البشرية كلها currentView = 'hr' والصفحة نفسها في hrTab
 function navBadges() {
   const pending = pcan('hr-approvals') ? users.filter(u => u.status === 'pending').length : 0;
-  return { messages: msUnread(), hr: pending + (isGM() ? gmAlerts.quality : 0) + (hqCan() ? hq.pend : 0) + (isGM() && reg ? reg.pend : 0), 'my-reg': regReady() && !isGM() ? reg.docs.filter(d => !d.sign).length : 0, 'my-docs': hq.ready ? hqAlerts() : 0, invoices: isGM() ? gmAlerts.drafts : 0, 'task-review': tasks.filter(needsMe).length };
+  return { messages: msUnread(), 'hr-approvals': pending, 'hr-bonuses': isGM() ? gmAlerts.quality : 0, 'hr-docs': hqCan() ? hq.pend : 0, 'hr-permits': isGM() && reg ? reg.pend : 0, 'my-reg': regReady() && !isGM() ? reg.docs.filter(d => !d.sign).length : 0, 'my-docs': hq.ready ? hqAlerts() : 0, invoices: isGM() ? gmAlerts.drafts : 0, 'task-review': tasks.filter(needsMe).length };
 }
 
 /* ═══════════════════ ACT AS EMPLOYEE (admin only) ═══════════════════ */
@@ -2703,7 +2720,7 @@ function buildSidebar() {
 
 // يظلّل القسم المفتوح ويرسم تبويبات صفحاته
 function markNav() {
-  const sec = sectionOf(currentView), bar = document.getElementById('sectionTabs'), badges = navBadges();
+  const here = navPage(), sec = sectionOf(here), bar = document.getElementById('sectionTabs'), badges = navBadges();
   document.querySelectorAll('.nav-item,.mob-item').forEach(el => el.classList.toggle('active', !!sec && (el.dataset.sec === sec.key || (el.matches('.mob-item') && !!sec.group && el.dataset.group === sec.group))));
   document.querySelectorAll('.nav-top,.nav-sub').forEach(el => el.classList.toggle('open', !!sec && el.dataset.group === sec.group));
   const grp = sec && sec.group ? navList().filter(x => x.group === sec.group) : [], gt = document.getElementById('groupTabs');     // أقسام الإدارة على الموبايل
@@ -2713,11 +2730,11 @@ function markNav() {
   document.getElementById('mainContent').classList.toggle('fx', !!sec && !!sec.group);
   const pages = sec && sec.pages.length > 1 ? sec.pages : [];
   bar.hidden = !pages.length;
-  const page = sec && sec.pages.find(p => p[0] === currentView);
+  const page = sec && sec.pages.find(p => p[0] === here);
   document.getElementById('tbCrumbSec').textContent = sec ? (sec.group ? NAV_GROUPS[sec.group].label : sec.label) : '';
   document.getElementById('tbCrumbPage').textContent = sec && sec.group ? sec.label : page && sec.pages.length > 1 ? page[1] : '';
   bar.setAttribute('aria-label', sec ? sec.label : '');
-  bar.innerHTML = pages.map(([id, label]) => `<button type="button" ${id === currentView ? 'class="active" aria-current="page"' : ''} onclick="navigateTo('${id}')">${label}${badges[id] ? `<span class="badge">${badges[id]}</span>` : ''}</button>`).join('');
+  bar.innerHTML = pages.map(([id, label]) => `<button type="button" ${id === here ? 'class="active" aria-current="page"' : ''} onclick="navigateTo('${id}')">${label}${badges[id] ? `<span class="badge">${badges[id]}</span>` : ''}</button>`).join('');
   const on = bar.querySelector('.active');
   if (on) bar.scrollLeft += on.getBoundingClientRect().left + on.offsetWidth / 2 - bar.getBoundingClientRect().left - bar.clientWidth / 2;
 }
@@ -2725,6 +2742,7 @@ function markNav() {
 function navigateTo(view) {
   view = ROUTE_ALIAS[view] || (view === 'bonuses' ? (pcan('hr-bonuses') ? 'hr-bonuses' : 'my-bonuses') : view);
   if (view.startsWith('hr-')) { hrTab = view; view = 'hr'; }
+  if (view === 'hr' && !routeAllowed(hrTab)) hrTab = (hrTabs()[0] || [''])[0];
   currentView = view; syncRepLang();
   markNav();
   const main = document.getElementById('mainContent');
@@ -2745,6 +2763,8 @@ function navigateTo(view) {
     case 'my-perm': pending = renderMyPerm(main); break;
     case 'my-payroll': pending = renderMyPayroll(main); break;
     case 'my-bonuses': pending = renderMyBonuses(main); break;
+    case 'gm-daily': pending = renderGmDaily(main); break;
+    case 'tasks-home': renderTasksHome(main); break;
     case 'tasks-all': renderAllTasks(main); break;
     case 'tasks-today': renderTodayTasks(main); break;
     case 'completed': renderCompleted(main); break;
@@ -2760,6 +2780,7 @@ function navigateTo(view) {
     case 'fin-home': pending = renderFinHome(main); break;
     case 'tax-home': pending = renderTaxHome(main); break;
     case 'financial': pending = renderFinancialCenter(main); break;
+    case 'clients-home': pending = renderClientsHome(main); break;
     case 'clients-data': pending = renderClientsData(main); break;
     case 'invoices': pending = renderInvoices(main); break;
     case 'chart-accounts': pending = renderChartAccounts(main); break;
@@ -2772,12 +2793,13 @@ function navigateTo(view) {
     case 'sap-check': pending = renderSapCheck(main); break;
     case 'required-exams': pending = renderRequiredExams(main); break;
     case 'cash-vouchers': pending = renderCashVouchers(main); break;
-    case 'receipts': pending = renderReceipts(main); break;
-    case 'reports': pending = renderReportsHub(main); break;
+    case 'rep-home': pending = renderRepHome(main); break;
+    case 'rep-done': repDates(); main.innerHTML = '<div id="reportBody"></div>'; pending = renderDailyActivityReport(document.getElementById('reportBody')); break;
+    case 'rep-hours': repDates(); main.innerHTML = '<div id="reportBody"></div>'; pending = renderHoursReport(document.getElementById('reportBody')); break;
+    case 'rep-tasks': pending = renderRepTasks(main); break;
     case 'tax-position': main.innerHTML = `<div class="section-title"><span class="accent">⚖️</span> الموقف الضريبي ${repLangBtn()}</div><div id="reportBody"></div>`; pending = renderTaxPosition(document.getElementById('reportBody')); break;
     case 'tax-amounts': main.innerHTML = '<div class="section-title"><span class="accent">💵</span> مبالغ الإقرارات والسداد</div><div id="reportBody"></div>'; renderTaxReports(document.getElementById('reportBody')); break;
     case 'ratings': pending = renderRatings(main); break;
-    case 'daily-report': renderDailyActivityReport(main); break;
     case 'office-expenses': pending = renderOfficeExpenses(main); break;
     case 'client-statement': main.innerHTML = '<div id="reportBody"></div>'; pending = renderClientStatement(document.getElementById('reportBody')); break;
     case 'custody': pending = renderCustodyAdmin(main); break;
@@ -3356,7 +3378,7 @@ function parseBillingSheet(rows) {
 }
 
 let billingClients = [], billingServices = [], invoicesList = [], billingReady = null;
-let invFilter = { q: '', status: '', month: '' }, invDraft = null, pendingBillingImport = null;
+let invFilter = { kind: '', q: '', status: '', month: null }, invDraft = null, pendingBillingImport = null;
 const FREQ_LABEL = { monthly: 'شهري', quarterly: 'ربع سنوي', annual: 'سنوي', none: '—' };
 const INV_STATUS = { issued: ['صادرة', 'p-work'], paid: ['مدفوعة', 'p-done'], cancelled: ['ملغاة', 'p-wait'] };
 const AR_MONTHS = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
@@ -3399,50 +3421,56 @@ async function fetchBilling() {
   if (isGM()) await fetchClaims();   // عشان المهام اللي عليها مطالبة ماتتفوترش مرتين من الفاتورة اليدوية
 }
 
+/* ── الفواتير والتوريدات في صفحة واحدة. حالة التحصيل من التوريدات (نفس حساب «غير المحصّلة»)، مش من حالة الفاتورة ── */
+const INV_KIND = { '': 'الكل', inv: 'الفواتير', rec: 'التوريدات' }, INV_COLL = { none: 'غير محصّلة', part: 'محصّلة جزئيًا', full: 'محصّلة بالكامل', paid: 'معلّمة «مدفوعة»', cancelled: 'ملغاة' };
 async function renderInvoices(el) {
   if (!can('revenue')) return;
-  await fetchVoucherData();        // مع التوريدات عشان المحصّل
-  const notice = billingReady === false ? `<div class="panel" style="border-right:4px solid var(--red);margin-bottom:14px"><b>جداول الفواتير غير موجودة.</b>
-    <p class="muted" style="margin-top:6px">شغّل ملف <code>sql/billing.sql</code> في Supabase → SQL Editor ثم أعد تحميل الصفحة.</p></div>` : '';
-  el.innerHTML = `
-    <div class="section-title"><span class="accent">🧾</span> ${INVOICE_TITLE}
-      <span style="margin-right:auto;display:flex;gap:6px;flex-wrap:wrap">
-        <button class="btn-success btn-sm" onclick="openInvoiceBuilder()">＋ فاتورة جديدة</button>
-        <button class="btn-gold btn-sm" onclick="openGenerateInvoices()">⚙ تجهيز مسودات شهر</button>
-      </span></div>
-    ${notice}
-    <div id="invoicesBody"></div>`;
+  if (invFilter.month === null) invFilter.month = cairoToday().slice(0, 7);
+  if (!el.querySelector('#invList')) el.innerHTML = '<div class="empty">جاري التحميل…</div>';
+  await fetchVoucherData();
+  if (currentView !== 'invoices') return;
+  const f = invFilter;
+  el.innerHTML = `<div class="g" data-p="inv">${gHead('الفواتير والتوريدات', '<span id="invSub"></span>', `<button class="g-b" onclick="openGenerateInvoices()">تجهيز مسودات الشهر</button><button class="g-b" onclick="exportInvoices()">تصدير</button><button class="g-b" onclick="openReceiptVoucher()">إذن توريد</button><button class="g-b p" onclick="openInvoiceBuilder()">إصدار فاتورة</button>`)}
+    ${billingReady === false ? `<div class="panel" style="border-right:4px solid var(--red);margin-bottom:14px"><b>جداول الفواتير غير موجودة.</b><p class="muted" style="margin-top:6px">شغّل ملف <code>sql/billing.sql</code> في Supabase → SQL Editor ثم أعد تحميل الصفحة.</p></div>` : ''}${voucherNotice()}
+    <div id="invKpi"></div><div id="invoicesBody"></div>
+    <section class="g-p"><div class="g-f"><div class="g-sg" role="group" aria-label="نوع المستند">${Object.entries(INV_KIND).map(([k, l]) => `<button type="button" data-k="${k}" onclick="invFilter.kind='${k}';renderInvoicesTab()">${l}</button>`).join('')}</div>
+      <input type="text" aria-label="بحث" placeholder="بحث بالممول أو رقم المستند" value="${esc(f.q)}" oninput="invFilter.q=this.value;renderInvoicesTab()">
+      <input type="month" id="invMonth" aria-label="الشهر" value="${esc(f.month)}" onchange="invFilter.month=this.value;renderInvoicesTab()">
+      <select id="invStatus" aria-label="حالة الفاتورة" onchange="invFilter.status=this.value;renderInvoicesTab()"><option value="">كل الحالات</option>${Object.entries(INV_COLL).map(([k, l]) => `<option value="${k}" ${f.status === k ? 'selected' : ''}>${l}</option>`).join('')}</select>
+      <button type="button" class="g-b" id="invAll" onclick="invFilter.month=invFilter.month?'':cairoToday().slice(0,7);document.getElementById('invMonth').value=invFilter.month;renderInvoicesTab()"></button></div><div id="invList"></div></section></div>`;
   renderInvoicesTab();
 }
 
-function filteredInvoices() {
-  const f = invFilter, q = f.q.trim().toLowerCase();
-  return invoicesList.filter(i => (!q || i.client_name.toLowerCase().includes(q) || i.invoice_no.toLowerCase().includes(q))
-    && (f.status ? i.status === f.status : !(i.status === 'cancelled' && /^مسودة/.test(i.invoice_no))) && (!f.month || (i.issue_date || '').startsWith(f.month)));
+function invRows() {
+  const f = invFilter, q = f.q.trim().toLowerCase(), rem = Object.fromEntries(uncAlloc('9999-12-31').map(x => [x.i.id, Math.round((x.total - x.proc - x.acc) * 100) / 100]));
+  const inM = d => !f.month || (d || '').startsWith(f.month), hit = (...a) => !q || a.some(x => String(x || '').toLowerCase().includes(q));
+  const coll = i => i.status === 'cancelled' ? 'cancelled' : rem[i.id] <= 0.005 ? 'full' : rem[i.id] < Number(i.total) - 0.005 ? 'part' : 'none';
+  const inv = invoicesList.filter(i => inM(i.issue_date)).map(i => ({ i, d: i.issue_date || '', no: i.invoice_no, name: i.client_name, text: i.period_label || ((i.items || [])[0] || {}).description || '', amt: Number(i.total) || 0, rem: rem[i.id] || 0, st: coll(i) }));
+  const rec = cashReceipts.filter(r => inM(r.receipt_date)).map(r => ({ r, d: r.receipt_date || '', no: r.receipt_no, name: r.client_name, text: r.mode === 'procedure' ? 'مقابل إجراء ' + (r.procedure_no || '') : 'تحت الحساب', amt: Number(r.amount) || 0 }));
+  const shown = [...(f.kind === 'rec' ? [] : inv.filter(x => f.status ? (f.status === 'paid' ? x.i.status === 'paid' : x.st === f.status) : !(x.st === 'cancelled' && /^مسودة/.test(x.no)))), ...(f.kind === 'inv' || (f.status && f.kind !== 'rec') ? [] : rec)]
+    .filter(x => hit(x.name, x.no)).sort((a, b) => b.d.localeCompare(a.d) || String(b.no).localeCompare(String(a.no), undefined, { numeric: true }));
+  return { inv: inv.filter(x => x.st !== 'cancelled'), rec, shown, owed: Object.values(rem).reduce((a, v) => a + v, 0) };
 }
-
+const invStat = x => x.r ? ['muted', 'مورَّد'] : x.st === 'cancelled' ? ['muted', 'ملغاة'] : x.st === 'full' ? ['accent', 'محصّلة'] : x.st === 'part' ? ['second', `باقي ${fmtMoney(x.rem)}`] : ['bad', 'غير محصّلة'];
 function renderInvoicesTab() {
-  const list = filteredInvoices(), shown = list.slice(0, 300);
-  const live = list.filter(i => i.status !== 'cancelled');
-  const total = live.reduce((a, i) => a + Number(i.total), 0), ids = new Set(live.map(i => i.id));
-  const paid = uncAlloc('9999-12-31').filter(x => ids.has(x.i.id)).reduce((a, x) => a + x.proc + x.acc, 0);      // نفس حساب «غير المحصّلة»: من التوريدات، مش من حالة الفاتورة
-  document.getElementById('invoicesBody').innerHTML = draftsPanel() + `
-    <div class="panel"><h2>الفواتير الصادرة</h2><div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px">
-      <input type="text" placeholder="بحث باسم الممول أو رقم الفاتورة" value="${esc(invFilter.q)}" oninput="invFilter.q=this.value;renderInvoicesTab()" style="flex:1;min-width:200px">
-      <input type="month" value="${esc(invFilter.month)}" onchange="invFilter.month=this.value;renderInvoicesTab()">
-      <select onchange="invFilter.status=this.value;renderInvoicesTab()"><option value="">كل الحالات</option>
-        ${Object.entries(INV_STATUS).map(([k, v]) => `<option value="${k}" ${invFilter.status === k ? 'selected' : ''}>${v[0]}</option>`).join('')}</select>
-    </div>
-    <div class="dep-box" style="background:#fff6df;color:var(--navy);font-weight:700;flex-wrap:wrap;gap:12px">
-      <span>عدد الفواتير: ${list.length}</span><span>الإجمالي: ${fmtMoney(total)} ج.م</span><span style="color:var(--green)">المحصّل: ${fmtMoney(paid)}</span><span style="color:var(--red)">المتبقي: ${fmtMoney(total - paid)}</span></div>
-    ${shown.length ? `<div class="tablewrap"><table><thead><tr><th>رقم الفاتورة</th><th>التاريخ</th><th>الممول</th><th>الفترة</th><th>الإجمالي</th><th>الحالة</th><th>إجراء</th></tr></thead>
-    <tbody>${shown.map(i => `<tr${i.status === 'cancelled' ? ' style="opacity:.5"' : ''}>
-      <td><b>${esc(i.invoice_no)}</b>${i.auto ? ' <span class="muted" title="تلقائية">⚙</span>' : ''}</td><td>${esc(i.issue_date)}</td><td style="text-align:right">${esc(i.client_name)}</td>
-      <td>${esc(i.period_label || '—')}</td><td><b>${fmtMoney(i.total)}</b></td>
-      <td><select onchange="setInvoiceStatus('${i.id}',this.value)">${Object.entries(INV_STATUS).map(([k, v]) => `<option value="${k}" ${i.status === k ? 'selected' : ''}>${v[0]}</option>`).join('')}</select></td>
-      <td><button class="btn-ghost btn-sm" onclick="viewInvoice('${i.id}')">👁 عرض</button> <button class="btn-ghost btn-sm" onclick="printInvoice('${i.id}')">🖨 طباعة / PDF</button></td></tr>`).join('')}</tbody></table></div>
-    ${list.length > shown.length ? `<p class="muted" style="margin-top:8px">معروض أول ${shown.length} من ${list.length} — استخدم البحث أو الشهر للتضييق.</p>` : ''}`
-    : '<div class="empty">لا توجد فواتير — اضغط "توليد فواتير شهر" أو "فاتورة جديدة"</div>'}</div>`;
+  const box = document.getElementById('invList'); if (!box) return;
+  const f = invFilter, d = invRows(), mo = f.month ? gMonth(f.month) : '', sum = a => a.reduce((n, x) => n + x.amt, 0), list = d.shown.slice(0, 300), I = d.shown.filter(x => x.i && x.st !== 'cancelled'), V = d.shown.filter(x => x.r), full = d.inv.filter(x => x.st === 'full').length;
+  document.getElementById('invSub').textContent = `${f.month ? `حركة ${obMonthName(f.month)}` : 'كل الشهور'}. المبالغ بالجنيه المصري`;
+  document.getElementById('invAll').textContent = f.month ? 'كل الشهور' : 'الشهر الحالي';
+  document.getElementById('invStatus').disabled = f.kind === 'rec';
+  document.querySelectorAll('.g-sg [data-k]').forEach(b => { b.classList.toggle('on', b.dataset.k === f.kind); b.setAttribute('aria-pressed', b.dataset.k === f.kind); });
+  document.getElementById('invKpi').innerHTML = gK4([['المتبقي على الممولين', fmtMoney(d.owed), 'من كل الفواتير حتى اليوم'], [mo ? `فواتير ${mo}` : 'إجمالي الفواتير', fmtMoney(sum(d.inv)), `عدد الفواتير: ${d.inv.length}`], [mo ? `توريدات ${mo}` : 'إجمالي التوريدات', fmtMoney(sum(d.rec)), `عدد الأذون: ${d.rec.length}`], ['فواتير محصّلة بالكامل', full, mo ? `من فواتير ${mo}: ${d.inv.length}` : `من ${d.inv.length}`]]);
+  document.getElementById('invoicesBody').innerHTML = draftsPanel();
+  const menu = x => { const id = esc((x.i || x.r).id), b = (t, js) => `<button type="button" onclick="${js}">${t}</button>`;
+    return `<details class="g-menu g-rm" name="invRow"><summary aria-label="إجراءات ${esc(x.no)}">⋯</summary><div onclick="this.parentNode.open=false">${x.i ? b('عرض', `viewInvoice('${id}')`) + b('طباعة / PDF', `printInvoice('${id}')`) + Object.entries({ paid: 'تعليم كمدفوعة', issued: 'إرجاع إلى صادرة', cancelled: 'إلغاء الفاتورة' }).filter(([k]) => k !== x.i.status).map(([k, l]) => b(l, `${k === 'cancelled' ? `confirm('إلغاء الفاتورة ${esc(x.no)}؟')&&` : ''}setInvoiceStatus('${id}','${k}')`)).join('')
+      : b('عرض', `viewReceiptVoucher('${id}')`) + b('طباعة', `printReceiptVoucher('${id}')`) + b('تعديل', `openReceiptVoucher('','${id}')`) + b('حذف', `deleteReceiptVoucher('${id}')`)}</div></details>`; };
+  box.innerHTML = gTable([['التاريخ', 'hm'], ['المستند', 'hm'], ['الرقم', 'hm'], ['الممول'], ['البيان', 'hm'], ['قيمة الفاتورة', 'c'], ['المورَّد', 'c'], ['الحالة', 'n'], ['', 'n']], list.map(x => `<tr${x.st === 'cancelled' ? ' class="off"' : ''}><td class="m hm">${gDay(x.d)}</td><td class="hm"><b>${x.i ? 'فاتورة' : 'إذن توريد'}</b></td><td class="hm">${gLink(esc(x.no), `${x.i ? 'viewInvoice' : 'viewReceiptVoucher'}('${esc((x.i || x.r).id)}')`)}</td><td>${esc(x.name)}<small class="sm">${x.i ? 'فاتورة' : 'إذن توريد'} <bdi style="white-space:nowrap">${esc(x.no)}</bdi><br>${gDay(x.d)}</small></td><td class="m hm">${esc(x.text || '—')}</td><td class="c">${x.i ? fmtMoney(x.amt) : '—'}</td><td class="c">${x.r ? fmtMoney(x.amt) : '—'}</td><td class="n">${gDot(...invStat(x))}${x.i && x.i.status === 'paid' && x.st !== 'full' ? '<small>معلّمة «مدفوعة» من غير توريد كامل</small>' : ''}</td><td class="n">${menu(x)}</td></tr>`)
+    .concat(d.shown.length ? `<tr class="t"><td class="hm">الإجمالي</td><td class="hm"></td><td class="hm"></td><td><span class="sm">الإجمالي</span></td><td class="hm"></td><td class="c">${I.length ? fmtMoney(sum(I)) : '—'}</td><td class="c">${V.length ? fmtMoney(sum(V)) : '—'}</td><td></td><td></td></tr>` : []), f.month ? `لا توجد حركة مطابقة في ${obMonthName(f.month)}` : 'لا توجد حركة مطابقة')
+    + (d.shown.length > list.length ? `<p class="muted" style="margin-top:8px">معروض أول ${list.length} من ${d.shown.length}. استخدم البحث أو الشهر للتضييق.</p>` : '');
+}
+function exportInvoices() {
+  const rows = invRows().shown; if (!rows.length) return showToast('لا توجد حركة للتصدير');
+  exportRowsExcel('الفواتير_والتوريدات', ['التاريخ', 'المستند', 'الرقم', 'الممول', 'البيان', 'قيمة الفاتورة', 'المورَّد', 'المتبقي', 'الحالة'], rows.map(x => [x.d, x.i ? 'فاتورة' : 'إذن توريد', x.no, x.name, x.text, x.i ? x.amt : '', x.r ? x.amt : '', x.i && x.st !== 'cancelled' ? x.rem : '', invStat(x)[1]]));
 }
 
 async function setInvoiceStatus(id, status) {
@@ -3914,19 +3942,6 @@ async function renderCashVouchers(el) {
     <div class="panel"><h2><span class="icon">−</span> أذون الصرف</h2>${vTable(['رقم الإذن', 'التاريخ', 'الموظف', 'بند المصروف', 'المبلغ', ''],
       pv.map(v => `<tr><td><b>${esc(v.voucher_no)}</b></td><td>${esc(v.transaction_date)}</td><td>${esc(v.employee_name)}</td><td style="text-align:right">${v.direction === 'office' ? 'مصروفات المكتب ← ' : ''}${esc(v.expense_item || v.description)}</td><td class="custody-amt-out">${fmtMoney(v.amount)}</td><td style="white-space:nowrap"><button class="btn-ghost btn-sm" onclick="viewDisbursementVoucher('${v.id}')">👁 عرض</button> <button class="btn-ghost btn-sm" onclick="printDisbursementVoucher('${v.id}')">🖨 طباعة</button>${can('vouchers') ? ` <button class="btn-ghost btn-sm" onclick="openDisbursementVoucher('${v.id}')">✏️ تعديل</button>` : ''}${pcan('vouchers-manage', 'd') ? ` <button class="btn-danger btn-sm" onclick="deleteDisbursementVoucher('${v.id}')">🗑 حذف</button>` : ''}</td></tr>`),
       'لا توجد أذون صرف بعد')}</div>`;
-}
-
-/* ───────── أذون التوريد (التحصيل من الممولين) — للمدير العام فقط ───────── */
-async function renderReceipts(el) {
-  if (!can('revenue')) return;
-  await fetchVoucherData();
-  const rc = cashReceipts.slice(0, 200);
-  el.innerHTML = `<div class="section-title"><span class="accent">💵</span> أذون توريد النقدية
-      <span style="margin-right:auto"><button class="btn-success btn-sm" onclick="openReceiptVoucher()">＋ إذن توريد نقدية</button></span></div>
-    ${voucherNotice()}
-    <div class="panel"><h2><span class="icon">＋</span> أذون التوريد</h2>${vTable(['رقم الإذن', 'التاريخ', 'الممول', 'النوع', 'المبلغ', 'المستلم', ''],
-      rc.map(r => `<tr><td><b>${esc(r.receipt_no)}</b></td><td>${esc(r.receipt_date)}</td><td style="text-align:right">${esc(r.client_name)}</td><td>${r.mode === 'procedure' ? 'مقابل إجراء ' + esc(r.procedure_no) : 'تحت الحساب'}</td><td class="custody-amt-in">${fmtMoney(r.amount)}</td><td>${esc(r.received_by_name)}</td><td style="white-space:nowrap"><button class="btn-ghost btn-sm" onclick="viewReceiptVoucher('${r.id}')">👁 عرض</button> <button class="btn-ghost btn-sm" onclick="printReceiptVoucher('${r.id}')">🖨 طباعة</button>${can('revenue') ? ` <button class="btn-ghost btn-sm" onclick="openReceiptVoucher('', '${r.id}')">✏️ تعديل</button> <button class="btn-danger btn-sm" onclick="deleteReceiptVoucher('${r.id}')">🗑 حذف</button>` : ''}</td></tr>`),
-      'لا توجد أذون توريد بعد')}</div>`;
 }
 
 /* ── إذن صرف نقدية: بيتخصم من عهدة الموظف تلقائياً. التسجيل للموظفين، والتعديل والحذف للمدير العام فقط ── */
@@ -4832,7 +4847,7 @@ function navBar(ids, id, fn) {          // الترتيب من الأقدم لل
 }
 function viewInvoice(id) {
   const inv = invoicesList.find(x => x.id === id); if (!inv) return;
-  let ids = filteredInvoices().slice().sort(byDate('issue_date', 'invoice_no')).map(x => x.id);
+  let ids = currentView === 'invoices' ? invRows().shown.filter(x => x.i).map(x => x.i).sort(byDate('issue_date', 'invoice_no')).map(x => x.id) : [];
   if (!ids.includes(id)) ids = invoicesList.slice().sort(byDate('issue_date', 'invoice_no')).map(x => x.id);
   const rows = (inv.items || []).map((it, n) => `<tr><td>${n + 1}</td><td style="text-align:right">${esc(it.description)}</td><td>${fmtMoney(it.amount)}</td></tr>`);
   rows.push(`<tr class="stages-total"><td colspan="2">الإجمالي</td><td>${fmtMoney(inv.total)}</td></tr>`);
@@ -5644,13 +5659,18 @@ function myTasksRows() {
       && inRange(key(t), f.from, f.to))
     .sort((a, b) => (f.group ? String(repGroupOrder(a, f.group)).localeCompare(String(repGroupOrder(b, f.group)), 'ar') : 0) || (adm ? String(a.assignee || '').localeCompare(String(b.assignee || ''), 'ar') : 0) || (a.status === 'مكتمل') - (b.status === 'مكتمل') || String(a.due_date || '9999').localeCompare(String(b.due_date || '9999')));
 }
-async function openMyTasksReport() {
+async function openMyTasksReport() { const [t, h] = await myTasksForm(); openVModal('mtRep', t, h, 520); myRepChange(); }
+async function renderRepTasks(el) {          // نفس نموذج التقرير، بس كصفحة
+  const [, h] = await myTasksForm(); if (currentView !== 'rep-tasks') return;
+  el.innerHTML = `<div class="g" data-p="rept">${gHead('المهام والمكافآت', 'اختر البيانات المطلوبة، ثم اعرض التقرير أو صدّره', '')}<section class="g-p" style="max-width:860px">${h}</section></div>`; myRepChange();
+}
+async function myTasksForm() {
   tasksRepMode = pcan('tasks-all') ? 'admin' : 'me';
   if (repBonusMode()) await fetchBonuses();
   const f = myRepFilter, adm = tasksRepMode === 'admin';
   const sel = (id, list, cur, all) => `<select id="${id}" onchange="myRepChange()"><option value="">${all}</option>${list.map(n => `<option ${cur === n ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select>`;
   const emps = adm ? getApprovedWorkers().map(u => u.name) : [], opts = (o, cur) => Object.entries(o).map(([k, l]) => `<option value="${k}" ${cur === k ? 'selected' : ''}>${l}</option>`).join(''), cls = adm ? [...new Set(tasks.map(t => t.client).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'ar')) : [];
-  openVModal('mtRep', adm ? '🖨 تقرير المهام' : '🖨 تقرير مهامي', `
+  return [adm ? '🖨 تقرير المهام' : '🖨 تقرير مهامي', `
     ${adm ? `<div class="grid2" style="gap:10px"><div class="form-group"><label>المحاسب المسؤول</label>${sel('mtEmp', emps, f.employee, 'كل المحاسبين')}</div>${hasReview ? `<div class="form-group"><label>المراجع</label><select id="mtRev" onchange="myRepChange()"><option value="">الكل</option><option value="-" ${f.reviewer === '-' ? 'selected' : ''}>بدون مراجع</option>${emps.map(n => `<option ${f.reviewer === n ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select></div>` : ''}<div class="form-group"><label>الممول</label>${sel('mtClient', cls, f.client, 'كل الممولين')}</div></div>` : ''}
     ${!adm && hasReview ? `<div class="form-group"><label>صفتي في المهمة</label><select id="mtRole" onchange="myRepChange()">${opts(REP_ROLE, f.role)}</select></div>` : ''}
     ${repBonusMode() ? `<div class="form-group"><label>المكافأة</label><select id="mtBonus" onchange="myRepChange()">${opts(REP_BONUS, f.bonus)}</select></div>` : ''}
@@ -5665,8 +5685,7 @@ async function openMyTasksReport() {
       <div class="form-group"><label>إلى تاريخ</label><input type="date" id="mtTo" value="${esc(f.to)}" onchange="myRepChange()"></div></div>
     <p class="muted" style="margin-bottom:10px">الفترة بتتحسب بتاريخ الاستحقاق للمهام المفتوحة وبتاريخ الإنجاز للمنتهية. سيبها فاضية لكل الفترات.</p>
     <div class="dep-box" style="background:#f3f0ea"><span>عدد المهام في التقرير</span><b id="mtCount">0</b></div>
-    <div class="actions"><button class="btn-gold" onclick="previewMyTasksReport()">👁 معاينة</button><button class="btn-primary" id="mtPdf" onclick="downloadMyTasksReport()">⬇ تحميل PDF</button><button class="btn-success" onclick="exportMyTasksReport()">📊 Excel</button><button class="btn-ghost" onclick="printMyTasksReport()">🖨 طباعة</button></div>`, 520);
-  myRepChange();
+    <div class="actions"><button class="btn-gold" onclick="previewMyTasksReport()">👁 معاينة</button><button class="btn-primary" id="mtPdf" onclick="downloadMyTasksReport()">⬇ تحميل PDF</button><button class="btn-success" onclick="exportMyTasksReport()">📊 Excel</button><button class="btn-ghost" onclick="printMyTasksReport()">🖨 طباعة</button></div>`];
 }
 function myRepChange() {
   const v = id => document.getElementById(id)?.value;
@@ -6129,7 +6148,7 @@ const HR_CATALOG = [
     ['act-as', 'العمل بصفة موظف', 'v', 'v', '', 'على الموظفين فقط']]]];
 const HR_PAGES = Object.fromEntries(HR_CATALOG.flatMap(g => g[1]).map(p => [p[0], p]));
 const GM_PAGES = { invoices: 'الفواتير', 'client-statement': 'كشف حساب الممولين', 'accounts-summary': 'إجمالي حسابات الممولين', 'revenue-plan': 'خطة الإيراد', receipts: 'أذون التوريد', 'client-fees': 'أتعاب الممولين', claims: 'المطالبات المالية', uncollected: 'الفواتير غير المحصلة', 'service-offers': 'عروض الخدمات' };
-const HR_TABS = [['hr-employees', '👤 الموظفون'], ['hr-docs', '📂 مسوغات التعيين'], ['hr-reg', '📘 اللائحة والإقرارات'], ['hr-permits', '📨 طلبات الإذن'], ['hr-approvals', '📨 طلبات التسجيل'], ['hr-perms', '🔐 الصلاحيات'], ['hr-attendance', '🕘 الحضور والانصراف'], ['hr-payroll', '💵 المرتبات'], ['hr-bonuses', '🏆 مكافآت الإنجاز الفعال']];
+const HR_TABS = [['hr-home', 'نظرة عامة'], ['hr-employees', '👤 الموظفون'], ['hr-docs', '📂 مسوغات التعيين'], ['hr-reg', '📘 اللائحة والإقرارات'], ['hr-permits', '📨 طلبات الإذن'], ['hr-approvals', '📨 طلبات التسجيل'], ['hr-perms', '🔐 الصلاحيات'], ['hr-attendance', '🕘 الحضور والانصراف'], ['hr-payroll', '💵 المرتبات'], ['hr-bonuses', '🏆 مكافآت الإنجاز الفعال']];
 const AUTO_INVOICE_START = '2027-01';
 let hrReady = null, hrTab = '', gmAlerts = { drafts: 0, quality: 0 };
 
@@ -6604,9 +6623,9 @@ function pcan(page, act = 'v') {
 // أسماء الصلاحيات القديمة المستخدمة في باقي الكود
 const can = p => p === 'revenue' ? isGM() : p === 'vouchers' ? pcan('vouchers-manage', 'e') : p === 'chart' ? pcan('chart-accounts', 'e') : p === 'disburse' ? pcan('cash-vouchers', 'e') : p === 'exam' ? pcan('exam-sessions') : p === 'bonus' ? pcan('my-bonuses') : pcan(p);
 const roleLabel = u => u.is_gm ? 'مدير عام' : u.role === 'admin' ? 'مدير' : 'موظف';
-const ROUTE_ALIAS = { employees: 'hr-employees', approvals: 'hr-approvals' };
-const hrTabs = () => HR_TABS.filter(t => t[0] === 'hr-docs' ? hqCan() : t[0] === 'hr-reg' || t[0] === 'hr-permits' ? isGM() : pcan(t[0]));
-const routeAllowed = v => susFull() ? false : v === 'my-reg' || v === 'my-perm' ? regReady() && !isGM() : !attLocked() && regLocked() && !REG_FREE.includes(v) ? false : attLocked() ? v === 'my-attendance' : v === 'messages' ? !!currentUser && !isActing() && (msReady === true || isGM()) : v === 'fin-home' ? isGM() : v === 'tax-home' ? pcan('reports') || (canAssignTax() && (hasTax === true || isGM())) : v === 'tax-position' ? pcan('reports') : v === 'tax-amounts' ? pcan('reports') && hasTax === true : v === 'client-obligations' ? canAssignTax() && (hasTax === true || isGM()) : v === 'obligations' ? !!currentUser && (hasTax === true || hasOb === true) : v === 'ratings' || v === 'required-exams' ? !!currentUser : v === 'sap-check' ? !!currentUser && (isGM() || (sapReady === true && sapFiles.length > 0)) : v === 'hr' ? hrTabs().length > 0 : v === 'my-docs' ? !!currentUser && !isGM() && hq.ready === true : v === 'daily-report' ? pcan('reports') : v === 'guides' ? hasGuides !== false && !!currentUser : v === 'task-review' ? !!hasReview && (pcan('tasks-all') || tasks.some(isReviewer)) : v === 'chart-accounts' ? pcan(v) || tpfMine().length > 0 : pcan(v);
+const ROUTE_ALIAS = { employees: 'hr-employees', approvals: 'hr-approvals', receipts: 'invoices', reports: 'rep-home', 'daily-report': 'rep-done' };
+const hrTabs = () => HR_TABS.filter(t => t[0] === 'hr-home' ? isGM() || pcan('hr-attendance') : t[0] === 'hr-docs' ? hqCan() : t[0] === 'hr-reg' || t[0] === 'hr-permits' ? isGM() : pcan(t[0]));
+const routeAllowed = v => susFull() ? false : v === 'my-reg' || v === 'my-perm' ? regReady() && !isGM() : !attLocked() && regLocked() && !REG_FREE.includes(v) ? false : attLocked() ? v === 'my-attendance' : v === 'messages' ? !!currentUser && !isActing() && (msReady === true || isGM()) : v === 'fin-home' || v === 'gm-daily' ? isGM() : v.startsWith('hr-') ? hrTabs().some(t => t[0] === v) : v === 'tasks-home' ? pcan('tasks-all') : v === 'clients-home' ? pcan('clients-data') : v === 'rep-tasks' ? pcan('reports') && pcan('tasks-all') : v.startsWith('rep-') ? pcan('reports') : v === 'tax-home' ? pcan('reports') || (canAssignTax() && (hasTax === true || isGM())) : v === 'tax-position' ? pcan('reports') : v === 'tax-amounts' ? pcan('reports') && hasTax === true : v === 'client-obligations' ? canAssignTax() && (hasTax === true || isGM()) : v === 'obligations' ? !!currentUser && (hasTax === true || hasOb === true) : v === 'ratings' || v === 'required-exams' ? !!currentUser : v === 'sap-check' ? !!currentUser && (isGM() || (sapReady === true && sapFiles.length > 0)) : v === 'hr' ? hrTabs().length > 0 : v === 'my-docs' ? !!currentUser && !isGM() && hq.ready === true : v === 'guides' ? hasGuides !== false && !!currentUser : v === 'task-review' ? !!hasReview && (pcan('tasks-all') || tasks.some(isReviewer)) : v === 'chart-accounts' ? pcan(v) || tpfMine().length > 0 : pcan(v);
 function homeView() { return susFull() ? 'suspended' : attLocked() ? 'my-attendance' : regLocked() ? 'my-reg' : pcan('dashboard') ? 'dashboard' : pcan('my-tasks') ? 'my-tasks' : (navList()[0] || { pages: [['settings']] }).pages[0][0]; }
 const ownTask = t => !!t && t.assignee === currentUser.name;
 const canEditTask = t => !outLocked() && !(ownTask(t) && susHas('cur_tasks')) && (pcan('tasks-all', 'e') || (ownTask(t) && pcan('my-tasks', 'e')));
@@ -6663,12 +6682,10 @@ function drawGmAlerts() {
 
 /* ═══════════════════ الموارد البشرية ═══════════════════ */
 async function renderHR(el) {
-  const tabs = hrTabs(); if (!tabs.length) return;
-  if (!tabs.some(t => t[0] === hrTab)) hrTab = tabs[0][0];
-  const pend = users.filter(u => u.status === 'pending').length;
-  el.innerHTML = `<div class="section-title"><span class="accent">🏢</span> الموارد البشرية</div>${hrNotice()}
-    <div class="report-tabs">${tabs.map(([id, l]) => `<button class="${hrTab === id ? 'active' : ''}" onclick="hrTab='${id}';navigateTo('hr')">${l}${id === 'hr-approvals' && pend ? ` (${pend})` : id === 'hr-docs' && hq.pend ? ` (${hq.pend})` : id === 'hr-permits' && reg && reg.pend ? ` (${reg.pend})` : ''}</button>`).join('')}</div><div id="hrBody"><div class="empty">جاري التحميل…</div></div>`;
+  const tab = hrTabs().find(t => t[0] === hrTab); if (!tab) return;
+  el.innerHTML = `${['hr-home', 'hr-payroll', 'hr-employees'].includes(hrTab) ? '' : `<div class="section-title">${tab[1].replace(/^\S+/, '<span class="accent">$&</span>')}</div>`}${hrTab === 'hr-home' ? '' : hrNotice()}<div id="hrBody"><div class="empty">جاري التحميل…</div></div>`;
   const b = document.getElementById('hrBody');
+  if (hrTab === 'hr-home') return renderHrHome(b);
   if (hrTab === 'hr-employees') return renderEmployees(b);
   if (hrTab === 'hr-docs') return renderHireDocs(b);
   if (hrTab === 'hr-reg') return renderRegAdmin(b);
@@ -8196,12 +8213,11 @@ function draftsPanel() {
   if (draftMonth && !months.includes(draftMonth)) draftMonth = '';
   const list = cur.filter(i => !draftMonth || i.period_key === draftMonth);
   return `${old.length ? `<div class="panel" style="border-right:4px solid var(--gold);margin-bottom:14px;display:flex;gap:10px;align-items:center;flex-wrap:wrap"><span><b>${old.length} مسودة قديمة</b> لفترات قبل 1/1/2027، مش محسوبة في أي رقم.</span><button class="btn-ghost btn-sm" style="margin-right:auto" onclick="cancelOldDrafts()">إلغاء المسودات القديمة</button></div>` : ''}
-    <div class="panel" style="margin-bottom:14px"><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:10px"><h2 style="margin:0">⏳ فواتير بانتظار التأكيد (${cur.length})</h2>
+    ${!cur.length ? '' : `<div class="panel" style="margin-bottom:14px"><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:10px"><h2 style="margin:0">⏳ فواتير بانتظار التأكيد (${cur.length})</h2>
       ${months.length > 1 ? `<select style="width:auto" onchange="draftMonth=this.value;renderInvoicesTab()"><option value="">كل الشهور</option>${months.map(m => `<option ${m === draftMonth ? 'selected' : ''}>${m}</option>`).join('')}</select>` : ''}
       ${list.length ? `<button class="btn-success btn-sm" style="margin-right:auto" onclick="confirmDrafts()">✓ تأكيد وإصدار المحدد</button>` : ''}</div>
-      ${list.length ? `<div class="tablewrap"><table><thead><tr><th style="width:40px"><input type="checkbox" aria-label="تحديد الكل" onchange="document.querySelectorAll('.dr-c').forEach(c=>c.checked=this.checked)"></th><th>الممول</th><th>الفترة</th><th>البنود</th><th>الإجمالي</th><th>إجراء</th></tr></thead><tbody>${list.map(i => `<tr><td><input type="checkbox" class="dr-c" value="${esc(i.id)}" aria-label="تحديد فاتورة ${esc(i.client_name)}"></td><td style="text-align:right"><b>${esc(i.client_name)}</b>${isClaimInvoice(i) ? ' <span class="muted" title="من المطالبات">💰</span>' : ''}</td><td>${esc(i.period_label)}</td><td style="text-align:right">${(i.items || []).map(x => `${esc(x.description)}: ${fmtMoney(x.amount)}`).join('<br>')}</td><td><b>${fmtMoney(i.total)}</b></td>
-        <td style="white-space:nowrap"><button class="btn-gold btn-sm" onclick="openDraft('${esc(i.id)}')">✏️ تعديل</button> <button class="btn-success btn-sm" onclick="confirmDrafts(['${esc(i.id)}'])">✓ تأكيد</button> <button class="btn-danger btn-sm" onclick="rejectDraft('${esc(i.id)}')">رفض</button></td></tr>`).join('')}</tbody></table></div>`
-      : `<p class="muted">الفواتير بتتجهّز تلقائياً أول كل شهر من 1/1/2027 حسب خطة أتعاب كل ممول، وبتستنى تأكيدك هنا قبل ما تصدر.</p>`}</div>`;
+      <div class="tablewrap"><table><thead><tr><th style="width:40px"><input type="checkbox" aria-label="تحديد الكل" onchange="document.querySelectorAll('.dr-c').forEach(c=>c.checked=this.checked)"></th><th>الممول</th><th>الفترة</th><th>البنود</th><th>الإجمالي</th><th>إجراء</th></tr></thead><tbody>${list.map(i => `<tr><td><input type="checkbox" class="dr-c" value="${esc(i.id)}" aria-label="تحديد فاتورة ${esc(i.client_name)}"></td><td style="text-align:right"><b>${esc(i.client_name)}</b>${isClaimInvoice(i) ? ' <span class="muted" title="من المطالبات">💰</span>' : ''}</td><td>${esc(i.period_label)}</td><td style="text-align:right">${(i.items || []).map(x => `${esc(x.description)}: ${fmtMoney(x.amount)}`).join('<br>')}</td><td><b>${fmtMoney(i.total)}</b></td>
+        <td style="white-space:nowrap"><button class="btn-gold btn-sm" onclick="openDraft('${esc(i.id)}')">✏️ تعديل</button> <button class="btn-success btn-sm" onclick="confirmDrafts(['${esc(i.id)}'])">✓ تأكيد</button> <button class="btn-danger btn-sm" onclick="rejectDraft('${esc(i.id)}')">رفض</button></td></tr>`).join('')}</tbody></table></div></div>`}`;
 }
 async function reloadInvoices() { await fetchVoucherData(); renderInvoicesTab(); refreshGmAlerts(); }
 async function confirmDrafts(ids) {
@@ -8757,9 +8773,9 @@ function hrsSet(k, v) {
   hrsF[k] = v || (k === 'emp' ? '' : cairoToday());
   if (hrsF.from > hrsF.to) { if (k === 'from') hrsF.to = hrsF.from; else hrsF.from = hrsF.to; }
   if (hrsDays(hrsF.from, hrsF.to).length >= 62) { hrsF.to = examAddDays(hrsF.from, 61); showToast('أقصى مدة شهرين'); }
-  refreshHours();
+  repToDaily(); refreshHours();
 }
-function hrsPick(id) { if (hrsAll()) { hrsF.emp = id; refreshHours(); } }
+function hrsPick(id) { if (hrsAll()) { hrsF.emp = id; repToDaily(); refreshHours(); } }
 function refreshHours() { const t = document.getElementById('reportBody') || document.getElementById('mainContent'); renderHoursReport(t); }
 function printHours() {
   if (!hrsData) return;
@@ -8838,7 +8854,7 @@ function hdWa(day, x) {
 }
 function hdSendWa(i) { const p = document.getElementById('hdPanel'); const x = p && p._hd && p._hd.list[i]; if (x) window.open(`https://wa.me/${HD_WA}?text=${encodeURIComponent(hdWa(p._hd.day, x))}`, '_blank'); }
 function hdClose() { document.getElementById('hdPanel')?.remove(); }
-function hdOpenReport() { hdClose(); hrsF = { from: hdOpenDay || cairoToday(), to: hdOpenDay || cairoToday(), emp: '' }; activeReport = 'hours'; navigateTo('reports'); }
+function hdOpenReport() { hdClose(); hrsF = { from: hdOpenDay || cairoToday(), to: hdOpenDay || cairoToday(), emp: '' }; repToDaily(); navigateTo('rep-hours'); }
 function hdShow(day, list) {
   hdClose(); if (!list.length) return showToast('مفيش ساعات خلصت في اليوم ده لسه');
   hdOpenDay = day;
@@ -8921,6 +8937,16 @@ function gmAttCells(e) {
   if (a.status !== 'present') return [esc(ATT_STATUS[a.status] || a.status), '—', '—'];
   const c = attCalc(a); return [(hm(a.check_in) || '—') + (a.is_mission ? `<div style="font-size:10px;color:#245b8f">${esc(attMisTxt(a))}</div>` : ''), hm(a.check_out) || '—', c.late ? `<b style="color:#b03a2e">${c.late} د</b>` : '—'];
 }
+// شغل الموظف في اليوم صف صف (في التقرير الكامل وفي نافذة التفاصيل)
+function gmWorkRows(e) {
+  const L = (t, x) => `<td style="text-align:${x || 'right'}">${t}</td>`, P = t => `${esc(getProcedureNo(t))}`, N = t => esc(tName(t));
+  return [
+    ...e.st.map(x => `<tr>${L('مرحلة على مهمة', 'center')}${L(esc(x.t.client || ''))}${L(`${P(x.t)} — ${N(x.t)}`)}${L(esc([x.st.action, x.st.documents && 'مستندات: ' + x.st.documents, x.st.notes].filter(Boolean).join(' — ') || '—'))}</tr>`),
+    ...e.sub.map(x => `<tr>${L('رفع للمراجعة', 'center')}${L(esc(x.t.client || ''))}${L(`${P(x.t)} — ${N(x.t)}`)}${L(esc(x.note || '—'))}</tr>`),
+    ...e.rev.map(x => `<tr>${L(esc((REVIEW_ACTS[x.action] || [x.action])[0]), 'center')}${L(esc(x.t.client || ''))}${L(`${P(x.t)} — ${N(x.t)}`)}${L(esc(x.note || '—'))}</tr>`),
+    ...e.done.map(t => `<tr>${L('<b style="color:#1e7d4f">مهمة مكتملة</b>', 'center')}${L(esc(t.client || ''))}${L(`${P(t)} — ${N(t)}`)}${L(esc(getCleanNotes(t) || '—'))}</tr>`),
+    ...e.out.map(l => `<tr>${L('خارج المهام', 'center')}${L(esc(l.client_name || ''))}${L(esc(l.work_type || ''))}${L(esc(`${l.time_from ? hm(l.time_from) + ' – ' + hm(l.time_to) + ' (' + dwFmt(l.minutes) + ') ' : ''}${l.details || ''}`))}</tr>`)];
+}
 function gmDailyHtml(d) {
   const T = (head, rows, empty) => rows.length ? `<table><thead><tr>${head.map(h => `<th>${h}</th>`).join('')}</tr></thead><tbody>${rows.join('')}</tbody></table>` : `<p class="muted" style="margin:4px 0 10px">${empty}</p>`;
   const H = (n, x) => `<h2 style="margin:18px 0 8px;color:#1b2a4e;border-bottom:2px solid #c8a24a;padding-bottom:4px">${n}) ${x}</h2>`;
@@ -8939,13 +8965,7 @@ function gmDailyHtml(d) {
   h += H(2, 'الموظفين') + T(['الموظف', 'الحضور', 'الانصراف', 'التأخير', 'مراحل', 'مكتملة', 'للمراجعة', 'مراجعات', 'خارج المهام', 'متأخرة', 'مفتوحة'],
     d.emps.map(e => `<tr><td style="text-align:right"><b>${esc(e.n)}</b></td>${gmAttCells(e).map(x => `<td>${x}</td>`).join('')}<td>${e.st.length}</td><td>${e.done.length}</td><td>${e.sub.length}</td><td>${e.rev.length}</td><td>${e.out.length ? dwFmt(e.out.reduce((a, l) => a + (+l.minutes || 0), 0)) : '—'}</td><td>${e.late.length ? `<b style="color:#b03a2e">${e.late.length}</b>` : '0'}</td><td>${e.open}</td></tr>`), 'لا يوجد موظفين');
   d.emps.filter(e => e.st.length || e.done.length || e.sub.length || e.rev.length || e.out.length).forEach(e => {
-    const rows = [
-      ...e.st.map(x => `<tr>${L('مرحلة على مهمة', 'center')}${L(esc(x.t.client || ''))}${L(`${P(x.t)} — ${N(x.t)}`)}${L(esc([x.st.action, x.st.documents && 'مستندات: ' + x.st.documents, x.st.notes].filter(Boolean).join(' — ') || '—'))}</tr>`),
-      ...e.sub.map(x => `<tr>${L('رفع للمراجعة', 'center')}${L(esc(x.t.client || ''))}${L(`${P(x.t)} — ${N(x.t)}`)}${L(esc(x.note || '—'))}</tr>`),
-      ...e.rev.map(x => `<tr>${L(esc((REVIEW_ACTS[x.action] || [x.action])[0]), 'center')}${L(esc(x.t.client || ''))}${L(`${P(x.t)} — ${N(x.t)}`)}${L(esc(x.note || '—'))}</tr>`),
-      ...e.done.map(t => `<tr>${L('<b style="color:#1e7d4f">مهمة مكتملة</b>', 'center')}${L(esc(t.client || ''))}${L(`${P(t)} — ${N(t)}`)}${L(esc(getCleanNotes(t) || '—'))}</tr>`),
-      ...e.out.map(l => `<tr>${L('خارج المهام', 'center')}${L(esc(l.client_name || ''))}${L(esc(l.work_type || ''))}${L(esc(`${l.time_from ? hm(l.time_from) + ' – ' + hm(l.time_to) + ' (' + dwFmt(l.minutes) + ') ' : ''}${l.details || ''}`))}</tr>`)];
-    h += h3(`👤 ${esc(e.n)}`) + T(['النوع', 'الممول', 'الإجراء / العمل', 'التفاصيل'], rows, '');
+    h += h3(`👤 ${esc(e.n)}`) + T(['النوع', 'الممول', 'الإجراء / العمل', 'التفاصيل'], gmWorkRows(e), '');
   });
   h += h3('⏰ المهام المتأخرة حالياً') + T(['م', 'رقم الإجراء', 'الممول', 'الإجراء', 'المحاسب', 'الاستحقاق', 'متأخرة'],
     d.late.map((t, i) => `<tr><td>${i + 1}</td><td>${P(t)}</td>${L(esc(t.client || ''))}${L(N(t))}<td>${esc(t.assignee || '—')}</td><td>${esc(t.due_date)}</td><td><b style="color:#b03a2e">${gmDaysSince(t.due_date)} يوم</b></td></tr>`), 'مفيش مهام متأخرة ✓');
@@ -8978,14 +8998,29 @@ function gmDailyHtml(d) {
 async function renderGmDaily(el) {
   if (!isGM()) return;
   gmDay = gmDay || examAddDays(cairoToday(), -1);
-  el.innerHTML = '<div class="panel empty">جاري تجهيز التقرير...</div>';
-  await gmDailyLoad(gmDay);
-  el.innerHTML = `<div class="panel"><div class="filters" style="align-items:end">
-      <div class="form-group"><label>اليوم</label><input type="date" value="${esc(gmDay)}" max="${esc(cairoToday())}" onchange="gmDay=this.value;renderGmDaily(document.getElementById('reportBody'))"></div>
-      <button class="btn-ghost btn-sm" onclick="gmDay=examAddDays(gmDay,-1);renderGmDaily(document.getElementById('reportBody'))">◀ اليوم اللي قبله</button>
-      <button class="btn-ghost btn-sm" onclick="gmDay=cairoToday();renderGmDaily(document.getElementById('reportBody'))">النهارده</button>
-      <span style="margin-right:auto;display:flex;gap:6px"><button class="btn-primary btn-sm" onclick="gmDailyPreview()">👁 معاينة / PDF</button><button class="btn-gold btn-sm" onclick="gmDailyExcel()">📊 Excel</button></span></div></div>
-    <div class="panel" style="background:#fff">${PDF_CSS}<div class="mrep">${gmDailyHtml(gmDailyData(gmDay))}</div></div>`;
+  const day = gmDay, today = cairoToday(), min = l => l.reduce((a, x) => a + (+x.minutes || 0), 0), sum = (a, k) => a.reduce((n, x) => n + (Number(x[k]) || 0), 0);
+  if (!el.querySelector('.g[data-p="day"]')) el.innerHTML = '<div class="empty">جاري تجهيز التقرير…</div>';
+  await gmDailyLoad(day);
+  if (currentView !== 'gm-daily' || gmDay !== day) return;
+  const d = gmDailyData(day), f = d.fin, H = h => h ? dwFmt(h) : '—', mins = e => e.a && e.a.status === 'present' ? attCalc(e.a).mins : 0, task = t => gLink(`<b>${esc(tName(t))}</b>`, `openStagesModal('${esc(t.id)}')`);
+  const att = e => gmAtt === null ? '—' : !e.a ? gDot('bad', 'لم يسجّل') : e.a.status !== 'present' ? gDot('muted', esc(ATT_STATUS[e.a.status] || e.a.status)) : `<span dir="ltr">${hm(e.a.check_out) || '…'} ← ${hm(e.a.check_in) || '—'}</span>${attCalc(e.a).late ? `<small class="neg">تأخير ${obMin(attCalc(e.a).late)}</small>` : ''}`;
+  const work = e => e.st.length + e.sub.length + e.rev.length + e.done.length + e.out.length, st = f.stage.filter(x => x.kind === 'مصروفات الإجراءات'), fee = f.stage.filter(x => x.kind !== 'مصروفات الإجراءات');
+  const lateBy = new Set(d.late.map(t => t.assignee)).size, old = d.pending.length ? gmDaysSince(d.pending[0].since) : 0, ap = d.logs.filter(x => x.action === 'final').length;
+  const soon = [...d.sessions.map(t => ['جلسة', t.client, t.exam.session_date, t]), ...d.appeals.map(t => ['آخر موعد للطعن', t.client, t.exam.appeal_deadline, t]), ...d.taxes.map(t => [t.tax_label || tName(t), t.client, t.due_date, t])].sort((a, b) => a[2].localeCompare(b[2]));
+  const wait = d.pending.map(x => [tName(x.t), [x.t.client, x.t.assignee].filter(Boolean).join('، '), 'second', `عند ${x.who}${x.since ? `، من ${obDays(gmDaysSince(x.since))}` : ''}`, "navigateTo('task-review')"]);
+  el.innerHTML = `<div class="g" data-p="day">${gHead('التقرير اليومي الشامل', `يوم ${esc(gmDayName(day))}`, `<input type="date" aria-label="اليوم" value="${esc(day)}" max="${esc(today)}" onchange="if(this.value){gmDay=this.value;navigateTo('gm-daily')}"><button class="g-b" onclick="gmDay=examAddDays(gmDay,-1);navigateTo('gm-daily')">اليوم السابق</button>${day < today ? `<button class="g-b" onclick="gmDay=cairoToday();navigateTo('gm-daily')">اليوم</button>` : ''}<button class="g-b" onclick="gmDailyExcel()">Excel</button><button class="g-b p" onclick="gmDailyPreview()">معاينة وطباعة</button>`)}
+    ${gK4([['مهام اكتملت', d.done.length, `مهام جديدة: ${d.created.length}، اعتمدت: ${ap}`], ['الحضور', d.present === null ? '—' : `${d.present} من ${d.emps.length}`, `ساعات الحضور: ${Math.round(d.emps.reduce((n, e) => n + mins(e), 0) / 60)}`], ['بانتظار المراجعة والاعتماد', d.pending.length, old ? `أقدمها من ${obDays(old)}` : 'حتى الآن'], ['متأخرة حاليًا', d.late.length, d.late.length ? `عدد المحاسبين: ${lateBy}` : 'لا يوجد']])}
+    <div style="margin-bottom:18px">${gBox('أداء الموظفين في اليوم', gLink('أداء الموظفين', "navigateTo('rep-home')"), gTable([['الموظف'], ['الحضور والانصراف'], ['ساعات الحضور', 'c hm'], ['أعمال على مهام', 'c hm'], ['مكتملة', 'c'], ['للمراجعة', 'c hm'], ['خارج المهام', 'c hm'], ['متأخرة', 'c hm'], ['', 'n']],
+      d.emps.map((e, i) => gRow(`<b>${esc(e.n)}</b>`, [att(e), 'm'], [H(mins(e)), 'c hm'], [e.st.length || '—', 'c hm'], [e.done.length || '—', 'c'], [e.sub.length || '—', 'c hm'], [H(min(e.out)), 'c hm'], [e.late.length || '—', e.late.length ? 'c hm neg' : 'c hm'], [work(e) ? gLink('التفاصيل', `gmEmpOpen(${i})`) : '<span class="m">لا يوجد عمل مسجل</span>', 'n'])), 'لا يوجد موظفين'))}</div>
+    <div class="g-r e">${gBox('الحركة المالية في اليوم', gLink('الإدارة المالية', "navigateTo('fin-home')"), gTable([['البند'], ['العدد', 'c'], ['المبلغ', 'n']], [['الفواتير', f.inv, 'total'], ['التوريدات', f.rec, 'amount'], ['مصروفات الإجراءات', st, 'amount'], ['رسوم الإجراءات', fee, 'amount'], ['أذون الصرف', f.disb, 'amount'], ['مصروفات المكتب', f.office, 'amount']].map(([l, a, k]) => gRow(l, [a.length || '—', 'c'], [a.length ? fmtMoney(sum(a, k)) : '—', 'n']))))}
+      ${gBox('مواعيد خلال 7 أيام', gLink('الإدارة الضريبية', "navigateTo('tax-home')"), gTable([['البند'], ['الميعاد', 'n']], soon.slice(0, 6).map(([l, c, dt, t]) => gRow(`${gLink(`<b>${esc(l)}</b>`, `openStagesModal('${esc(t.id)}')`)}<small>${esc(c || '')}</small>`, [gDot(dt < today ? 'bad' : 'second', gDay(dt)), 'n'])), 'لا توجد مواعيد قريبة') + (soon.length > 6 ? `<p class="m" style="margin:8px 0 4px">وعدد ${soon.length - 6} مواعيد أخرى في معاينة التقرير</p>` : ''))}</div>
+    <div class="g-r e">${gBox('المهام المتأخرة', gLink('متابعة اليوم', "navigateTo('tasks-today')"), gTable([['المهمة'], ['التأخير', 'n']], d.late.slice(0, 6).map(t => gRow(`${task(t)}<small>${esc([t.client, t.assignee].filter(Boolean).join('، '))}</small>`, [gDot('bad', obDays(gmDaysSince(t.due_date))), 'n'])), 'لا توجد مهام متأخرة') + gMore(d.late.length - 6, "navigateTo('tasks-today')"))}
+      ${gBox('بانتظار المراجعة والاعتماد', gLink('المراجعة والاعتماد', "navigateTo('task-review')"), gTable([['المهمة'], ['الحالة', 'n']], wait.slice(0, 6).map(([t, sub, c, s2, js]) => gRow(`${gLink(`<b>${esc(t)}</b>`, js)}<small>${esc(sub)}</small>`, [gDot(c, esc(s2)), 'n'])), 'لا توجد مهام منتظرة') + gMore(wait.length - 6, "navigateTo('task-review')"))}</div>
+    <p class="muted">أداء الموظفين والحركة المالية عن اليوم المختار. المتأخرات والمراجعة والمواعيد حسب موقف اليوم ${gDay(today)}.</p></div>`;
+}
+function gmEmpOpen(i) {
+  const e = gmDailyData(gmDay).emps[i]; if (!e) return;
+  openVModal('gmEmp', `${esc(e.n)}، ${gDay(gmDay)}`, vTable(['النوع', 'الممول', 'الإجراء / العمل', 'التفاصيل'], gmWorkRows(e), 'لا يوجد عمل مسجل'), 900);
 }
 function gmDailyPreview() { openReportPreview(`التقرير اليومي الشامل - ${gmDay}`, gmDailyHtml(gmDailyData(gmDay))); }
 function gmDailyExcel() {
@@ -9024,26 +9059,6 @@ async function gmDailyAuto() {
 
 /* ═══════════════════ TASK HELPERS ═══════════════════ */
 /* ═══════════════════ FINANCIAL MANAGEMENT ═══════════════════ */
-let activeReport = 'accomplishments';
-function renderReportsHub(el) {
-  if (!pcan('reports')) return;
-  el.innerHTML = `<div class="section-title"><span class="accent">📑</span> التقارير</div>
-    <div class="panel"><p class="muted">اختر التقرير المطلوب. التقارير الضريبية مكانها «الإدارة الضريبية»، والمالية مكانها «الإدارة المالية».</p>
-      <div class="report-tabs">
-        ${isGM() ? `<button class="${activeReport==='gm-daily'?'active':''}" onclick="selectReport('gm-daily')">📊 التقرير اليومي الشامل</button>` : ''}
-        <button class="${activeReport==='accomplishments'?'active':''}" onclick="selectReport('accomplishments')">إنجازات الموظفين</button>
-        <button class="${activeReport==='hours'?'active':''}" onclick="selectReport('hours')">⏱️ تقرير الساعات</button>
-        ${pcan('tasks-all') ? '<button onclick="openMyTasksReport()">📋 تقرير المهام والمكافآت</button>' : ''}
-      </div></div><div id="reportBody"></div>`;
-  renderSelectedReport();
-}
-function selectReport(name) { activeReport=name; renderReportsHub(document.getElementById('mainContent')); }
-function renderSelectedReport() {
-  const body=document.getElementById('reportBody'); if(!body) return;
-  if(activeReport==='gm-daily') return isGM() ? renderGmDaily(body) : renderDailyActivityReport(body);
-  if(activeReport==='hours') return renderHoursReport(body);
-  return renderDailyActivityReport(body);
-}
 async function saveDisbursement(){const u=users.find(x=>x.id===document.getElementById('disbUser').value), amount=toAmount(document.getElementById('disbAmt').value), description=document.getElementById('disbDesc').value.trim();if(!u||!amount||!description)return showToast('أكمل الموظف والوصف والمبلغ');const row={id:genId('DISB'),employee_id:u.id,employee_name:u.name,transaction_date:document.getElementById('disbDate').value||todayStr(),amount,description,reference:document.getElementById('disbRef').value.trim(),notes:document.getElementById('disbNotes').value.trim(),created_by:currentUser.name};const {error}=await db.from('employee_disbursements').insert(row);if(error)return showToast('خطأ في حفظ الصرف: '+error.message);await logActivity('user','صرف مستقل',`${u.name} — ${fmtMoney(amount)} ج.م`);document.getElementById('disbForm').remove();navigateTo(currentView);}
 let employeeDisbursements = [], officeExpenses = [], professionalFees = [];
 let financialTablesReady = null;
@@ -9066,7 +9081,7 @@ function printFinancial(title, html) { const a=document.getElementById('pdfPrint
 function exportRowsExcel(name, headers, rows) { if(typeof XLSX==='undefined') return showToast('تعذر تحميل مكتبة Excel'); const wb=XLSX.utils.book_new(),ws=XLSX.utils.aoa_to_sheet([headers,...rows]); wb.Workbook={Views:[{RTL:true}]};ws['!views']=[{rightToLeft:true}]; XLSX.utils.book_append_sheet(wb,ws,name);XLSX.writeFile(wb,`${name}_${todayStr()}.xlsx`); }
 let dailyReportFilters={employee:'',client:'',procedure:'',from:'',to:'',fields:{employee:true,number:true,client:true,category:true,title:true,date:true,notes:false}};
 const DAILY_FIELDS={employee:'الموظف',number:'رقم الإجراء',client:'الممول',category:'الخدمة',title:'الإجراء',date:'تاريخ الإنجاز',notes:'التفاصيل'};
-function setDailyFilter(key,value){dailyReportFilters[key]=value; refreshDailyReport();}
+function setDailyFilter(key,value){dailyReportFilters[key]=value; if(['employee','from','to'].includes(key)) repToHours(); refreshDailyReport();}
 function setDailyField(key,checked){dailyReportFilters.fields[key]=checked; refreshDailyReport();}
 function refreshDailyReport(){const target=document.getElementById('reportBody')||document.getElementById('mainContent');renderDailyActivityReport(target);}
 function dailyRows(){const f=dailyReportFilters;return tasks.filter(t=>t.status==='مكتمل'&&t.completed_date&&(!f.employee||t.assignee===f.employee)&&(!f.client||t.client===f.client)&&(!f.procedure||t.title===f.procedure)&&(!f.from||t.completed_date>=f.from)&&(!f.to||t.completed_date<=f.to));}
@@ -10773,7 +10788,7 @@ const RT_SEED = {
 const RT_MANUAL = ['خدمات تعديل أخرى', 'مراجعة القوائم المالية', 'استشارات مهنية'];
 const rtManual = (cat, title) => cat === 'خدمات أخرى' || RT_MANUAL.includes(title);
 const RT_CRIT = [['att', '🕘 الحضور والانصراف'], ['ach', '✅ الإنجاز'], ['qual', '⭐ الجودة'], ['load', '📋 المهام الموكلة']];
-let rtMode = 'day', rtDay = '', rtFrom = '', rtTo = '', rtMonth = '', rtSet = RT_DEF, rtRes = null, rtReady = null, rtWinner = null;
+let rtMode = 'month', rtDay = '', rtFrom = '', rtTo = '', rtMonth = '', rtSet = RT_DEF, rtRes = null, rtReady = null, rtWinner = null;
 const rtNum = (v, d) => { const n = Number(v); return v === '' || v === null || v === undefined || !isFinite(n) ? d : n; };
 function rtSettings(s) {
   s = s || {}; const saved = s.weights && Object.keys(s.weights).length ? s.weights : RT_SEED;
@@ -10856,40 +10871,30 @@ async function renderRatings(el) {
   el.innerHTML = '<div class="empty">جاري حساب التقييم…</div>';
   const [from, to] = rtRange(), wm = (rtMode === 'month' ? rtMonth : to.slice(0, 7));
   const same = rtMode === 'month';
-  const [data, mdata] = await Promise.all([rtFetch(from, to), same ? null : rtFetch(wm + '-01', monthEnd(wm))]);
+  const [data, mdata, pdata] = await Promise.all([rtFetch(from, to), same ? null : rtFetch(wm + '-01', monthEnd(wm)), rtFetch(gPrev(wm, 1) + '-01', monthEnd(gPrev(wm, 1)))]);
   if (currentView !== 'ratings') return;
   if (!data) { rtRes = null; return drawRatings(el); }
   rtSet = rtSettings(data.settings); rtRes = rtCompute(data, from, to);
   const m = same ? rtRes : mdata ? rtCompute(mdata, wm + '-01', monthEnd(wm)) : null;
   rtWinner = m && m.rows[0] && m.rows[0].points > 0 ? { month: wm, r: m.rows[0], second: m.rows[1] } : { month: wm, r: null };
+  const p = pdata && rtCompute(pdata, gPrev(wm, 1) + '-01', monthEnd(gPrev(wm, 1))).rows[0]; rtWinner.prev = p && p.points > 0 ? p : null;
   drawRatings(el);
 }
 function drawRatings(el) {
   el = el || document.getElementById('mainContent');
-  const btn = (k, l) => `<button class="${rtMode === k ? 'btn-primary' : 'btn-ghost'} btn-sm" onclick="rtMode='${k}';navigateTo('ratings')">${l}</button>`;
-  const inputs = rtMode === 'day' ? `<input type="date" value="${rtDay}" max="${cairoToday()}" style="width:auto" onchange="rtDay=this.value||cairoToday();navigateTo('ratings')">`
-    : rtMode === 'month' ? `<input type="month" value="${rtMonth}" style="width:auto" onchange="rtMonth=this.value||cairoToday().slice(0,7);navigateTo('ratings')">`
-    : `<span>من</span><input type="date" value="${rtFrom}" style="width:auto" onchange="rtFrom=this.value||rtFrom;navigateTo('ratings')"><span>إلى</span><input type="date" value="${rtTo}" style="width:auto" onchange="rtTo=this.value||rtTo;navigateTo('ratings')">`;
-  const head = `<div class="section-title"><span class="accent">⭐</span> تقييم المحاسبين <span class="muted" style="font-size:12px">— تقييم يومي بالنقاط، وأعلى نقاط في الشهر = محاسب الشهر</span></div>
-    <div class="panel"><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">${btn('day', 'يوم')}${btn('range', 'من فترة لفترة')}${btn('month', 'شهر')}${inputs}
-      <span style="margin-right:auto"></span>${isGM() && rtReady ? `<button class="btn-primary btn-sm" onclick="openRatingReport()">📄 تقرير التقييم</button>` : ''}${rtRes ? `<button class="btn-gold btn-sm" onclick="exportRatings()">📊 Excel</button>` : ''}${isGM() && rtReady ? `<button class="btn-ghost btn-sm" onclick="openRatingSettings()">⚙ إعدادات التقييم</button>` : ''}</div></div>`;
-  if (rtReady === false) { el.innerHTML = head + `<div class="panel" style="border-right:4px solid var(--red)"><b>نظام التقييم لسه متفعلش.</b><p class="muted" style="margin-top:6px">شغّل ملف <code>sql/rating.sql</code> في Supabase → SQL Editor ثم حدّث الصفحة.</p></div>`; return; }
-  if (!rtRes) { el.innerHTML = head + '<div class="empty">تعذر تحميل التقييم</div>'; return; }
-  const W = rtWinner, mName = W ? new Date(W.month + '-01T00:00:00Z').toLocaleDateString('ar-EG', { month: 'long', year: 'numeric', timeZone: 'UTC' }) : '';
-  const done = W && W.month < cairoToday().slice(0, 7);
-  const win = W ? `<div class="panel" style="border-right:4px solid var(--gold);display:flex;gap:14px;align-items:center;flex-wrap:wrap"><div style="font-size:34px">🏆</div>
-    <div>${W.r ? `<div class="muted">${done ? 'محاسب شهر' : 'المتصدر حتى الآن — شهر'} ${esc(mName)}</div><div style="font-size:20px;font-weight:800">${esc(W.r.u.name)}</div><div class="muted">${W.r.points} نقطة · التقييم العام ${rtPct(W.r.score)}${W.second ? ` · الثاني: ${esc(W.second.u.name)} (${W.second.points} نقطة)` : ''}</div>`
-      : `<div class="muted">محاسب شهر ${esc(mName)}</div><b>لسه مفيش تقييمات في الشهر ده</b>`}</div></div>` : '';
-  const rows = rtRes.rows, me = currentUser.name;
-  const medal = n => n === 1 ? '🥇' : n === 2 ? '🥈' : n === 3 ? '🥉' : n;
-  const cell = v => `<td>${v === null ? '—' : `<b style="color:${v >= 85 ? 'var(--green)' : v >= 60 ? 'inherit' : 'var(--red)'}">${Math.round(v)}%</b>`}</td>`;
-  const one = rtMode === 'day';
-  const table = vTable(['الترتيب', 'المحاسب', ...RT_CRIT.map(c => `${c[1]}<div class="muted" style="font-weight:400">${rtRes.S.w[c[0]]}%</div>`), 'التقييم العام', 'النقاط', one ? 'نقاط الإنجاز' : 'أيام التقييم', ''],
-    rows.map(r => `<tr${r.u.name === me ? ' style="background:rgba(200,164,78,.12)"' : ''}><td><b>${medal(r.rank)}</b></td><td><b>${esc(r.u.name)}</b><div class="muted">${r.nDone} مهمة منجزة</div></td>
-      ${cell(r.att)}${cell(r.ach)}${cell(r.qual)}${cell(r.load)}${cell(r.score)}<td><b>${r.points}</b></td><td>${one ? rtR1(r.pts) : r.days.length}</td>
-      <td><button class="btn-ghost btn-sm" onclick="openRatingDetails('${esc(r.u.id)}')">التفاصيل</button></td></tr>`), 'مفيش تقييمات في الفترة دي (الأيام اللي مالهاش حضور ولا شغل مش بتتحسب)');
-  el.innerHTML = head + win + `<div class="panel">${table}
-    <p class="muted" style="margin-top:8px">التقييم العام لليوم = نقاط اليوم (من 100). الإنجاز بالوزن النسبي للإجراءات مش بعددها، والهدف اليومي ${rtSet.target} نقطة. البند اللي مالوش بيانات في يوم (زي الجودة لو مفيش مهام اتقفلت) وزنه بيتوزع على الباقي. الإجازة والعطلة الرسمية مش بيتحسبوا.</p></div>`;
+  const one = rtMode === 'day', seg = `<div class="g-sg" role="group" aria-label="الفترة">${[['day', 'يوم'], ['range', 'فترة'], ['month', 'شهر']].map(([k, l]) => `<button type="button" class="${rtMode === k ? 'on' : ''}" aria-pressed="${rtMode === k}" onclick="rtMode='${k}';navigateTo('ratings')">${l}</button>`).join('')}</div>`;
+  const inputs = one ? `<input type="date" aria-label="اليوم" value="${rtDay}" max="${cairoToday()}" onchange="rtDay=this.value||cairoToday();navigateTo('ratings')">`
+    : rtMode === 'month' ? `<input type="month" aria-label="الشهر" value="${rtMonth}" onchange="rtMonth=this.value||cairoToday().slice(0,7);navigateTo('ratings')">`
+    : `<input type="date" aria-label="من تاريخ" value="${rtFrom}" onchange="rtFrom=this.value||rtFrom;navigateTo('ratings')"><input type="date" aria-label="إلى تاريخ" value="${rtTo}" onchange="rtTo=this.value||rtTo;navigateTo('ratings')">`;
+  const [from, to] = rtRange(), wrap = body => { el.innerHTML = `<div class="g" data-p="rate">${gHead('تقييم المحاسبين', one ? `يوم ${gDay(from)}` : `من ${gDay(from)} إلى ${gDay(to < cairoToday() ? to : cairoToday())}`, `${isGM() && rtReady ? '<button class="g-b" onclick="openRatingSettings()">إعدادات التقييم</button>' : ''}${rtRes ? '<button class="g-b" onclick="exportRatings()">Excel</button>' : ''}${isGM() && rtReady ? '<button class="g-b p" onclick="openRatingReport()">تقرير التقييم</button>' : ''}`)}<div class="g-f" style="margin-bottom:18px">${seg}${inputs}</div>${body}</div>`; };
+  if (rtReady === false) return wrap('<div class="panel" style="border-right:4px solid var(--red)"><b>نظام التقييم لسه متفعلش.</b><p class="muted" style="margin-top:6px">شغّل ملف <code>sql/rating.sql</code> في Supabase → SQL Editor ثم حدّث الصفحة.</p></div>');
+  if (!rtRes) return wrap('<div class="empty">تعذر تحميل التقييم</div>');
+  const W = rtWinner, rows = rtRes.rows, me = currentUser.name, mn = W ? gMonth(W.month) : '', over = W && W.month < cairoToday().slice(0, 7), avg = rtAvg(rows.map(r => r.score));
+  const cell = v => [v === null ? '—' : `<span class="${v < 60 ? 'neg' : ''}">${Math.round(v)}%</span>`, 'c hm'], pr = W && W.prev;
+  wrap(gK4([[over ? `محاسب ${mn}` : `متصدر ${mn} حتى الآن`, W && W.r ? esc(W.r.u.name) : '—', W && W.r ? `${W.r.points} نقطة${W.second ? `، والثاني ${esc(W.second.u.name)} (${W.second.points})` : ''}` : 'لا توجد تقييمات في الشهر بعد'], ['متوسط التقييم', rtPct(avg), 'لكل المحاسبين في الفترة'], [`محاسب ${W ? gMonth(gPrev(W.month, 1)) : 'الشهر السابق'}`, pr ? esc(pr.u.name) : '—', pr ? `${pr.points} نقطة` : 'لا توجد تقييمات'], ['مهام منجزة', rows.reduce((n, r) => n + r.nDone, 0), 'في الفترة']])
+    + gBox('الترتيب', '', gTable([['الترتيب'], ['المحاسب'], ...RT_CRIT.map(c => [`${c[1].replace(/^\S+\s/, '')} (${rtRes.S.w[c[0]]}%)`, 'c hm']), ['التقييم العام', 'c'], ['النقاط', 'c'], [one ? 'نقاط الإنجاز' : 'أيام التقييم', 'c hm'], ['', 'n']],
+      rows.map(r => `<tr${r.u.name === me ? ' class="me"' : ''}><td>${r.rank}</td><td><b>${esc(r.u.name)}</b><small>مهام منجزة: ${r.nDone}</small></td>${[cell(r.att), cell(r.ach), cell(r.qual), cell(r.load), [`<b>${rtPct(r.score)}</b>`, 'c'], [r.points, 'c'], [one ? rtR1(r.pts) : r.days.length, 'c hm'], [gLink('التفاصيل', `openRatingDetails('${esc(r.u.id)}')`), 'n']].map(([x, c]) => `<td class="${c}">${x}</td>`).join('')}</tr>`), 'لا توجد تقييمات في هذه الفترة. الأيام بدون حضور أو عمل لا تُحسب.')
+    + `<p class="muted" style="margin:10px 0 4px">التقييم العام لليوم = نقاط اليوم (من 100)، وأعلى نقاط في الشهر = محاسب الشهر. الإنجاز بالوزن النسبي للإجراءات مش بعددها، والهدف اليومي ${rtSet.target} نقطة. البند اللي مالوش بيانات في يوم وزنه بيتوزع على الباقي. الإجازة والعطلة الرسمية مش بيتحسبوا.</p>`));
 }
 function openRatingDetails(id) {
   const r = rtRes && rtRes.rows.find(x => x.u.id === id); if (!r) return;
@@ -13765,6 +13770,109 @@ async function renderTaxHome(el) {
       d.kinds.length ? [...d.kinds.map(x => `<tr><td><b>${esc(ALL_TAX_KINDS[x.k])}</b></td>${cells(x.l)}</tr>`), `<tr class="t"><td>الإجمالي</td>${cells(d.inM)}</tr>`] : [], 'لا توجد التزامات ميعادها في هذا الشهر'))}</div>
     <div class="g-r e">${gBox('الجلسات ومواعيد الطعن', routeAllowed('exam-sessions') ? gLink('كل المواعيد', "navigateTo('exam-sessions')") : '', gTable([['الموضوع'], ['المحاسب', 'hm'], ['التاريخ', 'n']], d.next.slice(0, 5).map(r => `<tr><td><b>${esc(r.kind)}</b><small>${esc(r.client || '')}</small></td><td class="hm">${esc(r.assignee || '—')}</td><td class="n">${gDay(r.date)}<small>${esc(examLeft(r.date))}</small></td></tr>`), 'لا توجد جلسات أو مواعيد قادمة'))}${gTodo(todo)}</div>
     ${gBox('المواعيد القانونية القادمة', '', gTable([['الإقرار'], ['آخر ميعاد'], ['لم يُقدَّم بعد', 'n']], d.up.map(({ t, n }) => `<tr><td><b>${esc(ALL_TAX_KINDS[t.tax_kind])}</b><small>${esc(taxPeriodLabel(t.tax_period))}</small></td><td class="m">${gDay(t.due_date)}</td><td class="n">${n}</td></tr>`), 'لا توجد مواعيد قادمة'))}</div>`;
+}
+
+/* ── أدوات مشتركة لصفحات «نظرة عامة» ── */
+const gK4 = a => `<div class="g-k">${a.map(x => gKpi(...x)).join('')}</div>`;
+const gRow = (...c) => `<tr>${c.map(x => Array.isArray(x) ? `<td class="${x[1]}">${x[0]}</td>` : `<td>${x}</td>`).join('')}</tr>`;
+const gBars = (rows, empty) => { const max = Math.max(...rows.map(r => r[1]), 1); return rows.length ? rows.map(([l, v, js]) => `<div class="g-a"><div>${js ? gLink(esc(l), js) : `<span>${esc(l)}</span>`}<b>${v}</b></div><i><u style="width:${v / max * 100}%"></u></i></div>`).join('') : `<div class="g-e">${empty}</div>`; };
+const gMore = (n, js) => n > 0 ? `<p style="margin:10px 0 4px">${gLink(`عرض الباقي (${n})`, js)}</p>` : '';
+const gSlash = d => d ? gDay(String(d).slice(0, 10)) : '—';
+// تصدير أي «نظرة عامة»: نفس اللي على الشاشة، من غير الأزرار
+function gExport(title) {
+  const g = document.querySelector('#mainContent .g'); if (!g) return;
+  const own = h => esc([...h.childNodes].filter(n => n.nodeType === 3).map(n => n.textContent).join('').trim());
+  const T = (h, rows) => rows.length ? `<table>${h.length ? `<thead><tr>${h.map(x => `<th>${esc(x)}</th>`).join('')}</tr></thead>` : ''}<tbody>${rows.map(r => `<tr>${r.map(x => `<td>${esc(x)}</td>`).join('')}</tr>`).join('')}</tbody></table>` : '<p class="muted">لا توجد بيانات</p>';
+  const txt = c => { const s = c.querySelector('small'), b = s ? s.textContent.trim() : ''; const all = c.textContent.replace(/\s+/g, ' ').trim(); return b && all.endsWith(b) && all !== b ? all.slice(0, -b.length).trim() + '، ' + b : all; };
+  const body = [...g.querySelectorAll('.g-p')].filter(p => p.querySelector('h2')).map(p => {
+    const t = p.querySelector('table'), heads = t ? [...t.querySelectorAll('thead th')].map(x => x.textContent.trim()) : [], keep = heads.map((h, i) => h || i === 0 ? i : -1).filter(i => i >= 0);
+    return `<h2>${own(p.querySelector('h2'))}</h2>` + (t ? T(keep.map(i => heads[i]), [...t.querySelectorAll('tbody tr')].map(r => keep.map(i => r.cells[i] ? txt(r.cells[i]) : ''))) : T([], [...p.querySelectorAll('.g-a')].map(a => [a.querySelector('div').firstElementChild.textContent, a.querySelector('b').textContent])));
+  }).join('');
+  openReportPreview(title, `<h1>${esc(title)}</h1><p class="muted">${esc(g.querySelector('.g-h p').textContent)}</p>${T(['البند', 'القيمة', 'ملاحظات'], [...g.querySelectorAll('.g-k>div')].map(d => ['span', 'b', 'small'].map(k => d.querySelector(k).textContent)))}${body}`);
+}
+
+/* ── المهام: نظرة عامة ── */
+function renderTasksHome(el) {
+  const today = cairoToday(), tmr = examAddDays(today, 1), open = tasks.filter(isOpen), late = open.filter(isLate).sort((a, b) => a.due_date.localeCompare(b.due_date)), due = open.filter(t => t.due_date === today || t.due_date === tmr).sort((a, b) => a.due_date.localeCompare(b.due_date));
+  const wait = open.filter(t => t.status === 'بانتظار مستندات').length, rev = tasks.filter(t => t.status === ST_REV || t.status === ST_FIN), mine = tasks.filter(needsMe), doneToday = tasks.filter(t => t.status === 'مكتمل' && t.completed_date === today).length;
+  const by = {}; open.forEach(t => { const k = t.assignee || 'من غير محاسب'; by[k] = (by[k] || 0) + 1; });
+  const load = Object.entries(by).sort((a, b) => b[1] - a[1]), go = id => `openStagesModal('${esc(id)}')`, st = t => gDot(t.status === ST_REV || t.status === ST_FIN ? 'accent' : t.status === 'بانتظار مستندات' ? 'muted' : 'second', esc(t.status));
+  const todo = [...mine.slice(0, 4).map(t => [tName(t), [t.client, t.assignee].filter(Boolean).join('، '), 'second', canFinal(t) ? 'بانتظار اعتمادك' : 'بانتظار مراجعتك', "navigateTo('task-review')"]),
+    ...(mine.length > 4 ? [['مهام أخرى بانتظارك', 'في المراجعة والاعتماد', 'second', String(mine.length - 4), "navigateTo('task-review')"]] : []),
+    ...late.slice(0, 5).map(t => [tName(t), [t.client, t.assignee].filter(Boolean).join('، '), 'bad', `متأخرة ${obDays(gmDaysSince(t.due_date))}`, go(t.id)]),
+    ...(late.length > 5 ? [['مهام متأخرة أخرى', 'في متابعة اليوم', 'bad', String(late.length - 5), "navigateTo('tasks-today')"]] : [])];
+  el.innerHTML = `<div class="g" data-p="tasks">${gHead('المهام', `موقف المهام حتى ${gDay(today)}`, `<button class="g-b" onclick="gExport('المهام')">تصدير</button><button class="g-b" onclick="openMyTasksReport()">تقرير المهام</button>${pcan('tasks-all', 'e') ? '<button class="g-b p" onclick="openForm()">إضافة مهمة</button>' : ''}`)}
+    ${gK4([['المهام المفتوحة', open.length, wait ? `منها ${wait} بانتظار مستندات` : 'لا يوجد ما ينتظر مستندات'], ['مستحقة اليوم', open.filter(t => t.due_date === today).length, `اكتمل اليوم: ${doneToday}`], ['متأخرة', late.length, late.length ? `أقدمها من ${obDays(gmDaysSince(late[0].due_date))}` : 'لا يوجد متأخرات'], ['للمراجعة والاعتماد', rev.length, `بانتظارك: ${mine.length}`]])}
+    <div class="g-r">${gBox('مستحقة اليوم وغدًا', routeAllowed('tasks-today') ? gLink('متابعة اليوم', "navigateTo('tasks-today')") : '', gTable([['المهمة'], ['المحاسب', 'hm'], ['الاستحقاق'], ['الحالة', 'n']], due.slice(0, 8).map(t => gRow(`${gLink(`<b>${esc(tName(t))}</b>`, go(t.id))}<small>${esc(t.client || '')}</small>`, [esc(t.assignee || '—'), 'hm'], [gDay(t.due_date), 'm'], [st(t), 'n'])), 'لا توجد مهام مستحقة اليوم أو غدًا') + gMore(due.length - 8, "navigateTo('tasks-all')"))}
+      ${gBox('المهام المفتوحة لكل محاسب', gLink('كل المهام', "navigateTo('tasks-all')"), gBars(load.slice(0, 8), 'لا توجد مهام مفتوحة'))}</div>
+    ${gTodo(todo)}</div>`;
+}
+
+/* ── الممولين: نظرة عامة ── */
+async function renderClientsHome(el) {
+  const gm = isGM(); if (!el.querySelector('.g[data-p="cl"]')) el.innerHTML = '<div class="empty">جاري التحميل…</div>';
+  if (gm) { await fetchVoucherData(); await fetchFinancialData(); } else await fetchBilling();
+  if (currentView !== 'clients-home') return;
+  const act = billingClients.filter(c => c.active), has = k => billingClients.some(c => k in c), today = cairoToday(), cen = c => (c.central_account || '').trim(), fees = new Set(billingServices.map(s => s.client_id));
+  const groups = {}; act.forEach(c => { const z = cen(c); if (z) (groups[z] = groups[z] || { n: 0, debt: 0 }).n++; });
+  const debt = gm ? accountsSummaryData() : null; if (debt) debt.rows.forEach(r => { if (groups[r.central] && r.balance > 0) groups[r.central].debt += r.balance; });
+  const top = Object.entries(groups).sort((a, b) => b[1].debt - a[1].debt || b[1].n - a[1].n), miss = f => act.filter(f).length;
+  const gaps = [['الكيان القانوني', miss(c => !c.legal_entity)], ['الحساب المركزي', miss(c => !cen(c))], ...(has('activity_start') ? [['تاريخ بداية النشاط', miss(c => !c.activity_start)]] : []), ...(has('report_email') ? [['بيانات إرسال التقارير', miss(c => !c.report_email && !c.report_whatsapp)]] : []), ...(gm ? [['الأتعاب', miss(c => !fees.has(c.id))]] : [])].filter(x => x[1]).sort((a, b) => b[1] - a[1]);
+  const fresh = has('created_at') ? billingClients.filter(c => String(c.created_at || '').startsWith(today.slice(0, 7))).length : null, bad = act.filter(c => !c.legal_entity || !cen(c) || (has('activity_start') && !c.activity_start)).length;
+  el.innerHTML = `<div class="g" data-p="cl">${gHead('الممولين', `موقف الممولين حتى ${gDay(today)}`, `<button class="g-b" onclick="gExport('الممولين')">تصدير</button>${gm ? '<button class="g-b" onclick="navigateTo(\'revenue-plan\')">خطة الإيراد</button>' : ''}${pcan('clients-data', 'e') ? '<button class="g-b p" onclick="openBillingClientForm()">إضافة ممول</button>' : ''}`)}
+    ${gK4([['الممولين النشطين', act.length, `الحسابات المركزية: ${top.length}`], fresh === null ? ['ممولين موقوفين', billingClients.length - act.length, 'غير نشطين'] : ['ممولين جدد', fresh, `في ${gMonth(today.slice(0, 7))}`], ['ملفات ناقصة', bad, 'ناقصها بيان أساسي أو أكثر'], gm ? ['الإيراد المخطط سنويًا', fmtMoney(act.reduce((n, c) => n + planClientAnnual(c.id), 0)), 'من جدول الأتعاب'] : ['بدون حساب مركزي', miss(c => !cen(c)), 'من النشطين']])}
+    <div class="g-r e">${gBox('الحسابات المركزية', gLink('بيانات الممولين', "navigateTo('clients-data')"), gTable([['الحساب المركزي'], ['عدد الممولين', 'c'], ...(gm ? [['المستحق', 'n']] : [])], top.slice(0, 8).map(([z, x]) => gRow(`<b>${esc(z)}</b>`, [x.n, 'c'], ...(gm ? [[x.debt > 0.005 ? fmtMoney(x.debt) : '—', 'n']] : []))), 'لا توجد حسابات مركزية مسجلة'))}
+      ${gBox('بيانات ناقصة في ملفات الممولين', gaps.length ? gLink('استكمال البيانات', "navigateTo('clients-data')") : '', gBars(gaps, 'كل البيانات الأساسية مكتملة'))}</div></div>`;
+}
+
+/* ── الموارد البشرية: نظرة عامة ── */
+async function renderHrHome(el) {
+  const today = cairoToday(), mo = today.slice(0, 7), pay = pcan('hr-payroll'), here = () => currentView === 'hr' && hrTab === 'hr-home';
+  if (!el.querySelector('.g[data-p="hr"]')) el.innerHTML = '<div class="empty">جاري التحميل…</div>';
+  const [, att, slips] = await Promise.all([fetchWorkHours().catch(() => {}), fetchAttendance(today, today), pay ? db.from('hr_payslips').select('*').eq('month', mo) : null]);
+  if (!here()) return;
+  const ppl = users.filter(u => u.status === 'approved' && !u.is_gm).sort((a, b) => a.name.localeCompare(b.name, 'ar')), by = Object.fromEntries(att.map(r => [r.employee_id, r])), list = ppl.map(u => ({ u, r: by[u.id], c: by[u.id] ? attCalc(by[u.id]) : {} }));
+  const n = f => list.filter(f).length, off = new Date(today + 'T12:00:00Z').getUTCDay() === 5, late = list.filter(x => x.c.late), none = off ? 0 : n(x => !x.r), here1 = n(x => x.r && x.r.status === 'present'), leave = n(x => x.r && x.r.status === 'leave');
+  const st = x => !x.r ? off ? gDot('muted', 'عطلة أسبوعية') : gDot('bad', 'لم يسجّل') : x.r.status !== 'present' ? gDot(x.r.status === 'absent' ? 'bad' : 'muted', ATT_STATUS[x.r.status] || esc(x.r.status)) : x.c.late ? gDot('second', 'متأخر') : gDot('accent', x.r.is_mission ? 'مأمورية' : 'حاضر');
+  const q = [['أذون', isGM() && reg ? reg.pend || 0 : 0, 'طلبات إذن', "navigateTo('hr-permits')", 'hr-permits'], ['تسجيل', pcan('hr-approvals') ? users.filter(u => u.status === 'pending').length : 0, 'طلبات تسجيل موظفين', "navigateTo('hr-approvals')", 'hr-approvals'], ['مسوغات', hqCan() ? hq.pend : 0, 'مسوغات تعيين للمراجعة', "hqShow='review';hqOpen('')", 'hr-docs'], ['جودة', isGM() ? gmAlerts.quality : 0, 'إجراءات بانتظار تقييم الجودة', "bonusTab='tasks';bonusTaskFilter='rate';navigateTo('hr-bonuses')", 'hr-bonuses']].filter(x => x[1]);
+  const todo = [...q.map(x => [x[2], 'تحتاج قرارك', 'second', String(x[1]), x[3]]), ...(hqCan() && hq.soon ? [['مستندات موظفين انتهت أو قربت تنتهي', 'مسوغات التعيين', 'bad', String(hq.soon), "hqShow='soon';hqOpen('')"]] : [])];
+  const rows = slips && !slips.error ? slips.data || [] : [], S = rows.map(r => paySplit(r, null)), sum = k => S.reduce((a, s) => a + s[k], 0), ok = rows.filter(r => r.status !== 'draft').length, net = sum('net');
+  const payBox = !pay ? '' : gBox(`مرتبات ${gMonth(mo)}`, gLink('كشف المرتبات', "navigateTo('hr-payroll')"), rows.length ? gTable([['البند'], ['المبلغ', 'n']], [['الأساسي والبدلات', fmtMoney(sum('fix'))], ['المكافآت', fmtMoney(sum('bonus'))], ['الخصومات', sum('out') > 0.005 ? `(${fmtMoney(sum('out'))})` : '—']].map(r => gRow(r[0], [r[1], 'n'])).concat(`<tr class="t"><td>الصافي</td><td class="n">${fmtMoney(net)}</td></tr>`)) : '<div class="g-e">لم يُعد كشف الشهر بعد</div>');
+  const attBox = gBox('حضور اليوم', gLink('سجل الحضور', "attMode='day';attDate=cairoToday();navigateTo('hr-attendance')"), gTable([['الموظف'], ['الحضور', 'c'], ['الانصراف', 'c hm'], ['التأخير', 'c'], ['الحالة', 'n']], list.map(x => gRow(`<b>${esc(x.u.name)}</b>`, [x.r && hm(x.r.check_in) || '—', 'c'], [x.r && hm(x.r.check_out) || '—', 'c hm'], [x.c.late ? obMin(x.c.late) : '—', 'c'], [st(x), 'n'])), 'لا يوجد موظفين'));
+  el.innerHTML = `<div class="g" data-p="hr">${gHead('الموارد البشرية', `موقف اليوم ${gDay(today)}${pay ? `، ومرتبات ${gMonth(mo)}` : ''}`, `<button class="g-b" onclick="gExport('الموارد البشرية')">تصدير</button>${pay ? '<button class="g-b" onclick="navigateTo(\'hr-payroll\')">كشف المرتبات</button>' : ''}${pcan('hr-employees', 'e') ? '<button class="g-b p" onclick="openAddEmployee()">إضافة موظف</button>' : ''}`)}${hrNotice()}
+    ${gK4([['الحضور اليوم', `${here1} من ${list.length}`, off ? 'اليوم عطلة أسبوعية' : `إجازة أو إذن: ${leave}، لم يسجّل: ${none}`], ['تأخير اليوم', late.length, late.length ? `إجمالي ${obMin(late.reduce((a, x) => a + x.c.late, 0))}` : 'لا يوجد تأخير'], ['طلبات بانتظار قرارك', q.reduce((a, x) => a + x[1], 0), q.map(x => `${x[0]}: ${x[1]}`).join('، ') || 'لا يوجد'], pay ? [`صافي مرتبات ${gMonth(mo)}`, rows.length ? fmtMoney(net) : '—', rows.length ? `اعتمد ${ok} من ${rows.length}` : 'لم يُعد الكشف بعد'] : ['عدد الموظفين', list.length, 'حسابات نشطة']])}
+    ${pay ? `<div class="g-r">${attBox}${payBox}</div>` : `<div style="margin-bottom:18px">${attBox}</div>`}${gTodo(todo)}</div>`;
+}
+const obMin = n => n >= 60 ? dwFmt(n) : `${n} ${n >= 3 && n <= 10 ? 'دقائق' : 'دقيقة'}`;
+
+/* ── التقارير: ملخص أداء الموظفين. فلتر «الإنجازات» و«الساعات» واحد ── */
+let repF = { from: '', to: '' };
+function repDates() {          // أول فتح: النهارده في التقريرين
+  if (!hrsF.from) hrsF.from = hrsF.to = cairoToday();
+  if (!repDates.on) { repDates.on = true; if (!dailyReportFilters.from && !dailyReportFilters.to) Object.assign(dailyReportFilters, { from: hrsF.from, to: hrsF.to }); }
+}
+function repToDaily() { const u = users.find(x => x.id === hrsF.emp); repDates.on = true; Object.assign(dailyReportFilters, { from: hrsF.from, to: hrsF.to, employee: u ? u.name : '' }); }
+function repToHours() { const f = dailyReportFilters, u = users.find(x => x.name === f.employee && !x.is_gm); if (f.from || f.to) { hrsF.from = f.from || f.to; hrsF.to = f.to || cairoToday(); if (hrsF.to < hrsF.from) hrsF.to = hrsF.from; } hrsF.emp = u ? u.id : ''; }
+function repOpen(id) { hrsF = { from: repF.from, to: repF.to, emp: id }; repToDaily(); navigateTo('rep-done'); }
+async function renderRepHome(el) {
+  const today = cairoToday(); repF.to = repF.to || today; repF.from = repF.from || today.slice(0, 8) + '01'; if (repF.from > repF.to) [repF.from, repF.to] = [repF.to, repF.from];
+  const { from, to } = repF, seeAtt = pcan('hr-attendance');
+  if (!el.querySelector('.g[data-p="rep"]')) el.innerHTML = '<div class="empty">جاري التحميل…</div>';
+  const [att, , , rate] = await Promise.all([seeAtt ? fetchAttendance(from, to) : [], fetchDailyLogs(), fetchWorkHours().catch(() => {}), rtFetch(from, to)]);
+  if (currentView !== 'rep-home' || repF.from !== from || repF.to !== to) return;
+  const inP = d => !!d && d >= from && d <= to, R = rate ? rtCompute(rate, from, to).rows : [], stages = {};
+  tasks.forEach(t => getTaskStages(t).forEach(s => { const n = s.by || t.assignee; if (n && inP(s.date)) stages[n] = (stages[n] || 0) + 1; }));
+  const ppl = users.filter(u => u.status === 'approved' && !u.is_gm && (hrsAll() || u.id === currentUser.id)).sort((a, b) => a.name.localeCompare(b.name, 'ar'));
+  const rows = ppl.map(u => { const a = att.filter(r => r.employee_id === u.id && r.status === 'present'), r = R.find(x => x.u.id === u.id);
+    return { u, days: a.length, mins: a.reduce((n, x) => n + attCalc(x).mins, 0), done: tasks.filter(t => t.status === 'مكتمل' && t.assignee === u.name && inP(t.completed_date)).length, st: stages[u.name] || 0,
+      out: dailyLogs.filter(l => (l.employee_id === u.id || (!l.employee_id && l.employee_name === u.name)) && inP(l.work_date)).reduce((n, l) => n + (+l.minutes || 0), 0), late: tasks.filter(t => isLate(t) && t.assignee === u.name).length, score: r && r.days.length ? r.score : null, pts: r ? r.points : 0 }; });
+  const sum = k => rows.reduce((n, r) => n + r[k], 0), best = rows.filter(r => r.pts > 0).sort((a, b) => b.pts - a.pts)[0], hr = m => m ? dwFmt(m) : '—', nl = rows.filter(r => r.late).length;
+  const A = x => seeAtt ? x : [], date = k => `<input type="date" aria-label="${k === 'from' ? 'من تاريخ' : 'إلى تاريخ'}" value="${esc(repF[k])}" max="${today}" onchange="if(this.value){repF.${k}=this.value;navigateTo('rep-home')}">`;
+  el.innerHTML = `<div class="g" data-p="rep">${gHead('التقارير', `أداء الموظفين من ${gDay(from)} إلى ${gDay(to)}`, `${date('from')}${date('to')}<button class="g-b p" onclick="gExport('ملخص أداء الموظفين')">تصدير وطباعة</button>`)}
+    ${gK4([['مهام مكتملة', sum('done'), 'في الفترة'], seeAtt ? ['ساعات الحضور', Math.round(sum('mins') / 60), `أيام الحضور: ${sum('days')}`] : ['أعمال على مهام', sum('st'), 'في الفترة'], ['ساعات خارج المهام', Math.round(sum('out') / 60), 'من الأعمال اليومية'], best ? ['أعلى تقييم في الفترة', esc(best.u.name), `التقييم العام ${rtPct(best.score)}`] : ['متأخرة حاليًا', sum('late'), nl ? `عدد المحاسبين: ${nl}` : 'لا يوجد']])}
+    ${gBox('ملخص أداء الموظفين', routeAllowed('ratings') ? gLink('تقييم المحاسبين', "navigateTo('ratings')") : '', gTable([['الموظف'], ...A([['أيام الحضور', 'c hm'], ['ساعات الحضور', 'c hm']]), ['مهام مكتملة', 'c'], ['أعمال على مهام', 'c hm'], ['خارج المهام', 'c hm'], ['متأخرة حاليًا', 'c'], ['التقييم', 'c'], ['', 'n']],
+      rows.map(r => gRow(`<b>${esc(r.u.name)}</b>`, ...A([[r.days, 'c hm'], [hr(r.mins), 'c hm']]), [r.done, 'c'], [r.st, 'c hm'], [hr(r.out), 'c hm'], [r.late, r.late ? 'c neg' : 'c'], [`<b>${rtPct(r.score)}</b>`, 'c'], [gLink('التفاصيل', `repOpen('${esc(r.u.id)}')`), 'n']))
+        .concat(rows.length > 1 ? `<tr class="t"><td>الإجمالي</td>${A([`<td class="c hm">${sum('days')}</td>`, `<td class="c hm">${hr(sum('mins'))}</td>`]).join('')}<td class="c">${sum('done')}</td><td class="c hm">${sum('st')}</td><td class="c hm">${hr(sum('out'))}</td><td class="c">${sum('late')}</td><td></td><td></td></tr>` : []), 'لا يوجد موظفين'))}</div>`;
 }
 // الجلسة بتتسجل على مهمة الفحص نفسها، فبنختار المهمة ونفتحها
 function taxAddSession() {
