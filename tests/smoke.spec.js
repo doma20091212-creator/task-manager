@@ -681,3 +681,16 @@ test('المرتبات قبل تشغيل ملف SQL: الكشف شغال وبي�
   await expect(page.locator('#hrBody')).toContainText('payroll.sql');
   expect(errors).toEqual([]);
 });
+
+test('مرتبي: «انخفض دخلك» بيوضّح السبب، والأرقام بتقفل على الصافي', async ({ page }) => {
+  await page.addInitScript(s => localStorage.setItem('__mock_pay', s), JSON.stringify((() => { const s = paySeed('approved');
+    s.rows[0].bonus = 1600; s.rows[0].net = 4500; s.slips.p1.bon.push({ k: 'rating', a: 750, r: 'تقييم', n: '' });
+    s.slips.p1.miss = { t: [{ t: 'إقرار <b>قيمة</b>', c: 'ممول تجريبي', d: '2027-01-14', a: 600 }, { t: 'فحص', c: 'ممول تجريبي', d: '2027-01-20', a: 800 }], r: { full: 1000, s: 84.2, l: 'جيد جداً' } }; return s; })()));
+  const errors = await openApp(page, 'worker'); await page.evaluate(() => navigateTo('my-payroll'));
+  await expect(page.locator('.ix-top')).toContainText('انخفض دخلك'); await expect(page.locator('.ix-top')).toContainText('1,750');      // 1400 إجراءات + 250 تقييم + 100 غياب
+  await expect(page.locator('.ix-r.all strong')).toHaveText('6,250'); await expect(page.locator('.ix-r.cut strong')).toHaveText(['− 1,400', '− 250', '− 100']); await expect(page.locator('.ix-r.got strong')).toHaveText('4,500');
+  await expect(page.locator('.ix ul')).toContainText('إقرار <b>قيمة</b>');
+  await page.evaluate(() => { const s = JSON.parse(localStorage.getItem('__mock_pay')); s.slips.p1.miss = { t: [], r: null }; s.rows[0].absence_deduction = 0; localStorage.setItem('__mock_pay', JSON.stringify(s)); navigateTo('my-payroll'); });
+  await expect(page.locator('.ix')).toContainText('كامل الدخل المتاح لك');
+  expect(errors).toEqual([]);
+});
