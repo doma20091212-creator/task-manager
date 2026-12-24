@@ -1086,3 +1086,37 @@ test('صلاحيات الممولين: الموظف بيشوف المفتوح ل
   expect((await page.evaluate(() => JSON.parse(localStorage.getItem('__mock_tpm')))).saved).toEqual({ p_file: 'TPF-1', p_row: { token_pass: 'جديد' } });
   expect(errors).toEqual([]);
 });
+
+/* ── وثيقة بيانات الممول ── */
+const cardSet = (page, card) => page.addInitScript(c => localStorage.setItem('__mock_card', JSON.stringify(c)), card);
+test('وثيقة بيانات الممول: «استكمال» بيفتح الخانة في دليل الحسابات، والحفظ بيبعت المتغيّر بس', async ({ page }) => {
+  await cardSet(page, { activity: 'تجارة', law: '91', adv: 'yes', tax_card_exp: '2020-01-01' });
+  const errors = await openApp(page, 'gm');
+  await page.evaluate(() => { navigateTo('taxpayer-card'); });
+  const doc = page.locator('.tcdoc');
+  await expect(doc).toContainText('قانون 91 لسنة 2005'); await expect(doc).toContainText('منتهي'); await expect(doc.locator('.miss[data-f="adv_date"]')).toHaveText('استكمال');
+  await doc.locator('.miss[data-f="cr_no"]').click();
+  await expect(page.locator('#tcd_cr_no')).toBeFocused(); expect(await page.evaluate(() => currentView)).toBe('chart-accounts');
+  await page.locator('#tcd_cr_no').fill('98765'); await page.locator('#tcd_yn_law button', { hasText: 'التيسيرات' }).click();
+  await expect(page.locator('#tcd_adv')).toHaveValue('no'); await expect(page.locator('#tcdForm [data-w="end_date"]')).toBeHidden();
+  await page.locator('#tcd_file_status').selectOption(''); await page.locator('#tcd_law_date').fill('2025-04-10');
+  await page.locator('#tcdForm').getByRole('button', { name: 'حفظ', exact: true }).click(); await expect(page.locator('#tcdForm')).toHaveCount(0);
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('__mock_card_saved')))).toEqual({ p_client_id: '1', p_row: { cr_no: '98765', law: '6', law_date: '2025-04-10', adv: 'no' } });
+  expect(errors).toEqual([]);
+});
+test('وثيقة بيانات الممول: تاريخ ترك المكتب أو التوقف جنب حالة الملف', async ({ page }) => {
+  const errors = await openApp(page, 'gm');
+  expect(await page.evaluate(() => ['مستمر', 'ممول جديد', '', 'ترك المكتب', 'شطب / إيقاف نشاط', 'موقوف مؤقتاً'].map(tcdEndName))).toEqual(['', '', '', 'تاريخ ترك المكتب', 'تاريخ التوقف النهائي', 'تاريخ الإيقاف المؤقت']);
+  expect(errors).toEqual([]);
+});
+test('وثيقة بيانات الممول: المحاسب بيعدّل من غير خانات المدير، والمقفول عليه الملف مش بيشوفها', async ({ page }) => {
+  await cardSet(page, {}); const errors = await openApp(page, 'worker');
+  await page.evaluate(() => { navigateTo('taxpayer-card'); }); await expect(page.locator('.tcdoc')).toContainText('ممول تجريبي');
+  await page.locator('.miss[data-f="reviewer"]').click(); await expect(page.locator('#tcdForm')).toHaveCount(0);
+  await page.locator('.miss[data-f="activity"]').click(); await expect(page.locator('#tcd_activity')).toBeFocused();
+  await expect(page.locator('#tcd_reviewer')).toBeDisabled(); await expect(page.locator('#tcd_file_status')).toBeDisabled();
+  await page.evaluate(() => { tpmReady = true; tpmD = { base: { file: 1 }, rows: [{ id: '1', name: 'ممول تجريبي', acc: true, p: {} }] }; tpmIx = { 1: tpmD.rows[0] }; });
+  expect(await page.evaluate(() => [routeAllowed('taxpayer-card'), tcdEdits(tcdRow('1'))])).toEqual([true, false]);
+  expect(await page.evaluate(() => { tpmD.base.file = 0; return [routeAllowed('taxpayer-card'), tcdAll().length]; })).toEqual([false, 0]);
+  expect(errors).toEqual([]);
+});
