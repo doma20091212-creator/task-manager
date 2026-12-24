@@ -625,6 +625,7 @@ body.rep-en .stm{direction:ltr!important;font-family:'Inter','Segoe UI',Arial,'C
 .dq-top{display:flex;gap:24px;align-items:center;flex-wrap:wrap}.dq-top>div{flex:1 1 260px}.dq-th{flex:none;color:#5f5b52}.dq-num{font-size:46px;font-weight:700;line-height:1.25}
 .dq-to{font-size:12px;color:#245b8f;margin-top:3px}.dq-to.late{color:var(--red);font-weight:700}.dq-mine{border:2px solid var(--gold)}
 #dqBar.late{background:#fdecea;border-color:#e3b1ac;color:#8e2a20}#dqBar.home{background:var(--white);border-color:#d9d2c2;color:inherit}.dq-hb{flex:1 1 280px}.dq-hb i{display:block;height:8px;border-radius:4px;background:#ece7db;overflow:hidden;margin:6px 0 4px}.dq-hb u{display:block;height:100%}
+.dup-g{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px}.dup-c{border:1px solid var(--line,#e5e0d5);border-radius:10px;padding:12px;display:flex;flex-direction:column;gap:4px}.dup-c>div:not(.muted):not(.actions){display:flex;justify-content:space-between;gap:12px;font-size:13px;border-bottom:1px dashed var(--line,#e5e0d5);padding:3px 0}.dup-c>div>span{color:#5f5b52;flex:none}.dup-c>div>b{font-weight:600;text-align:left}.dup-c .actions{margin-top:auto;padding-top:8px}.dup-h{font-size:12.5px;color:#7a5410;margin-top:6px;line-height:1.8}
 .dq-leg{margin-bottom:12px;line-height:2.2}
 .dq-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-top:14px}
 .dq-cards button{text-align:right;background:var(--white);color:var(--navy-deep);border:1px solid var(--line,#e5e0d5);border-radius:10px;padding:10px 12px;cursor:pointer;font:inherit;display:grid;gap:4px}
@@ -2571,7 +2572,7 @@ const NAV_GROUPS = { tasks: { label: 'المهام', icon: '📋' }, tax: { labe
 const SECTIONS = [
   { key: 'home', icon: '🏠', label: 'الرئيسية', pages: [['dashboard', 'الرئيسية']] },
   { key: 'day', icon: '📊', label: 'التقرير اليومي الشامل', pages: [['gm-daily', 'التقرير اليومي الشامل']] },
-  { key: 'data-check', icon: '⚠️', label: 'استكمال البيانات', pages: [['data-check', 'استكمال البيانات']] },
+  { key: 'data-check', icon: '⚠️', label: 'استكمال البيانات', pages: [['data-check', 'استكمال البيانات'], ['dup-review', 'مراجعة التكرار']] },
   { key: 'messages', icon: '💬', label: 'الرسائل', pages: [['messages', 'الرسائل']] },
   { key: 'tasks-home', group: 'tasks', icon: '📋', label: 'نظرة عامة', pages: [['tasks-home', 'نظرة عامة']] },
   { key: 'tasks-all', group: 'tasks', icon: '📋', label: 'كل المهام', pages: [['tasks-all', 'كل المهام']] },
@@ -2626,7 +2627,7 @@ const sectionOf = view => navList().find(sec => sec.pages.some(p => p[0] === vie
 const navPage = () => currentView === 'hr' ? hrTab : currentView;        // صفحات الموارد البشرية كلها currentView = 'hr' والصفحة نفسها في hrTab
 function navBadges() {
   const pending = pcan('hr-approvals') ? users.filter(u => u.status === 'pending').length : 0;
-  return { messages: msUnread(), 'hr-approvals': pending, 'hr-bonuses': isGM() ? gmAlerts.quality : 0, 'hr-docs': hqCan() ? hq.pend : 0, 'hr-permits': isGM() && reg ? reg.pend : 0, 'my-reg': regReady() && !isGM() ? reg.docs.filter(d => !d.sign).length : 0, 'my-docs': hq.ready ? hqAlerts() : 0, invoices: isGM() ? gmAlerts.drafts : 0, 'task-review': tasks.filter(needsMe).length };
+  return { messages: msUnread(), 'dup-review': isGM() ? dupGroups().filter(g => g.lvl === 'sure').length : 0, 'hr-approvals': pending, 'hr-bonuses': isGM() ? gmAlerts.quality : 0, 'hr-docs': hqCan() ? hq.pend : 0, 'hr-permits': isGM() && reg ? reg.pend : 0, 'my-reg': regReady() && !isGM() ? reg.docs.filter(d => !d.sign).length : 0, 'my-docs': hq.ready ? hqAlerts() : 0, invoices: isGM() ? gmAlerts.drafts : 0, 'task-review': tasks.filter(needsMe).length };
 }
 
 /* ═══════════════════ ACT AS EMPLOYEE (admin only) ═══════════════════ */
@@ -2819,6 +2820,7 @@ function navigateTo(view) {
     case 'tax-position': main.innerHTML = `<div class="section-title"><span class="accent">⚖️</span> الموقف الضريبي ${repLangBtn()}</div><div id="reportBody"></div>`; pending = renderTaxPosition(document.getElementById('reportBody')); break;
     case 'tax-amounts': main.innerHTML = '<div class="section-title"><span class="accent">💵</span> مبالغ الإقرارات والسداد</div><div id="reportBody"></div>'; renderTaxReports(document.getElementById('reportBody')); break;
     case 'data-check': pending = renderDataCheck(main); break;
+    case 'dup-review': pending = renderDupReview(main); break;
     case 'ratings': pending = renderRatings(main); break;
     case 'office-expenses': pending = renderOfficeExpenses(main); break;
     case 'client-statement': main.innerHTML = '<div id="reportBody"></div>'; pending = renderClientStatement(document.getElementById('reportBody')); break;
@@ -6648,7 +6650,7 @@ const can = p => p === 'revenue' ? isGM() : p === 'vouchers' ? pcan('vouchers-ma
 const roleLabel = u => u.is_gm ? 'مدير عام' : u.role === 'admin' ? 'مدير' : 'موظف';
 const ROUTE_ALIAS = { employees: 'hr-employees', approvals: 'hr-approvals', receipts: 'invoices', reports: 'rep-home', 'daily-report': 'rep-done' };
 const hrTabs = () => HR_TABS.filter(t => t[0] === 'hr-home' ? isGM() || pcan('hr-attendance') : t[0] === 'hr-docs' ? hqCan() : t[0] === 'hr-reg' || t[0] === 'hr-permits' ? isGM() : pcan(t[0]));
-const routeAllowed = v => susFull() ? false : v === 'my-reg' || v === 'my-perm' ? regReady() && !isGM() : !attLocked() && regLocked() && !REG_FREE.includes(v) ? false : attLocked() ? v === 'my-attendance' : v === 'messages' ? !!currentUser && !isActing() && (msReady === true || isGM()) : v === 'fin-home' || v === 'gm-daily' ? isGM() : v.startsWith('hr-') ? hrTabs().some(t => t[0] === v) : v === 'tasks-home' ? pcan('tasks-all') : v === 'clients-home' ? pcan('clients-data') : v === 'rep-tasks' ? pcan('reports') && pcan('tasks-all') : v.startsWith('rep-') ? pcan('reports') : v === 'tax-home' ? pcan('reports') || (canAssignTax() && (hasTax === true || isGM())) : v === 'tax-position' ? pcan('reports') : v === 'tax-amounts' ? pcan('reports') && hasTax === true : v === 'client-obligations' ? canAssignTax() && (hasTax === true || isGM()) : v === 'obligations' ? !!currentUser && (hasTax === true || hasOb === true) : v === 'ratings' || v === 'required-exams' || v === 'data-check' ? !!currentUser : v === 'sap-check' ? !!currentUser && (isGM() || (sapReady === true && sapFiles.length > 0)) : v === 'hr' ? hrTabs().length > 0 : v === 'my-docs' ? !!currentUser && !isGM() && hq.ready === true : v === 'guides' ? hasGuides !== false && !!currentUser : v === 'task-review' ? !!hasReview && (pcan('tasks-all') || tasks.some(isReviewer)) : v === 'chart-accounts' ? pcan(v) || tpfMine().length > 0 : pcan(v);
+const routeAllowed = v => susFull() ? false : v === 'my-reg' || v === 'my-perm' ? regReady() && !isGM() : !attLocked() && regLocked() && !REG_FREE.includes(v) ? false : attLocked() ? v === 'my-attendance' : v === 'messages' ? !!currentUser && !isActing() && (msReady === true || isGM()) : v === 'fin-home' || v === 'gm-daily' || v === 'dup-review' ? isGM() : v.startsWith('hr-') ? hrTabs().some(t => t[0] === v) : v === 'tasks-home' ? pcan('tasks-all') : v === 'clients-home' ? pcan('clients-data') : v === 'rep-tasks' ? pcan('reports') && pcan('tasks-all') : v.startsWith('rep-') ? pcan('reports') : v === 'tax-home' ? pcan('reports') || (canAssignTax() && (hasTax === true || isGM())) : v === 'tax-position' ? pcan('reports') : v === 'tax-amounts' ? pcan('reports') && hasTax === true : v === 'client-obligations' ? canAssignTax() && (hasTax === true || isGM()) : v === 'obligations' ? !!currentUser && (hasTax === true || hasOb === true) : v === 'ratings' || v === 'required-exams' || v === 'data-check' ? !!currentUser : v === 'sap-check' ? !!currentUser && (isGM() || (sapReady === true && sapFiles.length > 0)) : v === 'hr' ? hrTabs().length > 0 : v === 'my-docs' ? !!currentUser && !isGM() && hq.ready === true : v === 'guides' ? hasGuides !== false && !!currentUser : v === 'task-review' ? !!hasReview && (pcan('tasks-all') || tasks.some(isReviewer)) : v === 'chart-accounts' ? pcan(v) || tpfMine().length > 0 : pcan(v);
 function homeView() { return susFull() ? 'suspended' : attLocked() ? 'my-attendance' : regLocked() ? 'my-reg' : pcan('dashboard') ? 'dashboard' : pcan('my-tasks') ? 'my-tasks' : (navList()[0] || { pages: [['settings']] }).pages[0][0]; }
 const ownTask = t => !!t && t.assignee === currentUser.name;
 const canEditTask = t => !outLocked() && !(ownTask(t) && susHas('cur_tasks')) && (pcan('tasks-all', 'e') || (ownTask(t) && pcan('my-tasks', 'e')));
@@ -9095,7 +9097,7 @@ const dqTaskKey = t => ({ tok: [t.procedure_no], both: [t.client, tName(t)], who
 const dqTaskCan = () => isGM();                           // تعديل المهمة نفسها للمدير العام بس (canEditForm)
 const dqTaxId = c => tpfByClient(c.id);
 const DQ = {
-  task: { label: 'المهام', rows: () => dqTasks().filter(t => !dqTaxT(t)), name: t => `${tName(t) || 'مهمة'} — ${t.client || 'من غير ممول'}`, no: getProcedureNo, who: t => t.assignee, key: dqTaskKey, can: dqTaskCan, fix: t => editTask(t.id), f: [
+  task: { label: 'المهام', rows: () => dqTasks().filter(t => !dqTaxT(t) && !isExamTask(t.title)), name: t => `${tName(t) || 'مهمة'} — ${t.client || 'من غير ممول'}`, no: getProcedureNo, who: t => t.assignee, key: dqTaskKey, can: dqTaskCan, fix: t => editTask(t.id), f: [
     ['client', 'الممول', 1, t => dqE(t.client)], ['category', 'القسم', 1, t => dqE(t.category)], ['title', 'الإجراء', 1, t => dqE(t.title)],
     ['assignee', 'المحاسب', 1, t => dqE(t.assignee), t => !isTaxPosProc(t)], ['reviewer', 'المراجع', 1, t => dqE(t.reviewer), t => !!hasReview && !isTaxPosProc(t)],
     ['due_date', 'ميعاد التسليم', 1, t => dqE(t.due_date), t => !isTaxPosProc(t)], ['completed_date', 'تاريخ الإنهاء', 1, t => dqE(t.completed_date), dqDone],
@@ -9145,13 +9147,17 @@ const DQ = {
   pay: { label: 'بيانات المرتب', rows: () => pcan('hr-payroll') && dqPay ? hrPeople().filter(u => !u.is_gm).map(u => ({ id: u.id, name: u.name, base: (dqPay.find(p => p.employee_id === u.id) || {}).base })) : [], name: x => x.name, who: x => x.name, key: x => ({ tok: [x.name] }), can: () => pcan('hr-payroll', 'e'), page: 'hr-payroll', f: [
     ['base', 'المرتب الأساسي', 1, x => dqAmt(x.base)]] }
 };
+DQ.exam.f = [...DQ.task.f, ...DQ.exam.f];      // مهمة الفحص سطر واحد بكل نواقصها
+const dqTaskF = new Set(DQ.task.f.map(f => f[0]));
+const dqStore = (k, f) => k === 'exam' && dqTaskF.has(f) ? 'task' : k;      // خانات المهمة العادية بتتخزّن باسم «مهمة»
+const dqRec = (k, id) => ['task', 'exam', 'ret'].includes(k) ? tasks.find(t => String(t.id) === id) : DQ[k].rows().find(x => String(x.id) === id);
 const dqCn = s => (billingClients.find(c => c.id === s.client_id) || {}).name || '';
 const DQ_T = ['task', 'exam', 'ret'], DQ_FIN = ['inv', 'rec', 'disb', 'off'];
 const DQ_PAGES = { dashboard: DQ_T, 'tasks-home': DQ_T, 'tasks-all': DQ_T, 'tasks-today': DQ_T, completed: DQ_T, 'task-review': DQ_T, 'my-tasks': DQ_T, 'my-today': DQ_T, 'my-completed': DQ_T,
   'tax-home': ['ret', 'exam'], obligations: ['ret'], 'client-obligations': ['ret'], 'tax-amounts': ['ret'], 'exam-sessions': ['exam'], 'required-exams': ['exam'], 'tax-position': ['pos', 'start', 'rate', 'exam'],
   'clients-home': ['client'], 'clients-data': ['client'], 'chart-accounts': ['client'], invoices: ['inv', 'rec'], claims: ['claim'], uncollected: ['inv', 'rec'], 'client-statement': DQ_FIN, 'accounts-summary': DQ_FIN,
   'fin-home': [...DQ_FIN, 'svc'], financial: DQ_FIN, 'revenue-plan': ['svc'], 'cash-vouchers': ['disb'], custody: ['disb', 'dep'], 'my-custody': ['disb', 'dep'], 'office-expenses': ['off'],
-  'rep-tasks': DQ_T, 'rep-home': DQ_T, 'rep-done': DQ_T, 'rep-hours': ['att'], ratings: ['task', 'ret', 'att'], 'gm-daily': DQ_T, 'hr:hr-attendance': ['att'], 'hr:hr-home': ['att'], 'hr:hr-payroll': ['pay', 'att'] };
+  'rep-tasks': DQ_T, 'rep-home': DQ_T, 'rep-done': DQ_T, 'rep-hours': ['att'], ratings: [...DQ_T, 'att'], 'gm-daily': DQ_T, 'hr:hr-attendance': ['att'], 'hr:hr-home': ['att'], 'hr:hr-payroll': ['pay', 'att'] };
 // تقارير بتجمّع شغل المحاسب من غير رقم الإجراء: المهمة بتتحسب عليها لو اسم محاسبها في التقرير ومفتوحة أو خلصت قريب
 const DQ_BY_ACC = ['ratings', 'rep-home', 'gm-daily'];
 const dqPageKinds = () => (DQ_PAGES[currentView === 'hr' ? 'hr:' + hrTab : currentView] || []).filter(k => !DQ[k].gm || isGM());
@@ -9164,7 +9170,7 @@ function dqScan(kinds) {
     let rows = []; try { rows = d.rows() || []; } catch (e) { console.error('data check:', k, e); }
     rows.forEach(r => {
       const miss = [];
-      d.f.forEach(f => { if (f[4] && !f[4](r)) return; const bad = f[3](r) && !na.has(dqNaKey(k, r.id, f[0])); if (f[2]) { o.need++; if (!bad) o.have++; } if (bad) miss.push(f); });
+      d.f.forEach(f => { if (f[4] && !f[4](r)) return; const bad = f[3](r) && !na.has(dqNaKey(dqStore(k, f[0]), r.id, f[0])); if (f[2]) { o.need++; if (!bad) o.have++; } if (bad) miss.push(f); });
       if (miss.length) o.items.push({ k, d, r, miss, must: miss.filter(f => f[2]) });
     });
     o.rows = rows; o.items.sort((a, b) => b.must.length - a.must.length); out.push(o);
@@ -9258,7 +9264,7 @@ let dqNaNow = null;
 function dqNaAsk(n, field) {
   const x = dqShown[n]; if (!x) return; const f = x.miss.find(y => y[0] === field); if (!f) return;
   const more = isGM() && !f[2] ? dqShown.filter(y => y.k === x.k && y.miss.some(z => z[0] === field)) : [];
-  dqNaNow = { k: x.k, f: field, id: String(x.r.id), ids: more.map(y => String(y.r.id)) };
+  dqNaNow = { k: dqStore(x.k, field), f: field, id: String(x.r.id), ids: more.map(y => String(y.r.id)) };
   openVModal('dqNa', `«${esc(f[1])}» غير منطبق`, `<p style="margin-bottom:10px;line-height:1.9">${esc(x.d.name(x.r))}<br><span class="muted">التنبيه هيختفي عن الخانة دي، والسبب هيتسجّل باسمك.</span></p>
     <div class="form-group"><label for="dqNaR">السبب *</label><input id="dqNaR" maxlength="300" placeholder="مثلاً: ممول مستقل مالوش حساب مركزي"></div>
     ${more.length > 1 ? `<label style="display:flex;gap:8px;align-items:center;margin-bottom:12px"><input type="checkbox" id="dqNaAll" style="width:auto"> طبّقها على كل المعروض (${dqRecs(more.length)})</label>` : ''}
@@ -9275,7 +9281,7 @@ async function dqNaSave() {
   btn.disabled = true; const ok = await dqNaSet(a.k, all ? a.ids : [a.id], a.f, v, true); btn.disabled = false; if (!ok) return;
   document.getElementById('dqNa')?.remove(); showToast('اتسجّلت «غير منطبق» ✓'); dqRedraw(); dqBar();
 }
-async function dqNaUndo(n) { const x = dqS && dqS.na[n]; if (x && await dqNaSet(x.k, [x.i], x.f, '', false)) { showToast('رجعت مطلوبة ✓'); dqDraw(); } }
+async function dqNaUndo(n) { const x = dqS && dqS.na.filter(y => y.k !== 'dup')[n]; if (x && await dqNaSet(x.k, [x.i], x.f, '', false)) { showToast('رجعت مطلوبة ✓'); dqDraw(); } }
 
 /* ── الصفحة المجمّعة ── */
 async function renderDataCheck(el) {
@@ -9301,8 +9307,8 @@ function dqDraw() {
   const people = Object.entries(by).sort((a, b) => b[1].m - a[1].m), gm = isGM(), many = gm || pcan('tasks-all');
   const list = all.filter(x => (!dqFl.kind || x.k === dqFl.kind) && (!dqFl.who || who(x) === dqFl.who) && (!dqFl.lvl || x.must.length));
   const T = dqTotals(res);
-  const opt = (v, l, c) => `<option value="${esc(v)}" ${v === c ? 'selected' : ''}>${esc(l)}</option>`, na = (dqS && dqS.na) || [];
-  const flab = x => ((DQ[x.k] || { f: [] }).f.find(f => f[0] === x.f) || [0, x.f])[1], nm = x => { const d = DQ[x.k]; if (!d) return x.i; let r = null; try { r = d.rows().find(y => String(y.id) === x.i); } catch (e) { /* السجل مش محمّل */ } return r ? d.name(r) : x.i; };
+  const opt = (v, l, c) => `<option value="${esc(v)}" ${v === c ? 'selected' : ''}>${esc(l)}</option>`, na = ((dqS && dqS.na) || []).filter(x => x.k !== 'dup');
+  const flab = x => ((DQ[x.k] || { f: [] }).f.find(f => f[0] === x.f) || [0, x.f])[1], nm = x => { const d = DQ[x.k]; if (!d) return x.i; let r = null; try { r = dqRec(x.k, x.i); } catch (e) { /* السجل مش محمّل */ } return r ? d.name(r) : x.i; };
   el.innerHTML = `<div class="section-title"><span class="accent">⚠️</span> استكمال البيانات</div>
     ${gm ? '' : dqJobsHtml()}
     <div class="panel"><div class="dq-top">${dqTherm(T)}<div><span class="muted">سجلات محتاجة بيانات أساسية</span><div class="dq-num" style="color:${dqCol(T.pct)}">${T.bad}</div><b>${T.bad ? `غير مكتمل ${dqPct(T.pct)}%` : 'كل البيانات الأساسية كاملة ✓'}</b> <span class="muted">من ${T.all} سجل</span>
@@ -9332,10 +9338,12 @@ let dqJ = null, dqJAt = 0, dqSel = new Set(), dqFullAt = 0, dqGiveNow = [];
 const DQ_FILL = { task: ['client', 'category', 'assignee', 'reviewer', 'due_date', 'completed_date', 'priority'], exam: ['tax', 'years', 'status', 'session_date', 'committee_no', 'court', 'committee_address'],
   ret: ['assignee', 'reviewer', 'due_date', 'sent_date', 'amount'], client: ['legal_entity', 'accountant', 'phone', 'email', 'central_account'], start: ['activity_start'], pos: ['amount', 'entry_date'] };
 const dqKey = x => x.k + '|' + x.r.id;
-const dqCanGive = x => (DQ_FILL[x.k] || []).length ? x.miss.filter(f => DQ_FILL[x.k].includes(f[0]) && !(x.k === 'client' && f[0] === 'accountant' && !dqTaxId(x.r))) : [];
+const dqCanGive = x => (DQ_FILL[x.k] || []).length ? x.miss.filter(f => DQ_FILL[dqStore(x.k, f[0])].includes(f[0]) && !(x.k === 'client' && f[0] === 'accountant' && !dqTaxId(x.r))) : [];
 const dqOpenJobs = () => (dqJ || []).filter(j => j.status === 'open');
-const dqMyJobs = () => dqOpenJobs().filter(j => currentUser && j.user_id === String(currentUser.id));
-const dqJobOf = x => dqOpenJobs().find(j => j.kind === x.k && j.rec_id === String(x.r.id));
+// تكليف بيانات المهمة وتكليف بيانات الفحص لنفس المهمة بيظهروا للموظف سطر واحد وفورم واحد
+const dqMyJobs = () => { const m = new Map(); dqOpenJobs().filter(j => currentUser && j.user_id === String(currentUser.id)).forEach(j => { const k = (['task', 'exam'].includes(j.kind) ? 'T' : j.kind) + '|' + j.rec_id, o = m.get(k);
+  m.set(k, !o ? { ...j, parts: [j] } : { ...o, kind: 'exam', must: [...o.must, ...j.must], opt: [...o.opt, ...j.opt], due: String(j.due) < String(o.due) ? j.due : o.due, note: o.note || j.note, reply: o.reply || j.reply, parts: [...o.parts, j] }); }); return [...m.values()]; };
+const dqJobOf = x => dqOpenJobs().find(j => (j.kind === x.k || (x.k === 'exam' && j.kind === 'task')) && j.rec_id === String(x.r.id));
 const dqLate = j => String(j.due) < cairoToday();
 const dqDue = d => { const n = examDays(String(d).slice(0, 10)); return n === 0 ? 'آخر يوم النهارده' : n < 0 ? `متأخر ${obDays(-n)}` : `باقي ${obDays(n)}`; };
 async function dqJobsLoad() { dqJAt = Date.now(); const { data, error } = await db.rpc('data_jobs_state'); if (error) { if (sqlMissing(error)) dqJ = null; return; } dqJ = Array.isArray(data) ? data : null; }
@@ -9359,17 +9367,17 @@ function dqGive(items) {
 async function dqGiveSave() {
   const u = document.getElementById('dqGU').value, d = document.getElementById('dqGD').value, note = document.getElementById('dqGN').value.trim(), btn = document.getElementById('dqGS');
   if (!u) return showToast('اختار الموظف'); if (!d || d < cairoToday()) return showToast('الديدلاين لازم يكون من النهارده');
-  const items = dqGiveNow.map(x => { const f = dqCanGive(x); return { k: x.k, i: String(x.r.id), t: x.d.name(x.r), m: f.filter(y => y[2]).map(y => y[0]), o: f.filter(y => !y[2]).map(y => y[0]) }; });
-  btn.disabled = true; let n = 0;
-  for (let i = 0; i < items.length; i += 300) { const r = await db.rpc('data_jobs_give', { p_items: items.slice(i, i + 300), p_user: u, p_due: d, p_note: note }); if (r.error) { btn.disabled = false; await dqJobsLoad(); return showToast('خطأ: ' + r.error.message); } n += +r.data || 0; }
+  const items = dqGiveNow.flatMap(x => { const f = dqCanGive(x); return [...new Set(f.map(y => dqStore(x.k, y[0])))].map(k => { const g = f.filter(y => dqStore(x.k, y[0]) === k); return { k, i: String(x.r.id), t: x.d.name(x.r), m: g.filter(y => y[2]).map(y => y[0]), o: g.filter(y => !y[2]).map(y => y[0]) }; }); });
+  btn.disabled = true;
+  for (let i = 0; i < items.length; i += 300) { const r = await db.rpc('data_jobs_give', { p_items: items.slice(i, i + 300), p_user: u, p_due: d, p_note: note }); if (r.error) { btn.disabled = false; await dqJobsLoad(); return showToast('خطأ: ' + r.error.message); } }
   document.getElementById('dqGiveM')?.remove(); dqSel.clear(); await dqJobsLoad();
-  showToast(`اتحوّل ${dqRecs(n)} لـ ${(users.find(x => String(x.id) === u) || {}).name || 'الموظف'} ✓`); dqRedraw(); dqBar();
+  showToast(`اتحوّل ${dqRecs(dqGiveNow.length)} لـ ${(users.find(x => String(x.id) === u) || {}).name || 'الموظف'} ✓`); dqRedraw(); dqBar();
 }
 async function dqJobCancel(id) { if (!confirm('إلغاء التكليف ده؟ السجل هيفضل ناقص.')) return; const { error } = await db.rpc('data_jobs_close', { p_ids: [id], p_done: false }); if (error) return showToast('خطأ: ' + error.message); await dqJobsLoad(); showToast('اتلغى ✓'); dqDraw(); }
 // التكليف اللي بياناته كملت من مكان تاني بيتقفل لوحده
 async function dqJobsSync() {
   if (!isGM() || isActing() || !dqJ) return;
-  const ids = dqOpenJobs().filter(j => { const d = DQ[j.kind]; let r; try { r = d.rows().find(x => String(x.id) === j.rec_id); } catch (e) { return false; } return r && !d.f.some(f => (j.must.length ? j.must : j.opt).includes(f[0]) && (!f[4] || f[4](r)) && f[3](r)); }).map(j => j.id);
+  const ids = dqOpenJobs().filter(j => { const d = DQ[j.kind]; let r; try { r = dqRec(j.kind, j.rec_id); } catch (e) { return false; } return r && !d.f.some(f => (j.must.length ? j.must : j.opt).includes(f[0]) && (!f[4] || f[4](r)) && f[3](r)); }).map(j => j.id);
   if (ids.length) { await db.rpc('data_jobs_close', { p_ids: ids, p_done: true }); await dqJobsLoad(); }
 }
 function dqJobsHtml() {
@@ -9390,7 +9398,7 @@ const dqFld = (j, f) => DQ[j.kind].f.find(x => x[0] === f) || [f, f, 0], dqChip 
 let dqJobNow = null;
 async function dqJobOpen(id) {
   const j = dqMyJobs().find(x => +x.id === id); if (!j) return; dqJobNow = j;
-  if (['task', 'client'].includes(j.kind) && !billingClients.length) { const r = await db.from('billing_clients').select('*').order('name'); if (!r.error && !billingClients.length) billingClients = r.data || []; }
+  if (['task', 'exam', 'client'].includes(j.kind) && !billingClients.length) { const r = await db.from('billing_clients').select('*').order('name'); if (!r.error && !billingClients.length) billingClients = r.data || []; }
   const people = users.filter(u => u.status === 'approved').map(u => u.name), sel = (n, list, first = 'اختار') => `<select data-f="${n}"><option value="">${first}</option>${list.map(x => Array.isArray(x) ? x : [x, x]).map(([v, l]) => `<option value="${esc(v)}">${esc(l)}</option>`).join('')}</select>`;
   const inp = (n, t = 'text', x = '') => `<input data-f="${n}" type="${t}" ${x}>`, g = (l, h, req) => `<div class="form-group"><label>${l}${req ? ' *' : ' (اختياري)'}</label>${h}</div>`, yrs = Array.from({ length: +cairoToday().slice(0, 4) - 2004 }, (_, i) => String(+cairoToday().slice(0, 4) - i));
   const t = tasks.find(x => String(x.id) === j.rec_id), kind = (t && t.tax_kind) || (/^OBL-.*-(f41|ins|settle|prop)-/.exec(j.rec_id) || [])[1];
@@ -9426,11 +9434,11 @@ async function dqJobSave() {
   if (m.querySelector('[data-a]')) v.amount = amt;
   const miss = dqJobNow.must.filter(f => f === 'years' ? !v.years_from && !v.years_to : f === 'amount' && m.querySelector('[data-a]') ? !Object.keys(amt).some(k => !/_(paid|date)$/.test(k)) : !v[f]);
   if (miss.length) { err.textContent = 'كمّل: ' + miss.map(f => dqFld(dqJobNow, f)[1]).join('، '); return; }
-  err.textContent = ''; btn.disabled = true; const { error } = await db.rpc('data_job_fill', { p_id: dqJobNow.id, p_values: v }); btn.disabled = false;
-  if (error) { err.textContent = error.message; return; }
+  err.textContent = ''; btn.disabled = true; let error = null, ok = 0; for (const p of dqJobNow.parts) { ({ error } = await db.rpc('data_job_fill', { p_id: p.id, p_values: v })); if (error) break; ok++; } btn.disabled = false;
+  if (error) { err.textContent = error.message; dqJobNow = { ...dqJobNow, parts: dqJobNow.parts.slice(ok) }; dqJobNow.must = dqJobNow.parts.flatMap(p => p.must); return; }
   m.remove(); showToast('اتحفظت ✓'); await Promise.all([dqJobsLoad(), fetchTasks()]); navigateTo(currentView);
 }
-async function dqJobReply() { const v = document.getElementById('dqJobR').value.trim(); if (v.length < 3) return showToast('اكتب السبب'); const { error } = await db.rpc('data_job_reply', { p_id: dqJobNow.id, p_text: v }); if (error) return showToast('خطأ: ' + error.message); document.getElementById('dqJobM')?.remove(); showToast('وصلت للمدير ✓'); dqJobsLoad().catch(() => {}); }
+async function dqJobReply() { const v = document.getElementById('dqJobR').value.trim(); if (v.length < 3) return showToast('اكتب السبب'); for (const p of dqJobNow.parts) { const { error } = await db.rpc('data_job_reply', { p_id: p.id, p_text: v }); if (error) return showToast('خطأ: ' + error.message); } document.getElementById('dqJobM')?.remove(); showToast('وصلت للمدير ✓'); dqJobsLoad().catch(() => {}); }
 
 /* ── الترمومتر: عدد السجلات اللي ناقصها بيان أساسي ÷ كل السجلات. المهمة بتتعد مرة واحدة حتى لو ناقصها بيانات الفحص كمان ── */
 function dqTotals(res) {
@@ -9490,6 +9498,119 @@ function dqXlsx(wb, name, go) {
   const r = dqAsk(text); if (r === 0) return true;
   r.then(n => { if (!n) return; XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([['تقرير مبدئي: فيه بيانات تحت الاستكمال'], ['السجل', 'البيانات الأساسية الناقصة'], ...dqHitsNow.map(x => [x.d.name(x.r), x.must.map(f => f[1]).join('، ')])]), 'بيانات ناقصة'); go('مبدئي_' + name); });
   return false;
+}
+
+/* ═══════════════════ مراجعة التكرار (المدير العام) ═══════════════════
+   بتقارن المهام وتعرض المتشابه جنب بعضه. مفيش حذف تلقائي، والحذف بيروح سلة المحذوفات.
+   sure = نفس الإقرار ونفس الفترة، أو نفس ضريبة الفحص وسنين متداخلة (الفحص بيفضل نفس المهمة في كل مراحله). غير كده «محتمل». */
+let dupLinks = null, dupBusy = false, dupMemo = null;
+const dupMon = t => String(t.due_date || t.created_date || '').slice(0, 7);
+const dupClient = t => tbNorm(t.client || '').replace(/\s+/g, ' ');
+// نوع الإقرار: من المهمة التلقائية، أو من اسم المهمة اللي اتضافت بالإيد
+function dupRet(t) {
+  if (t.tax_kind) return t.tax_kind; const s = String(t.title || '').trim();
+  return { 'تقديم إقرار القيمة المضافة': 'vat', 'تقديم إقرار ضريبة الدخل': 'income', 'تقديم إقرار المرتبات': 'payroll' }[s] || (Object.entries(OB_TITLES).find(x => x[1] === s) || [])[0] || '';
+}
+const dupAuto = t => !!t.tax_kind, dupRecur = t => !!(t.recur || t.recur_parent);
+// بيرجّع '' | 'sure' | 'maybe' + السبب
+function dupPair(a, b) {
+  if (a.id === b.id || !dupClient(a) || dupClient(a) !== dupClient(b)) return null;
+  const ra = dupRet(a), rb = dupRet(b);
+  if (ra || rb) {
+    if (ra !== rb) return null;
+    if (a.tax_kind && b.tax_kind) return a.tax_period && a.tax_period === b.tax_period ? ['sure', 'نفس الإقرار ونفس الفترة'] : null;
+    return dupMon(a) && dupMon(a) === dupMon(b) ? [String(a.due_date || '') && a.due_date === b.due_date ? 'sure' : 'maybe', 'نفس الإقرار ومستحق في نفس الشهر'] : null;
+  }
+  const xa = isExamTask(a.title), xb = isExamTask(b.title);
+  if (xa !== xb) return null;
+  if (xa) {
+    const ta = tbNorm(examTypeOf(a.exam)), tb = tbNorm(examTypeOf(b.exam)), ya = a.exam && tpExamYears(a), yb = b.exam && tpExamYears(b);
+    if (ta && tb && ta !== tb) return null;
+    if (ta && tb && ya && yb) return ya[0] <= yb[1] && yb[0] <= ya[1] ? ['sure', 'نفس ضريبة الفحص وسنين متداخلة'] : null;
+    return isOpen(a) && isOpen(b) && (ta && tb || tbNorm(a.title) === tbNorm(b.title)) ? ['maybe', 'نفس الفحص، وبيانات واحد منهم ناقصة'] : null;
+  }
+  if (tbNorm(a.title || '') !== tbNorm(b.title || '') || !tbNorm(a.title || '') || !isOpen(a) || !isOpen(b)) return null;
+  // الدوري والخدمات المستمرة: كل شهر مهمة، فالتكرار لازم يكون في نفس الشهر
+  if ((dupRecur(a) || dupRecur(b) || a.category === 'مقابل خدمات مستمرة') && dupMon(a) !== dupMon(b)) return null;
+  return ['maybe', 'نفس الإجراء والاتنين مفتوحين'];
+}
+const dupKey = (a, b) => [String(a.id), String(b.id)].sort().join('|');
+function dupGroups() {
+  if (dupMemo && dupMemo.t === tasks && dupMemo.s === dqS && dupMemo.n === tasks.length) return dupMemo.g;
+  const no = new Set(((dqS && dqS.na) || []).filter(x => x.k === 'dup').map(x => x.i)), by = {}, g = [];
+  tasks.forEach(t => { const k = dupClient(t); if (k) (by[k] = by[k] || []).push(t); });
+  Object.values(by).forEach(list => {
+    const root = list.map((_, i) => i), find = i => root[i] === i ? i : (root[i] = find(root[i])), hit = [];
+    for (let i = 0; i < list.length; i++) for (let j = i + 1; j < list.length; j++) { const p = dupPair(list[i], list[j]); if (p && !no.has(dupKey(list[i], list[j]))) { hit.push([i, p]); root[find(j)] = find(i); } }
+    const m = {}; hit.forEach(([i, p]) => { const r = find(i), o = m[r] = m[r] || { lvl: 'maybe', why: p[1] }; if (p[0] === 'sure' && o.lvl !== 'sure') { o.lvl = 'sure'; o.why = p[1]; } });
+    Object.entries(m).forEach(([r, o]) => g.push({ ...o, list: list.filter((_, i) => find(i) === +r) }));
+  });
+  g.sort((a, b) => (a.lvl === 'sure' ? 0 : 1) - (b.lvl === 'sure' ? 0 : 1) || String(a.list[0].client).localeCompare(String(b.list[0].client), 'ar'));
+  dupMemo = { t: tasks, s: dqS, n: tasks.length, g }; return g;
+}
+// اللي متعلّق بالمهام: أي حاجة منهم تمنع حذف المهمة. null = التحميل فشل، فالحذف كله مقفول
+async function dupLoad() {
+  const need = r => { if (r.error && (!sqlMissing(r.error) || /column/i.test(r.error.message))) throw new Error(r.error.message); return r.data || []; };
+  try {
+    await Promise.all([fetchTasks(), fetchVoucherData()]);
+    if (voucherReady === false || billingReady === false || (claimsReady === false)) throw new Error('بيانات الفواتير أو المطالبات ما اتحمّلتش');
+    const [bonus, sap, tr] = await Promise.all([pageAll(() => db.from('achievement_bonuses').select('id,task_id').order('id')), pageAll(() => db.from('sap_check_items').select('check_date,file_id,docs').order('check_date').order('file_id')), db.from('trash_rows').select('id').limit(1)]);
+    dupLinks = { bonus: new Set(need(bonus).map(x => String(x.task_id))), sap: new Set(need(sap).flatMap(i => (i.docs || []).map(d => String(d.exam_task_id || '')))), trash: !tr.error };
+  } catch (e) { console.error('dup:', e); dupLinks = null; }
+}
+function dupHold(t) {      // أسباب منع الحذف
+  if (!dupLinks) return ['مقدرتش أراجع الفواتير والمطالبات المرتبطة']; const id = String(t.id), no = getProcedureNo(t), e = t.exam || {}, out = [];
+  if (claimsList.some(c => c.task_id === t.id && c.status !== 'cancelled')) out.push('عليها مطالبة');
+  if (cashReceipts.some(r => r.task_id === t.id)) out.push('عليها توريد');
+  if ([...invoicesList, ...draftInvoices].some(i => i.status !== 'cancelled' && (i.items || []).some(x => { const s = JSON.stringify(x); return s.includes(`"${id}"`) || new RegExp('(^|[^0-9A-Za-z-])' + String(no).replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(?![0-9A-Za-z-])').test(s); }))) out.push('داخلة في فاتورة');
+  if (taskStagesTotal(t) > 0) out.push('عليها مصروفات أو رسوم');
+  if (dupLinks.bonus.has(id)) out.push('عليها مكافأة');
+  if (dupLinks.sap.has(id)) out.push('مربوطة بمتابعة الساب');
+  if (e.ws || e.report || e.result) out.push('فيها ورقة عمل أو نتيجة فحص');
+  if (dupAuto(t)) out.push('نازلة تلقائي من الالتزامات');
+  if (t.recur && !t.recur_parent) out.push('أصل مهمة دورية');
+  return out;
+}
+async function renderDupReview(el) { el.innerHTML = '<div class="empty">جاري مقارنة المهام… <span class="spinner"></span></div>'; await Promise.all([dupLoad(), dqLoad()]); if (currentView === 'dup-review') dupDraw(); }
+function dupDraw() {
+  const el = document.getElementById('mainContent'), g = dupGroups(), sure = g.filter(x => x.lvl === 'sure').length, extra = g.reduce((n, x) => n + x.list.length - 1, 0);
+  const card = (x, n) => `<div class="panel dup"><h2>${esc(x.list[0].client)} <span class="dq-f${x.lvl === 'sure' ? ' must' : ''}">${x.lvl === 'sure' ? 'مؤكد غالبًا' : 'محتمل'}</span></h2><p class="muted" style="margin:2px 0 12px">${esc(x.why)}</p>
+    <div class="dup-g">${x.list.map(t => { const h = dupHold(t), st = getTaskStages(t).length, e = t.exam && isExamTask(t.title) ? t.exam : null, r = (l, v) => `<div><span>${l}</span><b>${esc(v || '—')}</b></div>`;
+      return `<div class="dup-c"><b>${esc(tName(t))}</b><div class="muted">${esc(getProcedureNo(t))} · ${dupAuto(t) ? 'نازلة تلقائي' : t.recur_parent ? 'نسخة دورية' : 'اتضافت بالإيد'}</div>
+        ${r('الحالة', t.status)}${r('المحاسب', t.assignee)}${r('المراجع', t.reviewer)}${r('ميعاد التسليم', t.due_date)}${r('اتضافت يوم', String(t.created_date || '').slice(0, 10))}${e ? r('سنوات الفحص', examYears(e)) + r('مرحلة الفحص', (EXAM_STATUSES.find(z => z[0] === e.status) || [])[1]) : ''}${t.tax_period ? r('الفترة', taxPeriodLabel(t.tax_period)) : ''}${r('المراحل المسجلة', String(st))}
+        ${h.length ? `<p class="dup-h">مابتتحذفش من هنا: ${esc(h.join('، '))}</p>` : ''}
+        <div class="actions" style="justify-content:flex-start"><button class="btn-ghost btn-sm" type="button" onclick="editTask('${esc(t.id)}')">افتحها</button>${h.length || !dupLinks.trash ? '' : `<button class="btn-danger btn-sm" type="button" onclick="dupDel(${n},'${esc(t.id)}')">دي المكررة، احذفها</button>`}</div></div>`; }).join('')}</div>
+    ${x.list.every(t => dupHold(t).length) ? '<p class="muted" style="margin-top:10px">كل واحدة عليها حاجة مرتبطة بيها. افتحهم وانقل اللي محتاجه للأساسية الأول.</p>' : ''}
+    <div class="actions" style="justify-content:flex-start;margin-top:12px">${dqS ? `<button class="btn-ghost btn-sm" type="button" onclick="dupNot(${n},this)">مش مكررين، ماتظهرهمش تاني</button>` : ''}</div></div>`;
+  el.innerHTML = `<div class="section-title"><span class="accent">📑</span> مراجعة التكرار</div>
+    <div class="panel"><h2>${g.length ? `${g.length === 1 ? 'مجموعة واحدة متشابهة' : `${g.length} مجموعات متشابهة`}` : 'مفيش مهام مكررة ✓'}</h2><p class="muted" style="line-height:1.9;margin-top:4px">${g.length ? `مؤكد غالبًا: ${sure} · محتمل: ${g.length - sure} · الزيادة المتوقعة: ${extra} مهمة. ` : ''}قارن واختار بنفسك. المحذوف بيروح سلة المحذوفات في الإعدادات، وتقدر ترجّعه خلال 30 يوم.</p></div>
+    ${!dupLinks ? '<div class="notice">تعذّر تحميل الفواتير والمطالبات، فالحذف مقفول دلوقتي. حدّث الصفحة.</div>' : !dupLinks.trash ? `<div class="panel" style="border-right:4px solid var(--gold)"><b>الحذف مقفول لحد ما سلة المحذوفات تتفعّل.</b><p class="muted" style="margin:6px 0 10px">شغّل ملف trash-audit.sql مرة واحدة في Supabase.</p><button class="btn-gold btn-sm" type="button" onclick="copySqlFile('trash-audit.sql')">📋 نسخ الكود</button></div>` : ''}
+    ${g.slice(0, 100).map(card).join('')}${g.length > 100 ? '<p class="muted">ظاهر أول 100 مجموعة. خلّص منهم والباقي هيظهر.</p>' : ''}`;
+}
+async function dupDel(n, id) {
+  if (!isGM() || dupBusy) return; const g = dupGroups()[n], t0 = g && g.list.find(x => String(x.id) === id); if (!t0) return;
+  dupBusy = true;
+  try {
+    await dupLoad(); const t = tasks.find(x => String(x.id) === id);      // آخر حالة قبل الحذف
+    if (!t) { showToast('المهمة دي اتحذفت بالفعل'); return dupDraw(); }
+    const h = dupHold(t); if (h.length || !dupLinks.trash) { showToast('مابتتحذفش: ' + (h.join('، ') || 'سلة المحذوفات مش مفعّلة')); return dupDraw(); }
+    const keep = g.list.filter(x => String(x.id) !== id && tasks.some(y => y.id === x.id)); if (!keep.length) { showToast('المهمة التانية مش موجودة، فدي مابقتش مكررة'); return dupDraw(); }
+    const st = getTaskStages(t).length;
+    if (!confirm(`هتتحذف ${getProcedureNo(t)} — ${tName(t)}\nالممول: ${t.client}\n${st ? `فيها ${st} مرحلة مسجلة هتتشال معاها من تقارير الشغل.\n` : ''}\nهيفضل: ${keep.map(getProcedureNo).join('، ')}\nهتروح سلة المحذوفات وتقدر ترجّعها خلال 30 يوم. تكمّل؟`)) return;
+    const { error } = await db.from('tasks').delete().eq('id', t.id); if (error) return showToast('خطأ: ' + error.message);
+    await logActivity('delete', 'حذف مهمة مكررة', `${getProcedureNo(t)} — ${t.client} | ${tName(t)} | الأساسية: ${keep.map(getProcedureNo).join('، ')}`);
+    await fetchTasks(); buildSidebar(); showToast('اتنقلت لسلة المحذوفات ✓'); if (currentView === 'dup-review') dupDraw();
+  } finally { dupBusy = false; }
+}
+async function dupNot(n, btn) {
+  const g = dupGroups()[n]; if (!g || !isGM()) return; const l = g.list; btn.disabled = true;
+  const ids = l.flatMap((a, i) => l.slice(i + 1).map(b => dupKey(a, b)));
+  if (await dqNaSet('dup', ids, 'dup', 'مش مكررين', true)) { buildSidebar(); showToast('تمام، مش هيظهروا تاني ✓'); dupDraw(); } else btn.disabled = false;
+}
+// قبل حفظ مهمة جديدة: true = كمّل
+function dupOk(obj) {
+  const hit = tasks.map(t => [t, dupPair(obj, t)]).filter(x => x[1]); if (!hit.length) return true;
+  return confirm(`فيه مهمة شبه دي موجودة:\n${hit.slice(0, 3).map(([t, p]) => `• ${getProcedureNo(t)} — ${tName(t)} (${t.status || '—'})\n   ${p[1]}`).join('\n')}${hit.length > 3 ? `\nو${hit.length - 3} كمان` : ''}\n\nتضيفها برضه؟`);
 }
 
 /* ═══════════════════ TASK HELPERS ═══════════════════ */
@@ -9803,6 +9924,7 @@ async function saveTask(e) {
     }
   }
 
+  if (!editId && !dupOk(obj)) return;
   const isEdit = !!editId;
   let error, savedRows;
   if (isEdit) {
