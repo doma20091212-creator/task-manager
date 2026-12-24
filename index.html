@@ -9238,7 +9238,7 @@ let dqShown = [];
 const dqInfo = (k, t) => DQ_T.includes(k) && t ? `<div class="muted" style="margin-top:3px;font-size:12px;line-height:1.7">${taskHtml(t, 3, false)}</div>` : '';
 const dqJobInfo = j => DQ_T.includes(j.kind) ? dqInfo(j.kind, tasks.find(t => String(t.id) === String(j.rec_id))) : '';
 function dqTable(items) {
-  dqShown = items; const cap = dqAll ? items.length : 100;
+  items = examGroup(items, x => DQ_T.includes(x.k) ? x.r : null); dqShown = items; const cap = dqAll ? items.length : 100;
   if (!items.length) return '<div class="empty">✓ مفيش بيانات ناقصة هنا</div>';
   const give = isGM() && !!dqJ;
   return (give ? `<div class="actions" style="justify-content:flex-start;align-items:center;margin-bottom:10px"><label style="display:flex;gap:8px;align-items:center"><input type="checkbox" style="width:auto" onchange="dqPickAll(this.checked)"> اختار كل المعروض</label><button class="btn-gold btn-sm" type="button" id="dqGo" disabled onclick="dqGive(dqShown.filter(x=>dqSel.has(dqKey(x))))">اختار سجلات للتحويل</button></div>` : '')
@@ -11713,6 +11713,18 @@ const taskLines = (t, who = 0, gaps = true) => {
     [who & 2 ? 'الحالة: ' + (t.status || '—') : '', !ex ? '' : isOpen(t) ? (st ? 'الفحص حاليًا في: ' + st : miss('مرحلة الفحص')) : end ? examEndTxt(end) : miss('مرحلة الاكتمال')].filter(Boolean).join(' · '),
     who & 1 && (t.reviewer || (gaps && noRev(t))) ? 'المراجع: ' + (t.reviewer || noRev(t)) : ''].filter(Boolean);
 };
+/* ترتيب الفحوصات في كل مكان: الشركة، وبعدها الدخل ثم المضافة ثم المرتبات ثم الدمغة ثم الباقي، وسنوات كل ضريبة تحت بعض.
+   examGroup: بيجمّع فحوصات الشركة الواحدة مكان أول فحص ليها، وباقي المهام بتفضل في مكانها */
+const EXAM_ORDER = ['ضريبة الدخل', 'القيمة المضافة', 'كسب العمل (المرتبات)', 'الدمغة'];
+const examRank = t => { const k = examTypeOf(t.exam), i = EXAM_ORDER.indexOf(k), j = EXAM_TAXES.indexOf(k); return !k ? 99 : i >= 0 ? i : j >= 0 ? 10 + j : 50; };
+const examYearCmp = (a, b, dir = 1) => { const x = a.exam && tpExamYears(a), y = b.exam && tpExamYears(b); return !x || !y ? !x - !y : (x[0] - y[0] || x[1] - y[1]) * dir; };   // اللي من غير سنوات في الآخر دايمًا
+const examTaxCmp = (a, b) => examRank(a) - examRank(b) || examTypeOf(a.exam).localeCompare(examTypeOf(b.exam), 'ar');
+const examClientCmp = (a, b) => String(a.client || '').localeCompare(String(b.client || ''), 'ar');
+function examGroup(list, get = x => x) {
+  const by = new Map(), key = x => { const t = get(x); return t && isExamTask(t.title) ? String(t.client || '') : null; };
+  list.forEach(x => { const k = key(x); if (k !== null) by.set(k, [...(by.get(k) || []), x]); });
+  return list.flatMap(x => { const k = key(x); if (k === null) return [x]; const l = by.get(k) || []; by.delete(k); return l.sort((a, b) => examTaxCmp(get(a), get(b)) || examYearCmp(get(a), get(b))); });
+}
 const escNl = x => esc(x).replace(/\n/g, ' <br>');
 const taskInfo = (t, who, gaps, sep = ' · ') => taskLines(t, who, gaps).join(sep);
 const taskHtml = (t, who, gaps) => taskLines(t, who, gaps).map(x => x.startsWith('سنوات') ? `<span style="white-space:nowrap">${esc(x)}</span>` : esc(x)).join(' <br>');
@@ -11857,12 +11869,12 @@ function filterTasks() {
   const e = document.getElementById('fEmployee')?.value || '';
   const c = document.getElementById('fCategory')?.value || '', m = taskBonusLoaded ? document.getElementById('fBonus')?.value || '' : '';
   const cl = claimsReady ? document.getElementById('fClaim')?.value || '' : '';   // بدون مطالبة = المهام اللي ينفع يتعمل لها مطالبة (مالهاش خطة إيراد) ولسه ماتعملتش
-  const arr = tasks.filter(t => {
+  const arr = examGroup(tasks.filter(t => {
     const stagesText = getTaskStages(t).map(st => [st.date, st.action, st.documents, st.notes].join(' ')).join(' ');
     return (!q || [t.procedure_no, t.id, t.client, t.title, t.tax_label || '', getCleanNotes(t), stagesText].join(' ').toLowerCase().includes(q)) &&
       (!s || t.status === s) && (!e || t.assignee === e) && (!c || t.category === c) && (!m || (m === 'with') === !!taskBonus(t.id)) &&
       (!cl || (cl === 'with' ? !!activeClaim(t.id) : !activeClaim(t.id) && !taskInPlan(t) && !isTaxPosProc(t)));
-  });
+  }));
   const count = document.getElementById('taskCount'); if (count) count.textContent = `عدد المهام المعروضة: ${arr.length} من ${tasks.length}`;
   taskNavIds = arr.map(t => t.id);
   const tbody = document.getElementById('allTaskRows');
@@ -11911,7 +11923,7 @@ function renderTodayTasks(el) {
 
 /* ═══════════════════ COMPLETED ═══════════════════ */
 function renderCompleted(el) {
-  const arr = tasks.filter(t => t.status === 'مكتمل').sort((a, b) => (b.completed_date || '').localeCompare(a.completed_date || ''));
+  const arr = examGroup(tasks.filter(t => t.status === 'مكتمل').sort((a, b) => (b.completed_date || '').localeCompare(a.completed_date || '')));
   el.innerHTML = `
     <div class="section-title"><span class="accent">✅</span> سجل الإجراءات المنتهية</div>
     <div class="panel">
@@ -13845,7 +13857,7 @@ const EC_MONEY = [['claim', 'محتاج مطالبة', '#9a5f08', '#FFF4DC', 12]
 const EC_DONE = ['done', 'انتهى الفحص', '#187A4C', '#E5F4EC', 11];
 const EC_ROWS = { 'ضريبة الدخل': ['الإيرادات', 'تكلفة المبيعات', 'المصروفات', 'صافي الربح الضريبي'], 'القيمة المضافة': ['المبيعات الخاضعة', 'ضريبة المخرجات', 'ضريبة المدخلات'], 'كسب العمل (المرتبات)': ['إجمالي الأجور والمزايا', 'الإعفاءات والخصومات', 'وعاء الضريبة'], 'الدمغة': ['مصروفات الدعاية والإعلان', 'عقود ومستخلصات خاضعة'] };
 const EC_WS_PARTS = ['بيانات الفحص', 'المستندات', 'مقارنة الإقرار بالفحص', 'نقاط الخلاف', 'الجلسات', 'النتيجة'];
-let ecD = null, ecW = null, ecSent = new Set(), ecF = { client: '', tax: '', stage: '', acc: '', closed: false }, ecMoneyOk = false, ecBusy = false;
+let ecD = null, ecW = null, ecSent = new Set(), ecF = { client: '', tax: '', stage: '', acc: '', closed: true }, ecV = { by: 'client', map: false, dir: 1 }, ecMoneyOk = false, ecBusy = false;
 const ecNeeds = t => !!t && hasReview !== false && isExamTask(t.title) && !isTaxPosProc(t) && isOpen(t);
 const ecLocked = t => !isOpen(t) || t.status === ST_REV || t.status === ST_FIN;
 const ecCanWork = t => canEditTask(t) && !isActing() && !ecLocked(t);
@@ -14165,7 +14177,7 @@ function ecRepPreview(id) { const t = tasks.find(x => x.id === id); if (t && t.e
 /* ── المرحلة والمهلة ── */
 function ecStage(t) {
   const e = t.exam || {};
-  if (!isOpen(t)) return isGM() && ecMoneyOk ? ecMoney(t).stage : 'done';
+  if (!isOpen(t)) return isGM() && ecMoneyOk && e.ws ? ecMoney(t).stage : 'done';
   if (t.status === ST_REV) return 'rep_rev'; if (t.status === ST_FIN) return 'final';
   if (e.ws && e.ws.done) return 'report'; if (e.ws && e.ws.ended) return 'ws';
   if (e.status && !['docs', 'optional'].includes(e.status)) return 'assess';
@@ -14196,15 +14208,15 @@ function ecMoney(t) {
   return { c, inv, total, paid, rem, stage: rem > 0.005 ? 'rcpt' : 'closed' };
 }
 async function ecLoadMoney() { if (!isGM()) { ecMoneyOk = false; return; } await fetchVoucherData(); ecMoneyOk = claimsReady === true && voucherReady !== false; }
-// الفحوصات اللي اتقفلت بالدورة الجديدة (عليها ورقة عمل)
-const ecCycleTasks = () => tasks.filter(t => isExamTask(t.title) && !isTaxPosProc(t) && t.exam && (isOpen(t) || t.exam.ws) && (isGM() || pcan('tasks-all') || t.assignee === currentUser.name || isReviewer(t)));
+// الفحوصات الشغالة، وكل اللي خلص حتى لو اتقفل قبل الدورة الجديدة أو متسجل لاستكمال الموقف (مرحلته «انتهى الفحص» من غير حسابات)
+const ecCycleTasks = () => tasks.filter(t => isExamTask(t.title) && t.exam && !(isTaxPosProc(t) && isOpen(t)) && (isGM() || pcan('tasks-all') || t.assignee === currentUser.name || isReviewer(t)));
 async function ecAlerts() {
   const done = tasks.filter(t => !isOpen(t) && isExamTask(t.title) && t.exam && t.exam.ws); if (!isGM()) return { exClaim: 0, exConfirm: 0 };
   if (claimsReady === false) return { exClaim: 0, exConfirm: 0 };
   if (done.length && !billingClients.length) await fetchBilling(); else await fetchClaims();
   return { exClaim: claimsReady ? done.filter(t => !activeClaim(t.id) && !taskInPlan(t)).length : 0, exConfirm: claimsList.filter(claimWait).length };
 }
-function ecGo(stage) { if (stage === 'confirm') { claimFilter = { status: 'open', q: '' }; return navigateTo('claims'); } rxTab = 'cycle'; ecF = { client: '', tax: '', stage, acc: '', closed: false }; navigateTo('required-exams'); }
+function ecGo(stage) { if (stage === 'confirm') { claimFilter = { status: 'open', q: '' }; return navigateTo('claims'); } rxTab = 'cycle'; ecF = { client: '', tax: '', stage, acc: '', closed: true }; ecV.map = false; navigateTo('required-exams'); }
 async function ecAfterClose(id) {        // بعد الاعتماد النهائي: المطالبة بتتفتح جاهزة ببيانات الفحص
   const t = tasks.find(x => x.id === id); if (!isGM() || !t || isOpen(t) || !t.exam || !t.exam.ws) return;
   await fetchBilling(); if (claimsReady !== true || activeClaim(id) || taskInPlan(t)) return;
@@ -14218,11 +14230,29 @@ async function ecReceipt(id) {           // إذن توريد على إجراء 
 }
 
 /* ── تبويب «دورة الفحوصات» ── */
-const EC_HEAD = ['م', 'رقم الإجراء', 'الممول', 'الضريبة', 'السنوات', 'المحاسب', 'المراجع', 'المرحلة', 'رقم المرحلة', 'أقرب ميعاد', 'المستندات', 'ورقة العمل'], EC_HEAD_GM = ['المطالبة', 'قيمتها', 'الفاتورة', 'المحصّل', 'الباقي'];
+const EC_HEAD = ['م', 'رقم الإجراء', 'الممول', 'الضريبة', 'السنوات', 'المحاسب', 'المراجع', 'الحالة والمرحلة', 'رقم المرحلة', 'أقرب ميعاد', 'المستندات', 'ورقة العمل'], EC_HEAD_GM = ['المطالبة', 'قيمتها', 'الفاتورة', 'المحصّل', 'الباقي'];
 function ecRows() {
-  return ecCycleTasks().map(t => ({ t, s: ecStage(t), m: isGM() && ecMoneyOk && !isOpen(t) ? ecMoney(t) : null }))
+  return ecCycleTasks().map(t => ({ t, s: ecStage(t), m: isGM() && ecMoneyOk && !isOpen(t) && t.exam.ws ? ecMoney(t) : null }))
     .filter(r => (!ecF.client || r.t.client === ecF.client) && (!ecF.tax || examTypeOf(r.t.exam) === ecF.tax) && (!ecF.acc || r.t.assignee === ecF.acc) && (ecF.stage ? r.s === ecF.stage : ecF.closed || !['closed', 'plan', 'done'].includes(r.s)))
-    .sort((a, b) => (ecNext(a.t)[0] || '9999').localeCompare(ecNext(b.t)[0] || '9999') || a.t.client.localeCompare(b.t.client, 'ar'));
+    .sort((a, b) => ecCmp(a.t, b.t));
+}
+/* الترتيب: كل اختيار بيقسّم الفحوصات لمجموعات [مفتاح الترتيب، العنوان]، وجوه المجموعة شركة ثم ضريبة ثم سنوات */
+const EC_BY = [['client', 'الشركة'], ['tax', 'نوع الضريبة'], ['year', 'السنة'], ['rev', 'المراجع'], ['st', 'الحالة'], ['due', 'أقرب ميعاد']];
+const ecPlace = t => (EXAM_STATUSES.find(x => x[0] === (t.exam || {}).status) || [])[2] || '';
+function ecGroupOf(t) {
+  const y = tpExamYears(t), p = ecPlace(t), n = x => String(x).padStart(4, '0');
+  return ({ client: () => [t.client || '', t.client || 'من غير ممول'], tax: () => [n(examRank(t)) + examTypeOf(t.exam), examTypeOf(t.exam) || 'نوع الضريبة غير مسجل'],
+    year: () => y ? [n(ecV.dir > 0 ? y[0] : 9000 - y[0]), 'فحوصات بتبدأ من سنة ' + y[0]] : ['9999', 'سنوات الفحص غير مسجلة'], rev: () => t.reviewer ? ['0' + t.reviewer, t.reviewer] : ['1', 'من غير مراجع'],
+    st: () => !isOpen(t) ? ['99', 'خلصت'] : p ? [n(EXAM_STAGES.indexOf(p)), 'شغالة في: ' + p] : ['98', 'شغالة ومرحلتها غير مسجلة'], due: () => ecNext(t)[0] ? ['0', 'ليها ميعاد جاي'] : ['1', 'من غير ميعاد'] })[ecV.by]();
+}
+const ecCmp = (a, b) => ecGroupOf(a)[0].localeCompare(ecGroupOf(b)[0], 'ar') || (ecV.by === 'due' ? (ecNext(a)[0] || '').localeCompare(ecNext(b)[0] || '') : 0) || examClientCmp(a, b) || examTaxCmp(a, b) || examYearCmp(a, b, ecV.dir);
+const ecGroups = rows => rows.reduce((g, r) => { const l = g[g.length - 1], k = ecGroupOf(r.t); if (l && l.k === k[0]) l.rows.push(r); else g.push({ k: k[0], title: k[1], rows: [r] }); return g; }, []);
+const ecCnt = n => n === 1 ? 'فحص واحد' : n === 2 ? 'فحصين' : `${n} ${n < 11 ? 'فحوصات' : 'فحص'}`;
+const ecSum = rows => { const o = rows.filter(r => isOpen(r.t)).length; return [ecCnt(rows.length), o ? `شغال ${o}` : '', rows.length - o ? `خلص ${rows.length - o}` : ''].filter(Boolean).join(' · '); };
+// الحالة، وتحتها المرحلة: واقف فين لو شغال، وخلص فين لو اكتمل
+function ecStatus(r) {
+  const t = r.t, s = ecStageOf(r.s), p = isOpen(t) ? ecPlace(t) : examEnd(examEndOf(t));
+  return `<span class="pill ${statusClass(t)}">${esc(t.status)}</span><div class="ec-at">${isOpen(t) ? 'المرحلة: ' : 'خلص: '}${p ? `<b>${esc(p)}</b>` : 'غير مسجلة'}</div>${r.s === 'done' ? '' : `<div class="muted ec-s">${s[1]} <span style="white-space:nowrap">(${s[4]} من ${isGM() ? 15 : 11})</span></div>`}`;
 }
 function ecCells(r, i) {
   const t = r.t, g = (hasGuides && guideOf(t)) || { docs: [] }, [a, b] = ecGot(g.docs), n = ecNext(t), m = r.m, s = ecStageOf(r.s), w = t.exam.ws;
@@ -14238,32 +14268,75 @@ function ecAction(r) {
   return `${next} ${b('التفاصيل', `ecOpen('${id}')`, 'btn-ghost')}`;
 }
 function ecOpen(id) {
-  const t = tasks.find(x => x.id === id); if (!t) return; const e = t.exam, s = ecStageOf(ecStage(t)), top = isGM() ? 15 : 11, n = Math.min(s[4], top), m = isGM() && ecMoneyOk && !isOpen(t) ? ecMoney(t) : null;
+  const t = tasks.find(x => x.id === id); if (!t) return; const e = t.exam, s = ecStageOf(ecStage(t)), top = isGM() ? 15 : 11, n = Math.min(s[4], top), m = isGM() && ecMoneyOk && !isOpen(t) && e.ws ? ecMoney(t) : null;
   openVModal('ecOpenBox', '⚖️ دورة الفحص', `${voucherMeta(ecInfo(t))}<div style="margin:10px 0"><b>المرحلة ${n} من ${top}:</b> ${ecChip(s[0])}<div style="height:8px;background:#eee9df;border-radius:9px;margin-top:8px;overflow:hidden"><div style="height:100%;width:${Math.round(n * 100 / top)}%;background:${s[2]}"></div></div></div>
     ${m && m.c ? voucherMeta([['المطالبة', `${m.c.claim_no} (${claimSt(m.c)[0]})`], ['قيمتها', fmtMoney(m.total)], ['الفاتورة', m.inv ? (m.inv.status === 'draft' ? 'مسودة بانتظار التأكيد' : m.inv.invoice_no) : '—'], ['المحصّل', fmtMoney(m.paid)], ['الباقي', fmtMoney(m.rem)]]) : ''}
     <div class="actions" style="justify-content:flex-start;flex-wrap:wrap">${stagesBtn(t)}${isOpen(t) && canEditTask(t) ? ` ${finishBtn(t)}` : ''}</div>${reviewLogHtml(t)}`, 760);
 }
-function ecTable(rows, live) {
-  const gm = isGM(), heads = [...EC_HEAD, ...(gm ? EC_HEAD_GM : []), ...(live ? ['الإجراء'] : [])];
-  if (live) { heads.splice(8, 1, heads.pop()); }        // على الشاشة الزرار جنب المرحلة عشان ما يستخباش في آخر الجدول
-  return vTable(heads, rows.map((r, i) => { const n = ecNext(r.t)[0], late = n && examDays(n) <= 7;
-    return `<tr>${ecCells(r, i).map((v, k) => k === 7 ? `<td>${ecChip(r.s)}<div class="muted" style="font-size:11.5px;margin-top:3px">${taskHtml(r.t, 6)}</div>${live ? `<div class="muted" style="font-size:11.5px;margin-top:3px">${`المرحلة ${ecStageOf(r.s)[4]} من ${gm ? 15 : 11}`}</div>` : ''}</td>` : k === 8 && live ? `<td style="white-space:nowrap">${ecAction(r)}</td>` : k === 2 ? `<td style="text-align:right${live ? ';min-width:170px' : ''}"><b>${esc(v)}</b></td>` : k === 9 && v ? `<td>${esc(v)}<br><b style="color:${late ? '#b03a2e' : '#9a5f08'};font-size:11.5px">${examLeft(n)}</b></td>` : [13, 15, 16].includes(k) && v !== '' ? `<td>${fmtMoney(v)}</td>` : `<td>${esc(v === '' ? '—' : v)}</td>`).join('')}</tr>`; }), 'مفيش فحوصات بالفلاتر دي');
+const EC_COL = { 'ضريبة الدخل': '#2f5a94', 'القيمة المضافة': '#0f766e', 'كسب العمل (المرتبات)': '#a5691a', 'الدمغة': '#7b4fb3' }, ecCol = t => EC_COL[examTypeOf(t.exam)] || '#7a8492';
+const EC_CSS = `<style>.ec-g{border:1px solid var(--line);border-radius:12px;margin-bottom:16px;overflow:hidden;background:var(--card)}.ec-g>header{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:11px 16px;background:var(--raised)}.ec-g>header b{font-size:16px}.ec-g>header span{font-size:13px;color:var(--muted)}.ec-g .tablewrap{border:0;margin:0;border-radius:0}
+.ec-g table{width:100%;margin:0;border-collapse:collapse;table-layout:fixed}.ec-g td,.ec-g th{text-align:right;vertical-align:middle}.ec-g td.ec-k{vertical-align:top;font-weight:700;border-right:4px solid var(--k);border-left:1px solid var(--line)}.ec-g td.ec-k small{display:block;font-weight:400;color:var(--muted);margin-top:2px}.ec-at{margin-top:5px;font-size:13px;line-height:1.7}.ec-s{font-size:11.5px;line-height:1.7}
+.ec-bar{display:flex;gap:12px 20px;flex-wrap:wrap;align-items:center;margin-bottom:16px}.ec-seg{display:inline-flex;flex-wrap:wrap;border:1px solid var(--line);border-radius:9px;overflow:hidden;background:var(--card)}.ec-seg button{border:0;border-radius:0;background:none;color:var(--ink);padding:8px 14px;box-shadow:none}.ec-seg button.on{background:var(--accent);color:var(--on-accent);font-weight:700}
+.ec-g .ec-map td,.ec-g .ec-map th{text-align:center;padding:5px 3px}.ec-g .ec-map td.ec-k{text-align:right;padding:8px 12px;vertical-align:middle}.ec-c{display:block;width:100%;border:0;border-radius:7px;padding:5px 4px;font:inherit;font-size:12px;line-height:1.5;overflow-wrap:anywhere;white-space:normal}.ec-c b{display:block}.ec-c.d{background:#dff1e7;color:#125c39}.ec-c.w{background:#fbeecb;color:#6d4c08}.ec-c.n{border:1.5px dashed var(--line);color:var(--muted)}.ec-leg{display:flex;gap:8px 18px;flex-wrap:wrap;font-size:13px;color:var(--muted);margin-bottom:12px}.ec-leg i{display:inline-block;width:15px;height:15px;border-radius:4px;vertical-align:-3px;margin-left:6px;padding:0}
+.ec-p{--card:#fff;--raised:#eef1f6;--line:#d5dbe4;--ink:#14233c;--muted:#5c6675}.ec-p .ec-g{page-break-inside:avoid}.mrep .rx-pdf .ec-at,.mrep .rx-pdf .ec-s{font-size:9.5px;margin-top:2px;line-height:1.5}.mrep .rx-pdf td.ec-h{background:#e9edf4;font-weight:700;font-size:11.5px!important;text-align:right;padding:6px 8px}</style>`;
+const ecBox = (title, rows, body) => `<section class="ec-g"><header><b>${esc(title)}</b><span>${ecSum(rows)}</span></header>${body}</section>`;
+const ecWhen = t => { const n = ecNext(t); return n[0] ? `${esc(n[1])}<br><span style="white-space:nowrap">${esc(gDay(n[0]))}</span><br><b style="color:${examDays(n[0]) <= 7 ? '#b03a2e' : '#9a5f08'};font-size:11.5px">${examLeft(n[0])}</b>` : '—'; };
+// على الشاشة: كارت لكل مجموعة، وأول خانة (الضريبة أو الشركة) مكتوبة مرة واحدة والسنوات تحت بعض قدامها
+function ecList(rows) {
+  const byC = ecV.by === 'client', tax = !byC && ecV.by !== 'tax', key = t => byC ? ecTaxName(t) : t.client || '—';
+  const cols = [[byC ? 'الضريبة' : 'الشركة', 15], ...(tax ? [['الضريبة', 11]] : []), ['السنوات', 11], ['الحالة والمرحلة', 24], ['المراجع', 10], ['المحاسب', 10], ['أقرب ميعاد', 12], ['الإجراء', 15]], w = cols.reduce((n, c) => n + c[1], 0);
+  return ecGroups(rows).map(g => { let n = 0; return ecBox(g.title, g.rows, `<div class="tablewrap"><table style="min-width:${w * 9}px"><colgroup>${cols.map(c => `<col style="width:${(c[1] * 100 / w).toFixed(1)}%">`).join('')}</colgroup><thead><tr>${cols.map(c => `<th>${c[0]}</th>`).join('')}</tr></thead><tbody>${g.rows.map((r, i) => {
+    const t = r.t, c = ecCells(r, i), k = key(t); if (i >= n) { while (n < g.rows.length && key(g.rows[n].t) === k) n++; }
+    const first = !i || key(g.rows[i - 1].t) !== k, m = r.m && r.m.c ? r.m : null, more = [c[10] && 'المستندات: ' + c[10], c[11] && 'ورقة العمل: ' + c[11], m && `مطالبة ${m.c.claim_no}: ${fmtMoney(m.total)}، الباقي ${fmtMoney(m.rem)}`].filter(Boolean);
+    return `<tr>${first ? `<td class="ec-k" rowspan="${n - i}" style="--k:${byC || !tax ? ecCol(t) : '#7a8492'}">${esc(k)}<small>${ecCnt(n - i)}</small></td>` : ''}${tax ? `<td><b>${esc(ecTaxName(t))}</b></td>` : ''}<td><b style="white-space:nowrap">${esc(examYears(t.exam))}</b><div class="muted ec-s" style="white-space:nowrap">${esc(getProcedureNo(t))}</div></td><td>${ecStatus(r)}${more.length ? `<div class="muted ec-s">${more.map(esc).join('<br>')}</div>` : ''}</td><td>${esc(t.reviewer || noRev(t) || '—')}</td><td>${esc(t.assignee || '—')}</td><td>${ecWhen(t)}</td><td>${ecAction(r)}</td></tr>`; }).join('')}</tbody></table></div>`); }).join('');
+}
+/* خريطة السنوات: كل شركة جدول، الضرايب بالطول والسنين بالعرض. بتعرض كل فحوصات الشركة حتى اللي الفلتر مخبّيها، عشان الخانة الفاضية تبقى فاضية فعلًا.
+   لو فحصين لنفس الضريبة سنينهم متداخلة، كل واحد في سطر. «آخر سنة اتفحصت» المكتوبة في بيانات الممول بتبان «اتفحصت» */
+function ecMap(rows, live) {
+  const names = [...new Set(rows.map(r => r.t.client))].sort((a, b) => String(a).localeCompare(String(b), 'ar')), every = ecCycleTasks(), last = +cairoToday().slice(0, 4) - 1;
+  return names.map(name => {
+    const list = every.filter(t => t.client === name && (!ecF.tax || examTypeOf(t.exam) === ecF.tax)).map(t => ({ t, y: tpExamYears(t) })).sort((a, b) => examTaxCmp(a.t, b.t) || examYearCmp(a.t, b.t)), ok = list.filter(x => x.y && x.y[1] - x.y[0] < 40), no = list.filter(x => !ok.includes(x));
+    const lo = Math.min(last, ...ok.map(x => x.y[0])), hi = Math.max(last, ...ok.map(x => x.y[1])), ys = rxRange(lo, hi), c = tpClients.find(x => x.name === name);
+    const taxes = [...new Set([...(ecF.tax ? [ecF.tax] : EXAM_ORDER), ...list.map(x => examTypeOf(x.t.exam))].filter(Boolean))];
+    const body = taxes.map(tax => {
+      const lanes = [[]], b = tpTaxByExam(tax), p = c && b && !b.dyn ? rxPrepOf(c, b) : {}, seen = +p.last_exam || 0;
+      ok.filter(x => examTypeOf(x.t.exam) === tax).forEach(x => { const l = lanes.find(q => !q.length || q[q.length - 1].y[1] < x.y[0]); if (l) l.push(x); else lanes.push([x]); });
+      return lanes.map((lane, li) => { let h = '';
+        for (let y = lo; y <= hi; y++) {
+          const x = lane.find(q => q.y[0] === y);
+          if (!x) { h += li ? '<td></td>' : p.last_exam === 'na' ? '<td><span class="muted">غير خاضع</span></td>' : y <= seen ? '<td><span class="ec-c d">اتفحصت</span></td>' : '<td><span class="ec-c n">—</span></td>'; continue; }
+          const o = isOpen(x.t), at = o ? ecPlace(x.t) : examEnd(examEndOf(x.t)), tg = live ? 'button' : 'span';
+          h += `<td colspan="${x.y[1] - x.y[0] + 1}"><${tg} class="ec-c ${o ? 'w' : 'd'}"${live ? ` type="button" onclick="ecOpen('${esc(x.t.id)}')" title="${esc([examYears(x.t.exam), x.t.reviewer && 'المراجع: ' + x.t.reviewer].filter(Boolean).join(' · '))}"` : ''}><b>${o ? esc(x.t.status) : 'خلص'}</b>${esc(at || 'المرحلة غير مسجلة')}</${tg}></td>`; y = x.y[1];
+        }
+        return `<tr>${li ? '' : `<td class="ec-k" rowspan="${lanes.length}" style="--k:${EC_COL[tax] || '#7a8492'}">${esc(tax)}</td>`}${h}</tr>`; }).join('');
+    }).join('');
+    return ecBox(name || 'من غير ممول', list, `<div class="tablewrap"><table class="ec-map" style="min-width:${live ? 150 + ys.length * 82 : 0}px"><colgroup><col style="width:150px">${ys.map(() => '<col>').join('')}</colgroup><thead><tr><th></th>${ys.map(y => `<th>${y}</th>`).join('')}</tr></thead><tbody>${body}</tbody></table></div>${no.length ? `<p class="muted" style="padding:9px 16px">من غير سنوات مسجلة: ${no.map(x => esc(`${ecTaxName(x.t)} (${getProcedureNo(x.t)})`)).join('، ')}</p>` : ''}`);
+  }).join('');
+}
+const ecLeg = () => `<div class="ec-leg"><span><i class="ec-c d"></i>خلص، ومكتوب خلص فين</span><span><i class="ec-c w"></i>شغال، ومكتوب المرحلة</span><span><i class="ec-c n"></i>مفيش فحص متسجل${isGM() || pcan('tasks-all') ? '' : ' في المهام اللي ظاهرة ليك'}</span></div>`;
+// الطباعة: نفس الترتيب، وكل مجموعة ليها سطر عنوان
+function ecTable(rows) {
+  const gm = isGM(), heads = [...EC_HEAD, ...(gm ? EC_HEAD_GM : [])]; let i = 0;
+  return vTable(heads, ecGroups(rows).flatMap(g => [`<tr><td class="ec-h" colspan="${heads.length}">${esc(g.title)} (${ecSum(g.rows)})</td></tr>`, ...g.rows.map(r =>
+    `<tr>${ecCells(r, i++).map((v, k) => k === 7 ? `<td>${ecStatus(r)}</td>` : k === 2 ? `<td style="text-align:right"><b>${esc(v)}</b></td>` : k === 9 ? `<td>${ecWhen(r.t)}</td>` : [13, 15, 16].includes(k) && v !== '' ? `<td>${fmtMoney(v)}</td>` : `<td>${esc(v === '' ? '—' : v)}</td>`).join('')}</tr>`)]), 'مفيش فحوصات بالفلاتر دي');
 }
 function ecDraw() {
   const all = ecCycleTasks(), rows = ecRows(), cnt = {}; all.forEach(t => { const s = ecStage(t); cnt[s] = (cnt[s] || 0) + 1; });
   const opt = (v, l, cur) => `<option value="${esc(v)}" ${cur === v ? 'selected' : ''}>${esc(l)}</option>`, uniq = f => [...new Set(all.map(f).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'ar')), sel = (l, k, list, ph) => `<div class="form-group"><label>${l}</label><select onchange="ecF.${k}=this.value;rxDraw()">${opt('', ph, ecF[k])}${list.map(x => opt(x, x, ecF[k])).join('')}</select></div>`;
-  const cards = [...EC_STAGES, ...(isGM() ? EC_MONEY : [EC_DONE])].filter(s => cnt[s[0]] || ecF.stage === s[0]);
-  return `<div class="panel"><div class="filters">${sel('الممول', 'client', uniq(t => t.client), 'كل الممولين')}${sel('نوع الضريبة', 'tax', uniq(t => examTypeOf(t.exam)), 'كل الضرايب')}${isGM() ? sel('المحاسب', 'acc', uniq(t => t.assignee), 'كل المحاسبين') : ''}</div>
+  const seg = (l, list) => `<div><span class="muted" style="margin-left:8px">${l}</span><span class="ec-seg">${list.map(([x, on, js]) => `<button type="button" class="${on ? 'on' : ''}" aria-pressed="${!!on}" onclick="${js};rxDraw()">${x}</button>`).join('')}</span></div>`;
+  const cards = [...EC_STAGES, ...(isGM() ? EC_MONEY : []), EC_DONE].filter(s => cnt[s[0]] || ecF.stage === s[0]);
+  return `${EC_CSS}<div class="panel"><div class="filters">${sel('الممول', 'client', uniq(t => t.client), 'كل الممولين')}${sel('نوع الضريبة', 'tax', uniq(t => examTypeOf(t.exam)), 'كل الضرايب')}${isGM() ? sel('المحاسب', 'acc', uniq(t => t.assignee), 'كل المحاسبين') : ''}</div>
       <div class="actions"><button class="btn-gold" onclick="ecPreview()">👁 معاينة وطباعة / PDF</button><button class="btn-success" onclick="ecExcel()">⬇ Excel</button><label style="display:flex;gap:6px;align-items:center;margin:0"><input type="checkbox" style="width:auto" ${ecF.closed ? 'checked' : ''} onchange="ecF.closed=this.checked;rxDraw()"> اعرض اللي خلص كمان</label></div></div>
     ${isGM() && !ecMoneyOk ? '<div class="panel" style="border-right:4px solid var(--gold);padding:12px 16px">بيانات المطالبات والتوريدات ما اتحملتش، فمراحل الحسابات مش ظاهرة.</div>' : ''}
     ${cards.length ? `<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:16px">${cards.map(s => `<button type="button" onclick="ecF.stage=ecF.stage==='${s[0]}'?'':'${s[0]}';rxDraw()" style="background:${s[3]};color:${s[2]};border:2px solid ${ecF.stage === s[0] ? s[2] : 'transparent'};border-radius:12px;padding:10px;text-align:center"><span style="display:block;font-size:24px;font-weight:800">${cnt[s[0]] || 0}</span><span style="font-weight:700;font-size:13px">${s[1]}</span></button>`).join('')}</div>` : ''}
-    <div class="panel">${ecTable(rows, true)}</div>`;
+    <div class="ec-bar">${seg('رتّب حسب', EC_BY.map(([k, l]) => [l, ecV.by === k && (!ecV.map || k === 'client'), `ecV.by='${k}';ecV.map=ecV.map&&'${k}'==='client'`]))}${seg('العرض', [['قايمة', !ecV.map, 'ecV.map=false'], ['خريطة السنوات', ecV.map, "ecV.map=true;ecV.by='client'"]])}${ecV.map ? '' : seg('السنوات', [['الأقدم الأول', ecV.dir > 0, 'ecV.dir=1'], ['الأحدث الأول', ecV.dir < 0, 'ecV.dir=-1']])}</div>
+    ${rows.length ? (ecV.map ? ecLeg() + ecMap(rows, true) : ecList(rows)) : '<div class="panel"><div class="empty">مفيش فحوصات بالفلاتر دي</div></div>'}`;
 }
 function ecPreview() {
   const rows = ecRows(); if (!rows.length) return showToast('مفيش فحوصات بالفلاتر دي');
-  const title = `دورة الفحوصات الضريبية${ecF.client ? ' — ' + ecF.client : isGM() ? '' : ' — ' + currentUser.name}`, w = isGM() ? [2.5, 9, 10, 6, 5.5, 6, 6, 8.5, 4.5, 7, 5, 5, 7, 5.5, 6.5, 5, 5] : [3, 9, 17, 9, 8, 9, 9, 12, 5, 10, 7, 7], tot = w.reduce((a, b) => a + b, 0);
-  const table = ecTable(rows, false).replace('<table>', `<table class="rx-pdf"><colgroup>${w.map(x => `<col style="width:${(x * 100 / tot).toFixed(2)}%">`).join('')}</colgroup>`);
-  openReportPreview(title, RX_PDF_CSS + ecRlm(`<div class="pdf-header" data-report-title="${esc(title)}"><div><h1>Hamada Ahmed Ali — دورة الفحوصات الضريبية</h1><div class="sub">ACCOUNTING, AUDITING AND TAXATION</div></div><div class="meta">تاريخ التقرير: ${cairoToday()}</div></div>` + voucherMeta([['الممول', ecF.client || 'كل الممولين'], ['المحاسب', ecF.acc || (isGM() ? 'كل المحاسبين' : currentUser.name)], ['نوع الضريبة', ecF.tax || 'كل الضرايب'], ['عدد الفحوصات', String(rows.length)]]) + table), { wide: true });
+  const title = `دورة الفحوصات الضريبية${ecF.client ? ' — ' + ecF.client : isGM() ? '' : ' — ' + currentUser.name}`, w = isGM() ? [2.5, 7.5, 10, 6, 5.5, 6, 6, 13, 4, 7, 5, 5, 7, 5.5, 6.5, 5, 5] : [3, 9, 17, 9, 8, 9, 9, 12, 5, 10, 7, 7], tot = w.reduce((a, b) => a + b, 0);
+  const table = ecV.map ? `<div class="ec-p">${ecLeg()}${ecMap(rows)}</div>` : ecTable(rows).replace('<table>', `<table class="rx-pdf"><colgroup>${w.map(x => `<col style="width:${(x * 100 / tot).toFixed(2)}%">`).join('')}</colgroup>`);
+  openReportPreview(title, RX_PDF_CSS + EC_CSS + ecRlm(`<div class="pdf-header" data-report-title="${esc(title)}"><div><h1>Hamada Ahmed Ali — دورة الفحوصات الضريبية</h1><div class="sub">ACCOUNTING, AUDITING AND TAXATION</div></div><div class="meta">تاريخ التقرير: ${cairoToday()}</div></div>` + voucherMeta([['الممول', ecF.client || 'كل الممولين'], ['المحاسب', ecF.acc || (isGM() ? 'كل المحاسبين' : currentUser.name)], ['نوع الضريبة', ecF.tax || 'كل الضرايب'], ['الترتيب', ecV.map ? 'خريطة السنوات' : 'حسب ' + EC_BY.find(x => x[0] === ecV.by)[1]], ['عدد الفحوصات', String(rows.length)]]) + table), { wide: true });
 }
 function ecExcel() { const rows = ecRows(); if (!rows.length) return showToast('مفيش فحوصات بالفلاتر دي'); exportRowsExcel('دورة_الفحوصات', [...EC_HEAD, ...(isGM() ? EC_HEAD_GM : [])], rows.map(ecCells)); }
 

@@ -237,6 +237,34 @@ test('دورة الفحص: المهمة ما تتقفلش من غير ورقة �
   expect(errors).toEqual([]);
 });
 
+test('ترتيب الفحوصات: شركة ثم ضريبة ثم سنوات، والمرحلة تحت الحالة، وخريطة السنوات', async ({ page }) => {
+  const errors = await openApp(page, 'gm');
+  const r = await page.evaluate(async () => {
+    const e = (id, client, tax, a, z, status, ended, x = {}) => ({ id, procedure_no: 'P-' + id, client, title: 'فحص ضريبة الدخل', category: 'الفحوصات', status: ended ? 'مكتمل' : 'قيد التنفيذ', assignee: 'محاسب', reviewer: 'مراجع ' + id[1], completed_date: ended ? '2026-01-0' + id[1] : null, stages: [], notes: '', exam: { tax, years_from: a, years_to: z, status, result: ended ? { ended } : undefined }, ...x });
+    const list = [e('t1', 'ب', 'الدمغة', '2019', '2019', 'internal'), e('t2', 'أ', 'القيمة المضافة', '2018', '2020', '', 'المأمورية'), e('t3', 'أ', 'ضريبة الدخل', '2021', '2022', 'appeal_committee'), { ...e('t4', 'ب', '', '', '', ''), title: 'إقرار', exam: null },
+      e('t5', 'أ', 'ضريبة الدخل', '2018', '2020', '', 'لجنة الطعن'), e('t6', 'ب', 'ضريبة الدخل', '', '', ''), e('t7', 'أ', 'ضريبة الدخل', '2020', '2020', 'docs')];
+    fetchTasks = async () => { tasks = list.slice(); }; tasks = list.slice();
+    const ids = a => a.map(x => x.id).join(), rows = by => { ecV.by = by; return ids(ecRows().map(x => x.t)); }, out = { mix: ids(examGroup(tasks)) };
+    ['client', 'tax', 'rev', 'st', 'due'].forEach(k => out[k] = rows(k)); out.year = rows('year'); ecV.dir = -1; out.newest = rows('year'); ecV.dir = 1; ecV.by = 'client';
+    out.stage = [ecStage(list[1]), ecGroups(ecRows()).map(g => `${g.title}:${g.rows.length}`).join()];
+    navigateTo('required-exams'); rxTab = 'cycle'; return out;
+  });
+  expect(r).toEqual({ mix: 't6,t1,t5,t7,t3,t2,t4', client: 't5,t7,t3,t2,t6,t1', tax: 't5,t7,t3,t6,t2,t1', rev: 't1,t2,t3,t5,t6,t7', st: 't7,t1,t3,t6,t5,t2', due: 't5,t7,t3,t2,t6,t1',
+    year: 't5,t2,t1,t7,t3,t6', newest: 't3,t7,t1,t5,t2,t6', stage: ['done', 'أ:4,ب:2'] });
+  const box = page.locator('.ec-g').first();
+  await expect(box.locator('header')).toContainText('4 فحوصات · شغال 2 · خلص 2');
+  await expect(box.locator('.ec-k')).toHaveText(['ضريبة الدخل3 فحوصات', 'القيمة المضافةفحص واحد']);
+  await expect(box.locator('tbody tr').nth(2)).toContainText('المرحلة: لجنة الطعن');
+  await expect(box.locator('tbody tr').nth(0)).toContainText('خلص: قرار لجنة طعن وموافقة الممول');
+  await page.locator('.ec-seg button', { hasText: 'خريطة السنوات' }).click();
+  await expect(box.locator('tbody tr')).toHaveCount(5);        // فحصين دخل سنينهم متداخلة: سطرين
+  await expect(page.locator('.ec-g').nth(1)).toContainText('من غير سنوات مسجلة');
+  for (const map of [true, false]) { await page.evaluate(m => { ecV.map = m; ecPreview(); }, map); await expect(page.locator('#rpPreview')).toContainText(map ? 'خريطة السنوات' : 'حسب الشركة'); await page.evaluate(() => document.getElementById('rpPreview').remove()); }
+  await page.locator('.ec-seg button', { hasText: 'المراجع' }).click();
+  await expect(page.locator('.ec-g')).toHaveCount(6);
+  expect(errors).toEqual([]);
+});
+
 test('جدول الالتزامات: المواعيد والحالات ونزول المهام', async ({ page }) => {
   const errors = await openApp(page, 'gm');
   const r = await page.evaluate(() => {
