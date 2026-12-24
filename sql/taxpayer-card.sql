@@ -10,7 +10,8 @@ alter table public.taxpayer_files add column if not exists reviewer text;       
 
 create or replace function public.tpf_card_keys() returns text[] language sql immutable as $$
   select array['trade_name', 'activity', 'address', 'branches', 'end_date', 'tax_no', 'tax_office', 'file_no', 'tax_card_exp', 'cr_no', 'cr_exp', 'ins_no',
-    'law', 'law_date', 'adv', 'adv_date', 'turnover', 'books', 'manager', 'partners', 'phone', 'email', 'einv', 'einv_date', 'vat_freq', 'payroll_freq'] $$;
+    'law', 'law_date', 'adv', 'adv_date', 'turnover', 'books', 'manager', 'partners', 'phone', 'email', 'einv', 'einv_date', 'vat_freq', 'payroll_freq',
+    'act_kind', 'trade', 'imp_no', 'imp_exp', 'exp_no', 'exp_exp'] $$;
 
 -- لو المدير العام كان ضايف خانة بنفس الاسم في «أعمدة إضافية» بتتنقل بدل ما تتكتب تاني
 update public.taxpayer_files f set card = x.vals || f.card
@@ -48,13 +49,14 @@ begin
     end if;
     if not k = any (public.tpf_card_keys()) then raise exception 'خانة مش معروفة: %', k; end if;
     if length(v) > 500 then raise exception 'الكلام طويل زيادة'; end if;
-    if v <> '' and k in ('end_date', 'tax_card_exp', 'cr_exp', 'law_date', 'adv_date', 'einv_date') then
+    if v <> '' and k in ('end_date', 'tax_card_exp', 'cr_exp', 'imp_exp', 'exp_exp', 'law_date', 'adv_date', 'einv_date') then
       if v !~ '^\d{4}-\d{2}-\d{2}$' then raise exception 'تاريخ مش صحيح: %', v; end if;
       d := v::date;
-      if d < '1950-01-01' or d > (case when k in ('tax_card_exp', 'cr_exp') then today + 36525 else today end) then raise exception 'تاريخ مش منطقي: %', v; end if;
+      if d < '1950-01-01' or d > (case when k in ('tax_card_exp', 'cr_exp', 'imp_exp', 'exp_exp') then today + 36525 else today end) then raise exception 'تاريخ مش منطقي: %', v; end if;
     end if;
     if (k = 'law' and v not in ('', '91', '6')) or (k in ('adv', 'einv') and v not in ('', 'yes', 'no')) or (k in ('vat_freq', 'payroll_freq') and v not in ('', 'monthly', 'quarterly', 'annual')) then
       raise exception 'اختيار مش معروف: %', v; end if;
+    if (k = 'act_kind' and v not in ('', 'trade', 'doctor', 'pro', 'car')) or (k = 'trade' and v not in ('', 'no', 'imp', 'exp', 'both')) then raise exception 'اختيار مش معروف: %', v; end if;
     c := case when v = '' then c - k else c || jsonb_build_object(k, v) end;
   end loop;
   select name into me from app_users where id::text = public.app_uid()::text;
@@ -70,4 +72,6 @@ language sql stable security definer set search_path = public as $$
   select coalesce(array_agg(b.id::text), '{}') from billing_clients b where public.app_uid() is not null and public.tpm_file_lvl(b.id::text) >= 1 $$;
 revoke all on function public.tpf_card_ids() from public;
 grant execute on function public.tpf_card_ids() to anon, authenticated;
+-- علامة لشاشة «حالة النظام» إن النسخة دي فيها نوع النشاط والبطاقة الاستيرادية والتصديرية
+create or replace function public.tpf_card_v2() returns boolean language sql immutable as $$ select true $$;
 notify pgrst, 'reload schema';
