@@ -1475,6 +1475,33 @@ body:has(.ms) #hwBar{bottom:auto;top:78px}
   .ms-m{max-width:84%}.ms-b{padding:12px 14px}.ms-ch{padding:9px 12px}.ms-f{padding:10px 12px}.ms-f textarea{font-size:16px}
   #outPop{left:12px;bottom:80px}#msPop{left:12px;bottom:80px}body:has(#hwBar) #msPop{bottom:170px}
 }
+/* القايمة: أقسام الإدارة الضريبية والمالية */
+.nav-chev{margin-inline-start:auto;opacity:.65;transition:transform .15s}.nav-top .badge+.nav-chev{margin-inline-start:6px}.nav-top.open .nav-chev{transform:rotate(-90deg)}.nav-top.open{font-weight:500}
+.nav-sub{display:none;margin:2px 21px 6px 0;padding-inline-start:9px;border-inline-start:1px solid var(--chrome-line)}.nav-sub.open{display:block}.sidebar .nav-sub .nav-item{height:36px;font-size:14px;border-radius:5px}.sidebar .nav-sub .nav-item .icon{display:none}
+.group-tabs{display:none}
+/* صفحات الإدارتين */
+#mainContent.fx :is(.panel,.stats,.tablewrap,.dep-box){border-radius:6px;box-shadow:none}
+.g{font-variant-numeric:tabular-nums;color:var(--ink)}
+.g-h{background:var(--card);border-bottom:1px solid var(--line);margin:-24px -28px 22px;padding:22px 28px 20px;display:flex;align-items:center;gap:20px;flex-wrap:wrap}
+.g-h h1{font-size:25px;font-weight:600;color:var(--strong);margin:0;line-height:1.5}.g-h p{margin:2px 0 0;font-size:14px;color:var(--muted)}.g-h .sp{margin-inline-start:auto;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.g-b,.g-h input{font:inherit;font-size:14px;font-weight:500;height:42px;padding:0 16px;border:1px solid var(--line);border-radius:5px;background:var(--card);color:var(--strong);white-space:nowrap;cursor:pointer;width:auto;margin:0;display:inline-flex;align-items:center;gap:7px}.g-b:hover{background:var(--raised)}.g-b.p{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.g-menu{position:relative}.g-menu summary{list-style:none}.g-menu summary::-webkit-details-marker{display:none}.g-menu>div{position:absolute;z-index:45;top:48px;inset-inline-end:0;min-width:180px;background:var(--card);border:1px solid var(--line);border-radius:6px;box-shadow:var(--sh-lg);padding:6px}.g-menu>div button{display:block;width:100%;text-align:right;font:inherit;font-size:14.5px;padding:10px 12px;border:0;border-radius:4px;background:none;color:var(--ink);cursor:pointer}.g-menu>div button:hover{background:var(--raised)}
+.g-k{display:grid;grid-template-columns:1.35fr 1fr 1fr 1fr;background:var(--card);border:1px solid var(--line);border-radius:6px;overflow:hidden;margin-bottom:18px}.g-k>div{padding:18px 24px 17px;border-inline-start:1px solid var(--line);min-width:0}.g-k>div:first-child{background:var(--chrome);border:0}
+.g-k span{font-size:14px;color:var(--muted);display:block}.g-k b{display:block;font-size:27px;font-weight:600;color:var(--strong);line-height:1.5}.g-k small{font-size:13px;color:var(--muted)}.g-k>div:first-child :is(span,small){color:var(--chrome-muted)}.g-k>div:first-child b{color:var(--chrome-ink);font-size:33px;line-height:1.35}
+.g-r{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:18px;margin-bottom:18px}.g-r.e{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.g-p{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:18px 24px 14px;min-width:0}.g-p h2{margin:0 0 10px;font-size:16px;font-weight:600;color:var(--strong);display:flex;justify-content:space-between;align-items:baseline;gap:6px 16px;flex-wrap:wrap;line-height:1.7}.g-l{font:inherit;font-size:13.5px;font-weight:500;color:var(--accent-ink);background:none;border:0;padding:3px 0;cursor:pointer;text-align:inherit}.g-l:hover{text-decoration:underline;text-underline-offset:4px}
+.g table{width:100%;border-collapse:collapse;font-size:14.5px;background:none}.g tr,.g tr:hover,.g tr:hover td{background:none}.g th{background:none;font-size:13px;font-weight:500;color:var(--muted);text-align:right;padding:7px 0;border:0;border-bottom:1px solid var(--line);white-space:nowrap}.g td{text-align:right;padding:11px 0;border:0;border-bottom:1px solid var(--line-soft);vertical-align:baseline;background:none}.g th+th,.g td+td{padding-inline-start:12px}.g tr:last-child td{border-bottom:0}.g .n{text-align:left;white-space:nowrap}.g .c{text-align:center}.g td b{font-weight:600;color:var(--strong)}.g td small{display:block;color:var(--muted);font-size:13px;margin-top:2px}.g .m{color:var(--muted)}.g .neg{color:var(--bad)}.g tr.t td{border-top:1px solid var(--muted);font-weight:600;color:var(--strong)}
+.g-s{display:inline-flex;align-items:center;gap:7px;font-size:14px}.g-s:before{content:'';width:8px;height:8px;border-radius:50%;background:var(--c)}
+.g-a{padding:9px 0}.g-a div{display:flex;justify-content:space-between;font-size:14.5px}.g-a b{font-weight:600;color:var(--strong)}.g-a i{display:block;height:8px;background:var(--raised);margin-top:7px}.g-a u{display:block;height:8px;background:var(--accent);border-radius:4px 0 0 4px}
+.g-lg{display:flex;gap:6px 20px;font-size:13.5px;color:var(--muted);font-weight:400;flex-wrap:wrap}.g-lg i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-inline-end:7px}
+.g-o{display:flex;gap:2px;height:8px;width:170px;margin-inline-start:auto}.g-e{color:var(--muted);font-size:14.5px;padding:14px 0 18px}
+.g-ch{display:block;width:100%;font-family:inherit}.g-ch text{fill:var(--muted);font-size:12.5px}.g-ch .v{fill:var(--strong)}.g-ch rect.h{fill:transparent}.g-ch g:hover rect.h{fill:var(--raised)}.g-ch .f1{fill:var(--accent)}.g-ch .f2{fill:var(--second)}
+@media(max-width:1100px){.g-r,.g-r.e{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:900px){
+  .group-tabs:not([hidden]){display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;background:var(--card);padding:10px 14px;border-bottom:1px solid var(--line);flex:none}.group-tabs button{flex:none;font:inherit;font-size:14px;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:5px;padding:8px 13px}.group-tabs button.active{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+  .g-h{margin:-16px -14px 14px;padding:16px}
+}
+@media(max-width:640px){.g-h{display:block}.g-h .sp{margin-top:12px;display:grid;grid-template-columns:1fr 1fr}.g-h .sp>*,.g-menu summary{width:100%;justify-content:center;padding:0 8px}.g-menu>div{inset-inline:0}.g-k{grid-template-columns:1fr 1fr 1fr}.g-k>div{padding:12px 10px}.g-k>div:first-child{grid-column:1/-1;padding:16px 20px}.g-k>div:nth-child(2){border-inline-start:0}.g-k b{font-size:18px}.g-k span{font-size:13px}.g-k small{font-size:12px}.g-r,.g-r.e{gap:14px;margin-bottom:14px}.g-p{padding:16px}.g .hm{display:none}}
 </style>
 </head>
 <body>
@@ -1599,7 +1626,7 @@ body:has(.ms) #hwBar{bottom:auto;top:78px}
   </div>
   <div class="app-body">
     <div class="sidebar" id="sidebarNav"></div>
-    <div class="main-col"><nav class="section-tabs" id="sectionTabs" hidden></nav>
+    <div class="main-col"><nav class="group-tabs" id="groupTabs" aria-label="أقسام الإدارة" hidden></nav><nav class="section-tabs" id="sectionTabs" hidden></nav>
     <div class="main" id="mainContent"><div class="empty">جاري التحميل...</div></div></div>
   </div>
   <div class="mobile-nav" id="mobileNav"></div>
@@ -2517,14 +2544,24 @@ async function enterApp() {
 /* ═══════════════════ SIDEBAR / NAVIGATION ═══════════════════ */
 // القائمة أقسام، وكل قسم جواه صفحاته كتبويبات فوق المحتوى. كل صفحة بتظهر حسب صلاحيتها زي ما هي.
 // page = [المعرّف، اسم التبويب، الاسم الكامل لو هي الصفحة الوحيدة الظاهرة في القسم، الأيقونة]
+// group = قسم كبير بيتفتح في القايمة وتحته أقسامه
+const NAV_GROUPS = { tax: { label: 'الإدارة الضريبية', icon: '🏛️' }, fin: { label: 'الإدارة المالية', icon: '💰' } };
 const SECTIONS = [
   { key: 'home', icon: '🏠', label: 'الرئيسية', pages: [['dashboard', 'الرئيسية']] },
   { key: 'messages', icon: '💬', label: 'الرسائل', pages: [['messages', 'الرسائل']] },
   { key: 'tasks', icon: '📋', label: 'المهام', pages: [['tasks-all', 'كل المهام', 'جميع المهام', '📋'], ['tasks-today', 'اليوم', 'متابعة اليوم', '📅'], ['task-review', 'المراجعة والاعتماد', 'المراجعة والاعتماد', '🔍'], ['completed', 'المنجزات', 'سجل المنجزات', '✅']] },
-  { key: 'tax', icon: '🏛️', label: 'الضرائب', pages: [['obligations', 'جدول الالتزامات', 'جدول الالتزامات', '🗓️'], ['exam-sessions', 'مواعيد جلسات لجان ومحاكم', 'مواعيد جلسات لجان ومحاكم', '⚖️'], ['sap-check', 'متابعة الساب', 'متابعة منظومة الساب', '🔁'], ['tax-position', 'الموقف الضريبي', 'الموقف الضريبي', '⚖️'], ['required-exams', 'الفحوصات المطلوبة', 'الفحوصات الضريبية المطلوبة', '📋']] },
-  { key: 'clients', icon: '👥', label: 'الممولين', pages: [['clients-data', 'الممولين', 'الممولين', '👥'], ['client-obligations', 'التزامات الممولين', 'التزامات الممولين', '🗓️']] },
-  { key: 'billing', icon: '🧾', label: 'الفواتير والتحصيل', pages: [['invoices', 'الفواتير'], ['receipts', 'التوريدات'], ['client-statement', 'كشف الحساب'], ['accounts-summary', 'إجمالي الحسابات'], ['revenue-plan', 'خطة الإيراد'], ['claims', 'المطالبات'], ['uncollected', 'الفواتير غير المحصلة'], ['service-offers', 'عروض الخدمات']] },
-  { key: 'cash', icon: '💰', label: 'الخزنة والمصروفات', pages: [['cash-vouchers', 'أذون الصرف', 'إذن صرف نقدية', '💵'], ['custody', 'العهدة', 'العهدة', '💰'], ['office-expenses', 'مصروفات المكتب', 'مصروفات المكتب', '🧮'], ['financial', 'ملخص الإدارة المالية', 'الإدارة المالية', '📒'], ['chart-accounts', 'دليل الحسابات', 'دليل الحسابات', '📚']] },
+  { key: 'tax-home', group: 'tax', icon: '🏛️', label: 'نظرة عامة', pages: [['tax-home', 'نظرة عامة']] },
+  { key: 'tax-ob', group: 'tax', icon: '🗓️', label: 'الالتزامات والإقرارات', pages: [['obligations', 'جدول الالتزامات', 'جدول الالتزامات', '🗓️'], ['client-obligations', 'التزامات الممولين', 'التزامات الممولين', '🗓️']] },
+  { key: 'tax-exams', group: 'tax', icon: '⚖️', label: 'الفحوصات واللجان', pages: [['required-exams', 'الفحوصات المطلوبة', 'الفحوصات الضريبية المطلوبة', '📋'], ['exam-sessions', 'مواعيد جلسات لجان ومحاكم', 'مواعيد جلسات لجان ومحاكم', '⚖️']] },
+  { key: 'tax-pos', group: 'tax', icon: '⚖️', label: 'الموقف الضريبي', pages: [['tax-position', 'الموقف الضريبي']] },
+  { key: 'tax-sap', group: 'tax', icon: '🔁', label: 'متابعة منظومة الساب', pages: [['sap-check', 'متابعة منظومة الساب']] },
+  { key: 'clients', icon: '👥', label: 'الممولين', pages: [['clients-data', 'الممولين', 'الممولين', '👥']] },
+  { key: 'fin-home', group: 'fin', icon: '💰', label: 'نظرة عامة', pages: [['fin-home', 'نظرة عامة']] },
+  { key: 'fin-inv', group: 'fin', icon: '🧾', label: 'الفواتير', pages: [['invoices', 'الفواتير'], ['claims', 'المطالبات'], ['uncollected', 'غير المحصّلة']] },
+  { key: 'fin-rec', group: 'fin', icon: '💵', label: 'التوريدات', pages: [['receipts', 'التوريدات']] },
+  { key: 'fin-stmt', group: 'fin', icon: '📄', label: 'كشف حساب الممولين', pages: [['client-statement', 'كشف الحساب'], ['accounts-summary', 'إجمالي الحسابات']] },
+  { key: 'fin-cash', group: 'fin', icon: '💰', label: 'العهد والمصروفات', pages: [['custody', 'العهد', 'العهدة', '💰'], ['cash-vouchers', 'أذون الصرف', 'إذن صرف نقدية', '💵'], ['office-expenses', 'مصروفات المكتب', 'مصروفات المكتب', '🧮'], ['financial', 'مصروفات الإجراءات', 'مصروفات الإجراءات', '📒']] },
+  { key: 'fin-plan', group: 'fin', icon: '📈', label: 'الخطة والدليل', pages: [['revenue-plan', 'خطة الإيراد'], ['service-offers', 'عروض الخدمات'], ['chart-accounts', 'دليل الحسابات', 'دليل الحسابات', '📚']] },
   { key: 'hr', icon: '🏢', label: 'الموارد البشرية', pages: [['hr', 'الموارد البشرية']] },
   { key: 'reports', icon: '📑', label: 'التقارير', pages: [['reports', 'التقارير']] },
   { key: 'ratings', icon: '⭐', label: 'تقييم المحاسبين', pages: [['ratings', 'تقييم المحاسبين']] },
@@ -2535,14 +2572,15 @@ const SECTIONS = [
   { key: 'settings', icon: '⚙️', label: 'الإعدادات', pages: [['settings', 'الإعدادات', 'الإعدادات', '⚙️'], ['guides', 'دليل الإجراءات', 'دليل الإجراءات', '📘']] },
 ];
 // صفحات مشتركة: بتروح لقسم الإدارة لو المستخدم عنده صفحات تانية فيه، وإلا بتتحط مع صفحاته الشخصية
-const SHARED_PAGES = { 'obligations': ['tax', 'my-work'], 'task-review': ['tasks', 'my-work'], 'exam-sessions': ['tax', 'my-work'], 'sap-check': ['tax', 'my-work'], 'required-exams': ['tax', 'my-work'], 'cash-vouchers': ['cash', 'my-money'] };
+const SHARED_PAGES = { 'obligations': ['tax', 'my-work'], 'task-review': ['tasks', 'my-work'], 'exam-sessions': ['tax', 'my-work'], 'sap-check': ['tax', 'my-work'], 'required-exams': ['tax', 'my-work'], 'cash-vouchers': ['fin', 'my-money'] };
+const navKey = sec => sec.group || sec.key;
 function navSections() {        // المسموح فقط، والقسم الفاضي بيختفي. الصفحات الشخصية مش للمدير العام
   const allowed = (sec, id) => !(sec.personal && isGM()) && routeAllowed(id);
   const home = id => {
-    const [office, mine] = SHARED_PAGES[id], sec = SECTIONS.find(x => x.key === office);
-    return isGM() || sec.pages.some(p => !SHARED_PAGES[p[0]] && allowed(sec, p[0])) ? office : mine;
+    const [office, mine] = SHARED_PAGES[id];
+    return isGM() || SECTIONS.some(sec => navKey(sec) === office && sec.pages.some(p => !SHARED_PAGES[p[0]] && allowed(sec, p[0]))) ? office : mine;
   };
-  const list = SECTIONS.map(sec => ({ ...sec, pages: sec.pages.filter(([id]) => allowed(sec, id) && (!SHARED_PAGES[id] || home(id) === sec.key)) }))
+  const list = SECTIONS.map(sec => ({ ...sec, pages: sec.pages.filter(([id]) => allowed(sec, id) && (!SHARED_PAGES[id] || home(id) === navKey(sec))) }))
     .filter(sec => sec.pages.length)
     .map(sec => sec.pages.length === 1 && sec.pages[0][2] ? { ...sec, label: sec.pages[0][2], icon: sec.pages[0][3] } : sec);
   const office = list.filter(x => !x.personal && !['settings', 'messages'].includes(x.key)), mine = list.filter(x => x.personal);
@@ -2584,7 +2622,7 @@ const tbNorm = t => String(t).replace(/[\u064B-\u0652]/g, '').replace(/[أإآ]/
 let tbHits = [], tbSel = 0;
 function renderTbSearch() {
   const box = document.getElementById('tbSearch'), q = tbNorm(document.getElementById('tbSearchInput').value);
-  const all = navList().flatMap(sec => sec.pages.map(([id, label, full, icon]) => ({ id, sec: sec.label, label: sec.pages.length === 1 ? sec.label : label, icon: (sec.pages.length === 1 ? sec.icon : icon) || sec.icon })));
+  const all = navList().flatMap(sec => sec.pages.map(([id, label, full, icon]) => ({ id, sec: sec.group ? NAV_GROUPS[sec.group].label : sec.label, label: sec.pages.length === 1 ? sec.label : label, icon: (sec.pages.length === 1 ? sec.icon : icon) || sec.icon })));
   const rank = x => tbNorm(x.label).includes(q) ? 0 : 1;
   tbHits = all.filter(x => !q || tbNorm(x.label + ' ' + x.sec).includes(q)).sort((x, y) => rank(x) - rank(y)).slice(0, 9);
   tbSel = Math.min(tbSel, Math.max(tbHits.length - 1, 0));
@@ -2642,13 +2680,20 @@ function buildSidebar() {
   const count = sec => sec.pages.reduce((n, p) => n + (badges[p[0]] || 0), 0);
   const item = sec => `<div class="nav-item" data-sec="${sec.key}" onclick="navigateTo('${sec.pages[0][0]}')">
       <span class="icon">${sec.icon}</span>${sec.label}${count(sec) ? `<span class="badge">${count(sec)}</span>` : ''}</div>`;
-  const group = (title, list) => list.length ? `${title ? `<div class="nav-group">${title}</div>` : ''}${list.map(item).join('')}` : '';
+  // أقسام الإدارة الواحدة بتتلم تحت اسمها، وبتتفتح لما تكون جواها. لو المسموح قسم واحد بس بيظهر لوحده
+  const chunks = list => list.reduce((a, sec) => { const l = a[a.length - 1]; if (sec.group && l && l[0].group === sec.group) l.push(sec); else a.push([sec]); return a; }, []);
+  const total = list => list.reduce((n, sec) => n + count(sec), 0);
+  const items = list => chunks(list).map(l => { const g = l.length > 1 && NAV_GROUPS[l[0].group]; return !g ? l.map(item).join('')
+    : `<div class="nav-item nav-top" data-group="${l[0].group}" onclick="navigateTo('${l[0].pages[0][0]}')"><span class="icon">${g.icon}</span>${g.label}${total(l) ? `<span class="badge">${total(l)}</span>` : ''}<svg class="nav-chev" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg></div>
+      <div class="nav-sub" data-group="${l[0].group}">${l.map(item).join('')}</div>`; }).join('');
+  const group = (title, list) => list.length ? `${title ? `<div class="nav-group">${title}</div>` : ''}${items(list)}` : '';
   const both = office.length && mine.length;
   const parts = [group(both ? 'إدارة المكتب' : '', office), group(both ? 'صفحاتي' : '', mine)];
   if (!isAdmin()) parts.reverse();
   document.getElementById('sidebarNav').innerHTML = [...parts, group('', settings)].filter(Boolean).join('<div class="nav-sep"></div>');
-  document.getElementById('mobileNav').innerHTML = navList().map(sec => `<button class="mob-item" data-sec="${sec.key}" onclick="navigateTo('${sec.pages[0][0]}')" style="position:relative">
-      <span class="icon">${sec.icon}</span>${sec.label}${count(sec) ? `<span class="badge" style="position:absolute;top:-2px;right:-2px">${count(sec)}</span>` : ''}</button>`).join('');
+  document.getElementById('mobileNav').innerHTML = chunks(navList()).map(l => { const sec = l[0], g = l.length > 1 && NAV_GROUPS[sec.group], n = total(l);
+    return `<button class="mob-item" ${g ? `data-group="${sec.group}"` : `data-sec="${sec.key}"`} onclick="navigateTo('${sec.pages[0][0]}')" style="position:relative">
+      <span class="icon">${(g || sec).icon}</span>${(g || sec).label}${n ? `<span class="badge" style="position:absolute;top:-2px;right:-2px">${n}</span>` : ''}</button>`; }).join('');
   if (susFull()) document.getElementById('sidebarNav').innerHTML = '<div class="nav-item active"><span class="icon">⛔</span>موقوف</div>';
   document.getElementById('msgBtn').hidden = !msOn();
   const mb = document.getElementById('msgBadge'); mb.textContent = badges.messages > 99 ? '99+' : badges.messages; mb.classList.toggle('show', badges.messages > 0);
@@ -2659,12 +2704,18 @@ function buildSidebar() {
 // يظلّل القسم المفتوح ويرسم تبويبات صفحاته
 function markNav() {
   const sec = sectionOf(currentView), bar = document.getElementById('sectionTabs'), badges = navBadges();
-  document.querySelectorAll('.nav-item,.mob-item').forEach(el => el.classList.toggle('active', !!sec && el.dataset.sec === sec.key));
+  document.querySelectorAll('.nav-item,.mob-item').forEach(el => el.classList.toggle('active', !!sec && (el.dataset.sec === sec.key || (el.matches('.mob-item') && !!sec.group && el.dataset.group === sec.group))));
+  document.querySelectorAll('.nav-top,.nav-sub').forEach(el => el.classList.toggle('open', !!sec && el.dataset.group === sec.group));
+  const grp = sec && sec.group ? navList().filter(x => x.group === sec.group) : [], gt = document.getElementById('groupTabs');     // أقسام الإدارة على الموبايل
+  gt.hidden = grp.length < 2;
+  gt.innerHTML = grp.length < 2 ? '' : grp.map(x => `<button type="button" ${x === sec || x.key === sec.key ? 'class="active" aria-current="true"' : ''} onclick="navigateTo('${x.pages[0][0]}')">${x.label}</button>`).join('');
+  const gOn = gt.querySelector('.active'); if (gOn) gt.scrollLeft += gOn.getBoundingClientRect().left + gOn.offsetWidth / 2 - gt.getBoundingClientRect().left - gt.clientWidth / 2;
+  document.getElementById('mainContent').classList.toggle('fx', !!sec && !!sec.group);
   const pages = sec && sec.pages.length > 1 ? sec.pages : [];
   bar.hidden = !pages.length;
   const page = sec && sec.pages.find(p => p[0] === currentView);
-  document.getElementById('tbCrumbSec').textContent = sec ? sec.label : '';
-  document.getElementById('tbCrumbPage').textContent = page && sec.pages.length > 1 ? page[1] : '';
+  document.getElementById('tbCrumbSec').textContent = sec ? (sec.group ? NAV_GROUPS[sec.group].label : sec.label) : '';
+  document.getElementById('tbCrumbPage').textContent = sec && sec.group ? sec.label : page && sec.pages.length > 1 ? page[1] : '';
   bar.setAttribute('aria-label', sec ? sec.label : '');
   bar.innerHTML = pages.map(([id, label]) => `<button type="button" ${id === currentView ? 'class="active" aria-current="page"' : ''} onclick="navigateTo('${id}')">${label}${badges[id] ? `<span class="badge">${badges[id]}</span>` : ''}</button>`).join('');
   const on = bar.querySelector('.active');
@@ -2706,6 +2757,8 @@ function navigateTo(view) {
     case 'my-today': renderWorkerToday(main); break;
     case 'my-daily': pending = renderDailyWork(main); break;
     case 'my-completed': renderWorkerCompleted(main); break;
+    case 'fin-home': pending = renderFinHome(main); break;
+    case 'tax-home': pending = renderTaxHome(main); break;
     case 'financial': pending = renderFinancialCenter(main); break;
     case 'clients-data': pending = renderClientsData(main); break;
     case 'invoices': pending = renderInvoices(main); break;
@@ -2721,7 +2774,7 @@ function navigateTo(view) {
     case 'cash-vouchers': pending = renderCashVouchers(main); break;
     case 'receipts': pending = renderReceipts(main); break;
     case 'reports': pending = renderReportsHub(main); break;
-    case 'tax-position': activeReport = 'tax-position'; pending = renderReportsHub(main); break;   // نفس تقرير الموقف الضريبي، من قسم الضرائب
+    case 'tax-position': activeReport = 'tax-position'; pending = renderReportsHub(main); break;   // نفس تقرير الموقف الضريبي، من «الإدارة الضريبية»
     case 'ratings': pending = renderRatings(main); break;
     case 'daily-report': renderDailyActivityReport(main); break;
     case 'office-expenses': pending = renderOfficeExpenses(main); break;
@@ -3347,7 +3400,7 @@ async function fetchBilling() {
 
 async function renderInvoices(el) {
   if (!can('revenue')) return;
-  await fetchBilling();
+  await fetchVoucherData();        // مع التوريدات عشان المحصّل
   const notice = billingReady === false ? `<div class="panel" style="border-right:4px solid var(--red);margin-bottom:14px"><b>جداول الفواتير غير موجودة.</b>
     <p class="muted" style="margin-top:6px">شغّل ملف <code>sql/billing.sql</code> في Supabase → SQL Editor ثم أعد تحميل الصفحة.</p></div>` : '';
   el.innerHTML = `
@@ -3370,7 +3423,8 @@ function filteredInvoices() {
 function renderInvoicesTab() {
   const list = filteredInvoices(), shown = list.slice(0, 300);
   const live = list.filter(i => i.status !== 'cancelled');
-  const total = live.reduce((a, i) => a + Number(i.total), 0), paid = live.filter(i => i.status === 'paid').reduce((a, i) => a + Number(i.total), 0);
+  const total = live.reduce((a, i) => a + Number(i.total), 0), ids = new Set(live.map(i => i.id));
+  const paid = uncAlloc('9999-12-31').filter(x => ids.has(x.i.id)).reduce((a, x) => a + x.proc + x.acc, 0);      // نفس حساب «غير المحصّلة»: من التوريدات، مش من حالة الفاتورة
   document.getElementById('invoicesBody').innerHTML = draftsPanel() + `
     <div class="panel"><h2>الفواتير الصادرة</h2><div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px">
       <input type="text" placeholder="بحث باسم الممول أو رقم الفاتورة" value="${esc(invFilter.q)}" oninput="invFilter.q=this.value;renderInvoicesTab()" style="flex:1;min-width:200px">
@@ -5879,8 +5933,8 @@ async function attachExam(obj) {
 
 /* ── تقرير ميعاد جلسات الفحص ── */
 let examFilter = { stage: '', tax: '', client: '', scope: 'dated', open: 'open', from: '', to: '' };
-function examRowsData() {
-  const f = examFilter, base = pcan('tasks-all') ? tasks : tasks.filter(t => t.assignee === currentUser.name), rows = [];
+function examRowsData(f = examFilter) {
+  const base = pcan('tasks-all') ? tasks : tasks.filter(t => t.assignee === currentUser.name), rows = [];
   base.filter(t => t.exam && t.exam.status).forEach(t => {
     const e = t.exam, st = EXAM_STATUSES.find(x => x[0] === e.status); if (!st) return;
     let kind = '', date = '', ref = '';
@@ -6551,7 +6605,7 @@ const can = p => p === 'revenue' ? isGM() : p === 'vouchers' ? pcan('vouchers-ma
 const roleLabel = u => u.is_gm ? 'مدير عام' : u.role === 'admin' ? 'مدير' : 'موظف';
 const ROUTE_ALIAS = { employees: 'hr-employees', approvals: 'hr-approvals' };
 const hrTabs = () => HR_TABS.filter(t => t[0] === 'hr-docs' ? hqCan() : t[0] === 'hr-reg' || t[0] === 'hr-permits' ? isGM() : pcan(t[0]));
-const routeAllowed = v => susFull() ? false : v === 'my-reg' || v === 'my-perm' ? regReady() && !isGM() : !attLocked() && regLocked() && !REG_FREE.includes(v) ? false : attLocked() ? v === 'my-attendance' : v === 'messages' ? !!currentUser && !isActing() && (msReady === true || isGM()) : v === 'tax-position' ? pcan('reports') : v === 'client-obligations' ? canAssignTax() && (hasTax === true || isGM()) : v === 'obligations' ? !!currentUser && (hasTax === true || hasOb === true) : v === 'ratings' || v === 'required-exams' ? !!currentUser : v === 'sap-check' ? !!currentUser && (isGM() || (sapReady === true && sapFiles.length > 0)) : v === 'hr' ? hrTabs().length > 0 : v === 'my-docs' ? !!currentUser && !isGM() && hq.ready === true : v === 'daily-report' ? pcan('reports') : v === 'guides' ? hasGuides !== false && !!currentUser : v === 'task-review' ? !!hasReview && (pcan('tasks-all') || tasks.some(isReviewer)) : v === 'chart-accounts' ? pcan(v) || tpfMine().length > 0 : pcan(v);
+const routeAllowed = v => susFull() ? false : v === 'my-reg' || v === 'my-perm' ? regReady() && !isGM() : !attLocked() && regLocked() && !REG_FREE.includes(v) ? false : attLocked() ? v === 'my-attendance' : v === 'messages' ? !!currentUser && !isActing() && (msReady === true || isGM()) : v === 'fin-home' ? isGM() : v === 'tax-home' ? pcan('reports') || (canAssignTax() && (hasTax === true || isGM())) : v === 'tax-position' ? pcan('reports') : v === 'client-obligations' ? canAssignTax() && (hasTax === true || isGM()) : v === 'obligations' ? !!currentUser && (hasTax === true || hasOb === true) : v === 'ratings' || v === 'required-exams' ? !!currentUser : v === 'sap-check' ? !!currentUser && (isGM() || (sapReady === true && sapFiles.length > 0)) : v === 'hr' ? hrTabs().length > 0 : v === 'my-docs' ? !!currentUser && !isGM() && hq.ready === true : v === 'daily-report' ? pcan('reports') : v === 'guides' ? hasGuides !== false && !!currentUser : v === 'task-review' ? !!hasReview && (pcan('tasks-all') || tasks.some(isReviewer)) : v === 'chart-accounts' ? pcan(v) || tpfMine().length > 0 : pcan(v);
 function homeView() { return susFull() ? 'suspended' : attLocked() ? 'my-attendance' : regLocked() ? 'my-reg' : pcan('dashboard') ? 'dashboard' : pcan('my-tasks') ? 'my-tasks' : (navList()[0] || { pages: [['settings']] }).pages[0][0]; }
 const ownTask = t => !!t && t.assignee === currentUser.name;
 const canEditTask = t => !outLocked() && !(ownTask(t) && susHas('cur_tasks')) && (pcan('tasks-all', 'e') || (ownTask(t) && pcan('my-tasks', 'e')));
@@ -8148,7 +8202,7 @@ function draftsPanel() {
         <td style="white-space:nowrap"><button class="btn-gold btn-sm" onclick="openDraft('${esc(i.id)}')">✏️ تعديل</button> <button class="btn-success btn-sm" onclick="confirmDrafts(['${esc(i.id)}'])">✓ تأكيد</button> <button class="btn-danger btn-sm" onclick="rejectDraft('${esc(i.id)}')">رفض</button></td></tr>`).join('')}</tbody></table></div>`
       : `<p class="muted">الفواتير بتتجهّز تلقائياً أول كل شهر من 1/1/2027 حسب خطة أتعاب كل ممول، وبتستنى تأكيدك هنا قبل ما تصدر.</p>`}</div>`;
 }
-async function reloadInvoices() { await fetchBilling(); renderInvoicesTab(); refreshGmAlerts(); }
+async function reloadInvoices() { await fetchVoucherData(); renderInvoicesTab(); refreshGmAlerts(); }
 async function confirmDrafts(ids) {
   ids = ids || [...document.querySelectorAll('.dr-c:checked')].map(c => c.value); if (!ids.length) return showToast('حدّد فاتورة واحدة على الأقل');
   const sum = draftInvoices.filter(i => ids.includes(i.id)).reduce((a, i) => a + Number(i.total), 0);
@@ -9029,7 +9083,7 @@ function setDailyField(key,checked){dailyReportFilters.fields[key]=checked; refr
 function refreshDailyReport(){const target=document.getElementById('reportBody')||document.getElementById('mainContent');renderDailyActivityReport(target);}
 function dailyRows(){const f=dailyReportFilters;return tasks.filter(t=>t.status==='مكتمل'&&t.completed_date&&(!f.employee||t.assignee===f.employee)&&(!f.client||t.client===f.client)&&(!f.procedure||t.title===f.procedure)&&(!f.from||t.completed_date>=f.from)&&(!f.to||t.completed_date<=f.to));}
 function dailyCell(t,key){return ({employee:t.assignee,number:getProcedureNo(t),client:t.client,category:t.category,title:tName(t),date:t.completed_date,notes:getCleanNotes(t)||'—'})[key];}
-async function renderFinancialCenter(el){if(!pcan('financial'))return;await fetchCustody();await fetchFinancialData();const lines=stageFinancialLines(), exp=lines.filter(x=>x.kind==='مصروفات الإجراءات'),fees=lines.filter(x=>x.kind!=='مصروفات الإجراءات'); const month=todayStr().slice(0,7); const monthly=[...lines,...employeeDisbursements.map(x=>({date:x.transaction_date,amount:x.amount,kind:'صرف مستقل'})),...officeExpenses.map(x=>({date:x.expense_date,amount:x.amount,kind:'مصروف مكتب'}))].filter(x=>(x.date||'').startsWith(month)); const custody=users.filter(u=>u.status==='approved').reduce((s,u)=>s+custodyLedger(u).balance,0); el.innerHTML=`<div class="section-title"><span class="accent">📒</span> الإدارة المالية</div>${financialSchemaNotice()}<div class="stats"><div class="stat"><small>إجمالي أرصدة العهد</small><div class="num">${fmtMoney(custody)}</div></div><div class="stat"><small>مصروفات الإجراءات</small><div class="num" style="color:var(--red)">${fmtMoney(moneyTotal(exp))}</div></div><div class="stat"><small>رسوم الإجراءات</small><div class="num">${fmtMoney(moneyTotal(fees))}</div></div><div class="stat"><small>صرف مستقل للموظفين</small><div class="num" style="color:var(--red)">${fmtMoney(moneyTotal(employeeDisbursements))}</div></div><div class="stat"><small>مصروفات المكتب</small><div class="num" style="color:var(--red)">${fmtMoney(moneyTotal(officeExpenses))}</div></div><div class="stat"><small>حركة الشهر</small><div class="num">${fmtMoney(moneyTotal(monthly))}</div></div></div><div class="panel"><h2>تفاصيل مالية الإجراءات</h2><div class="tablewrap"><table><thead><tr><th>التاريخ</th><th>الإجراء</th><th>الممول</th><th>البيان</th><th>النوع</th><th>المبلغ</th><th>الموظف</th><th>حساب الممول</th></tr></thead><tbody>${lines.map(x=>`<tr><td>${esc(x.date)}</td><td>${esc(x.procedure)}</td><td>${esc(x.client)}</td><td>${esc(x.description)}</td><td>${esc(x.kind)}</td><td>${fmtMoney(x.amount)}</td><td>${esc(x.employee)}</td><td>${x.kind==='مصروفات الإجراءات'?billCell(x):'<span class="muted">بيتحمّل تلقائي</span>'}</td></tr>`).join('')||'<tr><td colspan="8" class="empty">لا توجد بنود مالية مسجلة بالمراحل</td></tr>'}</tbody></table></div><p class="muted" style="margin-top:10px">إجمالي المصروفات: ${fmtMoney(moneyTotal(exp))} — إجمالي الرسوم: ${fmtMoney(moneyTotal(fees))} — الإجمالي: ${fmtMoney(moneyTotal(lines))}</p></div>`; }
+async function renderFinancialCenter(el){if(!pcan('financial'))return;await fetchCustody();await fetchFinancialData();const lines=stageFinancialLines(), exp=lines.filter(x=>x.kind==='مصروفات الإجراءات'),fees=lines.filter(x=>x.kind!=='مصروفات الإجراءات'); const month=todayStr().slice(0,7); const monthly=[...lines,...employeeDisbursements.filter(x=>x.direction!=='office').map(x=>({date:x.transaction_date,amount:x.amount,kind:'صرف مستقل'})),...officeExpenses.map(x=>({date:x.expense_date,amount:x.amount,kind:'مصروف مكتب'}))].filter(x=>(x.date||'').startsWith(month)); const custody=users.filter(u=>u.status==='approved').reduce((s,u)=>s+custodyLedger(u).balance,0); el.innerHTML=`<div class="section-title"><span class="accent">📒</span> مصروفات ورسوم الإجراءات</div>${financialSchemaNotice()}<div class="stats"><div class="stat"><small>إجمالي أرصدة العهد</small><div class="num">${fmtMoney(custody)}</div></div><div class="stat"><small>مصروفات الإجراءات</small><div class="num" style="color:var(--red)">${fmtMoney(moneyTotal(exp))}</div></div><div class="stat"><small>رسوم الإجراءات</small><div class="num">${fmtMoney(moneyTotal(fees))}</div></div><div class="stat"><small>صرف مستقل للموظفين</small><div class="num" style="color:var(--red)">${fmtMoney(moneyTotal(employeeDisbursements))}</div></div><div class="stat"><small>مصروفات المكتب</small><div class="num" style="color:var(--red)">${fmtMoney(moneyTotal(officeExpenses))}</div></div><div class="stat"><small>حركة الشهر</small><div class="num">${fmtMoney(moneyTotal(monthly))}</div></div></div><div class="panel"><h2>تفاصيل مالية الإجراءات</h2><div class="tablewrap"><table><thead><tr><th>التاريخ</th><th>الإجراء</th><th>الممول</th><th>البيان</th><th>النوع</th><th>المبلغ</th><th>الموظف</th><th>حساب الممول</th></tr></thead><tbody>${lines.map(x=>`<tr><td>${esc(x.date)}</td><td>${esc(x.procedure)}</td><td>${esc(x.client)}</td><td>${esc(x.description)}</td><td>${esc(x.kind)}</td><td>${fmtMoney(x.amount)}</td><td>${esc(x.employee)}</td><td>${x.kind==='مصروفات الإجراءات'?billCell(x):'<span class="muted">بيتحمّل تلقائي</span>'}</td></tr>`).join('')||'<tr><td colspan="8" class="empty">لا توجد بنود مالية مسجلة بالمراحل</td></tr>'}</tbody></table></div><p class="muted" style="margin-top:10px">إجمالي المصروفات: ${fmtMoney(moneyTotal(exp))} — إجمالي الرسوم: ${fmtMoney(moneyTotal(fees))} — الإجمالي: ${fmtMoney(moneyTotal(lines))}</p></div>`; }
 async function renderOfficeExpenses(el){if(!pcan('office-expenses'))return;await fetchFinancialData();const from=el.querySelector('#officeFrom')?.value||'',to=el.querySelector('#officeTo')?.value||'',cat=el.querySelector('#officeCat')?.value||'';const rows=officeExpenses.filter(x=>inRange(x.expense_date,from,to)&&(!cat||x.category===cat));const cats=[...new Set(officeExpenses.map(x=>x.category).filter(Boolean))];el.innerHTML=`<div class="section-title"><span class="accent">🏢</span> مصروفات المكتب <span style="margin-right:auto"></span>${pcan('office-expenses','e')?'<button class="btn-success btn-sm" onclick="openOfficeExpenseForm()">＋ إضافة</button>':''}<button class="btn-gold btn-sm" onclick="exportOfficeExpenses()">📊 Excel</button><button class="btn-primary btn-sm" onclick="printOfficeExpenses()">📄 PDF</button></div>${financialSchemaNotice()}<div class="panel"><div class="grid2"><div class="form-group"><label>من</label><input id="officeFrom" type="date" value="${from}" onchange="renderOfficeExpenses(document.getElementById('mainContent'))"></div><div class="form-group"><label>إلى</label><input id="officeTo" type="date" value="${to}" onchange="renderOfficeExpenses(document.getElementById('mainContent'))"></div></div><div class="form-group"><label>الفئة</label><select id="officeCat" onchange="renderOfficeExpenses(document.getElementById('mainContent'))"><option value="">كل الفئات</option>${cats.map(x=>`<option ${x===cat?'selected':''}>${esc(x)}</option>`).join('')}</select></div><b>إجمالي الفترة: ${fmtMoney(moneyTotal(rows))} ج.م</b></div><div class="panel" style="margin-top:14px"><div class="tablewrap"><table><thead><tr><th>التاريخ</th><th>الفئة</th><th>الوصف</th><th>المبلغ</th><th>الدفع</th><th>ملاحظات</th><th>إجراء</th></tr></thead><tbody>${rows.map(x=>`<tr><td>${esc(x.expense_date)}</td><td>${esc(x.category)}</td><td>${esc(x.description)}</td><td>${fmtMoney(x.amount)}</td><td>${esc(x.payment_method||'—')}</td><td>${esc(x.notes||'—')}</td><td>${x._voucher?'<span class="muted">من إذن صرف</span>':`${pcan('office-expenses','e')?`<button class="btn-ghost btn-sm" onclick="openOfficeExpenseForm('${x.id}')">تعديل</button>`:''}${pcan('office-expenses','d')?`<button class="btn-danger btn-sm" onclick="deleteOfficeExpense('${x.id}')">حذف</button>`:''}`}</td></tr>`).join('')||'<tr><td colspan="7" class="empty">لا توجد مصروفات</td></tr>'}</tbody></table></div></div>`;}
 async function deleteOfficeExpense(id){if(!pcan('office-expenses','d'))return denied();if(!confirm('هل تريد حذف مصروف المكتب؟'))return;const {error}=await db.from('office_expenses').delete().eq('id',id);if(error)return showToast('خطأ: '+error.message);navigateTo('office-expenses');}
 function officeScope(){const from=document.getElementById('officeFrom')?.value||'',to=document.getElementById('officeTo')?.value||'',cat=document.getElementById('officeCat')?.value||'';return officeExpenses.filter(x=>inRange(x.expense_date,from,to)&&(!cat||x.category===cat));}function exportOfficeExpenses(){exportRowsExcel('مصروفات_المكتب',['التاريخ','الفئة','الوصف','المبلغ','طريقة الدفع','ملاحظات'],officeScope().map(x=>[x.expense_date,x.category,x.description,x.amount,x.payment_method,x.notes]));}function printOfficeExpenses(){const r=officeScope();printFinancial('مصروفات المكتب',`<p>إجمالي: <b>${fmtMoney(moneyTotal(r))}</b> ج.م</p><div class="tablewrap"><table><thead><tr><th>التاريخ</th><th>الفئة</th><th>الوصف</th><th>المبلغ</th></tr></thead><tbody>${r.map(x=>`<tr><td>${esc(x.expense_date)}</td><td>${esc(x.category)}</td><td>${esc(x.description)}</td><td>${fmtMoney(x.amount)}</td></tr>`).join('')}</tbody></table></div>`)}
@@ -13627,6 +13681,116 @@ function ecPreview() {
   openReportPreview(title, RX_PDF_CSS + ecRlm(`<div class="pdf-header" data-report-title="${esc(title)}"><div><h1>Hamada Ahmed Ali — دورة الفحوصات الضريبية</h1><div class="sub">ACCOUNTING, AUDITING AND TAXATION</div></div><div class="meta">تاريخ التقرير: ${cairoToday()}</div></div>` + voucherMeta([['الممول', ecF.client || 'كل الممولين'], ['المحاسب', ecF.acc || (isGM() ? 'كل المحاسبين' : currentUser.name)], ['نوع الضريبة', ecF.tax || 'كل الضرايب'], ['عدد الفحوصات', String(rows.length)]]) + table), { wide: true });
 }
 function ecExcel() { const rows = ecRows(); if (!rows.length) return showToast('مفيش فحوصات بالفلاتر دي'); exportRowsExcel('دورة_الفحوصات', [...EC_HEAD, ...(isGM() ? EC_HEAD_GM : [])], rows.map(ecCells)); }
+
+/* ═══════════════════ نظرة عامة: الإدارة المالية (للمدير العام) والإدارة الضريبية ═══════════════════
+   مفيش جداول جديدة: كل رقم من نفس حساب صفحته الأصلية. الشهر بيغيّر حركة الشهر بس، والأرصدة والمتأخرات لحد النهارده */
+let finMonth = '', taxMonth = '';
+const gMonth = m => MONTHS_AR[+m.slice(5, 7) - 1], gDay = d => d ? d.split('-').reverse().join('/') : '—', gPrev = (m, n) => new Date(Date.UTC(+m.slice(0, 4), +m.slice(5, 7) - 1 - n, 1)).toISOString().slice(0, 7);
+const gHead = (t, p, b) => `<header class="g-h"><div><h1>${t}</h1><p>${p}</p></div><div class="sp">${b}</div></header>`;
+const gKpi = (t, v, x) => `<div><span>${t}</span><b>${v}</b><small>${x}</small></div>`;
+const gBox = (t, link, body) => `<section class="g-p"><h2>${t}${link || ''}</h2>${body}</section>`;
+const gLink = (t, js) => `<button type="button" class="g-l" onclick="${js}">${t}</button>`;
+const gTable = (heads, rows, empty) => rows.length ? `<table><thead><tr>${heads.map(([h, c]) => `<th${c ? ` class="${c}"` : ''}>${h}</th>`).join('')}</tr></thead><tbody>${rows.join('')}</tbody></table>` : `<div class="g-e">${empty}</div>`;
+const gDot = (c, t) => `<span class="g-s" style="--c:var(--${c})">${t}</span>`;
+const gTodo = rows => gBox('يتطلب إجراء', '', gTable([['البند'], ['الحالة', 'n']], rows.map(([t, sub, c, st, js]) => `<tr><td>${gLink(`<b>${esc(t)}</b>`, js)}<small>${esc(sub)}</small></td><td class="n">${gDot(c, esc(st))}</td></tr>`), 'لا توجد بنود تتطلب إجراء'));
+const gMonthInput = (v, js) => `<input type="month" aria-label="الشهر" value="${v}" onchange="if(this.value){${js}=this.value;navigateTo(currentView)}">`;
+
+/* ── الإدارة المالية ── */
+function finData() {
+  const m = finMonth, today = todayStr(), sum = (a, k = 'amount') => a.reduce((n, x) => n + (Number(x[k]) || 0), 0), inM = (a, k, mo) => a.filter(x => (x[k] || '').startsWith(mo));
+  const live = invoicesList.filter(i => i.status !== 'cancelled'), S = accountsSummaryData();
+  // إذن الصرف «مصروفات المكتب» موجود جوه officeExpenses، فمايتعدّش مرتين
+  const exp = [...stageFinancialLines().map(x => ({ date: x.date, doc: x.kind === 'مصروفات الإجراءات' ? 'مصروف إجراء' : 'رسوم إجراء', no: x.procedure, text: [x.client, x.description].filter(Boolean).join('، '), amount: x.amount })),
+    ...employeeDisbursements.filter(x => x.direction !== 'office').map(x => ({ date: x.transaction_date, doc: 'إذن صرف', no: x.voucher_no, text: [x.employee_name, x.expense_item || x.description].filter(Boolean).join('، '), amount: x.amount })),
+    ...officeExpenses.map(x => ({ date: x.expense_date, doc: 'مصروف مكتب', no: '', text: [x.category, x.description].filter(Boolean).join('، '), amount: x.amount }))];
+  const months = [5, 4, 3, 2, 1, 0].map(n => gPrev(m, n)), hist = months.map(mo => ({ mo, inv: sum(inM(live, 'issue_date', mo), 'total'), rec: sum(inM(cashReceipts, 'receipt_date', mo)) }));
+  const open = uncAlloc(today).map(x => ({ ...x, rem: Math.round((x.total - x.proc - x.acc) * 100) / 100, days: uncDays(x.i.issue_date, today), b: uncBucket(x.i.issue_date, today) })).filter(x => x.rem > 0.005);
+  const ages = uncLabels().map((label, b) => ({ label, v: open.filter(x => x.b === b).reduce((n, x) => n + x.rem, 0) }));
+  const cus = users.filter(u => u.status === 'approved').map(u => ({ u, b: custodyLedger(u).balance }));
+  const moves = [...live.map(i => ({ date: i.issue_date, doc: 'فاتورة', no: i.invoice_no, text: i.client_name, amount: i.total })), ...cashReceipts.map(x => ({ date: x.receipt_date, doc: 'إذن توريد', no: x.receipt_no, text: x.client_name, amount: x.amount })), ...exp]
+    .filter(x => (x.date || '').startsWith(m)).sort((a, b) => b.date.localeCompare(a.date));
+  return { m, S, hist, exp: sum(inM(exp, 'date', m)), prevExp: sum(inM(exp, 'date', gPrev(m, 1))), open, ages, openSum: open.reduce((n, x) => n + x.rem, 0), cus, cusSum: cus.reduce((n, x) => n + x.b, 0), moves,
+    drafts: draftInvoices.filter(i => isClaimInvoice(i) || (i.period_key || '') >= AUTO_INVOICE_START).length };
+}
+function finChart(hist) {
+  const sm = innerWidth < 640, W = sm ? 340 : 640, H = sm ? 220 : 250, L = sm ? 58 : 76, top = 20, bot = 28, max = Math.max(...hist.map(x => Math.max(x.inv, x.rec)), 1), p = 10 ** Math.floor(Math.log10(max)), step = [1, 2, 2.5, 5, 10].map(k => k * p / 2).find(s => s * 4 >= max) || p * 5;
+  const n = Math.ceil(max / step), y = v => H - bot - (H - top - bot) * v / (n * step), sw = (W - L) / hist.length, bw = sm ? 14 : 24;
+  const bar = (x, v, c) => { const h = y(0) - y(v), q = Math.min(4, h); return h > 0 ? `<path class="${c}" d="M${x},${y(0)}v${-(h - q)}q0,${-q} ${q},${-q}h${bw - 2 * q}q${q},0 ${q},${q}v${h - q}z"/>` : ''; };
+  return `<svg class="g-ch" viewBox="0 0 ${W} ${H}" role="img" aria-label="الفواتير الصادرة والمحصّل في آخر 6 شهور">${Array.from({ length: n + 1 }, (_, i) => i * step).map(v => `<line x1="0" x2="${W - L}" y1="${y(v)}" y2="${y(v)}" stroke="var(--${v ? 'line-soft' : 'muted'})"/><text x="${W}" y="${y(v) + 4}" direction="ltr" text-anchor="end">${fmtMoney(v)}</text>`).join('')}
+    ${hist.map((h, i) => { const c = W - L - sw * (i + .5), last = i === hist.length - 1; return `<g><title>${obMonthName(h.mo)}: فواتير ${fmtMoney(h.inv)}، محصّل ${fmtMoney(h.rec)}</title><rect class="h" x="${c - sw / 2}" y="${top}" width="${sw}" height="${H - top - bot}" fill-opacity=".5"/>${bar(c + 1, h.inv, 'f1')}${bar(c - bw - 1, h.rec, 'f2')}<text x="${c}" y="${H - 8}" text-anchor="middle">${gMonth(h.mo)}</text>
+      ${last && h.inv ? `<text class="v" x="${c + 1}" y="${y(h.inv) - 6}" direction="ltr" text-anchor="start">${fmtMoney(h.inv)}</text>` : ''}${last && h.rec && Math.abs(y(h.inv) - y(h.rec)) > 14 ? `<text class="v" x="${c - 3}" y="${y(h.rec) - 6}" direction="ltr" text-anchor="end">${fmtMoney(h.rec)}</text>` : ''}</g>`; }).join('')}</svg>`;
+}
+async function renderFinHome(el) {
+  if (!isGM()) return;
+  finMonth = finMonth || todayStr().slice(0, 7);
+  if (!el.querySelector('.g[data-p="fin"]')) el.innerHTML = '<div class="empty">جاري التحميل…</div>';
+  await Promise.all([fetchVoucherData(), uncLoadSettings()]); await fetchFinancialData();
+  if (currentView !== 'fin-home') return;
+  const d = finData(), now = d.hist[5], prev = d.hist[4], mn = gMonth(d.m), old = d.open.filter(x => x.days > 90).sort((a, b) => b.days - a.days), neg = d.cus.filter(x => x.b < -0.005), held = d.cus.filter(x => Math.abs(x.b) > 0.005).length;
+  const todo = [...(d.drafts ? [['فواتير بانتظار التأكيد', 'مراجعة المسودات وإصدارها', 'second', String(d.drafts), "navigateTo('invoices')"]] : []),
+    ...old.slice(0, 3).map(x => [`فاتورة ${x.i.invoice_no}`, `${x.i.client_name}، المتبقي ${fmtMoney(x.rem)}`, 'bad', obDays(x.days), `viewInvoice('${esc(x.i.id)}')`]),
+    ...(old.length > 3 ? [['فواتير أخرى مضى عليها أكثر من 90 يومًا', 'في صفحة غير المحصّلة', 'bad', String(old.length - 3), "navigateTo('uncollected')"]] : []),
+    ...neg.map(x => [`عهدة ${x.u.name}`, `المصروف أكبر من المستلم بمبلغ ${fmtMoney(-x.b)}`, 'second', 'رصيد سالب', `viewEmployeeCustody('${esc(x.u.id)}')`])];
+  const debt = d.S.rows.filter(r => r.balance > 0.005).slice(0, 5);
+  el.innerHTML = `<div class="g" data-p="fin">${gHead('الإدارة المالية', `حركة ${obMonthName(d.m)}، والأرصدة حتى ${gDay(todayStr())}. المبالغ بالجنيه المصري`, `${gMonthInput(d.m, 'finMonth')}<button class="g-b" onclick="finExport()">تصدير</button>
+      <details class="g-menu"><summary class="g-b">تسجيل حركة ▾</summary><div onclick="this.parentNode.open=false"><button type="button" onclick="openReceiptVoucher()">إذن توريد</button><button type="button" onclick="openDisbursementVoucher()">إذن صرف</button><button type="button" onclick="openDepositModal()">إيداع عهدة</button><button type="button" onclick="openOfficeExpenseForm()">مصروف مكتب</button></div></details>
+      <button class="g-b p" onclick="openInvoiceBuilder()">إصدار فاتورة</button>`)}
+    ${voucherNotice()}${financialSchemaNotice()}
+    <div class="g-k">${gKpi('المستحق على الممولين', fmtMoney(d.S.debt), 'الفواتير والرسوم والمصروفات ناقص التوريدات')}${gKpi(`المحصّل في ${mn}`, fmtMoney(now.rec), `${gMonth(prev.mo)}: ${fmtMoney(prev.rec)}`)}${gKpi(`مصروفات ${mn}`, fmtMoney(d.exp), `${gMonth(prev.mo)}: ${fmtMoney(d.prevExp)}`)}${gKpi('أرصدة العهد', fmtMoney(d.cusSum), `عدد الموظفين: ${held}`)}</div>
+    <div class="g-r">${gBox('الفواتير والتحصيل', '<span class="g-lg"><span><i style="background:var(--accent)"></i>فواتير صادرة</span><span><i style="background:var(--second)"></i>محصّل</span></span>', finChart(d.hist))}
+      ${gBox('أعمار الفواتير غير المحصّلة', gLink('التفاصيل', "navigateTo('uncollected')"), d.open.length ? d.ages.filter(a => a.v).map(a => `<div class="g-a"><div><span>${esc(a.label)}</span><b>${fmtMoney(a.v)}</b></div><i><u style="width:${a.v / d.openSum * 100}%"></u></i></div>`).join('') + `<div class="g-a" style="border-top:1px solid var(--line);margin-top:8px"><div><b>الإجمالي (عدد الفواتير: ${d.open.length})</b><b>${fmtMoney(d.openSum)}</b></div></div>` : '<div class="g-e">لا توجد فواتير غير محصّلة</div>')}</div>
+    <div class="g-r e">${gBox('أعلى الأرصدة المدينة', gLink('كل الحسابات', "navigateTo('accounts-summary')"), gTable([['الممول'], ['الرصيد'], ['', 'n']], debt.map(r => `<tr><td><b>${esc(r.name)}</b></td><td>${fmtMoney(r.balance)}</td><td class="n"><button type="button" class="g-l" data-s="c:${esc(r.name)}" onclick="openStatementFor(this.dataset.s)">كشف الحساب</button></td></tr>`), 'لا توجد أرصدة مدينة'))}${gTodo(todo)}</div>
+    ${gBox(`حركات ${mn}`, `<span class="m" style="font-size:13.5px;font-weight:400">${d.moves.length > 10 ? `آخر 10 من ${d.moves.length}` : ''}</span>`, gTable([['التاريخ'], ['المستند'], ['الرقم', 'hm'], ['البيان'], ['المبلغ', 'n']], d.moves.slice(0, 10).map(x => `<tr><td class="m">${gDay(x.date)}</td><td>${esc(x.doc)}</td><td class="hm m">${esc(x.no || '—')}</td><td>${esc(x.text || '—')}</td><td class="n">${fmtMoney(x.amount)}</td></tr>`), 'لا توجد حركات في هذا الشهر'))}</div>`;
+}
+function finExport() {
+  const d = finData(), T = (h, r) => vTable(h, r.map(x => `<tr>${x.map(v => `<td>${typeof v === 'number' ? fmtMoney(v) : esc(v)}</td>`).join('')}</tr>`), 'لا توجد بيانات'), title = `الإدارة المالية - ${obMonthName(d.m)}`;
+  openReportPreview(title, `<h1>${esc(title)}</h1><p class="muted">الأرصدة حتى ${gDay(todayStr())}، والمبالغ بالجنيه المصري</p>` + T(['البند', 'المبلغ'], [['المستحق على الممولين', d.S.debt], ['الفواتير الصادرة في الشهر', d.hist[5].inv], ['المحصّل في الشهر', d.hist[5].rec], ['مصروفات الشهر', d.exp], ['أرصدة العهد', d.cusSum]])
+    + '<h2>أعمار الفواتير غير المحصّلة</h2>' + T(['العمر', 'المبلغ'], [...d.ages.map(a => [a.label, a.v]), ['الإجمالي', d.openSum]]) + '<h2>الأرصدة المدينة</h2>' + T(['الممول', 'الرصيد'], d.S.rows.filter(r => r.balance > 0.005).map(r => [r.name, r.balance]))
+    + `<h2>حركات ${esc(obMonthName(d.m))}</h2>` + T(['التاريخ', 'المستند', 'الرقم', 'البيان', 'المبلغ'], d.moves.map(x => [x.date, x.doc, x.no || '—', x.text || '—', Number(x.amount) || 0])));
+}
+
+/* ── الإدارة الضريبية ── */
+const TAX_HOME_ST = [['ok', 'accent'], ['pay', 'second'], ['op', 'muted'], ['la', 'bad']];
+function taxHomeData() {
+  const today = cairoToday(), all = obTasks(), inM = all.filter(t => t.due_date.startsWith(taxMonth)), late = all.filter(t => obState(t, today) === 'la').sort((a, b) => a.due_date.localeCompare(b.due_date));
+  const kinds = OB_COLS.map(k => ({ k, l: inM.filter(t => t.tax_kind === k) })).filter(x => x.l.length), up = {};
+  all.filter(t => obState(t, today) === 'op').forEach(t => { const key = [t.due_date, t.tax_kind, t.tax_period].join('|'); (up[key] = up[key] || { t, n: 0 }).n++; });
+  const ses = examRowsData({ stage: '', tax: '', client: '', scope: 'dated', open: 'open', from: '', to: '' }), week = examAddDays(today, 7);
+  return { today, inM, kinds, late, up: Object.values(up).sort((a, b) => a.t.due_date.localeCompare(b.t.due_date)).slice(0, 6), next: ses.filter(r => r.date >= today), week: ses.filter(r => r.date >= today && r.date <= week).length,
+    missed: ses.filter(r => r.date < today), sap: sapReady === true && sapChecks.length ? sapLeft(sapChecks[0]) : 0, rx: rxReady === true ? rxRows(true) : null };
+}
+async function renderTaxHome(el) {
+  taxMonth = taxMonth || cairoToday().slice(0, 7);
+  if (!el.querySelector('.g[data-p="tax"]')) el.innerHTML = '<div class="empty">جاري التحميل…</div>';
+  await rxLoad(); if (currentView !== 'tax-home') return;
+  const d = taxHomeData(), mn = gMonth(taxMonth), n = s => obCount(d.inM, s), old = d.late.filter(t => t.due_date.slice(0, 7) < taxMonth).length, rx = k => d.rx.filter(r => r.kind === k).length, ob = routeAllowed('obligations');
+  const bar = l => `<div class="g-o">${TAX_HOME_ST.map(([s, c]) => { const v = obCount(l, s); return v ? `<span style="flex:${v};background:var(--${c})"></span>` : ''; }).join('')}</div>`;
+  const cells = l => `<td class="c">${l.length}</td>${TAX_HOME_ST.map(([s]) => { const v = obCount(l, s); return `<td class="c${s === 'la' && v ? ' neg' : ''}${s === 'pay' || s === 'op' ? ' hm' : ''}">${v}</td>`; }).join('')}<td class="n hm">${bar(l)}</td>`;
+  const todo = [...d.late.slice(0, 4).map(t => [tName(t), [t.client, obAcc(t)].filter(Boolean).join('، '), 'bad', obText(t), `openTaxData('${esc(t.id)}')`]),
+    ...(d.late.length > 4 ? [['التزامات متأخرة أخرى', 'في جدول الالتزامات', 'bad', String(d.late.length - 4), "obGo({st:'la',client:''})"]] : []),
+    ...d.missed.slice(0, 2).map(r => [r.kind, [r.client, r.assignee].filter(Boolean).join('، '), 'second', examLeft(r.date), "navigateTo('exam-sessions')"]),
+    ...(d.sap ? [['متابعة منظومة الساب', `متابعة ${sapDayName(sapChecks[0])}`, 'second', `باقي ${d.sap} ممول`, "sapTab='task';sapDay=sapChecks[0];navigateTo('sap-check')"]] : [])];
+  el.innerHTML = `<div class="g" data-p="tax">${gHead('الإدارة الضريبية', `التزامات ${obMonthName(taxMonth)}، والمتأخرات والمواعيد حتى ${gDay(d.today)}`, `${gMonthInput(taxMonth, 'taxMonth')}<button class="g-b" onclick="taxHomeExport()">تصدير</button>
+      ${routeAllowed('exam-sessions') ? '<button class="g-b" onclick="taxAddSession()">إضافة جلسة</button>' : ''}${routeAllowed('tax-position') ? `<button class="g-b p" onclick="navigateTo('tax-position')">الموقف الضريبي</button>` : ''}`)}
+    <div class="g-k">${gKpi('التزامات لم تكتمل', d.inM.length - n('ok'), `من ${d.inM.length} في ${mn}`)}${gKpi('متأخرة', d.late.length, old ? `منها ${old} من شهور سابقة` : 'فات ميعادها')}${gKpi('جلسات وطعون', d.week, 'خلال 7 أيام')}${gKpi('فحوصات مطلوبة', d.rx ? rx('req') : '—', d.rx ? `فحوصات جارية: ${rx('exam')}` : 'البيانات غير متاحة')}</div>
+    <div style="margin-bottom:18px">${gBox(`التزامات ${mn}`, ob ? gLink('جدول الالتزامات', `obGo({month:'${taxMonth}',st:'',client:''})`) : '', `<div class="g-lg" style="margin-bottom:8px">${TAX_HOME_ST.map(([s, c]) => `<span><i style="background:var(--${c})"></i>${OB_ST[s][0]}</span>`).join('')}</div>` + gTable([['الالتزام'], ['المطلوب', 'c'], ['اكتمل', 'c'], ['ناقص سداد أو بيانات', 'c hm'], ['في الميعاد', 'c hm'], ['متأخر', 'c'], ['الموقف', 'n hm']],
+      d.kinds.length ? [...d.kinds.map(x => `<tr><td><b>${esc(ALL_TAX_KINDS[x.k])}</b></td>${cells(x.l)}</tr>`), `<tr class="t"><td>الإجمالي</td>${cells(d.inM)}</tr>`] : [], 'لا توجد التزامات ميعادها في هذا الشهر'))}</div>
+    <div class="g-r e">${gBox('الجلسات ومواعيد الطعن', routeAllowed('exam-sessions') ? gLink('كل المواعيد', "navigateTo('exam-sessions')") : '', gTable([['الموضوع'], ['المحاسب', 'hm'], ['التاريخ', 'n']], d.next.slice(0, 5).map(r => `<tr><td><b>${esc(r.kind)}</b><small>${esc(r.client || '')}</small></td><td class="hm">${esc(r.assignee || '—')}</td><td class="n">${gDay(r.date)}<small>${esc(examLeft(r.date))}</small></td></tr>`), 'لا توجد جلسات أو مواعيد قادمة'))}${gTodo(todo)}</div>
+    ${gBox('المواعيد القانونية القادمة', '', gTable([['الإقرار'], ['آخر ميعاد'], ['لم يُقدَّم بعد', 'n']], d.up.map(({ t, n }) => `<tr><td><b>${esc(ALL_TAX_KINDS[t.tax_kind])}</b><small>${esc(taxPeriodLabel(t.tax_period))}</small></td><td class="m">${gDay(t.due_date)}</td><td class="n">${n}</td></tr>`), 'لا توجد مواعيد قادمة'))}</div>`;
+}
+// الجلسة بتتسجل على مهمة الفحص نفسها، فبنختار المهمة ونفتحها
+function taxAddSession() {
+  const l = tasks.filter(t => isExamTask(t.title) && isOpen(t) && canEditTask(t)).sort((a, b) => (a.client || '').localeCompare(b.client || '', 'ar'));
+  if (!l.length) return showToast('لا توجد مهام فحص مفتوحة تقدر تعدّلها');
+  openVModal('taxSes', 'إضافة جلسة', `<div class="form-group"><label>مهمة الفحص *</label><select id="taxSesTask">${l.map(t => `<option value="${esc(t.id)}">${esc([t.client, tName(t)].filter(Boolean).join(' - '))}</option>`).join('')}</select></div><p class="muted" style="margin:0 0 14px">هتتفتح المهمة، واكتب حالة الفحص وميعاد الجلسة في «خصائص الفحص».</p>
+    <button class="btn-primary" onclick="const id=document.getElementById('taxSesTask').value;document.getElementById('taxSes').remove();editTask(id)">فتح المهمة</button>`);
+}
+function taxHomeExport() {
+  const d = taxHomeData(), T = (h, r) => vTable(h, r.map(x => `<tr>${x.map(v => `<td>${esc(v)}</td>`).join('')}</tr>`), 'لا توجد بيانات'), title = `الإدارة الضريبية - ${obMonthName(taxMonth)}`, row = l => [l.length, ...TAX_HOME_ST.map(([s]) => obCount(l, s))];
+  openReportPreview(title, `<h1>${esc(title)}</h1><h2>الالتزامات</h2>` + T(['الالتزام', 'المطلوب', ...TAX_HOME_ST.map(([s]) => OB_ST[s][0])], d.inM.length ? [...d.kinds.map(x => [ALL_TAX_KINDS[x.k], ...row(x.l)]), ['الإجمالي', ...row(d.inM)]] : [])
+    + '<h2>المتأخرات</h2>' + T(['الممول', 'الالتزام', 'المحاسب', 'آخر ميعاد', 'الحالة'], d.late.map(t => [t.client, tName(t), obAcc(t), t.due_date, obText(t)])) + '<h2>الجلسات ومواعيد الطعن</h2>' + T(['التاريخ', 'الموضوع', 'الممول', 'المحاسب'], d.next.map(r => [r.date, r.kind, r.client || '', r.assignee || '—']))
+    + '<h2>المواعيد القانونية القادمة</h2>' + T(['الإقرار', 'الفترة', 'آخر ميعاد', 'لم يُقدَّم بعد'], d.up.map(({ t, n }) => [ALL_TAX_KINDS[t.tax_kind], taxPeriodLabel(t.tax_period), t.due_date, n])));
+}
 
 /* ═══════════════════ الفحوصات الضريبية المطلوبة (sql/required-exams.sql) ═══════════════════
    السنوات المطلوبة لكل ممول وكل ضريبة = من السنة اللي بعد آخر فحص لحد آخر فترة ضريبية خلصت، من غير اللي سقط بالتقادم واللي ليه مهمة فحص مفتوحة.

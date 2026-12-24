@@ -694,3 +694,48 @@ test('مرتبي: «انخفض دخلك» بيوضّح السبب، والأرق
   await expect(page.locator('.ix')).toContainText('كامل الدخل المتاح لك');
   expect(errors).toEqual([]);
 });
+
+test('الإدارة المالية والضريبية: القايمة والأرقام', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('gmDailyShown:u-gm', new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Cairo' }).format(new Date())));     // من غير تقرير امبارح فوق الصفحة
+  const errors = await openApp(page, 'gm');
+  await expect(page.locator('#sidebarNav .nav-top')).toHaveText([/الإدارة الضريبية/, /الإدارة المالية/]);
+  await expect(page.locator('#sidebarNav .nav-sub.open')).toHaveCount(0);
+  // كل صفحة ليها مكان واحد في القايمة، ومفيش صفحة ضاعت من التقسيم
+  const where = await page.evaluate(() => Object.fromEntries(navList().filter(s => s.group).map(s => [s.key, s.pages.map(p => p[0])])));
+  expect(where['fin-inv']).toEqual(['invoices', 'claims', 'uncollected']);
+  expect(where['fin-cash']).toEqual(['custody', 'cash-vouchers', 'office-expenses', 'financial']);
+  expect(where['tax-ob']).toEqual(['obligations', 'client-obligations']);
+  await page.locator('#sidebarNav .nav-top', { hasText: 'الإدارة المالية' }).click();
+  await expect(page.locator('.g[data-p="fin"] h1')).toHaveText('الإدارة المالية');
+  await expect(page.locator('#sidebarNav .nav-sub.open .nav-item')).toHaveCount(6);
+  const d = await page.evaluate(() => {
+    invoicesList = [{ id: 'a', client_name: 'م', invoice_no: '1', issue_date: '2026-11-05', total: 1000, status: 'issued', items: [] }, { id: 'b', client_name: 'م', invoice_no: '2', issue_date: '2026-12-05', total: 500, status: 'paid', items: [] }, { id: 'c', client_name: 'م', invoice_no: '3', issue_date: '2026-12-06', total: 900, status: 'cancelled', items: [] }];
+    cashReceipts = [{ id: 'r', client_name: 'م', receipt_date: '2026-12-07', mode: 'on_account', amount: 1200 }];
+    employeeDisbursements = [{ id: 'd1', transaction_date: '2026-12-08', amount: 50, direction: 'office', employee_name: 'x' }, { id: 'd2', transaction_date: '2026-12-08', amount: 30, employee_name: 'x' }];
+    officeExpenses = mergeOfficeVouchers([{ expense_date: '2026-12-01', amount: 20 }], employeeDisbursements); finMonth = '2026-12';
+    const f = finData(); return { debt: f.S.debt, open: f.openSum, exp: f.exp, inv: f.hist[5].inv, rec: f.hist[5].rec, prev: f.hist[4].inv };
+  });
+  expect(d).toEqual({ debt: 300, open: 300, exp: 100, inv: 500, rec: 1200, prev: 1000 });     // إذن المكتب بيتعدّ مرة واحدة
+  await page.evaluate(() => { document.getElementById('mainContent').innerHTML = '<div id="invoicesBody"></div>'; renderInvoicesTab(); });
+  await expect(page.locator('#invoicesBody .dep-box')).toContainText('المحصّل: 1,200');
+  await page.evaluate(() => navigateTo('fin-home'));
+  await page.getByRole('button', { name: 'تصدير' }).click();
+  await expect(page.locator('#rpPreview')).toContainText('أعمار الفواتير غير المحصّلة');
+  await page.evaluate(() => { document.getElementById('rpPreview').remove(); navigateTo('tax-home'); });
+  await expect(page.locator('.g[data-p="tax"] h1')).toHaveText('الإدارة الضريبية');
+  await page.setViewportSize({ width: 390, height: 800 });
+  await expect(page.locator('#groupTabs button.active')).toHaveText('نظرة عامة');
+  await expect(page.locator('#mobileNav .mob-item.active')).toHaveText(/الإدارة الضريبية/);
+  expect(errors).toEqual([]);
+});
+
+test('الموظف مايشوفش الإدارة المالية', async ({ page }) => {
+  const errors = await openApp(page, 'worker');
+  const r = await page.evaluate(() => { navigateTo('fin-home'); return [routeAllowed('fin-home'), document.getElementById('mainContent').innerText, navList().filter(s => s.group).length, navList().find(s => s.key === 'my-money').pages.map(p => p[0])]; });
+  expect(r[0]).toBe(false); expect(r[1]).toContain('غير مصرّح'); expect(r[2]).toBe(0); expect(r[3]).toEqual(['my-custody', 'cash-vouchers']);
+  // مدير معاه صلاحيات المالية من غير بيانات الإيراد: بيشوف العهد والمصروفات بس، من غير أرقام الفواتير
+  const m = await page.evaluate(() => { Object.assign(currentUser, { role: 'admin', acts: { custody: 'v', financial: 'v', 'office-expenses': 'v', 'chart-accounts': 'v' } }); buildSidebar(); return navList().filter(s => s.group === 'fin').map(s => s.pages.map(p => p[0])); });
+  expect(m).toEqual([['custody', 'cash-vouchers', 'office-expenses', 'financial'].filter(x => m[0].includes(x)), ['chart-accounts']]);
+  expect(m.flat()).not.toContain('invoices');
+  expect(errors).toEqual([]);
+});
