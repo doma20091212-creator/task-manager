@@ -952,6 +952,26 @@ test('مهمة الفحص سطر واحد بكل نواقصها، وتكليفه
 });
 
 // ── الفحص اكتمل في أنهي مرحلة ──
+test('تفاصيل المهمة جنبها: السنين للفحص بس، والمرحلة والمراجع في كل الصفحات والتقارير', async ({ page }) => {
+  await dqSet(page, null); const errors = await openApp(page, 'gm'); await dqSeed(page);
+  await page.evaluate(() => {
+    const b = { ...tasks[1], assignee: 'منى', reviewer: 'سامي', due_date: todayStr(), completed_date: null, status: 'قيد التنفيذ' }, ex = (status, ended) => ({ tax: 'ضريبة الدخل', years_from: '2018', years_to: '2019', method: 'regular', status, ...(ended ? { result: { ended } } : {}) });
+    window.__t = tasks = [{ ...b, id: 'd1', title: 'فحص ضريبة الدخل', exam: ex('appeal_committee') }, { ...b, id: 'd2', title: 'فحص ضريبة الدخل', status: 'مكتمل', completed_date: todayStr(), exam: ex('', 'المأمورية') },
+      { ...b, id: 'd3', title: 'إقرار', exam: { years_from: '2018', years_to: '2019' } }, { ...b, id: 'd4', title: 'فحص ضريبة الدخل', exam: null, reviewer: '' }];
+    fetchTasks = async () => { tasks = window.__t.slice(); };
+  });
+  expect(await page.evaluate(() => tasks.map(t => taskInfo(t, 1)))).toEqual(['الفحص حاليًا في: لجنة الطعن · المراجع: سامي', 'اكتمل: اتفاق مباشر مع المأمورية · المراجع: سامي', 'المراجع: سامي', 'سنوات الفحص غير مسجلة · مرحلة الفحص غير مسجلة']);
+  expect(await page.evaluate(() => taskTxt(tasks[2]).includes('2018'))).toBe(false);      // السنين للفحص بس
+  const main = page.locator('#mainContent');
+  for (const v of ['tasks-home', 'tasks-all', 'tasks-today', 'task-review', 'gm-daily']) {
+    await page.evaluate(v => navigateTo(v), v); if (v === 'task-review') await page.evaluate(() => { window.__t.forEach(t => { if (t.id === 'd1') t.status = ST_FIN; }); tasks = window.__t.slice(); navigateTo('task-review'); });
+    if (v === 'gm-daily') { await page.evaluate(() => { const h = gmDailyHtml(gmDailyData(cairoToday())); if (!h.includes('2018 – 2019 — الفحص حاليًا في: لجنة الطعن · المراجع: سامي')) throw new Error('daily'); }); continue; }
+    await expect(main, v).toContainText('2018 – 2019'); await expect(main, v).toContainText('الفحص حاليًا في: لجنة الطعن'); await expect(main, v).toContainText('سامي');
+  }
+  await page.evaluate(() => openStagesModal('d2')); await expect(page.locator('#stagesMeta')).toContainText('اكتمل: اتفاق مباشر مع المأمورية');
+  const m = await page.evaluate(() => eisMatrixHtml(tasks)); expect(m).toContain('الفحص حاليًا في: لجنة الطعن'); expect(m).toContain('2018 – 2019');
+  expect(errors).toEqual([]);
+});
 test('الفحص المكتمل: مرحلة الاكتمال بدل مرحلة الفحص، والسنة جنب الاسم', async ({ page }) => {
   await dqSet(page, null); const errors = await openApp(page, 'gm'); await dqSeed(page);
   const r = await page.evaluate(() => {
