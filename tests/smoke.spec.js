@@ -698,7 +698,8 @@ test('مرتبي: «انخفض دخلك» بيوضّح السبب، والأرق
 test('الإدارة المالية والضريبية: القايمة والأرقام', async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem('gmDailyShown:u-gm', new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Cairo' }).format(new Date())));     // من غير تقرير امبارح فوق الصفحة
   const errors = await openApp(page, 'gm');
-  await expect(page.locator('#sidebarNav .nav-top')).toHaveText([/الإدارة الضريبية/, /الإدارة المالية/]);
+  await expect(page.locator('#sidebarNav .nav-top')).toHaveText([/المهام/, /الإدارة الضريبية/, /الممولين/, /الإدارة المالية/, /الموارد البشرية/, /التقارير/]);
+  expect(await page.evaluate(() => navSections().office.slice(0, 3).map(s => s.key))).toEqual(['home', 'day', 'messages']);
   await expect(page.locator('#sidebarNav .nav-sub.open')).toHaveCount(0);
   // كل صفحة ليها مكان واحد في القايمة، ومفيش صفحة ضاعت من التقسيم
   const where = await page.evaluate(() => Object.fromEntries(navList().filter(s => s.group).map(s => [s.key, s.pages.map(p => p[0])])));
@@ -707,7 +708,7 @@ test('الإدارة المالية والضريبية: القايمة والأ�
   expect(where['tax-ob']).toEqual(['obligations', 'client-obligations', 'tax-amounts']);
   await page.locator('#sidebarNav .nav-top', { hasText: 'الإدارة المالية' }).click();
   await expect(page.locator('.g[data-p="fin"] h1')).toHaveText('الإدارة المالية');
-  await expect(page.locator('#sidebarNav .nav-sub.open .nav-item')).toHaveCount(6);
+  await expect(page.locator('#sidebarNav .nav-sub.open .nav-item')).toHaveCount(5);
   const d = await page.evaluate(() => {
     invoicesList = [{ id: 'a', client_name: 'م', invoice_no: '1', issue_date: '2026-11-05', total: 1000, status: 'issued', items: [] }, { id: 'b', client_name: 'م', invoice_no: '2', issue_date: '2026-12-05', total: 500, status: 'paid', items: [] }, { id: 'c', client_name: 'م', invoice_no: '3', issue_date: '2026-12-06', total: 900, status: 'cancelled', items: [] }];
     cashReceipts = [{ id: 'r', client_name: 'م', receipt_date: '2026-12-07', mode: 'on_account', amount: 1200 }];
@@ -716,8 +717,17 @@ test('الإدارة المالية والضريبية: القايمة والأ�
     const f = finData(); return { debt: f.S.debt, open: f.openSum, exp: f.exp, inv: f.hist[5].inv, rec: f.hist[5].rec, prev: f.hist[4].inv };
   });
   expect(d).toEqual({ debt: 300, open: 300, exp: 100, inv: 500, rec: 1200, prev: 1000 });     // إذن المكتب بيتعدّ مرة واحدة
-  await page.evaluate(() => { document.getElementById('mainContent').innerHTML = '<div id="invoicesBody"></div>'; renderInvoicesTab(); });
-  await expect(page.locator('#invoicesBody .dep-box')).toContainText('المحصّل: 1,200');
+  // الفواتير والتوريدات في جدول واحد، وحالة كل فاتورة من التوريدات
+  const inv = await page.evaluate(async () => {
+    const I = invoicesList, C = cashReceipts; invFilter = { kind: '', q: '', status: '', month: '2026-12' };
+    navigateTo('invoices'); await new Promise(r => setTimeout(r, 400)); invoicesList = I; cashReceipts = C; renderInvoicesTab();
+    const list = () => invRows().shown.map(x => [x.i ? 'inv' : 'rec', invStat(x)[1]]), out = [list(), document.getElementById('invKpi').innerText];
+    invFilter.kind = 'rec'; out.push(list().length); invFilter.kind = 'inv'; invFilter.month = ''; out.push(list().map(x => x[1])); invFilter.status = 'part'; out.push(list().length);
+    invFilter = { kind: '', q: '', status: '', month: null }; return out;
+  });
+  expect(inv[0].slice(0, 1)).toEqual([['rec', 'مورَّد']]); expect(inv[0]).toContainEqual(['inv', 'باقي 300']);
+  expect(inv[1]).toContain('1,200'); expect(inv[1]).toContain('300');
+  expect(inv[2]).toBe(1); expect(inv[3]).toContain('محصّلة'); expect(inv[4]).toBe(1);
   await page.evaluate(() => navigateTo('fin-home'));
   await page.getByRole('button', { name: 'تصدير' }).click();
   await expect(page.locator('#rpPreview')).toContainText('أعمار الفواتير غير المحصّلة');
@@ -731,7 +741,7 @@ test('الإدارة المالية والضريبية: القايمة والأ�
 
 test('الموظف مايشوفش الإدارة المالية', async ({ page }) => {
   const errors = await openApp(page, 'worker');
-  const r = await page.evaluate(() => { navigateTo('fin-home'); return [routeAllowed('fin-home'), document.getElementById('mainContent').innerText, navList().filter(s => s.group).length, navList().find(s => s.key === 'my-money').pages.map(p => p[0])]; });
+  const r = await page.evaluate(() => { navigateTo('fin-home'); return [routeAllowed('fin-home'), document.getElementById('mainContent').innerText, navList().filter(s => s.group === 'fin').length, navList().find(s => s.key === 'my-money').pages.map(p => p[0])]; });
   expect(r[0]).toBe(false); expect(r[1]).toContain('غير مصرّح'); expect(r[2]).toBe(0); expect(r[3]).toEqual(['my-custody', 'cash-vouchers']);
   // مدير معاه صلاحيات المالية من غير بيانات الإيراد: بيشوف العهد والمصروفات بس، من غير أرقام الفواتير
   const m = await page.evaluate(() => { Object.assign(currentUser, { role: 'admin', acts: { custody: 'v', financial: 'v', 'office-expenses': 'v', 'chart-accounts': 'v' } }); buildSidebar(); return navList().filter(s => s.group === 'fin').map(s => s.pages.map(p => p[0])); });
@@ -743,7 +753,12 @@ test('الموظف مايشوفش الإدارة المالية', async ({ page 
 test('كل تقرير في مكان واحد: الضريبي والمالي مش مكررين في «التقارير»', async ({ page }) => {
   const errors = await openApp(page, 'gm');
   await page.evaluate(() => { hasTax = true; navigateTo('reports'); });
-  await expect(page.locator('.report-tabs button')).toHaveText([/التقرير اليومي الشامل/, /إنجازات الموظفين/, /تقرير الساعات/, /تقرير المهام والمكافآت/]);
+  await expect(page.locator('.g[data-p="rep"] h1')).toHaveText('التقارير');
+  await expect(page.locator('#sidebarNav .nav-sub.open .nav-item')).toHaveText([/نظرة عامة/, /أداء الموظفين/, /المهام والمكافآت/]);
+  // فلتر الإنجازات والساعات واحد: الموظف والفترة بينتقلوا بين الصفحتين
+  const f = await page.evaluate(() => { const u = users.find(x => !x.is_gm); repF = { from: '2026-12-01', to: '2026-12-10' }; repOpen(u.id); const a = [dailyReportFilters.employee === u.name, dailyReportFilters.from]; setDailyFilter('to', '2026-12-05'); return [...a, hrsF.to, hrsF.emp === u.id, navPage()]; });
+  expect(f).toEqual([true, '2026-12-01', '2026-12-05', true, 'rep-done']);
+  await expect(page.locator('#sectionTabs button')).toHaveText([/تقييم المحاسبين/, /الإنجازات/, /الساعات/]);
   for (const v of ['tax-position', 'client-statement', 'tax-amounts']) {
     await page.evaluate(v => navigateTo(v), v);
     await expect(page.locator('#reportBody')).not.toBeEmpty();
@@ -759,5 +774,32 @@ test('كل تقرير في مكان واحد: الضريبي والمالي مش
     await expect(page.locator('body')).not.toHaveClass(/rep-en/);
     await page.evaluate(() => setRepLang('ar'));
   }
+  expect(errors).toEqual([]);
+});
+
+test('نظرة عامة في كل قسم، والتقرير اليومي الشامل للمدير العام بس', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('gmDailyShown:u-gm', new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Cairo' }).format(new Date())));
+  const errors = await openApp(page, 'gm');
+  for (const g of ['tasks', 'tax', 'cl', 'fin', 'hr', 'rep']) {
+    await page.locator(`#sidebarNav .nav-top[data-group="${g}"]`).click();
+    await expect(page.locator('#sidebarNav .nav-sub.open .nav-item.active')).toHaveText('نظرة عامة');
+    await expect(page.locator('#mainContent .g .g-k')).toBeVisible();
+    await page.locator('#mainContent').getByRole('button', { name: /^تصدير/ }).click();
+    await page.evaluate(() => document.getElementById('rpPreview').remove());
+  }
+  await page.locator('#sidebarNav .nav-item[data-sec="day"]').click();
+  await expect(page.locator('.g[data-p="day"] h1')).toHaveText('التقرير اليومي الشامل');
+  await page.getByRole('button', { name: 'معاينة وطباعة' }).click();
+  await expect(page.locator('#rpPreview')).toContainText('ملخص اليوم');
+  await page.evaluate(() => document.getElementById('rpPreview').remove());
+  // صفحات الموارد البشرية: القسم والتبويب المظللين مطابقين للصفحة
+  await page.evaluate(() => navigateTo('hr-permits'));
+  await expect(page.locator('#sectionTabs button.active')).toHaveText(/طلبات الإذن/);
+  await expect(page.locator('#sidebarNav .nav-sub .nav-item.active')).toHaveText(/الحضور والأذون/);
+  await page.evaluate(() => navigateTo('rep-tasks'));
+  await expect(page.locator('#mtCount')).not.toHaveText('');
+  // الموظف: لا تقرير شامل ولا نظرة عامة، والتقييم ظاهر له
+  const w = await page.evaluate(() => { currentUser = { ...users.find(u => !u.is_gm), acts: undefined }; buildSidebar(); return ['gm-daily', 'tasks-home', 'clients-home', 'hr-home', 'rep-home', 'ratings'].map(routeAllowed); });
+  expect(w).toEqual([false, false, false, false, false, true]);
   expect(errors).toEqual([]);
 });
