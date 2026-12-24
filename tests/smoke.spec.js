@@ -960,19 +960,22 @@ test('تفاصيل المهمة جنبها: السنين للفحص بس، وا�
       { ...b, id: 'd3', title: 'إقرار', exam: { years_from: '2018', years_to: '2019' } }, { ...b, id: 'd4', title: 'فحص ضريبة الدخل', exam: null, reviewer: '' }];
     fetchTasks = async () => { tasks = window.__t.slice(); };
   });
-  expect(await page.evaluate(() => tasks.map(t => taskInfo(t, 1)))).toEqual(['الفحص حاليًا في: لجنة الطعن · المراجع: سامي', 'اكتمل: اتفاق مباشر مع المأمورية · المراجع: سامي', 'المراجع: سامي', 'سنوات الفحص غير مسجلة · مرحلة الفحص غير مسجلة']);
+  expect(await page.evaluate(() => tasks.map(t => taskInfo(t, 1)))).toEqual(['سنوات الفحص: 2018 – 2019 · الفحص حاليًا في: لجنة الطعن · المراجع: سامي', 'سنوات الفحص: 2018 – 2019 · اكتمل: اتفاق مباشر مع المأمورية · المراجع: سامي', 'المراجع: سامي', 'سنوات الفحص: غير مسجلة · مرحلة الفحص: غير مسجلة · المراجع: غير محدد']);
   expect(await page.evaluate(() => taskTxt(tasks[2]).includes('2018'))).toBe(false);      // السنين للفحص بس
   const main = page.locator('#mainContent');
   for (const v of ['tasks-home', 'tasks-all', 'tasks-today', 'task-review', 'gm-daily']) {
     await page.evaluate(v => navigateTo(v), v); if (v === 'task-review') await page.evaluate(() => { window.__t.forEach(t => { if (t.id === 'd1') t.status = ST_FIN; }); tasks = window.__t.slice(); navigateTo('task-review'); });
-    if (v === 'gm-daily') { await page.evaluate(() => { const h = gmDailyHtml(gmDailyData(cairoToday())); if (!h.includes('2018 – 2019 — الفحص حاليًا في: لجنة الطعن · المراجع: سامي')) throw new Error('daily'); }); continue; }
+    if (v === 'gm-daily') { await page.evaluate(() => { const h = gmDailyHtml(gmDailyData(cairoToday())); if (!h.includes('سنوات الفحص: 2018 – 2019</span> <br>الفحص حاليًا في: لجنة الطعن <br>المراجع: سامي')) throw new Error('daily'); }); continue; }
     await expect(main, v).toContainText('2018 – 2019'); await expect(main, v).toContainText('الفحص حاليًا في: لجنة الطعن'); await expect(main, v).toContainText('سامي');
   }
   await page.evaluate(() => openStagesModal('d2')); await expect(page.locator('#stagesMeta')).toContainText('اكتمل: اتفاق مباشر مع المأمورية');
   // استكمال البيانات: الحالة والمرحلة والمراجع تحت اسم المهمة، من غير تكرار «غير مسجلة» جنب خانات الناقص
   await page.evaluate(() => { window.__t.forEach(t => { t.due_date = ''; }); tasks = window.__t.slice(); });
   const q = await page.evaluate(() => { const d = document.createElement('div'); d.innerHTML = dqTable(dqItems(['exam'])); return [...d.querySelectorAll('tbody tr')].map(x => x.cells[0].textContent).join(' | '); });
-  expect(q).toContain('الفحص حاليًا في: لجنة الطعن · المراجع: سامي'); expect(q).toContain('مكتمل'); expect(q).toContain('اكتمل: اتفاق مباشر مع المأمورية · المراجع: سامي'); expect(q).not.toContain('غير مسجلة');
+  expect(q).toContain('الفحص حاليًا في: لجنة الطعن المراجع: سامي'); expect(q).toContain('سنوات الفحص: 2018 – 2019 الحالة: مكتمل · اكتمل: اتفاق مباشر مع المأمورية المراجع: سامي'); expect(q).not.toContain('غير مسجلة');
+  // قوايم الاختيار في الإدخال، والتقارير اللي فيها رقم المهمة بس
+  const o = await page.evaluate(() => [taskOpt(tasks[1]), taskRef('', getProcedureNo(tasks[0])), taskRef('x', 'y', 'قديم'), taskCell({ ...tasks[2], title: '<b>x</b>', tax_label: '' }, 3), obCell({ ...tasks[2], tax_data: {} })]);
+  expect(o[0]).toContain('سنوات الفحص: 2018 – 2019 · الحالة: مكتمل · اكتمل: اتفاق مباشر مع المأمورية · المراجع: سامي'); expect(o[1]).toContain('المراجع: سامي'); expect(o[2]).toBe('قديم'); expect(o[3]).toContain('&lt;b&gt;x'); expect(o[4]).toContain('المراجع: سامي');
   const m = await page.evaluate(() => eisMatrixHtml(tasks)); expect(m).toContain('الفحص حاليًا في: لجنة الطعن'); expect(m).toContain('2018 – 2019');
   expect(errors).toEqual([]);
 });
@@ -982,7 +985,7 @@ test('الفحص المكتمل: مرحلة الاكتمال بدل مرحلة �
     const b = { ...tasks[1], title: 'فحص ضريبة الدخل', status: 'مكتمل', due_date: '2026-01-01', completed_date: '2026-01-01' }, ex = (status, ended) => ({ tax: 'ضريبة الدخل', years_from: '2018', years_to: '2019', method: 'regular', status, ...(ended ? { result: { ended, years: { 2019: { principal: 5 } } } } : {}) });
     tasks = [{ ...b, id: 'e1', exam: ex('', 'لجنة الطعن') }, { ...b, id: 'e2', exam: ex('') }, { ...b, id: 'e3', status: 'جديد', completed_date: null, exam: ex('') }];
     window.__t = tasks; fetchTasks = async () => { tasks = window.__t.slice(); };
-    return dqScan(['exam'])[0].items.map(x => [x.r.id, x.d.name(x.r).includes('2018 – 2019'), x.must.map(f => f[0]).join(), dqCanGive(x).length]);
+    return dqScan(['exam'])[0].items.map(x => [x.r.id, taskLines(x.r, 3)[0] === 'سنوات الفحص: 2018 – 2019', x.must.map(f => f[0]).join(), dqCanGive(x).length]);
   });
   expect(r).toEqual([['e2', true, 'ended', 0], ['e3', true, 'status', 1]]);
   await page.evaluate(() => navigateTo('completed'));
