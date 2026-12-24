@@ -1404,6 +1404,14 @@ td,.stat .num{font-variant-numeric:tabular-nums}
 .py-bar{height:8px;border-radius:9px;background:var(--raised);overflow:hidden;margin:10px 0 6px;max-width:100%}.py-lv .py-bar{max-width:200px}.py-bar i{display:block;height:100%;background:var(--accent);border-radius:9px}.py-big{color:var(--muted);margin:4px 0 0;font-size:15px}.py-big b{font-size:28px;color:var(--strong);margin-inline-end:4px}
 .py-foot{display:flex;gap:18px;align-items:flex-start;color:var(--muted);font-size:14px;line-height:1.9;margin:16px 4px}.py-foot p{margin:0}.py-foot button{flex:none}.py-q{background:var(--raised);border-radius:10px;padding:14px 18px;line-height:2;color:var(--strong)}
 .py-dh{display:flex;align-items:center;gap:15px;padding:22px 28px;background:var(--chrome);color:var(--chrome-ink)}.py-dh img{height:42px;width:auto}.py-dh b{display:block;font-size:16.5px}.py-dh span{color:var(--chrome-muted);font-size:13.5px}.py-dh div:last-child{margin-inline-start:auto;text-align:left}
+.ix-top{background:#12233f;color:#fff;padding:24px 28px 22px}.ix-top span{font-size:14px;color:#b9c4d6}.ix-top p{margin:6px 0 4px;font-size:16px;color:#d5dce8}.ix-top p b{font-size:40px;color:#fff;line-height:1.2;margin-inline-end:4px}.ix-top em{font-style:normal;font-size:15px;color:#d5dce8;line-height:1.8}
+.ix-in{padding:10px 28px 26px}.ix-r{padding:16px 0 14px;border-bottom:1px solid var(--line-soft)}.ix-r.got{border:0}.ix-h{display:flex;justify-content:space-between;align-items:baseline;gap:16px}.ix-h b{color:var(--strong);font-size:15px;font-weight:600}.ix-h small{display:block;color:var(--muted);font-size:13px;margin-top:3px}.ix-h strong{font-size:17px;color:var(--strong);white-space:nowrap}.cut .ix-h strong{color:var(--red)}.got .ix-h b,.got .ix-h strong{font-weight:700}.got .ix-h strong{font-size:22px}
+.ix-b{height:10px;border-radius:4px;background:var(--raised);margin-top:10px;overflow:hidden}.ix-b i{display:block;height:100%;border-radius:3px}
+.all .ix-b i{background:#a9b6ca}.cut .ix-b i{background:#c2604d}.got .ix-b i{background:var(--accent)}
+.ix ul{list-style:none;margin:12px 0 0;padding:0 14px 0 0;border-right:2px solid var(--line)}.ix li{display:flex;justify-content:space-between;gap:14px;font-size:14px;padding:6px 0;color:var(--ink)}.ix li small{display:block;color:var(--muted);font-size:12.5px;margin-top:2px}.ix li b{font-weight:500}
+.ix-f{background:var(--raised);border-radius:12px;padding:16px 18px;margin-top:8px}.ix-f b{color:var(--strong)}.ix-f p{margin:4px 0 0;color:var(--muted);font-size:14px;line-height:1.9}
+.ix-top p b.sm{font-size:24px}.ix details{margin-top:6px}.ix summary{cursor:pointer;color:var(--muted);font-size:14px}
+@media(max-width:800px){.ix-top{padding:20px}.ix-in{padding:6px 20px 20px}.ix-top p b{font-size:34px}}
 @media(max-width:1100px){.py-2{grid-template-columns:1fr}.py-hero{gap:30px;padding:22px 24px}.py-eq{padding-inline-start:24px}}
 @media(max-width:800px){.py h1{font-size:22px}.py .sp{margin:0}.py-hero{grid-template-columns:1fr;gap:16px;padding:20px}.py-hero .big{font-size:32px}.py-eq{border:0;padding:0;gap:10px}.py-eq b{font-size:17px}.py-hero span{font-size:13px}.py-r.hd{display:none}.py-r,.py-b .py-r,.py-lv .py-r{grid-template-columns:1fr 1fr;padding:16px 18px;gap:12px}.py-r>:first-child{grid-column:1/-1}.py-r [data-l]:before{content:attr(data-l);display:block;color:var(--muted);font-size:12.5px;font-weight:400}.py-r .ch{text-align:left}.py-x{grid-template-columns:1fr;gap:14px;padding:4px 18px 20px}.py-p{padding:20px 18px}.py-dh{padding:18px;gap:11px}.py-dh span{font-size:12.5px}.py-net b{font-size:26px}.py-foot{flex-direction:column}.py-cal{gap:4px}.py-cal small{font-size:10px}}
 .py-doc{direction:rtl;font-variant-numeric:tabular-nums;color:#1b2430;--strong:#141c28;--ink:#1b2430;--muted:#5b6472;--line:#d5dae1;--line-soft:#e6e9ee;--good:#1c7a4b;--accent-soft:#e8ecf3;--accent-ink:#1F3B63}.py-doc .py-dh{background:#12233f;color:#fff;border-radius:8px;padding:12px 18px}.py-doc .py-dh span{color:#c3ccda}.py-doc .py-p{padding:14px 6px}.py-sg{display:flex;justify-content:space-between;color:var(--muted);font-size:11.5px;margin-top:16px}
@@ -7836,6 +7844,25 @@ function payTimeline(r, x, act) {
   });
   return L.map(l => l[1]).join('') || '<p class="py-note">مفيش غياب ولا تأخير ولا أذون في الشهر ده.</p>';
 }
+/* ── أثر الأداء على الدخل: كان متاح للموظف كام، ونزل بسبب إيه. للعرض بس، ومش داخل في الصافي ── */
+function payImpact(r, x, mine) {
+  if (!x || !x.miss || r.month < PAY_START) return '';
+  const T = x.miss.t || [], q = x.miss.r, sum = L => Math.round(L.reduce((a, b) => a + (+b || 0), 0) * 100) / 100, s = paySplit(r, x);
+  const tk = sum(T.map(t => t.a)), rt = q ? Math.max(0, sum([q.full, -s.rating])) : 0, ab = sum([s.abs, s.late, s.pen]), lost = sum([tk, rt, ab]), net = Math.max(0, s.net), all = net + lost, mon = payMon(r.month);
+  if (!lost) return `<div class="py-c ix"><div class="ix-top"><span>${mon}</span><p><b class="sm">${mine ? 'حصلت على كامل الدخل المتاح لك' : 'حصل على كامل الدخل المتاح'}</b></p><em>لا إجراءات متأخرة، ولا خصومات غياب أو تأخير.</em></div></div>`;
+  const cnt = T.length === 1 ? 'إجراء واحد توقفت مكافأته' : T.length === 2 ? 'إجراءان توقفت مكافآتهما' : `${T.length} ${T.length <= 10 ? 'إجراءات' : 'إجراءً'} توقفت مكافآتها`;
+  const why = [+r.absence_days && s.abs ? `غياب ${pmN(+r.absence_days)}` : '', s.late ? 'تأخير أو انصراف مبكر' : '', s.pen ? 'جزاء الغياب' : ''].filter(Boolean).join('، '), P = n => (n / all * 100).toFixed(2);
+  let at = all; const row = (c, t, sub, n, more = '') => { if (c === 'cut') at -= n;
+    return `<div class="ix-r ${c}"><div class="ix-h"><div><b>${t}</b>${sub ? `<small>${sub}</small>` : ''}</div><strong>${c === 'cut' ? '− ' : ''}${fmtMoney(n)}</strong></div><div class="ix-b"><i style="width:${P(n)}%;margin-inline-start:${c === 'cut' ? P(at) : 0}%"></i></div>${more}</div>`; };
+  const li = t => `<li><span>${esc(t.t)}<small>${esc(t.c)}، موعده ${payDay(t.d)}</small></span><b>${fmtMoney(t.a)}</b></li>`, more = T.slice(5);
+  return `<div class="py-c ix"><div class="ix-top"><span>${mine ? 'انخفض دخلك' : 'انخفض دخله'} في ${mon} بمقدار</span><p><b>${fmtMoney(lost)}</b> جنيه</p><em>${mine ? 'كان متاحًا لك ولم تحصل عليه، للأسباب التالية.' : 'كان متاحًا له ولم يحصل عليه، للأسباب التالية.'}</em></div><div class="ix-in">
+    ${row('all', mine ? 'الدخل المتاح لك' : 'الدخل المتاح', '', all)}
+    ${tk ? row('cut', 'إجراءات لم تُنجز في موعدها', cnt, tk, `<ul>${T.slice(0, 5).map(li).join('')}</ul>${more.length ? `<details><summary>باقي الإجراءات (${more.length})</summary><ul>${more.map(li).join('')}</ul></details>` : ''}`) : ''}
+    ${rt ? row('cut', 'تقييم شهري أقل من الكامل', `التقييم ${esc(q.s)}%، والمستحق ${fmtMoney(s.rating)} من ${fmtMoney(q.full)}`, rt) : ''}
+    ${ab ? row('cut', 'غياب وتأخير بدون إذن', why, ab) : ''}
+    ${row('got', mine ? 'ما حصلت عليه فعلًا' : 'ما حصل عليه فعلًا', '', net)}
+    ${mine && tk ? `<div class="ix-f"><b>ما زال أمامك ${fmtMoney(tk)} جنيه</b><p>أنجز الإجراءات المتأخرة، وتُضاف مكافآتها إلى مرتب الشهر الذي تُعتمد فيه، حسب نسبة جودة الإنجاز.</p></div>` : ''}</div></div>`;
+}
 /* ── تفاصيل موظف عند المدير ── */
 function payPerson(r) {
   const x = payX(r), id = esc(r.id), ed = pcan('hr-payroll', 'e') && !hrSelf(r.employee_id), wait = payWait(r), b = (c, f, l) => `<button class="${c} btn-sm" onclick="${f}">${l}</button>`;
@@ -7844,7 +7871,7 @@ function payPerson(r) {
   return `<div class="py"><div class="py-h">${payWho(r.employee_id, r.employee_name, `${payRole(r.employee_id)}، مرتب ${payMon(r.month)}`, true)}<div class="sp">${paySt(r)}${b('btn-ghost', "payView='';payDraw()", 'كل الموظفين')}${acts}</div></div>
     ${wait.map(e => `<div class="py-ask"><div><b>جزاء مستني قرارك: ${payPen(e.x)}${+e.x ? ` (${fmtMoney(e.x * r.base / 30)} جنيه)` : ''}</b><p>${payEvT(e)} يوم ${regDay(e.d)}، ${PAY_NTH[e.n]}${e.n > 1 ? ' خلال 6 شهور' : ''}</p></div><div class="sp">${b('btn-ghost', `payAsk('${id}','${e.d}','${e.g}','waive')`, 'إعفاء بسبب')}${b('btn-gold', `payAsk('${id}','${e.d}','${e.g}','ok')`, 'موافقة على الجزاء')}</div></div>`).join('')}
     ${payStale(r) ? '<div class="py-ask"><div><b>فيه تغييرات بعد آخر حساب</b><p>دوس «إعادة الحساب» من كشف الشهر عشان المرتب يتحدّث.</p></div></div>' : ''}
-    <div class="py-2"><div class="py-c py-p"><h3>مفردات المرتب</h3>${payLines(r, x)}</div>${x ? `<div class="py-c py-p"><h3>حركة الشهر</h3>${payCal(x, r.month)}<div class="py-evs">${payTimeline(r, x, r.status === 'draft' && isGM())}</div></div>` : ''}</div></div>`;
+    <div class="py-2"><div class="py-side"><div class="py-c py-p"><h3>مفردات المرتب</h3>${payLines(r, x)}</div>${payImpact(r, x)}</div>${x ? `<div class="py-c py-p"><h3>حركة الشهر</h3>${payCal(x, r.month)}<div class="py-evs">${payTimeline(r, x, r.status === 'draft' && isGM())}</div></div>` : ''}</div></div>`;
 }
 function payAsk(id, d, g, what) {
   const r = payRows.find(x => x.id === id), e = r && payWait(r).find(x => x.d === d && x.g === g); if (!e) return; const ok = what === 'ok';
@@ -7933,7 +7960,11 @@ async function payRtSave(btn) {
     else if (o) jobs.push(() => db.from('achievement_bonuses').delete().eq('id', o.id));
   };
   payRt.rows.forEach(r => { put(r, 'rating', Math.round(a * r.pct) / 100, `مكافأة التقييم الشهري، ${mon}`, `التقييم ${rtR1(r.score)}%، ${r.label}`); put(r, 'star', payRt.star && r.id === payRt.star.id ? s : 0, `مكافأة محاسب الشهر، ${mon}`, ''); });
-  btn.disabled = true; for (const j of jobs) { const { error } = await j(); if (error) { btn.disabled = false; return showToast('خطأ: ' + error.message); } }
+  btn.disabled = true;
+  // المكافأة الكاملة ونتيجة كل موظف: لقسم «انخفض دخلك» في المرتب
+  const k = await db.rpc('pay_rating_set', { p_month: payMonth, p_full: a, p_people: Object.fromEntries(payRt.rows.map(r => [r.id, { s: rtR1(r.score), n: r.n, l: r.label }])) });
+  if (k.error && !sqlMissing(k.error)) { btn.disabled = false; return showToast('خطأ: ' + k.error.message); }
+  for (const j of jobs) { const { error } = await j(); if (error) { btn.disabled = false; return showToast('خطأ: ' + error.message); } }
   document.getElementById('payRt').remove(); await generatePayroll(null, 'اتضافت المكافآت للمرتبات ✓');
 }
 /* ── الحساب والاعتماد ── */
@@ -7997,7 +8028,7 @@ const payMySlip = (r, x) => `${payDocHead('مفردات مرتب', payMon(r.mont
 function payMyDraw(el) {
   el = el || document.getElementById('mainContent'); const L = payMe.rows, i = L.findIndex(x => x.id === payMeId), r = L[i], x = r && payMe.slips[r.id], b = payMe.bal, c = payCount(x), left = b && b.quota !== null ? b.quota - b.taken : null, wait = b && b.due && b.due > cairoToday();
   el.innerHTML = `<div class="py">${hrNotice()}<div class="py-h"><div><h1>مرتبي</h1><p>مرتبك وتفاصيله، ومفيش موظف تاني بيشوفهم</p></div>${r ? `<div class="sp">${payMonthNav('payMyShift', r.month, i < L.length - 1, i > 0)}<button class="btn-gold btn-sm" onclick="payMyPrint()">PDF / طباعة</button></div>` : ''}</div>
-    <div class="py-2">${r ? `<div class="py-c">${payMySlip(r, x)}</div>` : '<div class="py-c"><div class="empty">لسه مفيش مرتب معتمد. هيظهر هنا أول ما المدير العام يعتمده.</div></div>'}<div class="py-side">
+    <div class="py-2">${r ? `<div class="py-c">${payMySlip(r, x)}</div>` : '<div class="py-c"><div class="empty">لسه مفيش مرتب معتمد. هيظهر هنا أول ما المدير العام يعتمده.</div></div>'}<div class="py-side">${r ? payImpact(r, x, true) : ''}
       ${b ? `<div class="py-c py-p"><h3>رصيد الإجازات</h3>${wait ? `<p class="py-big"><b>ينزل ${payDay(b.due)}</b></p><div class="py-bar"><i style="width:${Math.min(100, Math.round(payYears(b.hire, cairoToday()) / 6 * 100))}%"></i></div><p class="py-note">الرصيد بينزل بعد 6 شهور من تاريخ التعيين. قبلها الغياب بإذن بدون أجر.</p>` : left === null ? '<p class="py-note">لسه ما اتحددش</p>' : `<p class="py-big"><b>${Math.max(0, left)}</b> يوم متبقي من ${b.quota}</p><div class="py-bar"><i style="width:${b.quota ? Math.max(0, Math.round(left / b.quota * 100)) : 0}%"></i></div><p class="py-note">${b.taken ? `استخدمت ${pmN(b.taken)}` : 'لسه ما استخدمتش منه'}${b.renew ? `، وبيتجدد ${payDay(b.renew)}` : ''}</p>`}</div>` : ''}
       ${c ? `<div class="py-c py-p"><h3>حضورك في ${regDt(r.month + '-15T12:00:00Z', { month: 'long' })}</h3>${payLn('أيام الحضور', c.present || '—') + payLn('إجازة بإذن', c.leave || '—') + payLn('غياب بدون إذن', c.absent || '—') + payLn('مرات التأخير', c.late || '—')}<div class="py-evs">${payTimeline(r, x)}</div></div>` : ''}
       ${L.length > 1 ? `<div class="py-c py-p"><h3>الشهور السابقة</h3>${L.filter(q => q.id !== payMeId).slice(0, 12).map(q => `<button type="button" class="py-l" onclick="payMeId='${esc(q.id)}';payMyDraw();window.scrollTo(0,0)"><div>${payMon(q.month)}</div><b>${fmtMoney(q.net)}</b></button>`).join('')}</div>` : ''}</div></div></div>`;
@@ -11335,7 +11366,7 @@ const SQL_CHECKS = [
   ['emp-photos.sql', 'صور الموظفين', ['tbl:emp_photos', 'fn:emp_photos_list', 'fn:emp_photo_get', 'fn:emp_photo_set', 'trg:emp_photo_drop']],
   ['hire-docs.sql', 'مسوغات التعيين', ['tbl:hire_docs', 'tbl:hire_files', 'tbl:hire_reviewers', 'fn:hire_state', 'fn:hire_list', 'fn:hire_put', 'fn:hire_review']],
   ['regulation.sql', 'اللائحة والإقرارات وطلبات الإذن', ['tbl:reg_docs', 'tbl:reg_signs', 'tbl:reg_items', 'tbl:perm_requests', 'fn:reg_state', 'fn:reg_sign', 'fn:perm_decide', 'fn:perm_days', 'trg:a_reg_need']],
-  ['payroll.sql', 'كشف المرتبات والجزاءات ورصيد الإجازات', ['tbl:pay_people', 'tbl:pay_penalties', 'tbl:pay_details', 'col:hr_payslips.late_deduction', 'col:achievement_bonuses.pay_kind', 'fn:pay_month', 'fn:pay_mine', 'fn:pay_decide', 'trg:a_2_pay_calc']],
+  ['payroll.sql', 'كشف المرتبات والجزاءات ورصيد الإجازات', ['tbl:pay_people', 'tbl:pay_penalties', 'tbl:pay_details', 'col:hr_payslips.late_deduction', 'col:achievement_bonuses.pay_kind', 'fn:pay_month', 'fn:pay_mine', 'fn:pay_decide', 'tbl:pay_ratings', 'fn:pay_missed', 'fn:pay_rating_set', 'trg:a_2_pay_calc']],
   ['link-ids.sql', 'الربط بالكود جنب الاسم', ['col:tasks.assignee_id', 'col:tasks.client_id', 'col:taxpayer_files.accountant_id', 'trg:tasks_link_ids', 'fn:app_unlinked_names']]];
 const SQL_RAW = 'https://raw.githubusercontent.com/doma20091212-creator/task-manager/main/sql/';
 let sysStatusCache = null;

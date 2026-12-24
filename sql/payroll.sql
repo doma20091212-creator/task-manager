@@ -4,6 +4,7 @@
 --   • الجزاءات من 1/1/2027 بس، وبحد أقصى أجر 5 أيام في الشهر (مادة 37). أجر يوم الغياب نفسه مش جزاء، وبيتخصم زي الأول.
 --   • رصيد الإجازات بينزل بعد 6 شهور من تاريخ التعيين: 15 يوم، ثم 21 من السنة التانية، ثم 30 بعد 10 سنين. الإجازة قبل الرصيد أو فوقه بدون أجر.
 --   • كل موظف يشوف مرتبه بس، وبعد الاعتماد.
+--   • «انخفض دخلك»: الإجراءات المتأخرة ومكافآتها، والباقي من مكافأة التقييم. للعرض بس، ومش داخل في الصافي.
 -- لو اتشغّل regulation.sql تاني بعد كده، شغّل الملف ده بعده.
 
 do $$ begin
@@ -28,6 +29,8 @@ create table if not exists public.pay_penalties (
 );
 -- تفاصيل المرتب زي ما كانت وقت آخر حساب، وبتثبت بعد الاعتماد
 create table if not exists public.pay_details (slip_id text primary key, user_id text not null, month text not null, data jsonb not null, at timestamptz not null default now());
+-- مكافأة التقييم الكاملة في الشهر، ونتيجة كل موظف وقت الاعتماد: {"id": {"s": المتوسط, "n": أيام التقييم, "l": المستوى}}
+create table if not exists public.pay_ratings (month text primary key, full_amount numeric(12,2) not null, people jsonb not null, by_user text not null, at timestamptz not null default now());
 
 alter table public.hr_payslips add column if not exists late_deduction    numeric(12,2) not null default 0;   -- تأخير وانصراف مبكر
 alter table public.hr_payslips add column if not exists penalty_deduction numeric(12,2) not null default 0;   -- جزاء الغياب بدون إذن
@@ -138,6 +141,19 @@ begin
 end $$;
 
 -- ───── حساب المرتب ─────
+-- اللي كان متاح للموظف وما حصلش عليه. الإجراء بيتحسب لو ميعاده لحد آخر الشهر وهو لسه عند الموظف:
+-- اللي اتسلّم للمراجعة أو مستني مستندات من الممول مش محسوب عليه. والمراجع بيتحسب عليه اللي واقف عنده بس.
+create or replace function public.pay_missed(p_user text, p_month text) returns jsonb
+language sql stable security definer set search_path = public as $$
+  select jsonb_build_object(
+    't', (select coalesce(jsonb_agg(jsonb_build_object('t', t.title, 'c', t.client, 'd', t.due_date, 'a', b.amount) order by t.due_date, t.title), '[]'::jsonb)
+            from achievement_bonuses b join tasks t on t.id::text = b.task_id::text
+           where b.employee_id::text = p_user and b.status::text = 'potential' and b.base_amount is not null and b.amount > 0
+             and t.due_date <= ((p_month || '-01')::date + interval '1 month - 1 day')::date
+             and case when b.share_role::text = 'reviewer' then t.status = 'بانتظار المراجعة' else t.status not in ('مكتمل', 'بانتظار المراجعة', 'بانتظار الاعتماد', 'بانتظار مستندات') end),
+    'r', (select jsonb_build_object('full', q.full_amount, 's', q.people->p_user->'s', 'l', q.people->p_user->'l') from pay_ratings q
+           where q.month = p_month and (q.people->p_user->>'n')::int >= 15)) $$;
+
 create or replace function public.pay_data(p_user text, p_month text, p_base numeric, p_slip text, p_fix int) returns jsonb
 language plpgsql stable security definer set search_path = public as $$
 declare a date := (p_month || '-01')::date; b date := (a + interval '1 month - 1 day')::date; v numeric := coalesce(p_base, 0) / 30.0; used numeric := 0; x numeric;
@@ -151,7 +167,7 @@ begin
   select coalesce(jsonb_agg(jsonb_build_object('d', z.day, 's', z.st, 'l', z.late, 'e', z.early, 'm', z.mis, 'p', to_jsonb(z.perm), 'i', z.ci, 'o', z.co) order by z.day), '[]'::jsonb) into dd from pay_days(p_user, a, b) z;
   select coalesce(jsonb_agg(z.day order by z.day), '[]'::jsonb) into un from pay_days(p_user, a, b) z where z.st = 'leave' and pay_unpaid(p_user, z.day);
   ln := coalesce(p_fix, jsonb_array_length(un));
-  return jsonb_build_object('days', dd, 'ev', ev, 'unpaid', un, 'bal', pay_leave_json(p_user, b),
+  return jsonb_build_object('days', dd, 'ev', ev, 'unpaid', un, 'miss', pay_missed(p_user, p_month), 'bal', pay_leave_json(p_user, b),
     'tot', jsonb_build_object('late', lt, 'pen', pn, 'ln', ln, 'leave', round(ln * v, 2)),
     'bon', (select coalesce(jsonb_agg(jsonb_build_object('k', case when j->>'base_amount' is not null then 'proc' else coalesce(j->>'pay_kind', 'other') end, 'r', j->>'reason', 'n', j->>'notes', 'a', (j->>'amount')::numeric)), '[]'::jsonb)
               from (select to_jsonb(q) j from achievement_bonuses q where q.employee_id::text = p_user) q
@@ -220,6 +236,16 @@ begin
   end loop;
 end $$;
 
+create or replace function public.pay_rating_set(p_month text, p_full numeric, p_people jsonb) returns void
+language plpgsql security definer set search_path = public as $$
+declare me text := reg_gm();
+begin
+  if p_month !~ '^\d{4}-(0[1-9]|1[0-2])$' then raise exception 'الشهر مش مظبوط'; end if;
+  if coalesce(p_full, 0) <= 0 then delete from pay_ratings where month = p_month; return; end if;
+  insert into pay_ratings(month, full_amount, people, by_user) values (p_month, p_full, coalesce(p_people, '{}'::jsonb), me)
+    on conflict (month) do update set full_amount = excluded.full_amount, people = excluded.people, by_user = me, at = now();
+end $$;
+
 -- قرار المدير: ok موافقة على الجزاء، waive إعفاء بسبب، wait تراجع عن القرار
 create or replace function public.pay_decide(p_user text, p_day date, p_grp text, p_do text, p_note text default null) returns void
 language plpgsql security definer set search_path = public as $$
@@ -249,7 +275,7 @@ end $$;
 
 -- ───── الصلاحيات ─────
 do $$ declare t text; f text; r text; begin
-  foreach t in array array['pay_people', 'pay_penalties', 'pay_details'] loop
+  foreach t in array array['pay_people', 'pay_penalties', 'pay_details', 'pay_ratings'] loop
     execute format('alter table public.%I enable row level security', t);
     foreach r in array array['anon', 'authenticated'] loop
       if exists (select 1 from pg_roles where rolname = r) then execute format('revoke all on public.%I from %I', t, r); end if;
@@ -261,11 +287,11 @@ do $$ declare t text; f text; r text; begin
   end loop;
   foreach f in array array['pay_hire(text)', 'pay_due(text)', 'pay_year(text, date)', 'pay_quota(text, date)', 'pay_leaves(text, date)', 'pay_unpaid(text, date)', 'pay_leave_json(text, date)', 'pay_days(text, date, date)', 'pay_events(text, date, date)',
       'pay_data(text, text, numeric, text, integer)', 'pay_slip_calc()', 'perm_taken(text, date)', 'perm_json(public.perm_requests)',
-      'pay_month(text)', 'pay_mine()', 'pay_people_set(jsonb)', 'pay_decide(text, date, text, text, text)', 'perm_mine()'] loop
+      'pay_month(text)', 'pay_mine()', 'pay_missed(text, text)', 'pay_rating_set(text, numeric, jsonb)', 'pay_people_set(jsonb)', 'pay_decide(text, date, text, text, text)', 'perm_mine()'] loop
     execute 'revoke all on function public.' || f || ' from public';
     foreach r in array array['anon', 'authenticated'] loop
       continue when not exists (select 1 from pg_roles where rolname = r);
-      if f ~ '^(pay_(month|mine|people_set|decide)|perm_mine)\(' then execute format('grant execute on function public.%s to %I', f, r);
+      if f ~ '^(pay_(month|mine|people_set|decide|rating_set)|perm_mine)\(' then execute format('grant execute on function public.%s to %I', f, r);
       else execute format('revoke all on function public.%s from %I', f, r); end if;
     end loop;
   end loop;
