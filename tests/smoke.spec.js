@@ -950,3 +950,27 @@ test('مهمة الفحص سطر واحد بكل نواقصها، وتكليفه
   const m = await page.evaluate(() => { const u = currentUser; currentUser = { ...u, id: 'u-w1' }; const j = dqMyJobs(); currentUser = u; return j.map(x => [x.parts.length, x.must]); });
   expect(m).toEqual([[2, ['due_date', 'years']]]); expect(errors).toEqual([]);
 });
+
+// ── الفحص اكتمل في أنهي مرحلة ──
+test('الفحص المكتمل: مرحلة الاكتمال بدل مرحلة الفحص، والسنة جنب الاسم', async ({ page }) => {
+  await dqSet(page, null); const errors = await openApp(page, 'gm'); await dqSeed(page);
+  const r = await page.evaluate(() => {
+    const b = { ...tasks[1], title: 'فحص ضريبة الدخل', status: 'مكتمل', due_date: '2026-01-01', completed_date: '2026-01-01' }, ex = (status, ended) => ({ tax: 'ضريبة الدخل', years_from: '2018', years_to: '2019', method: 'regular', status, ...(ended ? { result: { ended, years: { 2019: { principal: 5 } } } } : {}) });
+    tasks = [{ ...b, id: 'e1', exam: ex('', 'لجنة الطعن') }, { ...b, id: 'e2', exam: ex('') }, { ...b, id: 'e3', status: 'جديد', completed_date: null, exam: ex('') }];
+    window.__t = tasks; fetchTasks = async () => { tasks = window.__t.slice(); };
+    return dqScan(['exam'])[0].items.map(x => [x.r.id, x.d.name(x.r).includes('2018 – 2019'), x.must.map(f => f[0]).join(), dqCanGive(x).length]);
+  });
+  expect(r).toEqual([['e2', true, 'ended', 0], ['e3', true, 'status', 1]]);
+  await page.evaluate(() => navigateTo('completed'));
+  await expect(page.locator('#mainContent')).toContainText('اكتمل: قرار لجنة طعن وموافقة الممول');
+  await page.evaluate(() => { tpReady = true; openExamResult('e1'); });
+  await expect(page.locator('#exrEnded option')).toHaveText(['اختر المرحلة', 'اتفاق مباشر مع المأمورية', 'اتفاق مع اللجنة الداخلية', 'قرار لجنة طعن وموافقة الممول', 'قرار لجنة إعادة النظر وموافقة الممول', 'قرار لجنة إنهاء المنازعات وموافقة الممول', 'قرار محكمة وموافقة الممول']);
+  await expect(page.locator('#exrEnded')).toHaveValue('لجنة الطعن');      // القيمة المتخزّنة ما اتغيّرتش
+  await page.evaluate(() => document.getElementById('exResForm').remove());
+  // تعديل فحص مكتمل من غير «حالة الفحص» بيتحفظ، ونتيجته بتفضل
+  const s = await page.evaluate(async () => {
+    openForm(tasks[0]); examToggle(tasks[0]); document.getElementById('exYf').value = '2017'; const o = { title: 'فحص ضريبة الدخل' }; const ok = await attachExam(o); closeForm(); return [ok, o.exam.years_from, o.exam.result.ended, o.exam.result.years[2019].principal, examEndOpts('لجنة فض المنازعات').includes('لجنة فض المنازعات')];
+  });
+  expect(s).toEqual([true, '2017', 'لجنة الطعن', 5, true]);
+  expect(errors).toEqual([]);
+});

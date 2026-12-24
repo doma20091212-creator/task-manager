@@ -1998,7 +1998,7 @@ const EN = {
   'مادة': 'Article', 'مكرر': 'bis', 'غرامة تأخير ض التوزيعات': 'Dividends tax late penalty', 'الضريبة الإضافية': 'Additional tax', 'فحص ضريبة القيمة المضافة': 'VAT exam', 'أصل الضريبة': 'Tax principal',
   'فحص ضريبة المرتبات': 'Payroll tax exam', 'أصل الفروق': 'Principal of differences', 'فحص ضريبة الدمغة': 'Stamp duty exam', 'خصم وإضافة': 'Withholding', 'جمارك': 'Customs', 'دفعات مقدمة': 'Advance payments',
   'تصديق': 'Certification', 'عائد الدفعات المقدمة': 'Return on advance payments', 'سداد مع الإقرار': 'Paid with return', 'رصيد مجنب': 'Reserved balance', 'اللجنة الداخلية': 'Internal committee', 'فروق أخرى': 'Other differences',
-  'الفردي': 'Sole proprietorship', 'نتيجة الفحص': 'Exam result', 'الفترات': 'Periods', 'انتهى الفحص في': 'Exam ended at', 'تاريخ القرار': 'Decision date', 'الربط': 'Assessment', 'السند': 'Reference document',
+  'الفردي': 'Sole proprietorship', 'نتيجة الفحص': 'Exam result', 'الفترات': 'Periods', 'انتهى الفحص في': 'Exam ended at', 'الفحص اكتمل في مرحلة': 'Exam completed by', 'اكتمل': 'Completed', 'اتفاق مباشر مع المأمورية': 'Direct agreement with the tax office', 'اتفاق مع اللجنة الداخلية': 'Agreement with the internal committee', 'قرار لجنة طعن وموافقة الممول': 'Appeal committee decision accepted by the taxpayer', 'قرار لجنة إعادة النظر وموافقة الممول': 'Reconsideration committee decision accepted by the taxpayer', 'قرار لجنة إنهاء المنازعات وموافقة الممول': 'Dispute-ending committee decision accepted by the taxpayer', 'قرار محكمة وموافقة الممول': 'Court ruling accepted by the taxpayer', 'تاريخ القرار': 'Decision date', 'الربط': 'Assessment', 'السند': 'Reference document',
   'بنود الفروق لكل فترة': 'Difference items per period', 'سقطت بالتقادم': 'Time-barred', 'فروق ضريبية مضافة وتم سدادها': 'Tax differences added and paid', 'فروق ضريبية مضافة': 'Tax differences added', 'سُدد': 'paid',
   'والباقي': 'remaining', 'فروق ضريبية مضافة مبلغ': 'Tax differences added, amount', 'لم يتم الفحص': 'Not examined', 'مر عليها أكتر من': 'Over', 'سنين': 'years', 'جاري الفحص': 'Exam in progress', 'تم الفحص': 'Examined',
   'النتيجة لسه ما اتسجلتش': 'Result not recorded yet', 'الفروق مسجلة على فترة': 'Differences recorded on period', 'تم الفحص ولا توجد فروق': 'Examined, no differences', 'تم الفحص وتم سداد الفروق الضريبية': 'Examined, tax differences paid',
@@ -2040,7 +2040,7 @@ const EN = {
 // جمل فيها أرقام أو أسماء: الترتيب بيختلف في الإنجليزي
 const EN_RX = [
   [/^عدد المهام المعروضة: (\d+) من (\d+)$/, 'Tasks shown: $1 of $2'], [/^مفتوحة: (\d+) \| منتهية: (\d+)$/, 'Open: $1 | Done: $2'],
-  [/^(.+) — (\d+) مهمة$/, '$1 — $2 tasks'], [/^انتهى في (.+)$/, (m, x) => 'Ended at ' + (EN[x] ?? x)], [/^انتهى الفحص في (.+)$/, (m, x) => 'Exam ended at ' + (EN[x] ?? x)], [/^منها (\d+) متأخرة$/, '$1 overdue'],
+  [/^(.+) — (\d+) مهمة$/, '$1 — $2 tasks'], [/^انتهى في (.+)$/, (m, x) => 'Ended at ' + (EN[x] ?? x)], [/^اكتمل: (.+)$/, (m, x) => 'Completed: ' + (EN[x] ?? x)], [/^انتهى الفحص في (.+)$/, (m, x) => 'Exam ended at ' + (EN[x] ?? x)], [/^منها (\d+) متأخرة$/, '$1 overdue'],
 ];
 const AR_RE = /[\u0600-\u06FF]/, AR_SEG = /[\u0600-\u06FF][\u0600-\u06FF\u064B-\u0652 ]*[\u0600-\u06FF]|[\u0600-\u06FF]/g;
 // اسم الممول بالإنجليزي (sql/client-name-en.sql): بيتحط بدل الاسم العربي جوه التقرير الإنجليزي
@@ -5963,7 +5963,7 @@ async function attachExam(obj) {
   if (isTaxPosProc(obj)) {          // إدراج فحص للموقف: نوع الضريبة والسنين إجباريين، وحالة الفحص مش مطلوبة
     if (!d.tax) { showToast('اختر نوع الضريبة'); return false; }
     if (!d.years_from && !d.years_to) { showToast('اختر سنوات الفحص (من / إلى)'); return false; }
-  } else if (!d.status) { if (old && old.exam) return true; if (editId) return true; showToast('اختر حالة الفحص'); return false; }
+  } else if (!d.status) { if (old && old.exam && !isOpen(old)) { obj.exam = { ...old.exam, ...d, ...ecKeep(old, d) }; delete obj.exam.cls; return true; } if (old && old.exam) return true; if (editId) return true; showToast('اختر حالة الفحص'); return false; }
   if (d.status === 'assessed_open' && !d.assess_date) { showToast('اكتب تاريخ نموذج الربط'); return false; }
   if ([...EXAM_COMMITTEES, 'court'].includes(d.status) && !d.session_date) { showToast('اكتب تاريخ الجلسة'); return false; }
   if (d.status === 'court' && !d.court) { showToast('اختر المحكمة'); return false; }
@@ -9091,6 +9091,7 @@ const dqAmt = v => dqE(v) || !(Number(v) > 0);           // مبلغ لازم ي
 const dqTaxT = t => !!t.tax_kind, dqDone = t => t.status === 'مكتمل';
 const dqMineView = () => ['my-tasks', 'my-today', 'my-completed'].includes(currentView);
 const dqTasks = () => pcan('tasks-all') && !dqMineView() ? tasks : tasks.filter(t => ownTask(t) || isReviewer(t));
+const dqExName = t => { const y = t.exam && isExamTask(t.title) ? examYears(t.exam) : '—'; return tName(t) + (y === '—' ? '' : ' ' + y); };
 const dqExam = t => t.exam || {}, dqComm = t => [...EXAM_COMMITTEES, 'court'].includes(dqExam(t).status);
 const dqSent = t => dqDone(t) || !!(t.tax_data || {}).sent_date;
 const dqTaskKey = t => ({ tok: [t.procedure_no], both: [t.client, tName(t)], who: t.assignee });
@@ -9102,9 +9103,9 @@ const DQ = {
     ['assignee', 'المحاسب', 1, t => dqE(t.assignee), t => !isTaxPosProc(t)], ['reviewer', 'المراجع', 1, t => dqE(t.reviewer), t => !!hasReview && !isTaxPosProc(t)],
     ['due_date', 'ميعاد التسليم', 1, t => dqE(t.due_date), t => !isTaxPosProc(t)], ['completed_date', 'تاريخ الإنهاء', 1, t => dqE(t.completed_date), dqDone],
     ['priority', 'الأولوية', 0, t => dqE(t.priority)]] },
-  exam: { label: 'الفحوصات والجلسات', rows: () => dqTasks().filter(t => isExamTask(t.title)), name: t => `${tName(t)} — ${t.client || 'من غير ممول'}`, no: getProcedureNo, who: t => t.assignee, key: dqTaskKey, can: dqTaskCan, fix: t => editTask(t.id), f: [
+  exam: { label: 'الفحوصات والجلسات', rows: () => dqTasks().filter(t => isExamTask(t.title)), name: t => `${dqExName(t)} — ${t.client || 'من غير ممول'}`, no: getProcedureNo, who: t => t.assignee, key: dqTaskKey, can: dqTaskCan, fix: (t, m) => m.length === 1 && m[0][0] === 'ended' && tpTaxByExam(examTypeOf(t.exam)) && tpExamYears(t) ? openExamResult(t.id) : editTask(t.id), f: [
     ['tax', 'نوع الضريبة', 1, t => dqE(examTypeOf(t.exam))], ['years', 'سنوات الفحص', 1, t => dqE(dqExam(t).years_from) && dqE(dqExam(t).years_to)],
-    ['status', 'مرحلة الفحص', 1, t => dqE(dqExam(t).status), t => !isTaxPosProc(t)], ['session_date', 'تاريخ الجلسة', 1, t => dqE(dqExam(t).session_date), dqComm],
+    ['status', 'مرحلة الفحص', 1, t => dqE(dqExam(t).status), t => !isTaxPosProc(t) && !dqDone(t)], ['ended', 'الفحص اكتمل في أنهي مرحلة', 1, t => dqE((dqExam(t).result || {}).ended), dqDone], ['session_date', 'تاريخ الجلسة', 1, t => dqE(dqExam(t).session_date), dqComm],
     ['committee_no', 'رقم اللجنة أو الدعوى', 0, t => dqE(dqExam(t).committee_no), dqComm], ['court', 'المحكمة', 0, t => dqE(dqExam(t).court), t => dqExam(t).status === 'court'],
     ['committee_address', 'عنوان اللجنة', 0, t => dqE(dqExam(t).committee_address), dqComm]] },
   ret: { label: 'الالتزامات والإقرارات', rows: () => dqTasks().filter(dqTaxT), name: t => `${tName(t)} — ${t.client || 'من غير ممول'}`, no: getProcedureNo, who: t => t.assignee, key: dqTaskKey,
@@ -11129,7 +11130,7 @@ function examReport(id) {
   const stTable = stages.length ? `<h3 style="margin:16px 0 6px;color:#1b2a4e">📋 سجل مراحل الفحص</h3><table><thead><tr><th style="width:40px">م</th><th>التاريخ</th><th style="text-align:right">ما تم</th><th style="text-align:right">المستندات</th><th>المصروفات</th><th>الرسوم</th><th style="text-align:right">ملاحظات</th></tr></thead><tbody>
     ${stages.map((x, i) => `<tr><td>${i + 1}</td><td>${esc(x.date || '—')}</td><td style="text-align:right">${esc(x.action || '')}</td><td style="text-align:right">${esc(x.documents || '')}</td><td>${num(x.expense_amount) ? fmtMoney(x.expense_amount) : '—'}</td><td>${num(x.fee_amount) ? fmtMoney(x.fee_amount) : '—'}</td><td style="text-align:right">${esc(x.notes || '')}</td></tr>`).join('')}
     <tr style="background:#f3f0ea;font-weight:700"><td colspan="4">الإجمالي</td><td>${fmtMoney(exp)}</td><td>${fmtMoney(fee)}</td><td>${fmtMoney(exp + fee)}</td></tr></tbody></table>` : '';
-  const examRows = [['نوع الفحص', examMethodLabel(e)], ['المرحلة', st ? st[2] : '—'], ['الموقف', st ? st[1] : '—'], ['تاريخ نموذج الربط', e.assess_date], ['آخر موعد للطعن', e.appeal_deadline], ['ميعاد الجلسة', e.session_date], ['المحكمة', e.court], [e.status === 'court' ? 'رقم الدعوى / الدائرة' : 'رقم اللجنة', e.committee_no], [e.status === 'court' ? 'عنوان المحكمة' : 'عنوان اللجنة', e.committee_address]].filter(([, v]) => v);
+  const examRows = [['نوع الفحص', examMethodLabel(e)], ['الفحص اكتمل في مرحلة', examEnd((e.result || {}).ended)], ...(st || !(e.result || {}).ended ? [['المرحلة', st ? st[2] : '—'], ['الموقف', st ? st[1] : '—']] : []), ['تاريخ نموذج الربط', e.assess_date], ['آخر موعد للطعن', e.appeal_deadline], ['ميعاد الجلسة', e.session_date], ['المحكمة', e.court], [e.status === 'court' ? 'رقم الدعوى / الدائرة' : 'رقم اللجنة', e.committee_no], [e.status === 'court' ? 'عنوان المحكمة' : 'عنوان اللجنة', e.committee_address]].filter(([, v]) => v);
   const log = reviewLog(t);
   const html = `<div class="pdf-header"><div><h1>Hamada Ahmed Ali — ${esc('تقرير ' + t.title)}</h1><div class="sub">ACCOUNTING, AUDITING AND TAXATION</div></div><div class="meta">تاريخ الإصدار: ${cairoToday()}</div></div>
     ${voucherMeta([['الممول', t.client], ['رقم الإجراء', getProcedureNo(t)], ['الإجراء', tName(t)], ['نوع الضريبة', examTypeOf(e) || '—'], ['سنوات الفحص', years], ['القسم', t.category], ['المحاسب', t.assignee], ['المراجع', t.reviewer || '—'], ['تاريخ البداية', t.created_date], ['تاريخ الإنهاء', t.completed_date || '—']])}
@@ -11889,8 +11890,8 @@ function renderCompleted(el) {
     <div class="panel">
       <div class="tablewrap"><table><thead><tr><th>رقم الإجراء</th><th>الممول</th><th>الإجراء</th><th>المحاسب</th><th>الاستحقاق</th><th>تاريخ الإنجاز</th><th>ملاحظات</th><th>المراحل</th></tr></thead>
       <tbody>${arr.length ? arr.map(t => `<tr>
-        <td>${esc(getProcedureNo(t))}</td><td>${esc(t.client)}</td><td>${esc(tName(t))}</td><td>${peopleCell(t)}</td>
-        <td>${esc(t.due_date)}</td><td>${esc(t.completed_date || '—')}</td><td>${esc(getCleanNotes(t))}</td>
+        <td>${esc(getProcedureNo(t))}</td><td>${esc(t.client)}</td><td>${esc(dqExName(t))}${examEndLine(t)}</td><td>${peopleCell(t)}</td>
+        <td>${esc(t.due_date || '—')}</td><td>${esc(t.completed_date || '—')}</td><td>${esc(getCleanNotes(t))}</td>
         <td>${stagesBtn(t)}</td>
       </tr>`).join('') : '<tr><td colspan="8" class="empty">لا توجد إجراءات منتهية حتى الآن</td></tr>'}</tbody></table></div>
     </div>`;
@@ -12416,8 +12417,8 @@ function renderWorkerCompleted(el) {
     <div class="panel">
       <div class="tablewrap"><table><thead><tr><th>رقم الإجراء</th><th>الممول</th><th>الإجراء</th><th>الاستحقاق</th><th>تاريخ الإنجاز</th><th>ملاحظات</th><th>المراحل</th></tr></thead>
       <tbody>${arr.length ? arr.map(t => `<tr>
-        <td>${esc(getProcedureNo(t))}</td><td>${esc(t.client)}</td><td>${esc(tName(t))}</td>
-        <td>${esc(t.due_date)}</td><td>${esc(t.completed_date || '—')}</td><td>${esc(getCleanNotes(t))}</td>
+        <td>${esc(getProcedureNo(t))}</td><td>${esc(t.client)}</td><td>${esc(dqExName(t))}${examEndLine(t)}</td>
+        <td>${esc(t.due_date || '—')}</td><td>${esc(t.completed_date || '—')}</td><td>${esc(getCleanNotes(t))}</td>
         <td>${stagesBtn(t)}</td>
       </tr>`).join('') : '<tr><td colspan="7" class="empty">لا توجد إجراءات منتهية بعد</td></tr>'}</tbody></table></div>
     </div>`;
@@ -13152,7 +13153,13 @@ const TP_BASE = [
 // سعر الائتمان والخصم في البنك المركزي أول يناير (من غير الـ 2٪). مستنتجة من مذكرة ريدنجتون، والمدير العام يعدّلها من الإعدادات
 const TP_CBE = { 2018: 0.1925, 2019: 0.1725, 2020: 0.1275, 2021: 0.0875, 2022: 0.0875, 2023: 0.1675, 2024: 0.1975, 2025: 0.2775, 2026: 0.2050 };
 const TP_DOCS = ['خصم وإضافة', 'جمارك', 'دفعات مقدمة', 'تصديق', 'عائد الدفعات المقدمة', 'تطبيق م45 مكرر', 'سداد مع الإقرار', 'رصيد مجنب', 'أخرى'];
-const TP_ENDED = ['المأمورية', 'اللجنة الداخلية', 'لجنة الطعن', 'لجنة فض المنازعات', 'لجنة إنهاء المنازعات', 'لجنة إعادة النظر', 'المحكمة'];
+// الفحص اكتمل إزاي: المفتاح هو اللي متخزّن في المهام من الأول، والاسم هو اللي بيظهر. «لجنة فض المنازعات» بتظهر بس لو متسجلة قبل كده
+const EXAM_END = { 'المأمورية': 'اتفاق مباشر مع المأمورية', 'اللجنة الداخلية': 'اتفاق مع اللجنة الداخلية', 'لجنة الطعن': 'قرار لجنة طعن وموافقة الممول',
+  'لجنة إعادة النظر': 'قرار لجنة إعادة النظر وموافقة الممول', 'لجنة إنهاء المنازعات': 'قرار لجنة إنهاء المنازعات وموافقة الممول', 'المحكمة': 'قرار محكمة وموافقة الممول' };
+const examEnd = v => EXAM_END[v] || v || '', examEndTxt = v => EXAM_END[v] ? 'اكتمل: ' + EXAM_END[v] : 'انتهى في ' + v;
+const examEndOf = t => t && !isOpen(t) && isExamTask(t.title) ? ((t.exam || {}).result || {}).ended || '' : '';
+const examEndLine = t => examEndOf(t) ? `<div class="muted" style="margin-top:3px">${esc(examEndTxt(examEndOf(t)))}</div>` : '';
+const examEndOpts = cur => `<option value="">اختر المرحلة</option>${[...new Set([...Object.keys(EXAM_END), cur].filter(Boolean))].map(k => `<option value="${esc(k)}" ${k === cur ? 'selected' : ''}>${esc(examEnd(k))}</option>`).join('')}`;
 let tpReady = null, tpClients = [], tpEntries = [], tpSet = { rates: {}, lock: false, taxes: [] };
 let tpF = { client: '', asof: '', tax: '', central: '' };
 
@@ -13229,7 +13236,7 @@ function openExamResult(id, finishing = false) {
   const rows = years.map(y => `<tr><td><b>${esc(tpLabel(c, tax, y))}</b></td>${tax.items.map(([k]) => `<td><input type="number" step="0.01" min="0" class="money" data-y="${y}" data-k="${k}" value="${esc(((r.years || {})[y] || {})[k] ?? '')}" ${dis} style="min-width:110px"></td>`).join('')}</tr>`).join('');
   openVModal('exResForm', '⚖️ نتيجة الفحص', `<div class="dep-box" style="display:block;background:#f3f0ea"><b>${esc(t.client)} — ${esc(tName(t))}</b><div class="muted">${esc(tax.label)} | الفترات: ${esc(tpLabel(c, tax, yr[0]))}${yr[1] !== yr[0] ? ' – ' + esc(tpLabel(c, tax, yr[1])) : ''}</div></div>
     ${finishing ? '<p style="color:var(--red);margin-top:10px"><b>قبل إنهاء مهمة الفحص اكتب نتيجته عشان تترحل للموقف الضريبي.</b></p>' : ''}
-    <div class="formgrid" style="margin-top:10px"><div class="form-group"><label>انتهى الفحص في *</label><select id="exrEnded" ${dis}><option value="">اختر المرحلة</option>${TP_ENDED.map(x => `<option ${x === r.ended ? 'selected' : ''}>${x}</option>`).join('')}</select></div>
+    <div class="formgrid" style="margin-top:10px"><div class="form-group"><label>الفحص اكتمل في أنهي مرحلة *</label><select id="exrEnded" ${dis}>${examEndOpts(r.ended)}</select></div>
       <div class="form-group"><label>تاريخ القرار / الربط</label><input type="date" id="exrDate" value="${esc(r.date || '')}" ${dis}></div>
       <div class="form-group full"><label>السند (مثلاً: قرار لجنة طعن رقم …)</label><input id="exrRef" maxlength="200" value="${esc(r.ref || '')}" ${dis}></div></div>
     <p class="muted" style="margin-top:8px">بنود الفروق لكل فترة (سيبها فاضية أو صفر لو مفيش فروق). ${esc(tax.lateLabel)} بيتحسب لوحده في التسوية.</p>
@@ -13246,7 +13253,7 @@ async function saveExamResult(id, finish) {
   const { error } = await db.from('tasks').update({ exam: { ...t.exam, result }, updated_date: todayStr() }).eq('id', id);
   if (error) return showToast('خطأ: ' + error.message);
   document.getElementById('exResForm')?.remove(); showToast('تم حفظ نتيجة الفحص ✓');
-  await logActivity('exam', 'نتيجة فحص', `${getProcedureNo(t)} — ${t.client} (${tName(t)}) | انتهى في ${ended}`, t.id);
+  await logActivity('exam', 'نتيجة فحص', `${getProcedureNo(t)} — ${t.client} (${tName(t)}) | ${examEndTxt(ended)}`, t.id);
   await fetchTasks(); if (!document.getElementById('reviewForm')) navigateTo(currentView);
   if (finish) await completeTask(id);
 }
@@ -13314,7 +13321,7 @@ function tpPeriod(c, tax, y, asof) {
   else if (!res && isOpen(ex)) { out.kind = 'open'; out.status = 'جاري الفحص'; out.stage = (st ? st[2] : 'المأمورية') + (ex.exam.session_date ? ` (جلسة ${ex.exam.session_date})` : ''); }
   else if (!res) { out.kind = 'nores'; out.status = 'تم الفحص — النتيجة لسه ما اتسجلتش'; out.stage = ''; }
   else {
-    out.kind = 'done'; out.stage = 'انتهى في ' + res.ended;
+    out.kind = 'done'; out.stage = examEndTxt(res.ended);
     if (out.groupedOn) out.status = `تم الفحص — الفروق مسجلة على فترة ${tpLabel(c, tax, out.groupedOn)}`;
     else if (out.due <= 0.005) out.status = 'تم الفحص ولا توجد فروق';
     else if (out.bal <= 0.005) out.status = 'تم الفحص وتم سداد الفروق الضريبية';
@@ -13441,7 +13448,7 @@ function tpSettleHtml(c, tax, live) {
       if (!dd && !pd) return; tD += dd; tP += pd; pdD += dd; pdP += pd;
       sumRows.push(`<tr><td style="text-align:right">${esc(l)}${k === 'late' && p.memo ? ` حتى ${esc(p.memo.until.slice(0, 7))}` : ''}</td><td>${esc(p.label)}</td><td>${fmtMoney(dd)}</td><td>${fmtMoney(pd)}</td><td><b>${fmtMoney(dd - pd)}</b></td></tr>`);
       if (k === 'late') { if (dd) dR.push([l, dd, p.override !== null ? 'تعديل يدوي' : `مذكرة ${tax.lateLabel} حتى ${(p.memo || {}).until || ''}`]); return; }
-      if (p.resItems[k]) dR.push([l, p.resItems[k], p.res ? [`قرار ${p.res.ended}`, p.res.date, p.res.ref].filter(Boolean).join(' — ') : '—']);
+      if (p.resItems[k]) dR.push([l, p.resItems[k], p.res ? [examEnd(p.res.ended), p.res.date, p.res.ref].filter(Boolean).join(' — ') : '—']);
       p.others.filter(e => (e.item && e.item !== 'late' ? e.item : 'other') === k).forEach(e => dR.push([l + (e.note ? ': ' + e.note : ''), tpN(e.amount), [e.doc_no, e.entry_date].filter(Boolean).join(' — ') || '—', live ? `<button class="btn-ghost btn-sm" onclick="tpDelOther('${esc(e.id)}','${esc(c.id)}','${tax.key}')">🗑</button>` : '']));
     });
     p.pays.forEach(x => pR.push([tpN(x.amount), x.doc_type || '—', x.doc_no || '', x.entry_date || '', live ? `<button class="btn-ghost btn-sm" title="تعديل السداد" onclick="tpPayForm('${esc(c.id)}','${tax.key}',${p.y},'${esc(x.id)}')">✏️</button> <button class="btn-ghost btn-sm" onclick="tpDelEntry('${esc(x.id)}','${esc(c.id)}','${tax.key}')">🗑</button>` : '']));
@@ -13716,7 +13723,7 @@ function tpExcel(onlyKey) {
       const amt = tpHasMoney(p);
       pos.push([c.name, p.label, p.status, p.stage || '', ...cols.map(([k]) => amt ? tpR2(p.items[k] || 0) : ''), amt ? p.due : '', amt ? p.paid : '', amt ? p.bal : '']);
       if (!amt || (sd && sd.Y !== null && p.y !== sd.Y)) return;
-      scols.forEach(([k, l]) => { const d = p.items[k] || 0, pd = tpPaidK(p, k); if (d || pd) settle.push([c.name, l, p.label, tpR2(d), pd, tpR2(d - pd), k === 'late' ? (p.override !== null ? 'تعديل يدوي' : 'مذكرة') : [p.resItems[k] && p.res ? [p.res.ended, p.res.date, p.res.ref].filter(Boolean).join(' — ') : '', ...p.others.filter(e => (e.item && e.item !== 'late' ? e.item : 'other') === k).map(e => e.note)].filter(Boolean).join('، ')]); });
+      scols.forEach(([k, l]) => { const d = p.items[k] || 0, pd = tpPaidK(p, k); if (d || pd) settle.push([c.name, l, p.label, tpR2(d), pd, tpR2(d - pd), k === 'late' ? (p.override !== null ? 'تعديل يدوي' : 'مذكرة') : [p.resItems[k] && p.res ? [examEnd(p.res.ended), p.res.date, p.res.ref].filter(Boolean).join(' — ') : '', ...p.others.filter(e => (e.item && e.item !== 'late' ? e.item : 'other') === k).map(e => e.note)].filter(Boolean).join('، ')]); });
       p.pays.forEach(x => pays.push([c.name, p.label, 'الأصل أولاً ثم مقابل التأخير ثم م87', tpN(x.amount), x.doc_type || '', x.doc_no || '', x.entry_date || '']));
       if (p.memo && !(sd && sd.sel.off.late)) { memo.push([c.name, p.label, p.items.principal || 0, '', p.memo.deadline, '', '', '', '', '', `أصل الضريبة ${p.items.principal || 0} − التسديدات حتى مهلة الإقرار ${p.memo.early} = صافي ${p.memo.net}${p.memo.exempt ? ` − ${p.memo.exempt}` : ''} → الوعاء ${p.memo.base0}`]); p.memo.rows.forEach(r => memo.push([c.name, p.label, p.items.principal || 0, r.from, r.to.slice(0, 7), r.balance, r.base, r.rate, r.months, tpR2(r.amount), p.memo.monthly ? 'شهرياً' : 'سنوياً'])); memo.push([c.name, p.label, '', '', '', '', '', '', 'الإجمالي', p.memo.amount, (p.memo.capped ? 'اتقفل على أصل الدين' : '') + (p.override !== null ? ` — المعتمد يدوي: ${p.override}` + (p.ovCapped ? ` (اتقفل على أصل الدين ${p.items.late})` : '') : '')]); }
     }); });
@@ -13766,7 +13773,7 @@ function tpImpParse() {
     const method = (EXAM_METHODS.find(m => m[1] === String(r[4]).trim()) || [])[0] || 'regular', d = tpDate(r[7]) || cairoToday();
     out.tasks.push({ id: genId('T'), client: c.name, category: 'الفحوصات', title: tax.title, assignee: currentUser.name, created_date: d, due_date: null, priority: 'متوسطة', status: 'مكتمل', completed_date: d,
       notes: 'مستورد من شيت الموقف الضريبي' + (r[14] ? ' — ' + r[14] : ''), updated_date: todayStr(), created_by: currentUser.name,
-      exam: { tax: tax.exam, years_from: String(Math.min(a, b)), years_to: String(Math.max(a, b)), status: '', method, result: { ended: String(r[6]).trim() || 'المأمورية', date: tpDate(r[7]), ref: String(r[14] || ''), years: ys } } });
+      exam: { tax: tax.exam, years_from: String(Math.min(a, b)), years_to: String(Math.max(a, b)), status: '', method, result: { ended: (Object.entries(EXAM_END).find(x => x[1] === String(r[6]).trim()) || [])[0] || String(r[6]).trim() || 'المأمورية', date: tpDate(r[7]), ref: String(r[14] || ''), years: ys } } });
     const late = tax.late === 'vat' ? r[13] : r[9];
     if (String(late ?? '').trim() !== '') out.entries.push({ client_id: c.id, client_name: c.name, tax: tax.key, period: Math.max(a, b), kind: 'late_override', item: 'late', amount: tpN(late), entry_date: d, note: 'من شيت الداتا' });
   });
@@ -14051,7 +14058,7 @@ function ecWsDraw() {
     ${H(3)}${w.points.length ? vTable(['النقطة', 'رأي الفاحص', 'ردّ المكتب *', 'اللي انتهت إليه *', ''], w.points.map((p, i) => `<tr>${['p', 'ex', 're', 'res'].map(k => `<td><textarea data-w="points.${i}.${k}" maxlength="1000" style="min-width:150px;min-height:56px">${esc(p[k] || '')}</textarea></td>`).join('')}<td><button type="button" class="btn-ghost btn-sm" aria-label="حذف النقطة" onclick="ecWsAct('unpt',${i})">✕</button></td></tr>`), '') : `<label style="display:flex;gap:8px;align-items:center;margin-bottom:8px"><input type="checkbox" style="width:auto" data-w="nopts" ${w.nopts ? 'checked' : ''}> مفيش نقاط خلاف</label>`}
       <button type="button" class="btn-ghost btn-sm" style="margin-top:8px" onclick="ecWsAct('pt')">＋ نقطة خلاف</button>
     ${H(4)}${stages.length ? vTable(['التاريخ', 'ما تم', 'المستندات'], stages.map(s => `<tr><td>${esc(s.date || '—')}</td><td style="text-align:right">${esc(s.action || '—')}</td><td style="text-align:right">${esc(s.documents || '—')}</td></tr>`), '') + '<p class="muted" style="margin-top:6px">بتنزل من «📋 المراحل» على المهمة.</p>' : `<label style="display:flex;gap:8px;align-items:center"><input type="checkbox" style="width:auto" data-w="nos" ${w.nos ? 'checked' : ''}> الفحص تم من غير جلسات</label>`}
-    ${H(5)}<div class="formgrid"><div class="form-group"><label>انتهى الفحص في *</label><select data-w="ended"><option value="">اختر المرحلة</option>${TP_ENDED.map(v => `<option ${v === w.ended ? 'selected' : ''}>${v}</option>`).join('')}</select></div><div class="form-group"><label>تاريخ القرار / الربط *</label><input type="date" data-w="date" value="${esc(w.date || '')}"></div><div class="form-group full"><label>السند (مثلاً: قرار لجنة طعن رقم …)</label>${txt('ref', w.ref)}</div></div>
+    ${H(5)}<div class="formgrid"><div class="form-group"><label>الفحص اكتمل في أنهي مرحلة *</label><select data-w="ended">${examEndOpts(w.ended)}</select></div><div class="form-group"><label>تاريخ القرار / الربط *</label><input type="date" data-w="date" value="${esc(w.date || '')}"></div><div class="form-group full"><label>السند (مثلاً: قرار لجنة طعن رقم …)</label>${txt('ref', w.ref)}</div></div>
       <div class="tablewrap"><table><thead><tr><th>السنة</th><th>الضريبة حسب الإقرار</th><th>الضريبة بعد الفحص</th><th>الفروق</th></tr></thead><tbody>${x.ys.map(y => `<tr><td><b>${esc(x.lab(y))}</b></td><td colspan="3" style="padding:0"><table style="width:100%"><tbody><tr id="ecsum_${y}">${ecSumCells(w.y[y])}</tr></tbody></table></td></tr>`).join('')}</tbody></table></div>
       ${extra.length ? `<p style="margin:12px 0 6px"><b>بنود تانية بتترحّل للموقف الضريبي (لو فيه)</b></p><div class="tablewrap"><table><thead><tr><th>السنة</th>${extra.map(([, l]) => `<th>${esc(l)}</th>`).join('')}</tr></thead><tbody>${x.ys.map(y => `<tr><td><b>${esc(x.lab(y))}</b></td>${extra.map(([k]) => `<td><input type="number" min="0" step="0.01" data-w="extra.${y}.${k}" value="${esc(((w.extra || {})[y] || {})[k] ?? '')}"></td>`).join('')}</tr>`).join('')}</tbody></table></div>` : ''}
     <div class="actions" style="margin-top:18px"><button class="btn-success" onclick="ecWsSave(true)">✓ ورقة العمل كملت، اعمل التقرير</button><button class="btn-ghost" onclick="ecWsSave(false)">💾 حفظ مؤقت</button></div>`, 1000);
@@ -14071,7 +14078,7 @@ async function ecWsSave(done) {
     exam.result = { ended: w.ended, date: w.date, ref: String(w.ref || '').trim().slice(0, 200), years };
   }
   const upd = { exam }; if (ecW.g) upd.guide = { ...ecW.g, docs: ecW.docs };
-  if (!(await ecSaveTask(t, upd, done ? 'ورقة عمل الفحص كملت' : 'ورقة عمل الفحص', done ? `انتهى في ${w.ended}` : ''))) return;
+  if (!(await ecSaveTask(t, upd, done ? 'ورقة عمل الفحص كملت' : 'ورقة عمل الفحص', done ? examEndTxt(w.ended) : ''))) return;
   document.getElementById('ecWsForm')?.remove(); showToast(done ? 'ورقة العمل كملت ✓ — اكتب تقرير الفحص' : 'اتحفظت ✓'); ecRefresh(); if (done) ecRep(t.id);
 }
 const ecH = s => `<h3 style="margin:16px 0 6px;color:#1b2a4e">${s}</h3>`;
@@ -14088,7 +14095,7 @@ function ecWsPreview(id) {
     + ecH('ثالثاً: مقارنة الإقرار بالفحص') + x.ys.map(y => { const o = (w.y || {})[y] || { rows: [] }; return `<p style="margin:8px 0 4px"><b>سنة ${esc(x.lab(y))}</b></p>` + vTable(['البند', 'حسب الإقرار', 'حسب الفاحص', 'الفرق', 'سبب الفرق / السند'], [...(o.rows || []).map(r => `<tr>${R(r.b)}<td>${ecFmt(ecNum(r.dec))}</td><td>${ecFmt(ecNum(r.ex))}</td><td>${ecFmt(ecDiff(r))}</td>${R(r.why)}</tr>`), `<tr style="background:#f3f0ea;font-weight:700"><td style="text-align:right">الضريبة المستحقة</td><td>${ecFmt(ecNum(o.dec))}</td><td>${ecFmt(ecNum(o.ex))}</td><td>${ecFmt(ecDiff(o))}</td>${R(o.why)}</tr>`], ''); }).join('')
     + ecH('رابعاً: نقاط الخلاف وردّ المكتب') + vTable(['النقطة', 'رأي الفاحص', 'ردّ المكتب', 'اللي انتهت إليه'], (w.points || []).map(p => `<tr>${R(p.p)}${R(p.ex)}${R(p.re)}${R(p.res)}</tr>`), 'مفيش نقاط خلاف')
     + ecH('خامساً: الجلسات والمحاضر') + vTable(['التاريخ', 'ما تم', 'المستندات'], stages.map(s => `<tr><td>${esc(s.date || '—')}</td>${R(s.action)}${R(s.documents)}</tr>`), 'الفحص تم من غير جلسات')
-    + ecH('سادساً: نتيجة الفحص') + voucherMeta([['انتهى الفحص في', w.ended], ['تاريخ القرار / الربط', w.date], ['السند', w.ref]]) + ecYearsTable(t) + (w.done ? '' : '<p style="color:#b03a2e"><b>مسودة: ورقة العمل لسه ما كملتش.</b></p>');
+    + ecH('سادساً: نتيجة الفحص') + voucherMeta([['الفحص اكتمل في مرحلة', examEnd(w.ended)], ['تاريخ القرار / الربط', w.date], ['السند', w.ref]]) + ecYearsTable(t) + (w.done ? '' : '<p style="color:#b03a2e"><b>مسودة: ورقة العمل لسه ما كملتش.</b></p>');
   openReportPreview(`ورقة عمل الفحص — ${t.client}`, ecRlm(html), { task: t, wide: false });
 }
 
@@ -14096,7 +14103,7 @@ function ecWsPreview(id) {
 function ecRepDraft(t) {
   const w = t.exam.ws, x = ecCtx(t), tot = tpR2(x.ys.reduce((n, y) => n + (ecDiff((w.y || {})[y]) || 0), 0)), yrs = examYears(t.exam), m = examMethodLabel(t.exam);
   const why = x.ys.flatMap(y => { const o = (w.y || {})[y] || {}; return [...(o.rows || []), { ...o, b: 'الضريبة' }].filter(r => String(r.why || '').trim() && ecDiff(r) !== 0).map(r => `سنة ${x.lab(y)} — ${r.b}: ${r.why}`); });
-  return { summary: `تم فحص ${ecTaxName(t)} عن ${x.ys.length > 1 ? 'السنوات' : 'سنة'} ${yrs}${m ? ` (${m})` : ''} بمأمورية ${w.office.replace(/^مأمورية\s+/, '')}، وانتهى الفحص في ${w.ended} بتاريخ ${w.date} ${tot > 0 ? `بفروق ضريبية إجمالية ${fmtMoney(tot)} ج.م` : tot < 0 ? `بتخفيض الضريبة بمبلغ ${fmtMoney(-tot)} ج.م` : 'من غير فروق ضريبية'}.`, reasons: why.join('\n') || (tot ? '' : 'لا توجد فروق.'), advice: '' };
+  return { summary: `تم فحص ${ecTaxName(t)} عن ${x.ys.length > 1 ? 'السنوات' : 'سنة'} ${yrs}${m ? ` (${m})` : ''} بمأمورية ${w.office.replace(/^مأمورية\s+/, '')}، واكتمل الفحص بـ${examEnd(w.ended)} بتاريخ ${w.date} ${tot > 0 ? `بفروق ضريبية إجمالية ${fmtMoney(tot)} ج.م` : tot < 0 ? `بتخفيض الضريبة بمبلغ ${fmtMoney(-tot)} ج.م` : 'من غير فروق ضريبية'}.`, reasons: why.join('\n') || (tot ? '' : 'لا توجد فروق.'), advice: '' };
 }
 function ecRep(id) {
   const t = tasks.find(x => x.id === id); if (!t || !t.exam || !t.exam.ws || !t.exam.ws.done) return showToast('تقرير الفحص بيتفتح لما ورقة العمل تكمل');
@@ -14123,7 +14130,7 @@ async function ecRepSave(id, act) {
 function ecRepHtml(t) {
   const e = t.exam, r = e.report || {}, w = e.ws || {}, P = s => String(s || '—').split('\n').filter(x => x.trim()).map(x => `<p style="line-height:2;margin:0">${esc(x)}</p>`).join(''); let ok = null; reviewLog(t).forEach(x => { if (x.action === 'approve') ok = x; else if (x.action === 'return' || x.action === 'submit') ok = null; else if (x.action === 'final' && !ok && x.by === t.reviewer) ok = x; });
   const day = d => d ? new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Cairo' }).format(new Date(d)) : '', box = (a, n, d, c) => `<div style="border:1px solid #ddd5c8;border-radius:8px;padding:12px;text-align:center"><div style="color:#667085">${a}</div><b>${esc(n || '—')}</b><div style="color:${c};font-weight:700;margin-top:4px">${d}</div></div>`;
-  return ecHead(t, 'تقرير فحص') + '<h2 style="text-align:center;color:#1b2a4e;margin:14px 0">تقرير فحص</h2>' + voucherMeta([['الممول', t.client], ['نوع الضريبة', ecTaxName(t)], ['سنوات الفحص', examYears(e)], ['نوع الفحص', examMethodLabel(e)], ['المأمورية', w.office], ['المأمور الفاحص', w.examiner], ['انتهى الفحص في', w.ended], ['تاريخ القرار / الربط', w.date], ['السند', w.ref], ['رقم الإجراء', getProcedureNo(t)]])
+  return ecHead(t, 'تقرير فحص') + '<h2 style="text-align:center;color:#1b2a4e;margin:14px 0">تقرير فحص</h2>' + voucherMeta([['الممول', t.client], ['نوع الضريبة', ecTaxName(t)], ['سنوات الفحص', examYears(e)], ['نوع الفحص', examMethodLabel(e)], ['المأمورية', w.office], ['المأمور الفاحص', w.examiner], ['الفحص اكتمل في مرحلة', examEnd(w.ended)], ['تاريخ القرار / الربط', w.date], ['السند', w.ref], ['رقم الإجراء', getProcedureNo(t)]])
     + ecH('أولاً: ملخص الفحص') + P(r.summary) + ecH('ثانياً: نتيجة الفحص') + ecYearsTable(t) + ecH('ثالثاً: أسباب الفروق') + P(r.reasons) + ecH('رابعاً: توصية المحاسب') + P(r.advice)
     + `<div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:22px;page-break-inside:avoid">${box('إعداد: المحاسب', r.by || t.assignee, r.at ? 'اترفع ' + day(r.at) : 'مسودة', '#2A5C99')}${box('اعتماد: المراجع', t.reviewer, ok ? '✓ معتمد ' + day(ok.at) : 'لسه ما اتعتمدش', ok ? '#187A4C' : '#b03a2e')}</div>`;
 }
