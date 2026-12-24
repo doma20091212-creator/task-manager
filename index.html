@@ -5998,7 +5998,7 @@ function examRowsData(f = examFilter) {
 const examHead = ['م', 'الممول', 'نوع الضريبة', 'سنوات النزاع', 'المرحلة', 'نوع الميعاد', 'التاريخ', 'المتبقي', 'اللجنة / المحكمة', 'العنوان', 'المحاسب'];
 function examTableHtml(rows) {
   return vTable(examHead, rows.map((r, i) => { const n = examDays(r.date), col = n === null ? '' : n < 0 ? 'var(--red)' : n <= 7 ? '#b9770e' : 'var(--green)';
-    return `<tr><td>${i + 1}</td><td style="text-align:right">${esc(r.client)}</td><td>${esc(r.tax)}</td><td>${esc(r.years)}</td><td><b>${esc(r.stage)}</b></td><td>${esc(r.kind || '—')}</td><td>${esc(r.date || '—')}</td><td style="color:${col};font-weight:700">${esc(examLeft(r.date))}</td><td>${esc(r.ref || '—')}</td><td>${esc(r.addr || '—')}</td><td>${esc(r.assignee)}</td></tr>`; }), 'لا توجد ملفات فحص مطابقة');
+    return `<tr><td>${i + 1}</td><td style="text-align:right">${esc(r.client)}</td><td>${esc(r.tax)}</td><td>${esc(r.years)}</td><td><b>${esc(r.stage)}</b>${examEndOf(r.t) ? `<div class="muted">${esc(examEndTxt(examEndOf(r.t)))}</div>` : ''}</td><td>${esc(r.kind || '—')}</td><td>${esc(r.date || '—')}</td><td style="color:${col};font-weight:700">${esc(examLeft(r.date))}</td><td>${esc(r.ref || '—')}</td><td>${esc(r.addr || '—')}</td><td>${peopleCell(r.t)}</td></tr>`; }), 'لا توجد ملفات فحص مطابقة');
 }
 function renderExamSessions(el) { sumEl = el || sumEl; drawExamSessions(el); }
 function drawExamSessions(el) {
@@ -9233,12 +9233,15 @@ setInterval(() => { if (currentUser && document.visibilityState === 'visible' &&
 
 /* ── جدول السجلات الناقصة (في النافذة وفي الصفحة المجمّعة) ── */
 let dqShown = [];
+// تفاصيل المهمة تحت اسمها: الحالة والمرحلة والمراجع
+const dqInfo = (k, t) => DQ_T.includes(k) && t ? `<div style="margin-top:4px;display:flex;gap:4px 8px;align-items:center;flex-wrap:wrap"><span class="pill ${statusClass(t)}">${esc(t.status || '—')}</span><span class="muted">${esc(taskInfo(t, 1, false))}</span></div>` : '';
+const dqJobInfo = j => DQ_T.includes(j.kind) ? dqInfo(j.kind, tasks.find(t => String(t.id) === String(j.rec_id))) : '';
 function dqTable(items) {
   dqShown = items; const cap = dqAll ? items.length : 100;
   if (!items.length) return '<div class="empty">✓ مفيش بيانات ناقصة هنا</div>';
   const give = isGM() && !!dqJ;
   return (give ? `<div class="actions" style="justify-content:flex-start;align-items:center;margin-bottom:10px"><label style="display:flex;gap:8px;align-items:center"><input type="checkbox" style="width:auto" onchange="dqPickAll(this.checked)"> اختار كل المعروض</label><button class="btn-gold btn-sm" type="button" id="dqGo" disabled onclick="dqGive(dqShown.filter(x=>dqSel.has(dqKey(x))))">اختار سجلات للتحويل</button></div>` : '')
-    + vTable(['السجل', 'القسم', 'البيانات الناقصة', 'المسؤول', ''], items.slice(0, cap).map((x, n) => `<tr><td style="text-align:right">${give && dqCanGive(x).length ? `<label style="display:inline-flex;gap:8px;align-items:flex-start"><input type="checkbox" class="dq-ck" style="width:auto;margin-top:5px" ${dqSel.has(dqKey(x)) ? 'checked' : ''} onchange="dqPick(${n},this.checked)"><span>` : '<span>'}<b>${esc(x.d.name(x.r))}</b>${x.d.no ? `<div class="muted">${esc(x.d.no(x.r))}</div>` : ''}</span>${give && dqCanGive(x).length ? '</label>' : ''}</td><td>${esc(x.d.label)}</td>
+    + vTable(['السجل', 'القسم', 'البيانات الناقصة', 'المسؤول', ''], items.slice(0, cap).map((x, n) => `<tr><td style="text-align:right">${give && dqCanGive(x).length ? `<label style="display:inline-flex;gap:8px;align-items:flex-start"><input type="checkbox" class="dq-ck" style="width:auto;margin-top:5px" ${dqSel.has(dqKey(x)) ? 'checked' : ''} onchange="dqPick(${n},this.checked)"><span>` : '<span>'}<b>${esc(x.d.name(x.r))}</b>${x.d.no ? `<div class="muted">${esc(x.d.no(x.r))}</div>` : ''}${dqInfo(x.k, x.r)}</span>${give && dqCanGive(x).length ? '</label>' : ''}</td><td>${esc(x.d.label)}</td>
       <td><div class="dq-fs">${x.miss.map(f => `<span class="dq-f${f[2] ? ' must' : ''}" title="${f[2] ? 'أساسي ملزم' : 'تكميلي'}">${esc(f[1])}${dqNaCan(x) ? `<button type="button" onclick="dqNaAsk(${n},'${f[0]}')" title="الخانة دي مش لازمة للسجل ده">غير منطبق</button>` : ''}</span>`).join('')}</div></td>
       <td>${esc((x.d.who && x.d.who(x.r)) || '—')}${isGM() && dqJobOf(x) ? `<div class="dq-to${dqLate(dqJobOf(x)) ? ' late' : ''}">متحوّل لـ ${esc(dqJobOf(x).user_name)} · ${esc(dqDue(dqJobOf(x).due))}</div>` : ''}</td><td>${x.d.can(x.r, x.miss) ? `<button class="btn-primary btn-sm" type="button" onclick="dqFix(${n})">${x.d.page ? 'روح للصفحة' : x.d.act || 'كمّل'}</button>` : '<span class="muted">بيكمّلها المدير</span>'}${give && dqCanGive(x).length ? ` <button class="btn-ghost btn-sm" type="button" onclick="dqGive([dqShown[${n}]])">حوّل لموظف</button>` : ''}</td></tr>`), '')
     + (items.length > cap ? `<div class="actions" style="margin-top:10px"><span class="muted">ظاهر ${cap} من ${items.length}</span><button class="btn-ghost btn-sm" type="button" onclick="dqAll=true;dqRedraw()">اعرض الكل</button></div>` : '');
@@ -9384,7 +9387,7 @@ async function dqJobsSync() {
 }
 function dqJobsHtml() {
   const mine = dqMyJobs(), gm = isGM(), st = j => `<b style="color:${dqLate(j) ? 'var(--red)' : 'inherit'}">${esc(dqDue(j.due))}</b><div class="muted">${susDay(j.due)}</div>`;
-  let h = mine.length ? `<div class="panel dq-mine"><h2>مطلوب منك تكمّلها (${mine.length})</h2>${vTable(['السجل', 'المطلوب', 'الديدلاين', ''], mine.map(j => `<tr><td style="text-align:right"><b>${esc(j.title)}</b>${j.note ? `<div class="muted">${esc(j.note)}</div>` : ''}</td><td><div class="dq-fs">${[...j.must, ...j.opt].map(f => dqChip(j, f)).join('')}</div></td><td>${st(j)}</td><td><button class="btn-primary btn-sm" type="button" onclick="dqJobOpen(${+j.id})">كمّل</button></td></tr>`), '')}</div>` : '';
+  let h = mine.length ? `<div class="panel dq-mine"><h2>مطلوب منك تكمّلها (${mine.length})</h2>${vTable(['السجل', 'المطلوب', 'الديدلاين', ''], mine.map(j => `<tr><td style="text-align:right"><b>${esc(j.title)}</b>${dqJobInfo(j)}${j.note ? `<div class="muted">${esc(j.note)}</div>` : ''}</td><td><div class="dq-fs">${[...j.must, ...j.opt].map(f => dqChip(j, f)).join('')}</div></td><td>${st(j)}</td><td><button class="btn-primary btn-sm" type="button" onclick="dqJobOpen(${+j.id})">كمّل</button></td></tr>`), '')}</div>` : '';
   if (!gm) return h;
   if (!dqJ) return h + `<div class="panel" style="border-right:4px solid var(--gold)"><b>التحويل للموظفين لسه مش متفعّل.</b><p class="muted" style="margin:6px 0 10px">شغّل ملف data-jobs.sql مرة واحدة في Supabase.</p><button class="btn-gold btn-sm" type="button" onclick="copySqlFile('data-jobs.sql')">📋 نسخ الكود</button></div>`;
   const open = dqOpenJobs(), done = dqJ.filter(j => j.status === 'done'), by = {};
@@ -9392,7 +9395,7 @@ function dqJobsHtml() {
   if (!open.length && !done.length) return h;
   const show = [...open].sort((a, b) => (b.reply ? 1 : 0) - (a.reply ? 1 : 0) || String(a.due).localeCompare(String(b.due)));
   return h + `<div class="panel"><h2>متابعة التكليفات</h2>${vTable(['الموظف', 'مفتوح', 'متأخر', 'خلص (30 يوم)'], Object.entries(by).map(([n, o]) => `<tr><td style="text-align:right"><b>${esc(n)}</b></td><td>${o.open}</td><td>${o.late ? `<b style="color:var(--red)">${o.late}</b>` : '—'}</td><td>${o.done}</td></tr>`), '')}
-    ${open.length ? `<details style="margin-top:12px" ${show.some(j => j.reply || dqLate(j)) ? 'open' : ''}><summary style="cursor:pointer;padding:8px 0">التكليفات المفتوحة (${open.length})</summary>${vTable(['السجل', 'الموظف', 'الديدلاين', 'رد الموظف', ''], show.slice(0, 200).map(j => `<tr><td style="text-align:right">${esc(j.title)}</td><td>${esc(j.user_name)}</td><td>${st(j)}</td><td style="text-align:right">${esc(j.reply || '—')}</td><td><button class="btn-ghost btn-sm" type="button" onclick="dqJobCancel(${+j.id})">إلغاء</button></td></tr>`), '')}${open.length > 200 ? '<p class="muted">ظاهر أول 200</p>' : ''}</details>` : ''}</div>`;
+    ${open.length ? `<details style="margin-top:12px" ${show.some(j => j.reply || dqLate(j)) ? 'open' : ''}><summary style="cursor:pointer;padding:8px 0">التكليفات المفتوحة (${open.length})</summary>${vTable(['السجل', 'الموظف', 'الديدلاين', 'رد الموظف', ''], show.slice(0, 200).map(j => `<tr><td style="text-align:right">${esc(j.title)}${dqJobInfo(j)}</td><td>${esc(j.user_name)}</td><td>${st(j)}</td><td style="text-align:right">${esc(j.reply || '—')}</td><td><button class="btn-ghost btn-sm" type="button" onclick="dqJobCancel(${+j.id})">إلغاء</button></td></tr>`), '')}${open.length > 200 ? '<p class="muted">ظاهر أول 200</p>' : ''}</details>` : ''}</div>`;
 }
 const dqFld = (j, f) => DQ[j.kind].f.find(x => x[0] === f) || [f, f, 0], dqChip = (j, f) => `<span class="dq-f${j.must.includes(f) ? ' must' : ''}">${esc(dqFld(j, f)[1])}</span>`;
 
@@ -9579,7 +9582,7 @@ function dupDraw() {
   const card = (x, n) => `<div class="panel dup"><h2>${esc(x.list[0].client)} <span class="dq-f${x.lvl === 'sure' ? ' must' : ''}">${x.lvl === 'sure' ? 'مؤكد غالبًا' : 'محتمل'}</span></h2><p class="muted" style="margin:2px 0 12px">${esc(x.why)}</p>
     <div class="dup-g">${x.list.map(t => { const h = dupHold(t), st = getTaskStages(t).length, e = t.exam && isExamTask(t.title) ? t.exam : null, r = (l, v) => `<div><span>${l}</span><b>${esc(v || '—')}</b></div>`;
       return `<div class="dup-c"><b>${esc(tName(t))}</b><div class="muted">${esc(getProcedureNo(t))} · ${dupAuto(t) ? 'نازلة تلقائي' : t.recur_parent ? 'نسخة دورية' : 'اتضافت بالإيد'}</div>
-        ${r('الحالة', t.status)}${r('المحاسب', t.assignee)}${r('المراجع', t.reviewer)}${r('ميعاد التسليم', t.due_date)}${r('اتضافت يوم', String(t.created_date || '').slice(0, 10))}${e ? r('سنوات الفحص', examYears(e)) + r('مرحلة الفحص', (EXAM_STATUSES.find(z => z[0] === e.status) || [])[1]) : ''}${t.tax_period ? r('الفترة', taxPeriodLabel(t.tax_period)) : ''}${r('المراحل المسجلة', String(st))}
+        ${r('الحالة', t.status)}${r('المحاسب', t.assignee)}${r('المراجع', t.reviewer)}${r('ميعاد التسليم', t.due_date)}${r('اتضافت يوم', String(t.created_date || '').slice(0, 10))}${e ? r('سنوات الفحص', examYears(e)) + (examEndOf(t) ? r('الفحص اكتمل في', examEnd(examEndOf(t))) : r('مرحلة الفحص', (EXAM_STATUSES.find(z => z[0] === e.status) || [])[1])) : ''}${t.tax_period ? r('الفترة', taxPeriodLabel(t.tax_period)) : ''}${r('المراحل المسجلة', String(st))}
         ${h.length ? `<p class="dup-h">مابتتحذفش من هنا: ${esc(h.join('، '))}</p>` : ''}
         <div class="actions" style="justify-content:flex-start"><button class="btn-ghost btn-sm" type="button" onclick="editTask('${esc(t.id)}')">افتحها</button>${h.length || !dupLinks.trash ? '' : `<button class="btn-danger btn-sm" type="button" onclick="dupDel(${n},'${esc(t.id)}')">دي المكررة، احذفها</button>`}</div></div>`; }).join('')}</div>
     ${x.list.every(t => dupHold(t).length) ? '<p class="muted" style="margin-top:10px">كل واحدة عليها حاجة مرتبطة بيها. افتحهم وانقل اللي محتاجه للأساسية الأول.</p>' : ''}
@@ -11699,10 +11702,10 @@ function exportRatingWeights() {
 
 /* ═══════════════════ المراجعة والاعتماد النهائي ═══════════════════ */
 // اسم المهمة وتحته تفاصيلها: للفحص السنين (جنب الاسم) والمرحلة اللي واقف فيها، ولو خلص خلص في أنهي مرحلة. who = الجدول مفيهوش خانة المحاسب، فالمراجع يتكتب هنا
-const taskInfo = (t, who) => {
+const taskInfo = (t, who, gaps = true) => {      // gaps = false: من غير «غير مسجلة» (صفحة استكمال البيانات بتعرض الناقص لوحده)
   const ex = isExamTask(t.title), e = t.exam || {}, st = (EXAM_STATUSES.find(x => x[0] === e.status) || [])[2], end = examEndOf(t);
-  return [ex && examYears(e) === '—' ? 'سنوات الفحص غير مسجلة' : '',
-    ex ? (isOpen(t) ? (st ? 'الفحص حاليًا في: ' + st : 'مرحلة الفحص غير مسجلة') : (end ? examEndTxt(end) : 'مرحلة الاكتمال غير مسجلة')) : '',
+  return [ex && gaps && examYears(e) === '—' ? 'سنوات الفحص غير مسجلة' : '',
+    ex ? (isOpen(t) ? (st ? 'الفحص حاليًا في: ' + st : gaps ? 'مرحلة الفحص غير مسجلة' : '') : (end ? examEndTxt(end) : gaps ? 'مرحلة الاكتمال غير مسجلة' : '')) : '',
     who && t.reviewer ? 'المراجع: ' + t.reviewer : ''].filter(Boolean).join(' · ');
 };
 const taskTxt = (t, who) => [dqExName(t), taskInfo(t, who)].filter(Boolean).join(' — ');   // نفس التفاصيل كنص للتقارير والإكسل
