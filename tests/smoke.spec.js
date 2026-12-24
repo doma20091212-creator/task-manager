@@ -863,3 +863,48 @@ test('استكمال البيانات: الإكسيل بيقف، والموظف 
   await expect(page.locator('#mainContent')).not.toContainText('وقف التقارير الناقصة');
   expect(errors).toEqual([]);
 });
+
+// ── الترمومتر والتكليفات ──
+const jobsSet = (page, jobs = []) => page.addInitScript(j => { if (!localStorage.getItem('__mock_jobs')) localStorage.setItem('__mock_jobs', JSON.stringify(j)); }, jobs);
+
+test('الترمومتر: العدد والنسبة بينزلوا لما سجل يكمل، والمهمة بتتعد مرة واحدة', async ({ page }) => {
+  await dqSet(page, null); await jobsSet(page); const errors = await openApp(page, 'gm'); await dqSeed(page);
+  const r = await page.evaluate(() => {
+    tasks.push({ ...tasks[1], id: 'd-3', title: 'فحص ضريبة الدخل', exam: null }); const f = () => { const t = dqTotals(dqScan(['task', 'exam'])); return [t.bad, t.all, Math.round(t.pct)]; };
+    const a = f(); tasks[1].due_date = '2099-01-01'; return [a, f()];
+  });
+  expect(r).toEqual([[2, 3, 67], [1, 3, 33]]);
+  await page.evaluate(() => navigateTo('data-check')); await expect(page.locator('.dq-th')).toBeVisible();
+  await page.evaluate(() => navigateTo('dashboard')); await expect(page.locator('#dqBar.home')).toContainText('غير مكتمل');
+  expect(errors).toEqual([]);
+});
+
+test('التكليفات: المدير بيحوّل السجل لموظف بديدلاين، والماليات مابتتحوّلش', async ({ page }) => {
+  await dqSet(page, null); await jobsSet(page); const errors = await openApp(page, 'gm'); await dqSeed(page);
+  await page.evaluate(() => { dqFl.kind = 'task'; navigateTo('data-check'); });
+  await page.locator('#dqList .dq-ck').first().check(); await page.locator('#dqGo').click();
+  await expect(page.locator('#dqGU')).toHaveValue('u-w1');
+  await page.locator('#dqGD').fill('2099-01-05'); await page.locator('#dqGS').click();
+  await expect(page.locator('#dqList')).toContainText('متحوّل لـ محاسب تجريبي');
+  await expect(page.locator('#mainContent')).toContainText('متابعة التكليفات');
+  const j = await page.evaluate(() => JSON.parse(localStorage.getItem('__mock_jobs')));
+  expect(j).toHaveLength(1); expect(j[0]).toMatchObject({ kind: 'task', rec_id: 'd-2', must: ['due_date'], due: '2099-01-05' });
+  expect(await page.evaluate(() => ['inv', 'rec', 'claim', 'svc', 'pay', 'att'].map(k => dqCanGive({ k, r: {}, miss: DQ[k].f }).length))).toEqual([0, 0, 0, 0, 0, 0]);
+  await page.evaluate(() => { tasks[1].due_date = '2099-01-01'; navigateTo('data-check'); });      // كمل من مكان تاني: بيتقفل لوحده
+  await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('__mock_jobs'))[0].status)).toBe('done');
+  expect(errors).toEqual([]);
+});
+
+test('التكليفات: الموظف بيشوف المطلوب منه بس ويكمّله', async ({ page }) => {
+  const job = { id: 1, kind: 'client', rec_id: '1', title: 'ممول تجريبي', must: ['legal_entity'], opt: ['phone'], user_id: 'u-w1', user_name: 'محاسب تجريبي', due: '2020-01-01', note: 'من البطاقة', status: 'open', reply: '' };
+  await jobsSet(page, [job, { ...job, id: 2, user_id: 'u-x', title: 'سجل حد تاني' }]); const errors = await openApp(page, 'worker');
+  await expect(page.locator('#dqBar.late')).toContainText('مطلوب منك تكمّل سجل واحد');
+  await page.locator('#dqBar button').click(); await expect(page.locator('.dq-mine tbody tr')).toHaveCount(1);
+  await expect(page.locator('#mainContent')).not.toContainText('سجل حد تاني');
+  await page.locator('.dq-mine button').click(); await expect(page.locator('#dqJobM [data-f]')).toHaveCount(2);
+  await page.locator('#dqJobGo').click(); await expect(page.locator('#dqJobErr')).toContainText('الكيان القانوني');
+  await page.locator('#dqJobM [data-f=legal_entity]').selectOption('الشركات'); await page.locator('#dqJobGo').click();
+  await expect(page.locator('.dq-mine')).toHaveCount(0);
+  expect((await page.evaluate(() => JSON.parse(localStorage.getItem('__mock_jobs'))))[0].filled).toEqual({ legal_entity: 'الشركات', phone: '' });
+  expect(errors).toEqual([]);
+});
