@@ -74,6 +74,14 @@
       users: [{ id: 'u-w1', name: WORKER.name, role: 'worker' }, { id: 'u-w2', name: 'محاسب تاني', role: 'worker' }],
       att: [{ emp: 'u-w1', d: today, s: 'present', late: 0, early: 0 }, { emp: 'u-w2', d: today, s: 'present', late: 40, early: 0 }], logs: [],
       tasks: [{ id: 't-2', title: 'فحص ضريبي', who: WORKER.name, created: today, due: today, done: today, quality: 90, returns: 0 }] }, error: null };
+    if (/^data_job/.test(name)) {      // التكليفات: شغالة بس لو الاختبار حط __mock_jobs
+      const raw = localStorage.getItem('__mock_jobs'); if (!raw) return { data: null, error: { message: 'Could not find the function' } };
+      const J = JSON.parse(raw), a = args || {}, me = who(), done = data => { localStorage.setItem('__mock_jobs', JSON.stringify(J)); return { data, error: null }; };
+      if (name === 'data_jobs_state') return { data: J.filter(j => me.is_gm ? j.status !== 'cancelled' : j.status === 'open' && j.user_id === me.id), error: null };
+      if (name === 'data_jobs_give') { a.p_items.forEach(x => J.push({ id: J.length + 1, kind: x.k, rec_id: x.i, title: x.t, must: x.m, opt: x.o, user_id: a.p_user, user_name: [GM, WORKER].find(u => u.id === a.p_user).name, due: a.p_due, note: a.p_note, status: 'open', reply: '' })); return done(a.p_items.length); }
+      if (name === 'data_jobs_close') { J.forEach(j => { if (a.p_ids.includes(j.id)) j.status = a.p_done ? 'done' : 'cancelled'; }); return done(null); }
+      const j = J.find(x => x.id === a.p_id); if (name === 'data_job_reply') j.reply = a.p_text; else Object.assign(j, { status: 'done', filled: a.p_values }); return done(null);
+    }
     if (/^data_/.test(name)) {      // استكمال البيانات: شغالة بس لو الاختبار حط __mock_dq
       const raw = localStorage.getItem('__mock_dq'); if (!raw) return { data: null, error: { message: 'Could not find the function' } };
       const S = JSON.parse(raw), save = () => { localStorage.setItem('__mock_dq', JSON.stringify(S)); return { data: null, error: null }; };

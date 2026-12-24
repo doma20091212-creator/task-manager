@@ -622,6 +622,9 @@ body.rep-en .stm{direction:ltr!important;font-family:'Inter','Segoe UI',Arial,'C
 .dq-f{display:inline-flex;align-items:center;gap:6px;border:1px solid #d9d2c2;background:#f3f0ea;color:#4a4a4a;border-radius:8px;padding:2px 8px;margin:2px 0;font-size:12.5px;white-space:nowrap}
 .dq-f.must{background:#fdecea;border-color:#e3b1ac;color:#8e2a20}.dq-f button{background:none;border:0;padding:4px 0;font:inherit;font-size:11.5px;text-decoration:underline;color:inherit;cursor:pointer}
 .dq-fs{display:flex;flex-wrap:wrap;gap:6px;min-width:0}#dqBar .dq-i,.dq-note .dq-i{display:inline}#dqBar .dq-i svg,.dq-note .dq-i svg{vertical-align:-3px}
+.dq-top{display:flex;gap:24px;align-items:center;flex-wrap:wrap}.dq-top>div{flex:1 1 260px}.dq-th{flex:none;color:#5f5b52}.dq-num{font-size:46px;font-weight:700;line-height:1.25}
+.dq-to{font-size:12px;color:#245b8f;margin-top:3px}.dq-to.late{color:var(--red);font-weight:700}.dq-mine{border:2px solid var(--gold)}
+#dqBar.late{background:#fdecea;border-color:#e3b1ac;color:#8e2a20}#dqBar.home{background:var(--white);border-color:#d9d2c2;color:inherit}.dq-hb{flex:1 1 280px}.dq-hb i{display:block;height:8px;border-radius:4px;background:#ece7db;overflow:hidden;margin:6px 0 4px}.dq-hb u{display:block;height:100%}
 .dq-leg{margin-bottom:12px;line-height:2.2}
 .dq-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-top:14px}
 .dq-cards button{text-align:right;background:var(--white);color:var(--navy-deep);border:1px solid var(--line,#e5e0d5);border-radius:10px;padding:10px 12px;cursor:pointer;font:inherit;display:grid;gap:4px}
@@ -2549,7 +2552,7 @@ async function enterApp() {
   if (!currentUser) return;
   await sapLoad().catch(e => console.error('sap:', e));
   await Promise.all([hwLoad().catch(e => console.error('hourly:', e)), attLoad().catch(e => console.error('attendance:', e)), susLoad().catch(e => console.error('suspension:', e)), msLoad().catch(e => console.error('messages:', e)), outPoll().catch(e => console.error('task tries:', e)), phLoad().catch(e => console.error('photos:', e)), hqLoad().catch(e => console.error('hire docs:', e)), regLoad().catch(e => console.error('regulation:', e))]);
-  await dqLoad().catch(e => console.error('data check:', e));
+  await Promise.all([dqLoad(), dqJobsLoad()]).catch(e => console.error('data check:', e));
   hrTab = ''; gmAlerts = { drafts: 0, quality: 0 };
   buildSidebar();
   setupRealtime(); msStart();
@@ -9164,7 +9167,7 @@ function dqScan(kinds) {
       d.f.forEach(f => { if (f[4] && !f[4](r)) return; const bad = f[3](r) && !na.has(dqNaKey(k, r.id, f[0])); if (f[2]) { o.need++; if (!bad) o.have++; } if (bad) miss.push(f); });
       if (miss.length) o.items.push({ k, d, r, miss, must: miss.filter(f => f[2]) });
     });
-    o.items.sort((a, b) => b.must.length - a.must.length); out.push(o);
+    o.rows = rows; o.items.sort((a, b) => b.must.length - a.must.length); out.push(o);
   });
   return out;
 }
@@ -9190,6 +9193,15 @@ function dqBar() {
   let bar = document.getElementById('dqBar'); const main = document.getElementById('mainContent');
   if (!bar) { main.insertAdjacentHTML('beforebegin', '<div id="dqBar" class="no-print" role="status" hidden></div>'); bar = document.getElementById('dqBar'); }
   const items = currentUser && !susFull() && !attLocked() && !regLocked() && currentView !== 'data-check' ? dqItems(dqPageKinds()) : [];
+  const mine = currentUser && !isGM() && !susFull() && !attLocked() && !regLocked() && currentView !== 'data-check' ? dqMyJobs() : [];
+  if (mine.length) {      // التكليف أهم من التنبيه العام
+    const late = mine.filter(dqLate).length, d = mine.map(j => String(j.due)).sort()[0]; bar.hidden = false; bar.className = 'no-print' + (late ? ' late' : '');
+    bar.innerHTML = `<div><b><span class="dq-i">⚠️</span> مطلوب منك تكمّل ${dqRecs(mine.length)}</b><span>${late ? `متأخر: ${late} · ` : ''}أقرب ديدلاين ${susDay(d)} (${esc(dqDue(d))})</span></div><button class="btn-gold btn-sm" type="button" onclick="navigateTo('data-check')">افتحها</button>`; return;
+  }
+  if (currentView === 'dashboard' && isGM() && dqFullAt) {      // الرئيسية: ترمومتر المكتب كله
+    const T = dqTotals(dqScan(Object.keys(DQ))), late = dqOpenJobs().filter(dqLate).length; bar.hidden = false; bar.className = 'no-print home';
+    bar.innerHTML = `<div class="dq-hb"><b>${T.bad ? `${dqRecs(T.bad)} بيانات أساسية ناقصة · غير مكتمل ${dqPct(T.pct)}%` : 'كل بيانات المكتب الأساسية كاملة ✓'}</b><i><u style="width:${T.pct.toFixed(1)}%;background:${dqCol(T.pct)}"></u></i><span>من ${T.all} سجل${late ? ` · تكليفات متأخرة: ${late}` : ''}</span></div><button class="btn-gold btn-sm" type="button" onclick="navigateTo('data-check')">استكمال البيانات</button>`; return;
+  }
   bar.hidden = !items.length; if (!items.length) { bar.innerHTML = ''; return; }
   const must = items.filter(x => x.must.length), top = {};
   must.forEach(x => x.must.forEach(f => { top[f[1]] = (top[f[1]] || 0) + 1; }));
@@ -9206,6 +9218,7 @@ async function dqAfter(view, pending) {
     await pending; if (!same()) return;
     const kinds = dqPageKinds(); if (kinds.includes('att') || kinds.includes('pay')) await dqLoadHr(kinds);
     if (same()) dqBar();
+    if (view === 'dashboard' && isGM() && Date.now() - dqFullAt > 300e3) { await dqLoadAll(); if (same()) dqBar(); }
   } catch (e) { console.error('data check:', e); }
 }
 setInterval(() => { if (currentUser && document.visibilityState === 'visible' && document.getElementById('dqBar') && !document.querySelector('.modal.show')) dqBar(); }, 10000);
@@ -9215,19 +9228,22 @@ let dqShown = [];
 function dqTable(items) {
   dqShown = items; const cap = dqAll ? items.length : 100;
   if (!items.length) return '<div class="empty">✓ مفيش بيانات ناقصة هنا</div>';
-  return vTable(['السجل', 'القسم', 'البيانات الناقصة', 'المسؤول', ''], items.slice(0, cap).map((x, n) => `<tr><td style="text-align:right"><b>${esc(x.d.name(x.r))}</b>${x.d.no ? `<div class="muted">${esc(x.d.no(x.r))}</div>` : ''}</td><td>${esc(x.d.label)}</td>
+  const give = isGM() && !!dqJ;
+  return (give ? `<div class="actions" style="justify-content:flex-start;align-items:center;margin-bottom:10px"><label style="display:flex;gap:8px;align-items:center"><input type="checkbox" style="width:auto" onchange="dqPickAll(this.checked)"> اختار كل المعروض</label><button class="btn-gold btn-sm" type="button" id="dqGo" disabled onclick="dqGive(dqShown.filter(x=>dqSel.has(dqKey(x))))">اختار سجلات للتحويل</button></div>` : '')
+    + vTable(['السجل', 'القسم', 'البيانات الناقصة', 'المسؤول', ''], items.slice(0, cap).map((x, n) => `<tr><td style="text-align:right">${give && dqCanGive(x).length ? `<label style="display:inline-flex;gap:8px;align-items:flex-start"><input type="checkbox" class="dq-ck" style="width:auto;margin-top:5px" ${dqSel.has(dqKey(x)) ? 'checked' : ''} onchange="dqPick(${n},this.checked)"><span>` : '<span>'}<b>${esc(x.d.name(x.r))}</b>${x.d.no ? `<div class="muted">${esc(x.d.no(x.r))}</div>` : ''}</span>${give && dqCanGive(x).length ? '</label>' : ''}</td><td>${esc(x.d.label)}</td>
       <td><div class="dq-fs">${x.miss.map(f => `<span class="dq-f${f[2] ? ' must' : ''}" title="${f[2] ? 'أساسي ملزم' : 'تكميلي'}">${esc(f[1])}${dqNaCan(x) ? `<button type="button" onclick="dqNaAsk(${n},'${f[0]}')" title="الخانة دي مش لازمة للسجل ده">غير منطبق</button>` : ''}</span>`).join('')}</div></td>
-      <td>${esc((x.d.who && x.d.who(x.r)) || '—')}</td><td>${x.d.can(x.r, x.miss) ? `<button class="btn-primary btn-sm" type="button" onclick="dqFix(${n})">${x.d.page ? 'روح للصفحة' : x.d.act || 'كمّل'}</button>` : '<span class="muted">بيكمّلها المدير</span>'}</td></tr>`), '')
+      <td>${esc((x.d.who && x.d.who(x.r)) || '—')}${isGM() && dqJobOf(x) ? `<div class="dq-to${dqLate(dqJobOf(x)) ? ' late' : ''}">متحوّل لـ ${esc(dqJobOf(x).user_name)} · ${esc(dqDue(dqJobOf(x).due))}</div>` : ''}</td><td>${x.d.can(x.r, x.miss) ? `<button class="btn-primary btn-sm" type="button" onclick="dqFix(${n})">${x.d.page ? 'روح للصفحة' : x.d.act || 'كمّل'}</button>` : '<span class="muted">بيكمّلها المدير</span>'}${give && dqCanGive(x).length ? ` <button class="btn-ghost btn-sm" type="button" onclick="dqGive([dqShown[${n}]])">حوّل لموظف</button>` : ''}</td></tr>`), '')
     + (items.length > cap ? `<div class="actions" style="margin-top:10px"><span class="muted">ظاهر ${cap} من ${items.length}</span><button class="btn-ghost btn-sm" type="button" onclick="dqAll=true;dqRedraw()">اعرض الكل</button></div>` : '');
 }
 const dqLegend = '<p class="muted dq-leg"><span class="dq-f must">أساسي ملزم</span> التقرير بيطلع غلط من غيره. <span class="dq-f">تكميلي</span> تنبيه بس.</p>';
 function dqOpen(items) {
   dqAll = false; dqScope = items || null; document.getElementById('dqM')?.remove();
-  openVModal('dqM', 'بيانات محتاجة استكمال', `${dqLegend}<div id="dqMBody"></div>`, 980); document.getElementById('dqM').style.zIndex = 10002; dqRedraw();
+  openVModal('dqM', 'بيانات محتاجة استكمال', `${dqLegend}<div id="dqMBody"></div>`, 980); document.getElementById('dqM').style.zIndex = 10002; dqSel.clear(); dqRedraw();
 }
 function dqRedraw() {
   const b = document.getElementById('dqMBody');
   if (b) { const ids = dqScope && new Set(dqScope.map(x => x.k + '|' + x.r.id)); b.innerHTML = dqTable(dqItems(dqPageKinds()).filter(x => !ids || ids.has(x.k + '|' + x.r.id))); } else if (currentView === 'data-check') dqDraw();
+  dqPickBar();
 }
 async function dqFix(n) {
   const x = dqShown[n]; if (!x) return;
@@ -9264,7 +9280,11 @@ async function dqNaUndo(n) { const x = dqS && dqS.na[n]; if (x && await dqNaSet(
 /* ── الصفحة المجمّعة ── */
 async function renderDataCheck(el) {
   el.innerHTML = '<div class="empty">جاري مراجعة البيانات… <span class="spinner"></span></div>';
-  const jobs = [dqLoad(), fetchTaxpayerFiles(), dqLoadHr(['att', 'pay'])];
+  await dqLoadAll(); await dqJobsSync().catch(e => console.error('data jobs:', e));
+  if (currentView !== 'data-check') return; dqAll = false; dqSel.clear(); dqDraw();
+}
+async function dqLoadAll() {
+  const jobs = [dqLoad(), dqJobsLoad(), fetchTaxpayerFiles(), dqLoadHr(['att', 'pay'])];
   if (isGM() || pcan('reports')) jobs.push(tpLoad());
   jobs.push((async () => {      // ورا بعض: الاتنين بيملوا أذون الصرف
     if (isGM() || pcan('cash-vouchers')) await fetchVoucherData(); else if (pcan('custody') || pcan('my-custody')) await fetchCustody();
@@ -9272,29 +9292,31 @@ async function renderDataCheck(el) {
     if (isGM() || pcan('office-expenses')) await fetchFinancialData();
   })());
   (await Promise.allSettled(jobs)).forEach(r => { if (r.status === 'rejected') console.error('data check:', r.reason); });
-  if (currentView !== 'data-check') return; dqAll = false; dqDraw();
+  dqFullAt = Date.now();
 }
 function dqDraw() {
-  const el = document.getElementById('mainContent'); if (currentView !== 'data-check') return;
+  const el = document.getElementById('mainContent'); if (currentView !== 'data-check' || el.querySelector('.modal.show')) return;
   const res = dqScan(Object.keys(DQ)).filter(o => o.need), all = res.flatMap(o => o.items), who = x => String((x.d.who && x.d.who(x.r)) || '').trim() || 'من غير مسؤول';
   const by = {}; all.forEach(x => { const o = by[who(x)] = by[who(x)] || { m: 0, o: 0 }; if (x.must.length) o.m++; else o.o++; });
   const people = Object.entries(by).sort((a, b) => b[1].m - a[1].m), gm = isGM(), many = gm || pcan('tasks-all');
   const list = all.filter(x => (!dqFl.kind || x.k === dqFl.kind) && (!dqFl.who || who(x) === dqFl.who) && (!dqFl.lvl || x.must.length));
-  const pct = o => Math.min(o.have < o.need ? 99 : 100, Math.round(o.have / o.need * 100)), need = res.reduce((n, o) => n + o.need, 0), have = res.reduce((n, o) => n + o.have, 0), must = all.filter(x => x.must.length).length;
+  const T = dqTotals(res);
   const opt = (v, l, c) => `<option value="${esc(v)}" ${v === c ? 'selected' : ''}>${esc(l)}</option>`, na = (dqS && dqS.na) || [];
   const flab = x => ((DQ[x.k] || { f: [] }).f.find(f => f[0] === x.f) || [0, x.f])[1], nm = x => { const d = DQ[x.k]; if (!d) return x.i; let r = null; try { r = d.rows().find(y => String(y.id) === x.i); } catch (e) { /* السجل مش محمّل */ } return r ? d.name(r) : x.i; };
   el.innerHTML = `<div class="section-title"><span class="accent">⚠️</span> استكمال البيانات</div>
-    <div class="panel"><h2>${must ? `${dqRecs(must)} ${must === 1 ? 'محتاج' : 'محتاجين'} بيانات أساسية` : 'كل البيانات الأساسية كاملة ✓'}</h2>
-      <p class="muted" style="margin-top:4px">نسبة اكتمال البيانات الأساسية ${need ? pct({ need, have }) : 100}%. ${esc(dqWhen())}${dqBlocking() ? 'أي تقرير فيه بيان أساسي ناقص بيقف لحد ما يكمل.' : ''}</p>
-      <div class="dq-cards">${res.map(o => { const m = o.items.filter(x => x.must.length).length, p = pct(o); return `<button type="button" class="${dqFl.kind === o.k ? 'on' : ''}" onclick="dqFl.kind=dqFl.kind==='${o.k}'?'':'${o.k}';dqAll=false;dqDraw()"><span>${esc(o.d.label)}</span><b>${p}%</b><i><u style="width:${p}%;background:${m ? 'var(--gold)' : 'var(--green)'}"></u></i><small>${m ? dqRecs(m) + ' ناقص' : 'كامل ✓'}</small></button>`; }).join('')}</div></div>
-    ${gm ? dqCfgHtml() : ''}
-    ${many && people.length ? `<div class="panel"><h2>لكل موظف</h2>${vTable(['الموظف', 'أساسي ناقص', 'تكميلي ناقص', ''], people.map(([n, o]) => `<tr><td style="text-align:right"><b>${esc(n)}</b></td><td>${o.m ? `<b style="color:var(--red)">${o.m}</b>` : '✓'}</td><td>${o.o || '—'}</td><td><button class="btn-ghost btn-sm" type="button" data-w="${esc(n)}" onclick="dqFl.who=this.dataset.w;dqFl.lvl='';dqAll=false;dqDraw();document.getElementById('dqList').scrollIntoView({behavior:'smooth'})">اعرض</button></td></tr>`), '')}</div>` : ''}
-    <div class="panel" id="dqList"><h2>السجلات الناقصة</h2>${dqLegend}<div class="grid2" style="gap:10px;margin-bottom:12px">
+    ${gm ? '' : dqJobsHtml()}
+    <div class="panel"><div class="dq-top">${dqTherm(T)}<div><span class="muted">سجلات محتاجة بيانات أساسية</span><div class="dq-num" style="color:${dqCol(T.pct)}">${T.bad}</div><b>${T.bad ? `غير مكتمل ${dqPct(T.pct)}%` : 'كل البيانات الأساسية كاملة ✓'}</b> <span class="muted">من ${T.all} سجل</span>
+      <p class="muted" style="margin-top:8px;line-height:1.9">الرقم بينزل مع كل سجل يكمل. ${esc(dqWhen())}${dqBlocking() ? 'أي تقرير فيه بيان أساسي ناقص بيقف لحد ما يكمل.' : ''}</p>${gm ? '' : '<p class="muted">الأرقام دي لشغلك إنت.</p>'}</div></div>
+      <div class="dq-cards">${res.map(o => { const m = o.items.filter(x => x.must.length).length, p = o.rows.length ? m / o.rows.length * 100 : 0; return `<button type="button" class="${dqFl.kind === o.k ? 'on' : ''}" onclick="dqFl.kind=dqFl.kind==='${o.k}'?'':'${o.k}';dqAll=false;dqDraw()"><span>${esc(o.d.label)}</span><b>${m}</b><i><u style="width:${p.toFixed(1)}%;background:${dqCol(p)}"></u></i><small>${m ? `غير مكتمل ${dqPct(p)}% من ${o.rows.length}` : 'كامل ✓'}</small></button>`; }).join('')}</div></div>
+    ${gm ? dqJobsHtml() + dqCfgHtml() : ''}
+    ${many && people.length ? `<div class="panel"><h2>لكل موظف</h2>${vTable(['الموظف', 'أساسي ناقص', 'تكميلي ناقص', ''], people.map(([n, o]) => `<tr><td style="text-align:right"><b>${esc(n)}</b></td><td>${o.m ? `<b style="color:var(--red)">${o.m}</b>` : '✓'}</td><td>${o.o || '—'}</td><td><button class="btn-ghost btn-sm" type="button" data-w="${esc(n)}" onclick="dqFl.who=this.dataset.w;dqFl.lvl='';dqAll=false;dqDraw();document.getElementById('dqList').scrollIntoView({behavior:'smooth'})">اعرض</button>${gm && dqJ && users.some(u => u.name === n) ? ` <button class="btn-ghost btn-sm" type="button" data-w="${esc(n)}" onclick="dqGiveOwn(this.dataset.w)">حوّلها له</button>` : ''}</td></tr>`), '')}</div>` : ''}
+    <div class="panel" id="dqList"><h2>السجلات الناقصة</h2>${dqLegend}${gm ? '<p class="muted" style="margin-bottom:12px">الفواتير والتوريدات والأتعاب والمرتبات والحضور والعهدة بتكمّلها إنت، ومابتتحوّلش لموظف.</p>' : ''}<div class="grid2" style="gap:10px;margin-bottom:12px">
       <div class="form-group"><label>القسم</label><select onchange="dqFl.kind=this.value;dqAll=false;dqDraw()">${opt('', 'كل الأقسام', dqFl.kind)}${res.map(o => opt(o.k, o.d.label, dqFl.kind)).join('')}</select></div>
       ${many ? `<div class="form-group"><label>الموظف</label><select onchange="dqFl.who=this.value;dqAll=false;dqDraw()">${opt('', 'الكل', dqFl.who)}${people.map(p => opt(p[0], p[0], dqFl.who)).join('')}</select></div>` : ''}
       <div class="form-group"><label>نوع البيان</label><select onchange="dqFl.lvl=this.value;dqAll=false;dqDraw()">${opt('1', 'أساسي ملزم بس', dqFl.lvl)}${opt('', 'أساسي وتكميلي', dqFl.lvl)}</select></div></div>${dqTable(list)}</div>
     ${gm && na.length ? `<div class="panel"><h2>خانات متعلّمة «غير منطبق» (${na.length})</h2>${vTable(['السجل', 'الخانة', 'السبب', 'مين', ''], na.slice(0, 200).map((x, n) => `<tr><td style="text-align:right">${esc(nm(x))}</td><td>${esc(flab(x))}</td><td style="text-align:right">${esc(x.r)}</td><td>${esc(x.by)}</td><td><button class="btn-ghost btn-sm" type="button" onclick="dqNaUndo(${n})">رجّعها مطلوبة</button></td></tr>`), '')}${na.length > 200 ? '<p class="muted">ظاهر آخر 200</p>' : ''}</div>` : ''}`;
 }
+function dqGiveOwn(n) { dqGive(dqItems(Object.keys(DQ)).filter(x => x.must.length && String((x.d.who && x.d.who(x.r)) || '').trim() === n)); const s = document.getElementById('dqGU'), u = users.find(x => x.name === n); if (s && u) s.value = u.id; }
 function dqCfgHtml() {
   if (!dqS) return `<div class="panel" style="border-right:4px solid var(--gold)"><b>«غير منطبق» ووقف التقارير لسه مش متفعّلين.</b><p class="muted" style="margin:6px 0 10px">شغّل ملف data-check.sql مرة واحدة في Supabase. التنبيهات شغالة من غيره.</p><button class="btn-gold btn-sm" type="button" onclick="copySqlFile('data-check.sql')">📋 نسخ الكود</button></div>`;
   return `<div class="panel"><h2>وقف التقارير الناقصة</h2><p class="muted" style="margin:4px 0 10px">${dqS.from ? dqBlocking() ? `شغال من يوم ${susDay(dqS.from)}. إنت بس تقدر تطلّع تقرير ناقص، وبيتكتب عليه «تقرير مبدئي».` : esc(dqWhen()) : 'متوقف: التقارير بتنبّه بس.'}</p>
@@ -9303,6 +9325,125 @@ function dqCfgHtml() {
 async function dqFromSet(v) {
   const { error } = await db.rpc('data_check_from_set', { p_from: v || null }); if (error) return showToast('خطأ: ' + error.message);
   await dqLoad(); showToast('اتحفظ ✓'); dqDraw();
+}
+
+/* ── تكليفات الاستكمال (sql/data-jobs.sql): المدير العام بيحوّل الناقص لموظف بديدلاين، والموظف بيكمّل الخانات دي بس ── */
+let dqJ = null, dqJAt = 0, dqSel = new Set(), dqFullAt = 0, dqGiveNow = [];
+const DQ_FILL = { task: ['client', 'category', 'assignee', 'reviewer', 'due_date', 'completed_date', 'priority'], exam: ['tax', 'years', 'status', 'session_date', 'committee_no', 'court', 'committee_address'],
+  ret: ['assignee', 'reviewer', 'due_date', 'sent_date', 'amount'], client: ['legal_entity', 'accountant', 'phone', 'email', 'central_account'], start: ['activity_start'], pos: ['amount', 'entry_date'] };
+const dqKey = x => x.k + '|' + x.r.id;
+const dqCanGive = x => (DQ_FILL[x.k] || []).length ? x.miss.filter(f => DQ_FILL[x.k].includes(f[0]) && !(x.k === 'client' && f[0] === 'accountant' && !dqTaxId(x.r))) : [];
+const dqOpenJobs = () => (dqJ || []).filter(j => j.status === 'open');
+const dqMyJobs = () => dqOpenJobs().filter(j => currentUser && j.user_id === String(currentUser.id));
+const dqJobOf = x => dqOpenJobs().find(j => j.kind === x.k && j.rec_id === String(x.r.id));
+const dqLate = j => String(j.due) < cairoToday();
+const dqDue = d => { const n = examDays(String(d).slice(0, 10)); return n === 0 ? 'آخر يوم النهارده' : n < 0 ? `متأخر ${obDays(-n)}` : `باقي ${obDays(n)}`; };
+async function dqJobsLoad() { dqJAt = Date.now(); const { data, error } = await db.rpc('data_jobs_state'); if (error) { if (sqlMissing(error)) dqJ = null; return; } dqJ = Array.isArray(data) ? data : null; }
+setInterval(() => { if (currentUser && dqJ && !attLocked() && !susFull() && document.visibilityState === 'visible' && Date.now() - dqJAt > 60e3 && !document.querySelector('.modal.show')) dqJobsLoad().then(() => dqBar()).catch(() => {}); }, 5000);
+
+/* المدير العام: التحويل */
+function dqPick(n, on) { const x = dqShown[n]; if (!x) return; if (on) dqSel.add(dqKey(x)); else dqSel.delete(dqKey(x)); dqPickBar(); }
+function dqPickAll(on) { dqShown.slice(0, dqAll ? undefined : 100).forEach(x => { if (dqCanGive(x).length) { if (on) dqSel.add(dqKey(x)); else dqSel.delete(dqKey(x)); } }); document.querySelectorAll('.dq-ck').forEach(c => { c.checked = on; }); dqPickBar(); }
+function dqPickBar() { const n = dqShown.filter(x => dqSel.has(dqKey(x))).length, b = document.getElementById('dqGo'); if (b) { b.disabled = !n; b.textContent = n ? `حوّل ${dqRecs(n)} لموظف` : 'اختار سجلات للتحويل'; } }
+function dqGive(items) {
+  if (!isGM()) return denied(); if (!dqJ) return showToast('شغّل ملف data-jobs.sql في Supabase الأول');
+  dqGiveNow = items.filter(x => dqCanGive(x).length); if (!dqGiveNow.length) return showToast('السجلات دي بيكمّلها المدير العام بس');
+  const own = [...new Set(dqGiveNow.map(x => x.d.who && x.d.who(x.r)))], people = users.filter(u => u.status === 'approved').sort((a, b) => (a.is_gm ? 1 : 0) - (b.is_gm ? 1 : 0) || a.name.localeCompare(b.name, 'ar')), was = dqGiveNow.filter(dqJobOf).length;
+  openVModal('dqGiveM', 'تحويل لموظف يستكملها', `<p class="muted" style="margin-bottom:12px;line-height:1.9">${dqRecs(dqGiveNow.length)}. الموظف هيشوف الخانات الناقصة بس ويكمّلها، من غير صلاحية على باقي السجل.${was ? ` ${dqRecs(was)} متحوّل قبل كده وهيتنقل للموظف الجديد.` : ''}</p>
+    <div class="form-group"><label for="dqGU">الموظف *</label><select id="dqGU"><option value="">اختار الموظف</option>${people.map(u => `<option value="${esc(u.id)}" ${own.length === 1 && own[0] === u.name ? 'selected' : ''}>${esc(u.name)}</option>`).join('')}</select></div>
+    <div class="form-group"><label for="dqGD">الديدلاين *</label><input type="date" id="dqGD" min="${cairoToday()}" value="${examAddDays(cairoToday(), 3)}"></div>
+    <div class="form-group"><label for="dqGN">ملاحظة للموظف</label><input id="dqGN" maxlength="500" placeholder="اختياري"></div>
+    <div class="actions"><button class="btn-primary" type="button" id="dqGS" onclick="dqGiveSave()">حوّل</button></div>`, 480);
+  document.getElementById('dqGiveM').style.zIndex = 10003;
+}
+async function dqGiveSave() {
+  const u = document.getElementById('dqGU').value, d = document.getElementById('dqGD').value, note = document.getElementById('dqGN').value.trim(), btn = document.getElementById('dqGS');
+  if (!u) return showToast('اختار الموظف'); if (!d || d < cairoToday()) return showToast('الديدلاين لازم يكون من النهارده');
+  const items = dqGiveNow.map(x => { const f = dqCanGive(x); return { k: x.k, i: String(x.r.id), t: x.d.name(x.r), m: f.filter(y => y[2]).map(y => y[0]), o: f.filter(y => !y[2]).map(y => y[0]) }; });
+  btn.disabled = true; let n = 0;
+  for (let i = 0; i < items.length; i += 300) { const r = await db.rpc('data_jobs_give', { p_items: items.slice(i, i + 300), p_user: u, p_due: d, p_note: note }); if (r.error) { btn.disabled = false; await dqJobsLoad(); return showToast('خطأ: ' + r.error.message); } n += +r.data || 0; }
+  document.getElementById('dqGiveM')?.remove(); dqSel.clear(); await dqJobsLoad();
+  showToast(`اتحوّل ${dqRecs(n)} لـ ${(users.find(x => String(x.id) === u) || {}).name || 'الموظف'} ✓`); dqRedraw(); dqBar();
+}
+async function dqJobCancel(id) { if (!confirm('إلغاء التكليف ده؟ السجل هيفضل ناقص.')) return; const { error } = await db.rpc('data_jobs_close', { p_ids: [id], p_done: false }); if (error) return showToast('خطأ: ' + error.message); await dqJobsLoad(); showToast('اتلغى ✓'); dqDraw(); }
+// التكليف اللي بياناته كملت من مكان تاني بيتقفل لوحده
+async function dqJobsSync() {
+  if (!isGM() || isActing() || !dqJ) return;
+  const ids = dqOpenJobs().filter(j => { const d = DQ[j.kind]; let r; try { r = d.rows().find(x => String(x.id) === j.rec_id); } catch (e) { return false; } return r && !d.f.some(f => (j.must.length ? j.must : j.opt).includes(f[0]) && (!f[4] || f[4](r)) && f[3](r)); }).map(j => j.id);
+  if (ids.length) { await db.rpc('data_jobs_close', { p_ids: ids, p_done: true }); await dqJobsLoad(); }
+}
+function dqJobsHtml() {
+  const mine = dqMyJobs(), gm = isGM(), st = j => `<b style="color:${dqLate(j) ? 'var(--red)' : 'inherit'}">${esc(dqDue(j.due))}</b><div class="muted">${susDay(j.due)}</div>`;
+  let h = mine.length ? `<div class="panel dq-mine"><h2>مطلوب منك تكمّلها (${mine.length})</h2>${vTable(['السجل', 'المطلوب', 'الديدلاين', ''], mine.map(j => `<tr><td style="text-align:right"><b>${esc(j.title)}</b>${j.note ? `<div class="muted">${esc(j.note)}</div>` : ''}</td><td><div class="dq-fs">${[...j.must, ...j.opt].map(f => dqChip(j, f)).join('')}</div></td><td>${st(j)}</td><td><button class="btn-primary btn-sm" type="button" onclick="dqJobOpen(${+j.id})">كمّل</button></td></tr>`), '')}</div>` : '';
+  if (!gm) return h;
+  if (!dqJ) return h + `<div class="panel" style="border-right:4px solid var(--gold)"><b>التحويل للموظفين لسه مش متفعّل.</b><p class="muted" style="margin:6px 0 10px">شغّل ملف data-jobs.sql مرة واحدة في Supabase.</p><button class="btn-gold btn-sm" type="button" onclick="copySqlFile('data-jobs.sql')">📋 نسخ الكود</button></div>`;
+  const open = dqOpenJobs(), done = dqJ.filter(j => j.status === 'done'), by = {};
+  [...open, ...done].forEach(j => { const o = by[j.user_name] = by[j.user_name] || { open: 0, late: 0, done: 0 }; if (j.status === 'done') o.done++; else { o.open++; if (dqLate(j)) o.late++; } });
+  if (!open.length && !done.length) return h;
+  const show = [...open].sort((a, b) => (b.reply ? 1 : 0) - (a.reply ? 1 : 0) || String(a.due).localeCompare(String(b.due)));
+  return h + `<div class="panel"><h2>متابعة التكليفات</h2>${vTable(['الموظف', 'مفتوح', 'متأخر', 'خلص (30 يوم)'], Object.entries(by).map(([n, o]) => `<tr><td style="text-align:right"><b>${esc(n)}</b></td><td>${o.open}</td><td>${o.late ? `<b style="color:var(--red)">${o.late}</b>` : '—'}</td><td>${o.done}</td></tr>`), '')}
+    ${open.length ? `<details style="margin-top:12px" ${show.some(j => j.reply || dqLate(j)) ? 'open' : ''}><summary style="cursor:pointer;padding:8px 0">التكليفات المفتوحة (${open.length})</summary>${vTable(['السجل', 'الموظف', 'الديدلاين', 'رد الموظف', ''], show.slice(0, 200).map(j => `<tr><td style="text-align:right">${esc(j.title)}</td><td>${esc(j.user_name)}</td><td>${st(j)}</td><td style="text-align:right">${esc(j.reply || '—')}</td><td><button class="btn-ghost btn-sm" type="button" onclick="dqJobCancel(${+j.id})">إلغاء</button></td></tr>`), '')}${open.length > 200 ? '<p class="muted">ظاهر أول 200</p>' : ''}</details>` : ''}</div>`;
+}
+const dqFld = (j, f) => DQ[j.kind].f.find(x => x[0] === f) || [f, f, 0], dqChip = (j, f) => `<span class="dq-f${j.must.includes(f) ? ' must' : ''}">${esc(dqFld(j, f)[1])}</span>`;
+
+/* الموظف: فورم بالخانات المطلوبة بس */
+let dqJobNow = null;
+async function dqJobOpen(id) {
+  const j = dqMyJobs().find(x => +x.id === id); if (!j) return; dqJobNow = j;
+  if (['task', 'client'].includes(j.kind) && !billingClients.length) { const r = await db.from('billing_clients').select('*').order('name'); if (!r.error && !billingClients.length) billingClients = r.data || []; }
+  const people = users.filter(u => u.status === 'approved').map(u => u.name), sel = (n, list, first = 'اختار') => `<select data-f="${n}"><option value="">${first}</option>${list.map(x => Array.isArray(x) ? x : [x, x]).map(([v, l]) => `<option value="${esc(v)}">${esc(l)}</option>`).join('')}</select>`;
+  const inp = (n, t = 'text', x = '') => `<input data-f="${n}" type="${t}" ${x}>`, g = (l, h, req) => `<div class="form-group"><label>${l}${req ? ' *' : ' (اختياري)'}</label>${h}</div>`, yrs = Array.from({ length: +cairoToday().slice(0, 4) - 2004 }, (_, i) => String(+cairoToday().slice(0, 4) - i));
+  const t = tasks.find(x => String(x.id) === j.rec_id), kind = (t && t.tax_kind) || (/^OBL-.*-(f41|ins|settle|prop)-/.exec(j.rec_id) || [])[1];
+  const html = f => { const q = j.must.includes(f), l = dqFld(j, f)[1];
+    if (f === 'assignee' || f === 'reviewer' || f === 'accountant') return g(l, sel(f, people), q);
+    if (f === 'client') return g(l, sel(f, billingClients.filter(c => c.active !== false).map(c => c.name)), q);
+    if (f === 'category') return g(l, sel(f, [...document.getElementById('category').options].map(o => o.value).filter(Boolean)), q);
+    if (f === 'priority') return g(l, sel(f, [...document.getElementById('priority').options].map(o => o.value).filter(Boolean)), q);
+    if (f === 'legal_entity') return g(l, sel(f, ['الفردي', 'الشركات']), q);
+    if (f === 'tax') return g(l, sel(f, EXAM_TAXES.filter(x => x !== EXAM_OTHER)), q);
+    if (f === 'court') return g(l, sel(f, EXAM_COURTS), q);
+    if (f === 'years') return `<div class="grid2" style="gap:10px">${g('من سنة', sel('years_from', yrs), q)}${g('إلى سنة', sel('years_to', yrs), q)}</div>`;
+    if (f === 'status') return g(l, sel(f, EXAM_STATUSES.map(x => [x[0], x[1]])).replace('<select ', '<select onchange="dqStage(this.value)" '), q) + '<div id="dqStageBox"></div>';
+    if (f === 'amount' && j.kind === 'ret') return (TAX_PARTS[kind] || [['tax', 'مبلغ الضريبة']]).map(([k, pl]) => `<fieldset style="border:1px solid var(--line,#e5e0d5);border-radius:10px;padding:10px;margin-bottom:10px"><legend style="padding:0 6px">${esc(pl)}</legend><div class="grid2" style="gap:10px"><div class="form-group"><label>المبلغ (لو مفيش اكتب 0)</label><input data-a="${k}" type="number" min="0" step="0.01"></div><div class="form-group"><label>المسدد</label><input data-a="${k}_paid" type="number" min="0" step="0.01"></div><div class="form-group"><label>تاريخ السداد</label><input data-a="${k}_date" type="date"></div></div></fieldset>`).join('');
+    if (f === 'amount') return g(l, inp(f, 'number', 'min="0.01" step="0.01"'), q);
+    if (f === 'phone') return g(l, inp(f, 'tel', 'dir="ltr" placeholder="01xxxxxxxxx"'), q); if (f === 'email') return g(l, inp(f, 'email', 'dir="ltr"'), q);
+    if (f === 'central_account') return g(l, inp(f, 'text', 'list="dqCen"') + `<datalist id="dqCen">${[...new Set(billingClients.map(c => (c.central_account || '').trim()).filter(Boolean))].map(x => `<option value="${esc(x)}">`).join('')}</datalist>`, q);
+    return g(l, inp(f, /date|start/.test(f) ? 'date' : 'text', 'maxlength="200"'), q); };
+  document.getElementById('dqM')?.remove(); document.getElementById('dqJobM')?.remove();
+  openVModal('dqJobM', 'استكمال بيانات', `<p style="line-height:1.9;margin-bottom:12px"><b>${esc(j.title)}</b><br><span class="muted">الديدلاين ${susDay(j.due)} (${esc(dqDue(j.due))})${j.note ? ' · ' + esc(j.note) : ''}</span></p>${[...j.must, ...j.opt].map(html).join('')}
+    <p id="dqJobErr" role="alert" style="color:var(--red);min-height:1.6em"></p>
+    <div class="actions"><button class="btn-primary" id="dqJobGo" type="button" onclick="dqJobSave()">حفظ</button></div>
+    <details style="margin-top:14px"><summary style="cursor:pointer;padding:6px 0">مش عارف تكمّلها؟ بلّغ المدير</summary><div class="form-group" style="margin-top:8px"><label for="dqJobR">السبب</label><input id="dqJobR" maxlength="500" value="${esc(j.reply || '')}"></div><button class="btn-ghost btn-sm" type="button" onclick="dqJobReply()">ابعت</button></details>`, 560);
+}
+function dqStage(v) {      // المرحلة اللي ليها جلسة أو نموذج ربط محتاجة تاريخها
+  const f = [...dqJobNow.must, ...dqJobNow.opt], add = (n, l, h) => f.includes(n) ? '' : `<div class="form-group"><label>${l} *</label>${h || `<input type="date" data-f="${n}">`}</div>`;
+  document.getElementById('dqStageBox').innerHTML = ([...EXAM_COMMITTEES, 'court'].includes(v) ? add('session_date', 'تاريخ الجلسة') : '') + (v === 'assessed_open' ? add('assess_date', 'تاريخ نموذج الربط') : '')
+    + (v === 'court' ? add('court', 'المحكمة', `<select data-f="court"><option value="">اختار</option>${EXAM_COURTS.map(x => `<option>${esc(x)}</option>`).join('')}</select>`) : '');
+}
+async function dqJobSave() {
+  const m = document.getElementById('dqJobM'), v = {}, amt = {}, btn = document.getElementById('dqJobGo'), err = document.getElementById('dqJobErr');
+  m.querySelectorAll('[data-f]').forEach(i => { v[i.dataset.f] = i.value.trim(); }); m.querySelectorAll('[data-a]').forEach(i => { if (i.value.trim() !== '') amt[i.dataset.a] = i.value.trim(); });
+  if (m.querySelector('[data-a]')) v.amount = amt;
+  const miss = dqJobNow.must.filter(f => f === 'years' ? !v.years_from && !v.years_to : f === 'amount' && m.querySelector('[data-a]') ? !Object.keys(amt).some(k => !/_(paid|date)$/.test(k)) : !v[f]);
+  if (miss.length) { err.textContent = 'كمّل: ' + miss.map(f => dqFld(dqJobNow, f)[1]).join('، '); return; }
+  err.textContent = ''; btn.disabled = true; const { error } = await db.rpc('data_job_fill', { p_id: dqJobNow.id, p_values: v }); btn.disabled = false;
+  if (error) { err.textContent = error.message; return; }
+  m.remove(); showToast('اتحفظت ✓'); await Promise.all([dqJobsLoad(), fetchTasks()]); navigateTo(currentView);
+}
+async function dqJobReply() { const v = document.getElementById('dqJobR').value.trim(); if (v.length < 3) return showToast('اكتب السبب'); const { error } = await db.rpc('data_job_reply', { p_id: dqJobNow.id, p_text: v }); if (error) return showToast('خطأ: ' + error.message); document.getElementById('dqJobM')?.remove(); showToast('وصلت للمدير ✓'); dqJobsLoad().catch(() => {}); }
+
+/* ── الترمومتر: عدد السجلات اللي ناقصها بيان أساسي ÷ كل السجلات. المهمة بتتعد مرة واحدة حتى لو ناقصها بيانات الفحص كمان ── */
+function dqTotals(res) {
+  const all = new Set(), bad = new Set(), id = (k, r) => (['task', 'exam', 'ret'].includes(k) ? 'T' : ['client', 'start'].includes(k) ? 'C' : k) + '|' + r.id;
+  res.forEach(o => { o.rows.forEach(r => all.add(id(o.k, r))); o.items.forEach(x => { if (x.must.length) bad.add(id(o.k, x.r)); }); });
+  return { all: all.size, bad: bad.size, pct: all.size ? bad.size / all.size * 100 : 0 };
+}
+const dqPct = p => p === 0 ? '0' : p < 0.1 ? 'أقل من 0.1' : p >= 10 && p < 99.5 ? String(Math.round(p)) : p >= 100 ? '100' : p.toFixed(1);
+const dqCol = p => p > 40 ? '#c2483e' : p > 15 ? '#d9962e' : '#1e8e5a';
+function dqTherm(t) {
+  const h = Math.max(t.bad ? 3 : 0, t.pct / 100 * 176), c = dqCol(t.pct);
+  return `<svg class="dq-th" width="112" height="240" viewBox="0 0 112 240" role="img" aria-label="${t.bad} سجل ناقص من ${t.all}، غير مكتمل ${dqPct(t.pct)} في المية"><rect x="62" y="6" width="26" height="194" rx="13" fill="#fff" stroke="#b9b2a2"/><circle cx="75" cy="210" r="24" fill="#fff" stroke="#b9b2a2"/><rect x="63" y="188" width="24" height="12" fill="#fff"/>
+    <rect x="67" y="${(190 - h).toFixed(1)}" width="16" height="${(h + 14).toFixed(1)}" rx="${h ? 8 : 0}" fill="${c}"/><circle cx="75" cy="210" r="18" fill="${c}"/>${[100, 75, 50, 25, 0].map(v => `<line x1="54" x2="60" y1="${190 - v * 1.76}" y2="${190 - v * 1.76}" stroke="#b9b2a2"/><text x="49" y="${194 - v * 1.76}" text-anchor="end" font-size="12" fill="currentColor" direction="ltr">${v}%</text>`).join('')}</svg>`;
 }
 
 /* ── التقارير: السجلات الناقصة اللي ظاهرة في التقرير نفسه. text = محتوى التقرير (HTML أو خلايا الإكسيل) ── */
@@ -11709,6 +11850,7 @@ const SQL_CHECKS = [
   ['regulation.sql', 'اللائحة والإقرارات وطلبات الإذن', ['tbl:reg_docs', 'tbl:reg_signs', 'tbl:reg_items', 'tbl:perm_requests', 'fn:reg_state', 'fn:reg_sign', 'fn:perm_decide', 'fn:perm_days', 'trg:a_reg_need']],
   ['payroll.sql', 'كشف المرتبات والجزاءات ورصيد الإجازات', ['tbl:pay_people', 'tbl:pay_penalties', 'tbl:pay_details', 'col:hr_payslips.late_deduction', 'col:achievement_bonuses.pay_kind', 'fn:pay_month', 'fn:pay_mine', 'fn:pay_decide', 'tbl:pay_ratings', 'fn:pay_missed', 'fn:pay_rating_set', 'trg:a_2_pay_calc']],
   ['data-check.sql', 'استكمال البيانات: غير منطبق ووقف التقارير الناقصة', ['tbl:data_na', 'fn:data_check_state', 'fn:data_na_set', 'fn:data_check_from_set']],
+  ['data-jobs.sql', 'تحويل البيانات الناقصة للموظفين بديدلاين', ['tbl:data_jobs', 'fn:data_jobs_state', 'fn:data_jobs_give', 'fn:data_job_fill']],
   ['link-ids.sql', 'الربط بالكود جنب الاسم', ['col:tasks.assignee_id', 'col:tasks.client_id', 'col:taxpayer_files.accountant_id', 'trg:tasks_link_ids', 'fn:app_unlinked_names']]];
 const SQL_RAW = 'https://raw.githubusercontent.com/doma20091212-creator/task-manager/main/sql/';
 let sysStatusCache = null;
