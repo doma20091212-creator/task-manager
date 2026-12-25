@@ -33,9 +33,10 @@ do $$ declare rv text; first_time boolean := not exists (select 1 from public.re
   select '*', x.role, min(u.id::text), 'أول تشغيل' from (values ('edata', 'سلمي ايهاب'), ('ob', 'بثينة عبد العزيز'), ('rev', 'حمادة احمد علي')) x(role, nm)
     join public.app_users u on btrim(u.name) = x.nm and u.status = 'approved' group by x.role having count(*) = 1;
   select btrim(u.name) into rv from public.resp_roles r join public.app_users u on u.id::text = r.user_id where r.client_id = '*' and r.role = 'rev';
-  if rv is not null then      -- الشخص الواحد مايبقاش محاسب ومراجع: الممولين اللي هو محاسبهم مراجعهم بيفضل زي ما هو
+  if rv is not null then      -- الشخص الواحد مايبقاش محاسب ومراجع: الممولين اللي هو محاسبهم مراجعهم المدير العام
     update public.taxpayer_files set reviewer = rv where btrim(coalesce(accountant, '')) <> rv and btrim(coalesce(reviewer, '')) <> rv;
-    update public.taxpayer_files set reviewer = '' where btrim(coalesce(accountant, '')) = rv and btrim(coalesce(reviewer, '')) = rv;
+    update public.taxpayer_files set reviewer = coalesce((select min(name) from public.app_users where is_gm and status = 'approved' and btrim(name) <> rv having count(*) = 1), '')
+     where btrim(coalesce(accountant, '')) = rv;
   end if;
 end $$;
 
