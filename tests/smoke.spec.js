@@ -1051,6 +1051,34 @@ test('الفحص المكتمل: مرحلة الاكتمال بدل مرحلة �
   expect(errors).toEqual([]);
 });
 
+test('خلص فين جوه تعديل المهمة: بتظهر مع «مكتمل» وبتتحفظ في مكانها', async ({ page }) => {
+  await dqSet(page, null); const errors = await openApp(page, 'gm'); await dqSeed(page);
+  await page.evaluate(() => {
+    const ex = { tax: 'ضريبة الدخل', years_from: '2018', years_to: '2019', method: 'regular', status: '' }, b = { ...tasks[1], title: 'فحص ضريبة الدخل', assignee: 'منى', reviewer: 'سامي', due_date: todayStr(), completed_date: null };
+    window.__t = tasks = [{ ...b, id: 'o1', status: 'جديد', exam: ex }, { ...b, id: 'c1', status: 'مكتمل', completed_date: todayStr(), exam: { ...ex, result: { ended: '', years: { 2019: { principal: 5 } } } } }, { ...b, id: 'o2', status: 'قيد التنفيذ', exam: { ...ex, status: 'court', session_date: '' } }];
+    fetchTasks = async () => { tasks = window.__t.slice(); };
+  });
+  const end = page.locator('#exEnded'), st = page.locator('#exStatus');
+  // مهمة مفتوحة: الاختيار بيظهر مع «مكتمل» بس، وإجباري، وبيروح لورقة العمل مش للموقف الضريبي
+  await page.evaluate(() => openForm(tasks[0])); await expect(end).toBeHidden(); await expect(st).toBeVisible();
+  await page.locator('#status').selectOption('مكتمل'); await expect(end).toBeVisible(); await expect(st).toBeHidden(); expect(await end.locator('option').count()).toBe(7);
+  await expect(page.locator('#exEndNote')).toContainText('ورقة عمل الفحص');
+  const go = (i, status) => page.evaluate(async ([i, status]) => { const o = { title: tasks[i].title, client: tasks[i].client, status }; return [await attachExam(o), o.exam]; }, [i, status]);
+  expect((await go(0, 'جديد'))[0]).toBe(false);
+  await end.selectOption('لجنة الطعن'); await page.locator('#exYf').selectOption('2013');
+  let [ok, e] = await go(0, 'جديد'); expect([ok, e.years_from, e.ws.ended, e.result]).toEqual([true, '2013', 'لجنة الطعن', undefined]);
+  expect(await page.evaluate(e => { const t = { ...tasks[0], exam: e }; return [ecStage(t), ecCheck(t).length, ecWsInit(t).ended]; }, e)).toEqual(['ws', 6, 'لجنة الطعن']);
+  await page.locator('#status').selectOption('قيد التنفيذ'); await expect(end).toBeHidden();
+  [ok, e] = await go(0, 'قيد التنفيذ'); expect([ok, e.years_from, e.ws]).toEqual([true, '2013', undefined]);      // تعديل السنين بيتحفظ حتى من غير حالة فحص
+  // مهمة مقفولة: بتتحفظ في النتيجة والفروق المتسجلة بتفضل
+  await page.evaluate(() => openForm(tasks[1])); await expect(end).toBeVisible(); await end.selectOption('المأمورية');
+  [ok, e] = await go(1, 'مكتمل'); expect([ok, e.result, e.ws]).toEqual([true, { ended: 'المأمورية', years: { 2019: { principal: 5 } } }, undefined]);
+  // ليها حالة متسجلة: بتفضل ظاهرة، ومش بتوقف الحفظ
+  await page.evaluate(() => openForm(tasks[2])); await page.locator('#status').selectOption('مكتمل'); await expect(st).toBeVisible(); await end.selectOption('المحكمة');
+  expect((await go(2, 'قيد التنفيذ'))[0]).toBe(true);
+  expect(errors).toEqual([]);
+});
+
 // ── صلاحيات الممولين: لكل موظف على كل ممول ──
 const tpmSet = (page, d) => page.addInitScript(v => { if (!localStorage.getItem('__mock_tpm')) localStorage.setItem('__mock_tpm', v); }, JSON.stringify({ base: {}, rows: [
   { id: '1', name: 'ممول تجريبي', acc: true, task: true, rev: false, p: {} }, { id: '2', name: 'ممول المراجعة', acc: false, task: false, rev: true, p: {} }], sec: [], ...d }));

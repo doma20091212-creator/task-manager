@@ -1706,7 +1706,7 @@ body:has(.ms) #hwBar{bottom:auto;top:78px}
           <select id="eisen"><option value="">تلقائي (حسب القواعد)</option><option value="q1">هام وعاجل</option><option value="q2">هام وغير عاجل</option><option value="q3">عاجل وغير هام</option><option value="q4">غير هام وغير عاجل</option></select>
         </div>
         <div class="form-group"><label>الحالة</label>
-          <select id="status"><option>جديد</option><option>قيد التنفيذ</option><option>بانتظار مستندات</option><option>بانتظار المراجعة</option><option>بانتظار الاعتماد</option><option>مكتمل</option><option>مؤجل</option></select>
+          <select id="status" onchange="examEndShow()"><option>جديد</option><option>قيد التنفيذ</option><option>بانتظار مستندات</option><option>بانتظار المراجعة</option><option>بانتظار الاعتماد</option><option>مكتمل</option><option>مؤجل</option></select>
         </div>
         <div class="form-group"><label>تاريخ الإنجاز</label><input id="completedDate" type="date"></div>
         <div class="form-group full" id="taskBonusBox" style="display:none"><div class="formgrid">
@@ -5874,7 +5874,7 @@ function examToggle(t) {
   const id = document.getElementById('editId').value; t = t || (id ? tasks.find(x => x.id === id) : null);
   box.dataset.on = '1'; box.style.display = '';
   examVals = { ...examGuess(title, cat), ...((t && t.exam) || {}) };
-  examVals.tax = examTypeOf(examVals); delete examVals.cls;
+  examVals.tax = examTypeOf(examVals); delete examVals.cls; examVals.ended_sel = examEndSaved(t);
   examVals.tax_sel = !examVals.tax ? '' : examVals.tax !== EXAM_OTHER && EXAM_TAXES.includes(examVals.tax) ? examVals.tax : '__other';
   examVals.tax_other = examVals.tax_sel === '__other' && examVals.tax !== EXAM_OTHER ? examVals.tax : '';
   const y = new Date().getFullYear(), yrs = [...new Set([...rxRange(EXAM_Y0, y + 1).map(String), examVals.years_from, examVals.years_to].filter(Boolean))].sort();
@@ -5885,15 +5885,38 @@ function examToggle(t) {
       <div class="form-group" id="exMethodBox"><label>نوع الفحص *</label><select id="exMethod" onchange="examSync()"><option value="">اختر نوع الفحص</option>${EXAM_METHODS.map(([k, l]) => `<option value="${k}" ${k === examVals.method ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
       <div class="form-group"><label>سنوات النزاع — من</label><select id="exYf" onchange="examSync()">${opts(yrs, examVals.years_from, 'من سنة')}</select></div>
       <div class="form-group"><label>إلى</label><select id="exYt" onchange="examSync()">${opts(yrs, examVals.years_to, 'إلى سنة')}</select></div>
-      <div class="form-group full"><label>حالة الفحص *</label><select id="exStatus" onchange="examStatusChange()"><option value="">اختر الحالة</option>${EXAM_STATUSES.map(([k, l]) => `<option value="${k}" ${k === examVals.status ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
+      <div class="form-group full" id="exEndBox" style="display:none"><label id="exEndLbl" for="exEnded"></label><select id="exEnded" onchange="examSync()">${examEndOpts(examVals.ended_sel)}</select><div class="muted" id="exEndNote" style="margin-top:4px;line-height:1.7"></div></div>
+      <div class="form-group full" id="exStatusBox"><label id="exStatusLbl" for="exStatus">حالة الفحص *</label><select id="exStatus" onchange="examStatusChange()"><option value="">اختر الحالة</option>${EXAM_STATUSES.map(([k, l]) => `<option value="${k}" ${k === examVals.status ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
       <div class="full" id="examDyn" style="display:contents"></div></div>
     <p class="muted" id="examWarn" style="display:none;margin-top:6px;color:var(--red)">بيانات الفحص مش هتتحفظ لحد ما تشغّل ملف sql/exam.sql في Supabase.</p></div>`;
-  examMethodShow(); examDyn(); examReady().then(ok => { if (!ok) document.getElementById('examWarn')?.style.setProperty('display', ''); });
+  examMethodShow(); examDyn(); examEndShow(); examReady().then(ok => { if (!ok) document.getElementById('examWarn')?.style.setProperty('display', ''); });
+}
+/* «خلص فين» جوه فورم المهمة: بتظهر لما الحالة «مكتمل» مكان «حالة الفحص» (اللي بتفضل ظاهرة لو متسجلة قبل كده عشان بيانات الجلسة تتكمّل).
+   المهمة المقفولة بتتحفظ في result، والمفتوحة اللي لسه هتعدي على ورقة العمل بتتحفظ في ورقة العمل نفسها عشان ماتبانش منتهية في الموقف الضريبي قبل ما تتقفل */
+const examEndSaved = t => { const e = (t && t.exam) || {}, r = (e.result || {}).ended, w = (e.ws || {}).ended; return (t && isOpen(t) ? w || r : r || w) || ''; };
+const examEndLocked = t => !!t && (isOpen(t) ? t.status === ST_REV || t.status === ST_FIN : !!(t.exam || {}).ws && !isGM());
+const examEndNow = () => document.getElementById('status')?.value === 'مكتمل';
+function examEndShow() {
+  const box = document.getElementById('exEndBox'); if (!box) return;
+  const on = examEndNow(), t = tasks.find(x => x.id === document.getElementById('editId').value), had = !!(t && t.exam && t.exam.status), show = !on || had;
+  box.style.display = on ? '' : 'none'; document.getElementById('exEnded').disabled = examEndLocked(t);
+  document.getElementById('exEndLbl').textContent = 'الفحص خلص فين؟' + (t && !isOpen(t) ? '' : ' *');
+  document.getElementById('exEndNote').textContent = ecNeeds({ title: document.getElementById('title').value, status: t ? t.status : 'جديد' }) ? 'بعد الحفظ هتفتحلك ورقة عمل الفحص والاختيار ده مكتوب فيها. المهمة بتتقفل بعد ورقة العمل وتقرير الفحص واعتماد المراجع.' : '';
+  document.getElementById('exStatusBox').style.display = show ? '' : 'none'; document.getElementById('examDyn').style.display = show ? 'contents' : 'none';
+  document.getElementById('exStatusLbl').textContent = on ? 'آخر حالة كانت متسجلة للفحص' : 'حالة الفحص *';
+}
+function examEndPut(obj, old) {      // بيكتب الاختيار في obj.exam
+  const v = examVals.ended_sel || '', e = obj.exam; if (!e || !v || !examEndNow() || examEndLocked(old)) return;
+  const w = e.ws, same = w && w.ended === v;
+  if (obj.status === 'مكتمل') { e.result = { ...(e.result || {}), ended: v }; if (w && !same) e.ws = { ...w, ended: v }; return; }
+  if (same) return;
+  e.ws = { ...(w || ecWsInit(obj)), ended: v };
+  delete e.ws.done; delete e.ws.by; if (e.report) { e.report = { ...e.report }; delete e.report.at; }
 }
 const examHasMethod = () => true;            // نوع الفحص لكل الفحوصات
 function examMethodShow() { const b = document.getElementById('exMethodBox'); if (b) b.style.display = examHasMethod(examVals.tax) ? '' : 'none'; }
 function examSync() {
-  const v = id => document.getElementById(id)?.value, map = { tax_sel: 'exTax', tax_other: 'exTaxOther', years_from: 'exYf', years_to: 'exYt', status: 'exStatus', method: 'exMethod', assess_date: 'exAssess', session_date: 'exSession', committee_no: 'exCommittee', committee_address: 'exComAddr', court: 'exCourt', court_other: 'exCourtOther', appeal_by: 'exApBy', appeal_date: 'exApDate', appeal_no: 'exApNo', appeal_notes: 'exApNotes' };
+  const v = id => document.getElementById(id)?.value, map = { tax_sel: 'exTax', tax_other: 'exTaxOther', years_from: 'exYf', years_to: 'exYt', status: 'exStatus', method: 'exMethod', assess_date: 'exAssess', session_date: 'exSession', committee_no: 'exCommittee', committee_address: 'exComAddr', court: 'exCourt', court_other: 'exCourtOther', appeal_by: 'exApBy', appeal_date: 'exApDate', appeal_no: 'exApNo', appeal_notes: 'exApNotes', ended_sel: 'exEnded' };
   Object.entries(map).forEach(([k, id]) => { const x = v(id); if (x !== undefined) examVals[k] = x; });
 }
 function examStatusChange() { examSync(); examDyn(); }
@@ -5997,12 +6020,20 @@ async function attachExam(obj) {
   if (isTaxPosProc(obj)) {          // إدراج فحص للموقف: نوع الضريبة والسنين إجباريين، وحالة الفحص مش مطلوبة
     if (!d.tax) { showToast('اختر نوع الضريبة'); return false; }
     if (!d.years_from && !d.years_to) { showToast('اختر سنوات الفحص (من / إلى)'); return false; }
-  } else if (!d.status) { if (old && old.exam && !isOpen(old)) { obj.exam = { ...old.exam, ...d, ...ecKeep(old, d) }; delete obj.exam.cls; return true; } if (old && old.exam) return true; if (editId) return true; showToast('اختر حالة الفحص'); return false; }
-  if (d.status === 'assessed_open' && !d.assess_date) { showToast('اكتب تاريخ نموذج الربط'); return false; }
-  if ([...EXAM_COMMITTEES, 'court'].includes(d.status) && !d.session_date) { showToast('اكتب تاريخ الجلسة'); return false; }
-  if (d.status === 'court' && !d.court) { showToast('اختر المحكمة'); return false; }
+  }
+  const done = examEndNow();
+  if (done && !(old && !isOpen(old)) && !isTaxPosProc(obj) && !examVals.ended_sel) { showToast('اختار الفحص خلص فين'); return false; }
+  if (!isTaxPosProc(obj) && !d.status && !done) {
+    if (!editId) { showToast('اختر حالة الفحص'); return false; }
+    if (await examReady()) { const e = (old && old.exam) || {}; obj.exam = { ...e, ...d, status: d.status || e.status || '', ...ecKeep(old, d) }; delete obj.exam.cls; }
+    return true;
+  }
+  if (!done && d.status === 'assessed_open' && !d.assess_date) { showToast('اكتب تاريخ نموذج الربط'); return false; }
+  if (!done && [...EXAM_COMMITTEES, 'court'].includes(d.status) && !d.session_date) { showToast('اكتب تاريخ الجلسة'); return false; }
+  if (!done && d.status === 'court' && !d.court) { showToast('اختر المحكمة'); return false; }
   if (!(await examReady())) { showToast('المهمة هتتحفظ لكن بيانات الفحص لأ — شغّل sql/exam.sql في Supabase'); return true; }
-  obj.exam = { ...d, ...(old && old.exam && old.exam.result ? { result: old.exam.result } : {}), ...ecKeep(old, d) };   // نتيجة الفحص (الموقف الضريبي) بتتحفظ من زرارها
+  obj.exam = { ...d, ...(old && old.exam && old.exam.result ? { result: old.exam.result } : {}), ...ecKeep(old, d) };   // باقي نتيجة الفحص (الموقف الضريبي) بتتحفظ من زرارها
+  examEndPut(obj, old);
   if (old && old.title === obj.title && hasGuides) {
     const was = guideKeyOf(old), now = guideKeyOf({ title: obj.title, exam: d });
     if (was !== now && guideTpl(now)) obj.guide = guideSwitch(guideOf(old), now);
@@ -9995,7 +10026,7 @@ function openForm(t = null) {
   } else {
     document.getElementById('assignee').disabled = false;
   }
-  taskPeopleChange();
+  taskPeopleChange(); examEndShow();
   document.getElementById('taskModal').classList.add('show');
 }
 
@@ -10134,7 +10165,7 @@ async function saveTask(e) {
   closeForm();
   await fetchTasks(); buildSidebar(); navigateTo(currentView); refreshGmAlerts();
   if (finishing) await completeTask(id);
-  else if (taxPos) { const st = tasks.find(x => x.id === id); if (st && !(st.exam && st.exam.result && st.exam.result.ended)) openExamResult(id); }   // نتيجة الفحص إجبارية عشان تظهر في الموقف
+  else if (taxPos) { const st = tasks.find(x => x.id === id); if (st && (!isEdit || !(st.exam && st.exam.result && st.exam.result.ended))) openExamResult(id); }   // نتيجة الفحص إجبارية عشان تظهر في الموقف
   else if (!isEdit && hasGuides && canEditGuide() && !guideKind(obj.title)) openGuideEditor(obj.title, obj.category, id, 'الإجراء ده لسه ملهوش دليل. اكتبه مرة واحدة، وهيظهر لوحده في كل مهمة جديدة من نفس النوع. لو مش عايز دلوقتي اقفل النافذة.');
 }
 
