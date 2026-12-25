@@ -140,7 +140,7 @@ language plpgsql stable security definer set search_path = public as $$
 declare w jsonb; s int; e int; g int; su int;
 begin
   select value into w from hr_settings where key = 'work' limit 1;
-  w := '{"start":"10:00","end":"18:00","grace":15,"setup":10}'::jsonb || coalesce(w, '{}'::jsonb);
+  w := '{"start":"10:00","end":"18:00","grace":15,"setup":5}'::jsonb || coalesce(w, '{}'::jsonb);
   s := extract(epoch from (w->>'start')::time)::int / 60; e := extract(epoch from (w->>'end')::time)::int / 60; g := coalesce(nullif(w->>'grace', '')::int, 0); su := coalesce(nullif(w->>'setup', '')::int, 0);
   return query
   with a0 as (

@@ -7368,7 +7368,7 @@ async function pmLoadDays(from, to) {
 // late/early = الدقايق الخام من مواعيد العمل ← بعد الإذن وفترة السماح
 function pmAdjust(emp, day, late, early, grace) {
   const k = emp + '|' + String(day).slice(0, 10), o = pmOk[k] || {}, st = toMin(workHours.start), en = toMin(workHours.end);
-  const arr = Math.max(0, late - (pmMis.has(k) || k.split('|').pop() < '2026-12-01' ? 0 : +(workHours.setup ?? 10) || 0));      // وقت الوصول: قبل التسجيل بمدة دخول المكتب وفتح الجهاز
+  const arr = Math.max(0, late - (pmMis.has(k) || k.split('|').pop() < '2026-12-01' ? 0 : +(workHours.setup ?? 5) || 0));      // وقت الوصول: قبل التسجيل بمدة دخول المكتب وفتح الجهاز
   const l = o.late === undefined ? arr : Math.max(0, arr - Math.max(0, o.late - st)), e = o.early === undefined ? early : Math.max(0, early - Math.max(0, en - o.early));
   return { late: l > (pmMis.has(k) ? 0 : grace) ? l : 0, early: e, ex: arr > grace && o.late !== undefined };
 }
@@ -8126,7 +8126,7 @@ const XP_CSS = `<style>.yp{--n:#1f3a63;--ink:#16202f;--mu:#626b7a;--ln:#e4e7ec;c
 
 /* ── الحضور والانصراف ── */
 const ATT_STATUS = { present: 'حاضر', absent: 'غائب', leave: 'إجازة', holiday: 'عطلة رسمية' };
-let attMode = 'day', attDate = '', attMonth = '', attRows = [], workHours = { start: '10:00', end: '18:00', grace: 15, setup: 10 };
+let attMode = 'day', attDate = '', attMonth = '', attRows = [], workHours = { start: '10:00', end: '18:00', grace: 15, setup: 5 };
 // الحضور على مرحلتين (sql/attendance-mission.sql): attMis = الأعمدة الجديدة موجودة؟
 let attMis = null, attEditEnt = false;
 async function fetchAttMis() { if (attMis !== null) return attMis; const r = await db.from('hr_attendance_log').select('is_mission').limit(1); attMis = !r.error; return attMis; }
@@ -8152,7 +8152,7 @@ async function renderAttendance(el) {
   const head = `<div class="panel"><div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
     <button class="${day ? 'btn-primary' : 'btn-ghost'} btn-sm" onclick="attMode='day';navigateTo('hr')">سجل يوم</button><button class="${day ? 'btn-ghost' : 'btn-primary'} btn-sm" onclick="attMode='month';navigateTo('hr')">ملخص شهر</button>
     ${day ? `<input type="date" value="${attDate}" style="width:auto" onchange="attDate=this.value;navigateTo('hr')">` : `<input type="month" value="${attMonth}" style="width:auto" onchange="attMonth=this.value;navigateTo('hr')"><button class="btn-gold btn-sm" onclick="exportAttendance()">📊 Excel</button>${attMis ? '<button class="btn-ghost btn-sm" onclick="printMissions()">🖨 كشف المأموريات</button>' : ''}`}
-    <span class="muted" style="margin-right:auto">مواعيد العمل: ${hm(workHours.start)} – ${hm(workHours.end)} · سماح ${workHours.grace} دقيقة · فتح الجهاز ${workHours.setup ?? 10}</span>${ed ? `<button class="btn-ghost btn-sm" onclick="openWorkHours()">⚙ المواعيد</button><button class="btn-ghost btn-sm" onclick="openBackfill()">⏪ أثر رجعي${backfill.open ? ` <b style="color:var(--green)">(مفتوح ${esc(backfill.from)} ← ${esc(backfill.to)})</b>` : ''}</button>` : ''}</div></div>`;
+    <span class="muted" style="margin-right:auto">مواعيد العمل: ${hm(workHours.start)} – ${hm(workHours.end)} · سماح ${workHours.grace} دقيقة · فتح الجهاز ${workHours.setup ?? 5}</span>${ed ? `<button class="btn-ghost btn-sm" onclick="openWorkHours()">⚙ المواعيد</button><button class="btn-ghost btn-sm" onclick="openBackfill()">⏪ أثر رجعي${backfill.open ? ` <b style="color:var(--green)">(مفتوح ${esc(backfill.from)} ← ${esc(backfill.to)})</b>` : ''}</button>` : ''}</div></div>`;
   if (day) {
     const by = Object.fromEntries(attRows.map(r => [r.employee_id, r])), list = hrPeople();
     const n = s => attRows.filter(r => r.status === s).length;
@@ -8224,7 +8224,7 @@ async function deleteAttendance(id) { if (!confirm('حذف تسجيل اليوم
 function openWorkHours() {
   openVModal('whForm', '⚙ مواعيد العمل', `<div class="grid2"><div class="form-group"><label>بداية العمل</label><input type="time" id="whS" value="${hm(workHours.start)}"></div><div class="form-group"><label>نهاية العمل</label><input type="time" id="whE" value="${hm(workHours.end)}"></div></div>
     <div class="form-group"><label>فترة السماح (دقيقة)</label><input type="number" min="0" id="whG" value="${esc(workHours.grace)}"></div>
-    <div class="form-group"><label for="whU">مدة دخول المكتب وفتح الجهاز والبرنامج (دقيقة)</label><input type="number" min="0" max="60" id="whU" value="${esc(workHours.setup ?? 10)}"><small class="muted">بتتشال من وقت تسجيل الحضور قبل حساب التأخير</small></div>
+    <div class="form-group"><label for="whU">مدة دخول المكتب وفتح الجهاز والبرنامج (دقيقة)</label><input type="number" min="0" max="60" id="whU" value="${esc(workHours.setup ?? 5)}"><small class="muted">بتتشال من وقت تسجيل الحضور قبل حساب التأخير</small></div>
     ${isGM() ? '<label id="whMustL" style="display:none;align-items:center;gap:8px;margin:0 0 14px;line-height:1.8"><input type="checkbox" id="whMust" style="width:auto"> الحضور إلزامي: الموظف مايستخدمش البرنامج غير بعد ما يسجّل حضوره</label><label id="whOutL" style="display:none;align-items:center;gap:8px;margin:0 0 14px;line-height:1.8"><input type="checkbox" id="whOut" style="width:auto"> المهام تتقفل على الموظف بعد ما يسجّل انصرافه</label>' : ''}<button class="btn-primary" onclick="saveWorkHours()">حفظ</button>`, 420);
   if (isGM()) [['att_required', 'whMust'], ['task_lock', 'whOut']].forEach(([key, id]) => db.from('hr_settings').select('value').eq('key', key).maybeSingle().then(({ data }) => {
     const c = document.getElementById(id); if (!c || !data || !data.value) return;
