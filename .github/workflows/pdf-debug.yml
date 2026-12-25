@@ -1,0 +1,18 @@
+name: pdf-debug
+on: [pull_request]
+jobs:
+  pdf:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - run: |
+          npm i --no-save @playwright/test@1.49.1
+          npx playwright install --with-deps chromium
+          sudo apt-get install -y fonts-noto-core >/dev/null 2>&1 || true
+      - run: npx playwright test --config debug/pw.config.js
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: pdfs, path: debug/out }
