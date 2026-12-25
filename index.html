@@ -1443,6 +1443,11 @@ td,.stat .num{font-variant-numeric:tabular-nums}
 .tcd-c.tcd-bar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:12px 16px}.tcd-bar select{width:340px;max-width:100%;margin:0}.tcd-hd{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}.tcd-hd h1{font-size:23px;margin:0;color:var(--strong)}
 .tcd-seg{display:inline-flex;background:var(--raised);border-radius:10px;padding:4px}.tcd-seg button{border:0;background:none;box-shadow:none;border-radius:7px;padding:5px 16px;min-height:0;font-weight:600;color:var(--muted)}.tcd-seg .on{background:var(--card);color:var(--strong);box-shadow:0 1px 2px rgba(20,32,50,.16)}
 .tcd-flt{display:flex;gap:10px;flex-wrap:wrap;align-items:center}.tcd-flt input{width:270px;margin:0}.tcd-flt select{width:auto;margin:0}.tcd-t td small{display:block}.tcd-t input[type=checkbox]{width:18px;height:18px;margin:0}
+.cf-b{display:flex;align-items:center;gap:10px;font-weight:700}.cf-b i{flex:1;min-width:60px;height:8px;border-radius:4px;background:var(--line);overflow:hidden}.cf-b u{display:block;height:100%;border-radius:4px;background:var(--accent)}.cf-b.ok u{background:var(--green)}
+.cf-top{display:flex;align-items:center;gap:14px 32px;flex-wrap:wrap}.cf-top>.w{flex:1 1 320px}.cf-top .n{font-size:36px;font-weight:700;line-height:1.35;color:var(--strong)}.cf-top h2,.tcd-c>h2{font-size:18px;margin:0;color:var(--strong)}.cf-top .cf-b i{height:12px;border-radius:6px}.cf-ln{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;font-size:14px;color:var(--muted)}
+.tcd-c.cf-l{padding:0;overflow:hidden}.cf-l table{margin:0}.cf-l th,.cf-l td{text-align:right}.cf-l .big{font-size:16px;font-weight:700;color:var(--strong)}.cf-l button.lk,.tcd>button.lk{background:none;border:0;box-shadow:none;padding:6px 0;min-height:0;font:inherit;font-weight:700;color:var(--accent-ink);text-align:right;cursor:pointer;justify-self:start}.cf-l tr.on>td{background:var(--accent-soft)}.cf-l tr.sub>td{background:var(--accent-soft);padding:0 14px 14px}.cf-l .in{background:var(--card);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.cf-chs{display:flex;flex-wrap:wrap;gap:6px}.cf-ch{border-radius:7px;padding:2px 10px;font-size:13px;font-weight:600;background:var(--good-soft);color:var(--good)}.cf-ch.m{background:var(--bad-soft);color:var(--bad)}.cf-day{display:flex;gap:4px 12px;align-items:baseline;flex-wrap:wrap;padding:11px 16px;background:var(--raised);border-top:1px solid var(--line)}.cf-day:first-child{border-top:0}
+.cf-home{display:flex;align-items:center;gap:16px 28px;flex-wrap:wrap;margin-bottom:16px}.cf-home h2{font-size:17px;margin:0;color:var(--strong)}.cf-home .em{flex:1 1 420px;display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px 24px}.cf-home .em small{display:flex;justify-content:space-between;gap:8px;font-size:13px;margin-bottom:4px;color:var(--ink)}
 .tcd-sheet{overflow-x:auto;padding:4px}.tcd-sheet>div{background:#fff;width:760px;margin:0 auto;box-shadow:0 2px 14px rgba(0,0,0,.16)}
 .tcd-f{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px 16px}.tcd-f .form-group{margin:0}.tcd-f input,.tcd-f select{width:100%;margin:0}.tcd .bad{border-color:var(--red)!important}.tcd-f .bad::placeholder{color:var(--red);opacity:1}
 .tcd-yn{display:flex;gap:6px;border:1px solid transparent;border-radius:9px}.tcd-yn button{flex:1;border:1px solid var(--line);background:var(--card);color:var(--ink);box-shadow:none;border-radius:8px;font-weight:600}.tcd-yn .on{background:var(--navy);border-color:var(--navy);color:#fff}
@@ -2614,7 +2619,7 @@ const SECTIONS = [
   { key: 'hr-pay', group: 'hr', icon: '💵', label: 'المرتبات والمكافآت', pages: [['hr-payroll', 'المرتبات', 'المرتبات', '💵'], ['hr-bonuses', 'مكافآت الإنجاز', 'مكافآت الإنجاز', '🏆']] },
   { key: 'hr-reg', group: 'hr', icon: '📘', label: 'اللائحة والإقرارات', pages: [['hr-reg', 'اللائحة والإقرارات']] },
   { key: 'rep-home', group: 'rep', icon: '📑', label: 'نظرة عامة', pages: [['rep-home', 'نظرة عامة']] },
-  { key: 'rep-perf', group: 'rep', icon: '⭐', label: 'أداء الموظفين', pages: [['ratings', 'تقييم المحاسبين', 'تقييم المحاسبين', '⭐'], ['rep-done', 'الإنجازات', 'إنجازات الموظفين', '🗓️'], ['rep-hours', 'الساعات', 'تقرير الساعات', '⏱️']] },
+  { key: 'rep-perf', group: 'rep', icon: '⭐', label: 'أداء الموظفين', pages: [['ratings', 'تقييم المحاسبين', 'تقييم المحاسبين', '⭐'], ['rep-done', 'الإنجازات', 'إنجازات الموظفين', '🗓️'], ['rep-hours', 'الساعات', 'تقرير الساعات', '⏱️'], ['rep-fill', 'استكمال الخانات', 'تقرير استكمال خانات الممولين للمحاسبين', '📇']] },
   { key: 'rep-tasks', group: 'rep', icon: '📋', label: 'المهام والمكافآت', pages: [['rep-tasks', 'المهام والمكافآت']] },
   { key: 'my-work', personal: true, icon: '📋', label: 'مهامي', pages: [['my-tasks', 'كل مهامي', 'مهامي', '📋'], ['my-today', 'اليوم', 'متابعة اليوم', '📅'], ['data-check', 'استكمال البيانات', 'استكمال البيانات', '⚠️'], ['task-review', 'للمراجعة', 'للمراجعة', '🔍'], ['my-completed', 'المنجزات', 'المنجزات', '✅'], ['obligations', 'جدول الالتزامات', 'جدول الالتزامات', '🗓️'], ['exam-sessions', 'مواعيد جلسات لجان ومحاكم', 'مواعيد جلسات لجان ومحاكم', '⚖️'], ['sap-check', 'متابعة الساب', 'متابعة منظومة الساب', '🔁'], ['required-exams', 'الفحوصات المطلوبة', 'الفحوصات الضريبية المطلوبة', '📋']] },
   { key: 'my-daily', personal: true, icon: '📝', label: 'أعمالي اليومية', pages: [['my-daily', 'أعمالي اليومية']] },
@@ -2792,7 +2797,7 @@ function navigateTo(view) {
   if (!routeAllowed(view)) { main.innerHTML = susCard() || '<div class="empty">🔒 غير مصرّح لك بفتح هذه الصفحة</div>'; return; }
 
   switch (view) {
-    case 'dashboard': renderAdminDashboard(main); break;
+    case 'dashboard': renderAdminDashboard(main); cfHome(); break;
     case 'messages': pending = renderMessages(main); break;
     case 'hr': pending = renderHR(main); break;
     case 'my-attendance': pending = renderMyAttendance(main); break;
@@ -2837,6 +2842,7 @@ function navigateTo(view) {
     case 'rep-done': repDates(); main.innerHTML = '<div id="reportBody"></div>'; pending = renderDailyActivityReport(document.getElementById('reportBody')); break;
     case 'rep-hours': repDates(); main.innerHTML = '<div id="reportBody"></div>'; pending = renderHoursReport(document.getElementById('reportBody')); break;
     case 'rep-tasks': pending = renderRepTasks(main); break;
+    case 'rep-fill': pending = renderCfReport(main); break;
     case 'tax-position': main.innerHTML = `<div class="section-title"><span class="accent">⚖️</span> الموقف الضريبي ${repLangBtn()}</div><div id="reportBody"></div>`; pending = renderTaxPosition(document.getElementById('reportBody')); break;
     case 'tax-amounts': main.innerHTML = '<div class="section-title"><span class="accent">💵</span> مبالغ الإقرارات والسداد</div><div id="reportBody"></div>'; renderTaxReports(document.getElementById('reportBody')); break;
     case 'data-check': pending = renderDataCheck(main); break;
@@ -6811,7 +6817,7 @@ const can = p => p === 'revenue' ? isGM() : p === 'vouchers' ? pcan('vouchers-ma
 const roleLabel = u => u.is_gm ? 'مدير عام' : u.role === 'admin' ? 'مدير' : 'موظف';
 const ROUTE_ALIAS = { employees: 'hr-employees', approvals: 'hr-approvals', receipts: 'invoices', reports: 'rep-home', 'daily-report': 'rep-done' };
 const hrTabs = () => HR_TABS.filter(t => t[0] === 'hr-home' ? isGM() || pcan('hr-attendance') : t[0] === 'hr-docs' ? hqCan() : t[0] === 'hr-reg' || t[0] === 'hr-permits' ? isGM() : pcan(t[0]));
-const routeAllowed = v => susFull() ? false : v === 'my-reg' || v === 'my-perm' ? regReady() && !isGM() : !attLocked() && regLocked() && !REG_FREE.includes(v) ? false : attLocked() ? v === 'my-attendance' : v === 'messages' ? !!currentUser && !isActing() && (msReady === true || isGM()) : v === 'fin-home' || v === 'gm-daily' || v === 'dup-review' || v === 'resp' ? isGM() : v.startsWith('hr-') ? hrTabs().some(t => t[0] === v) : v === 'tasks-home' ? pcan('tasks-all') : v === 'clients-home' ? pcan('clients-data') : v === 'rep-tasks' ? pcan('reports') && pcan('tasks-all') : v.startsWith('rep-') ? pcan('reports') : v === 'tax-home' ? pcan('reports') || (canAssignTax() && (hasTax === true || isGM())) : v === 'tax-position' ? pcan('reports') || tpmAny('pos') : v === 'tax-amounts' ? (pcan('reports') || tpmAny('amt')) && hasTax === true : v === 'exam-sessions' ? pcan(v) || (tpmAny('sess') && !(susOn() && susHas(SUS_PAGES[v]))) : v === 'client-obligations' ? canAssignTax() && (hasTax === true || isGM()) : v === 'obligations' ? !!currentUser && (hasTax === true || hasOb === true) : v === 'ratings' || v === 'required-exams' || v === 'data-check' ? !!currentUser : v === 'sap-check' ? !!currentUser && (isGM() || (sapReady === true && sapFiles.length > 0)) : v === 'hr' ? hrTabs().length > 0 : v === 'my-docs' ? !!currentUser && !isGM() && hq.ready === true : v === 'guides' ? hasGuides !== false && !!currentUser : v === 'task-review' ? !!hasReview && (pcan('tasks-all') || tasks.some(isReviewer)) : v === 'chart-accounts' ? pcan(v) || tpfMine().length > 0 : v === 'taxpayer-card' ? !!currentUser && (isGM() || tpfFiles.some(f => f.client_id && tcdSee(f))) : pcan(v);
+const routeAllowed = v => susFull() ? false : v === 'my-reg' || v === 'my-perm' ? regReady() && !isGM() : !attLocked() && regLocked() && !REG_FREE.includes(v) ? false : attLocked() ? v === 'my-attendance' : v === 'messages' ? !!currentUser && !isActing() && (msReady === true || isGM()) : v === 'fin-home' || v === 'gm-daily' || v === 'dup-review' || v === 'resp' || v === 'rep-fill' ? isGM() : v.startsWith('hr-') ? hrTabs().some(t => t[0] === v) : v === 'tasks-home' ? pcan('tasks-all') : v === 'clients-home' ? pcan('clients-data') : v === 'rep-tasks' ? pcan('reports') && pcan('tasks-all') : v.startsWith('rep-') ? pcan('reports') : v === 'tax-home' ? pcan('reports') || (canAssignTax() && (hasTax === true || isGM())) : v === 'tax-position' ? pcan('reports') || tpmAny('pos') : v === 'tax-amounts' ? (pcan('reports') || tpmAny('amt')) && hasTax === true : v === 'exam-sessions' ? pcan(v) || (tpmAny('sess') && !(susOn() && susHas(SUS_PAGES[v]))) : v === 'client-obligations' ? canAssignTax() && (hasTax === true || isGM()) : v === 'obligations' ? !!currentUser && (hasTax === true || hasOb === true) : v === 'ratings' || v === 'required-exams' || v === 'data-check' ? !!currentUser : v === 'sap-check' ? !!currentUser && (isGM() || (sapReady === true && sapFiles.length > 0)) : v === 'hr' ? hrTabs().length > 0 : v === 'my-docs' ? !!currentUser && !isGM() && hq.ready === true : v === 'guides' ? hasGuides !== false && !!currentUser : v === 'task-review' ? !!hasReview && (pcan('tasks-all') || tasks.some(isReviewer)) : v === 'chart-accounts' ? pcan(v) || tpfMine().length > 0 : v === 'taxpayer-card' ? !!currentUser && (isGM() || tpfFiles.some(f => f.client_id && tcdSee(f))) : pcan(v);
 function homeView() { return susFull() ? 'suspended' : attLocked() ? 'my-attendance' : regLocked() ? 'my-reg' : pcan('dashboard') ? 'dashboard' : pcan('my-tasks') ? 'my-tasks' : (navList()[0] || { pages: [['settings']] }).pages[0][0]; }
 const ownTask = t => !!t && t.assignee === currentUser.name;
 const canEditTask = t => !outLocked() && !(ownTask(t) && susHas('cur_tasks')) && (pcan('tasks-all', 'e') || (ownTask(t) && pcan('my-tasks', 'e')));
@@ -12575,7 +12581,8 @@ const SQL_CHECKS = [
   ['taxpayer-perms.sql', 'صلاحيات الممولين: لكل موظف على كل ممول', ['tbl:taxpayer_perms', 'fn:tpm_list', 'fn:tpm_save', 'fn:tps_mine', 'fn:tps_save', 'trg:tpm_tasks_guard']],
   ['responsibility.sql', 'توزيع المسؤولية ومراحل الفحص', ['tbl:resp_roles', 'fn:resp_list', 'fn:resp_save', 'fn:resp_fill', 'trg:resp_fill', 'trg:exam_people_move']],
   ['exam-old.sql', 'قفل الفحوصات القديمة وتكملة ورقها بعدين', ['fn:exam_old_ok']],
-  ['taxpayer-card.sql', 'وثيقة بيانات الممول', ['col:taxpayer_files.card', 'col:taxpayer_files.reviewer', 'fn:tpf_card_save', 'fn:tpf_card_ids', 'fn:tpf_card_v2']]];
+  ['taxpayer-card.sql', 'وثيقة بيانات الممول', ['col:taxpayer_files.card', 'col:taxpayer_files.reviewer', 'fn:tpf_card_save', 'fn:tpf_card_ids', 'fn:tpf_card_v2']],
+  ['card-fill.sql', 'متابعة استكمال خانات الممولين بالتاريخ', ['tbl:card_fill_log', 'tbl:card_fill_state', 'fn:card_fill_list', 'trg:z_card_fill']]];
 const SQL_RAW = 'https://raw.githubusercontent.com/doma20091212-creator/task-manager/main/sql/';
 let sysStatusCache = null;
 
@@ -15686,7 +15693,7 @@ function tcdOut(kind) {               // طباعة / PDF / واتساب للم�
 /* ── صفحة «وثيقة بيانات الممول» ── */
 async function renderTcd(el) {
   el.innerHTML = '<div class="panel empty">جاري التحميل…</div>';
-  await Promise.all([fetchTaxpayerFiles(), tcdLoad()]); if (currentView !== 'taxpayer-card') return;
+  await Promise.all([fetchTaxpayerFiles(), tcdLoad(), cfLoad()]); if (currentView !== 'taxpayer-card') return;
   el.innerHTML = `<div class="tcd" id="tcdPage"></div>`; tcdDraw();
 }
 const tcdHits = () => { const q = tcdF.q.trim().toLowerCase(); return tcdAll().map(x => ({ x, d: tcdData(x) })).filter(({ x, d }) => (!q || [x.c.name, d.v.tax_no, d.v.cr_no, x.f && x.f.code, d.v.trade_name].some(s => String(s || '').toLowerCase().includes(q)))
@@ -15694,10 +15701,10 @@ const tcdHits = () => { const q = tcdF.q.trim().toLowerCase(); return tcdAll().m
 function tcdDraw() {
   const box = document.getElementById('tcdPage'); if (!box) return; const all = tcdAll();
   if (!all.length) { box.innerHTML = tpfNotice() + '<div class="panel empty">مفيش ممولين مفتوحين لك</div>'; return; }
-  if (!all.some(x => x.id === tcdSel)) tcdSel = all[0].id;
+  if (!all.some(x => x.id === tcdSel)) tcdSel = all[0].id; if (tcdMode === 'fill' && !isGM()) tcdMode = 'one';
   const x = tcdRow(tcdSel), n = tcdMode === 'one' ? tcdData(x).miss.length : 0, opt = (v, l, cur) => `<option value="${esc(v)}" ${v === cur ? 'selected' : ''}>${esc(l)}</option>`;
-  const seg = `<div class="tcd-seg" role="group">${[['one', 'ممول ممول'], ['all', 'كل الممولين']].map(([k, l]) => `<button type="button" class="${tcdMode === k ? 'on' : ''}" aria-pressed="${tcdMode === k}" onclick="tcdMode='${k}';tcdDraw()">${l}</button>`).join('')}</div>`;
-  box.innerHTML = `<div class="tcd-hd"><h1>وثيقة بيانات الممول</h1>${seg}</div>${tcdNotice()}${tcdWrongBar()}` + (tcdMode === 'one'
+  const seg = `<div class="tcd-seg" role="group">${[['one', 'ممول ممول'], ['all', 'كل الممولين'], ...(isGM() ? [['fill', 'متابعة الاستكمال']] : [])].map(([k, l]) => `<button type="button" class="${tcdMode === k ? 'on' : ''}" aria-pressed="${tcdMode === k}" onclick="tcdMode='${k}';tcdDraw()">${l}</button>`).join('')}</div>`;
+  box.innerHTML = `<div class="tcd-hd"><h1>وثيقة بيانات الممول</h1>${seg}</div>${tcdNotice()}${tcdMode === 'fill' ? '<div id="cfBox" class="tcd"></div>' : tcdWrongBar()}` + (tcdMode === 'fill' ? '' : tcdMode === 'one'
     ? `<div class="tcd-c tcd-bar"><select aria-label="الممول" onchange="tcdSel=this.value;tcdDraw()">${all.map(a => opt(a.id, a.c.name, tcdSel)).join('')}</select><span class="mu">${tcdMissTxt(n)}${n && tcdEdits(x) ? '. اضغط على «استكمال» عشان تكمّلها في دليل الحسابات' : ''}</span><span class="sp"></span>
         <button class="btn-ghost" onclick="tcdOut('wa')">إرسال واتساب</button><button class="btn-ghost" id="tcdPdf" onclick="tcdOut('pdf')">تحميل PDF</button><button class="btn-primary" onclick="tcdOut('print')">طباعة</button></div>
       <div class="tcd-sheet" onclick="tcdFix(event,'${esc(tcdSel)}')"><div>${tcdDoc(x)}</div></div>`
@@ -15707,7 +15714,7 @@ function tcdDraw() {
         <select aria-label="اكتمال البيانات" onchange="tcdF.miss=this.value;tcdRows()">${opt('', 'الكامل والناقص', tcdF.miss) + opt('1', 'الناقص بس', tcdF.miss) + opt('0', 'الكامل بس', tcdF.miss)}</select>
         <span class="sp"></span><button class="btn-ghost" onclick="tcdExcel()">تصدير Excel</button><button class="btn-primary" id="tcdPrintSel" onclick="tcdPrintPicked()"></button></div>
       <div class="tcd-c" style="padding:0"><div class="tablewrap"><table class="tcd-t"><thead><tr><th><input type="checkbox" aria-label="اختيار الكل" id="tcdPickAll" onchange="tcdPickAll(this.checked)"></th>${['الممول', 'النشاط', 'رقم التسجيل الضريبي', 'السجل التجاري', 'القيمة المضافة', 'القانون المتبع', 'البطاقة الضريبية', 'الناقص', ''].map(h => `<th>${h}</th>`).join('')}</tr></thead><tbody id="tcdBody"></tbody></table></div></div><p class="mu" id="tcdCount"></p>`);
-  if (tcdMode === 'all') tcdRows();
+  if (tcdMode === 'all') tcdRows(); else if (tcdMode === 'fill') cfDraw();
 }
 function tcdRows() {
   const hits = tcdHits(), by = (d, k) => d.secs.flatMap(s => s[1]).find(i => i.k === k), M = '<span class="miss">استكمال</span>';
@@ -15727,6 +15734,155 @@ function tcdExcel() {                 // المختارين، ولو مفيش ا
   const heads = []; rows.forEach(({ d }) => d.secs.forEach(s => s[1].forEach(i => { if (!heads.includes(i.l)) heads.push(i.l); })));
   const th = TCD_TH.slice(1), tx = TP_BASE.flatMap((t, n) => th.map(h => `${rows[0].d.taxes[n].name}: ${h}`)), out = i => !i ? '' : i.t || 'استكمال';
   exportRowsExcel('وثيقة_بيانات_الممولين', [...heads, ...tx, 'عدد البيانات الناقصة'], rows.map(({ d }) => { const m = Object.fromEntries(d.secs.flatMap(s => s[1]).map(i => [i.l, i])); return [...heads.map(h => out(m[h])), ...d.taxes.flatMap(t => t.cells.map(out)), d.miss.length]; }));
+}
+
+/* ═══════════════════ متابعة استكمال خانات الوثيقة (sql/card-fill.sql، المدير العام) ═══════════════════
+   المتبقي = نفس عدد «استكمال» في الوثيقة دلوقتي (tcdData)، محسوب على المحاسب المسؤول. والتاريخ واسم اللي ملا من سجل قاعدة البيانات.
+   «كان ناقص» = المتبقي + اللي اتملى في الفترة، فالأرقام دايماً راكبة على الوثيقة. من غير ملف SQL العدد بيظهر والتاريخ لأ. */
+let cfLog = { ready: null, from: '', log: [] }, cfAt = 0, cfV = 'emp', cfW = '', cfOpen = '', cfCo = '', cfDays = 7, cfR = { acc: '', from: '', to: '' };
+const CF_NOACC = 'بدون محاسب', CF_TITLE = 'تقرير استكمال خانات الممولين للمحاسبين';
+const cfN = n => n === 1 ? 'خانة واحدة' : n === 2 ? 'خانتين' : n >= 3 && n <= 10 ? `${n} خانات` : `${n} خانة`;
+const cfDay = ts => new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Cairo' }).format(new Date(ts));
+const cfWd = d => new Date(d + 'T12:00:00Z').toLocaleDateString('ar-EG', { weekday: 'long', timeZone: 'UTC' });
+const cfAgo = d => { const n = -tcdDays(d); return n <= 0 ? 'النهارده' : n === 1 ? 'امبارح' : n === 2 ? 'من يومين' : n <= 10 ? `من ${n} أيام` : `من ${n} يوم`; };
+async function cfLoad() {
+  if (!isGM()) return; const { data, error } = await db.rpc('card_fill_list');
+  if (error || !data || !data.from) { cfLog = { ready: error && !sqlMissing(error) ? null : false, from: '', log: [] }; return; }
+  cfLog = { ready: true, from: cfDay(data.from), start: data.from, log: data.log || [] };
+}
+const cfNotice = () => cfLog.ready === true ? '' : cfLog.ready === null ? '<div class="panel">مقدرناش نجيب سجل التواريخ دلوقتي. حدّث الصفحة.</div>'
+  : `<div class="panel" style="border-right:4px solid var(--red)"><b>تسجيل التواريخ لسه مش متفعّل.</b><p class="muted" style="margin:6px 0">العدد المتبقي مظبوط، بس التاريخ واسم اللي ملا بيبدأوا بعد تشغيل كود <code>card-fill.sql</code> مرة واحدة في Supabase.</p><button class="btn-gold btn-sm" onclick="copySqlFile('card-fill.sql')">📋 نسخ الكود</button></div>`;
+// الخانات اللي بتتحسب للممول ده، وأساميها
+function cfLabels(x, d) {
+  const o = {}, p = k => rxPrepOf(x.c, { key: k }).last_exam;
+  d.secs.forEach(s => s[1].forEach(i => { if (i.k && !o[i.k]) o[i.k] = i.l; })); o.activity_start = 'تاريخ بداية النشاط';
+  TP_BASE.forEach(t => { const k = t.key; if (TCD_KIND[d.v.kind].off.includes(k)) return; const n = k === 'income' ? t.label : k === 'vat' ? t.label : 'ضريبة ' + t.label;
+    o['last_' + k] = 'آخر سنة فحص ' + n; if (EX_REG[k]) { o[EX_REG[k]] = 'تاريخ تسجيل ' + n; o[k + '_freq'] = 'دورية إقرار ' + n; } if (t.ret && p(k) !== 'na') o.ret = 'آخر إقرار'; });
+  return o;
+}
+// «آخر إقرار» بيتملى من مهام الإقرارات: اتكمّل يوم ما آخر ضريبة ناقصة اتبعت أول إقرار ليها
+function cfRet(x, d) {
+  if (d.miss.includes('ret')) return null; let out = null;
+  for (const t of TP_BASE.filter(t => t.ret && !TCD_KIND[d.v.kind].off.includes(t.key) && rxPrepOf(x.c, t).last_exam !== 'na')) {
+    if (tpEntries.some(e => e.client_name === x.c.name && e.tax === t.key && e.kind === 'return')) continue;
+    const f = tasks.filter(a => a.tax_kind === t.ret && (a.tax_client_id === x.id || a.client === x.c.name) && (a.tax_data || {}).sent_date).sort((a, b) => a.tax_data.sent_date.localeCompare(b.tax_data.sent_date))[0];
+    if (f && (!out || f.tax_data.sent_date > out.day)) out = { k: 'ret', day: f.tax_data.sent_date.slice(0, 10), at: f.tax_data.sent_date, by: f.assignee || '' };
+  }
+  return out && cfLog.from && out.day > cfLog.from ? out : null;
+}
+/* كل ممول مستمر: الناقص والمتملي في الفترة. fills = آخر مرة اتملت فيها كل خانة مليانة دلوقتي */
+function cfRows(from = '', to = '') {
+  const by = {}; cfLog.log.forEach(e => (by[e.c] = by[e.c] || {})[e.k] = e);
+  return tcdAll().filter(x => !(x.f && tcdEndName(x.f.file_status)) && (billingClients.find(b => b.id === x.id) || {}).active !== false).map(x => {
+    const d = tcdData(x), lb = cfLabels(x, d), ret = cfRet(x, d);
+    const all = Object.values(by[x.id] || {}).filter(e => e.on && lb[e.k] && !d.miss.includes(e.k)).map(e => ({ k: e.k, at: e.at, day: cfDay(e.at), by: e.by }));
+    if (ret) all.push(ret); all.sort((a, b) => a.at.localeCompare(b.at));
+    const after = to ? all.filter(e => e.day > to) : [], fills = all.filter(e => !after.includes(e) && (!from || e.day >= from));
+    const miss = [...d.miss, ...after.map(e => e.k)].map(k => lb[k] || k), g = [];
+    fills.forEach(e => { let q = g.find(z => z.day === e.day && z.by === e.by); if (!q) g.push(q = { x, acc: '', day: e.day, by: e.by, f: [] }); q.at = e.at; q.f.push(lb[e.k]); });
+    let n = miss.length; [...g].reverse().forEach(q => { q.left = n; n += q.f.length; });
+    const acc = tpfTrim((x.f || {}).accountant) || CF_NOACC; g.forEach(q => { q.acc = acc; });
+    return { x, name: x.c.name, acc, miss, left: miss.length, done: fills.length, was: miss.length + fills.length, g, last: g.length ? g[g.length - 1].day : '' };
+  });
+}
+const cfSum = (l, k) => l.reduce((a, r) => a + r[k], 0), cfPct = (a, b) => b ? Math.min(a < b ? 99 : 100, Math.round(a / b * 100)) : 100;
+function cfEmps(rows) {
+  const m = {}; rows.forEach(r => (m[r.acc] = m[r.acc] || []).push(r)); const t = cairoToday();
+  return Object.entries(m).map(([n, l]) => ({ n, l, left: cfSum(l, 'left'), done: cfSum(l, 'done'), was: cfSum(l, 'was'), today: l.flatMap(r => r.g).filter(q => q.day === t).reduce((a, q) => a + q.f.length, 0), last: l.map(r => r.last).sort().pop() || '' }))
+    .sort((a, b) => b.left - a.left || a.n.localeCompare(b.n, 'ar'));
+}
+const cfBar = (a, b) => { const p = cfPct(a, b); return `<div class="cf-b${p === 100 ? ' ok' : ''}"><i><u style="width:${p}%"></u></i><span>${p}%</span></div>`; };
+const cfLeft = n => n ? `<span class="big">${n}</span>` : '<span class="tcd-ok">خلص ✓</span>';
+const cfBy = q => q.by ? esc(q.by) : '<span class="mu">غير متسجل</span>';
+const cfChips = (l, m) => `<div class="cf-chs">${l.map(f => `<span class="cf-ch${m ? ' m' : ''}">${esc(f)}</span>`).join('')}</div>`;
+const cfAccSel = (cur, l, fn) => `<select aria-label="المحاسب" onchange="${fn}">${['', ...l].map(n => `<option value="${esc(n)}" ${n === cur ? 'selected' : ''}>${n ? esc(n) : 'كل المحاسبين'}</option>`).join('')}</select>`;
+const cfDate = d => `<bdi>${stmDate(d)}</bdi>`;
+
+/* ── تبويب «متابعة الاستكمال» في وثيقة بيانات الممول ── */
+function cfDraw() {
+  const box = document.getElementById('cfBox'); if (!box) return;
+  if (rxReady !== true) { box.innerHTML = '<div class="panel empty">بيانات الفحوصات مش متاحة دلوقتي، فالعدد مش هيطلع مظبوط. حدّث الصفحة.</div>'; return; }
+  const rows = cfRows(), co = cfCo && rows.find(r => r.x.id === cfCo); if (cfCo && !co) cfCo = '';
+  box.innerHTML = cfNotice() + (co ? cfCoHtml(co) : cfAllHtml(rows));
+}
+function cfAllHtml(rows) {
+  const emps = cfEmps(rows), names = emps.map(e => e.n); if (cfW && !names.includes(cfW)) cfW = '';
+  const es = cfW ? emps.filter(e => e.n === cfW) : emps, left = cfSum(es, 'left'), done = cfSum(es, 'done'), was = left + done, on = cfLog.ready === true, today = cfSum(es, 'today');
+  return `<div class="tcd-c cf-top"><div><span class="mu">المتبقي</span><div class="n">${left ? cfN(left) : 'خلص ✓'}</div></div>${on ? `<div class="w"><div class="cf-ln"><span>اتملى ${done} من ${was} كانوا ناقصين يوم ${cfDate(cfLog.from)}</span><span>النهارده اتملى <b>${today}</b></span></div>${cfBar(done, was)}</div>` : ''}</div>
+    <div class="tcd-flt"><div class="tcd-seg" role="group">${[['emp', 'بالموظف'], ['day', 'باليوم']].map(([k, l]) => `<button type="button" class="${cfV === k ? 'on' : ''}" aria-pressed="${cfV === k}" onclick="cfV='${k}';cfDraw()">${l}</button>`).join('')}</div>${cfAccSel(cfW, names, 'cfW=this.value;cfDraw()')}<span class="sp"></span><button class="btn-primary" onclick="cfR={acc:cfW,from:'',to:''};navigateTo('rep-fill')">التقرير والطباعة</button></div>
+    ${cfV === 'day' ? cfDayHtml(rows, es) : `<div class="tcd-c cf-l"><div class="tablewrap"><table><thead><tr>${['الموظف', 'الشركات', 'المتبقي', 'اتملى', 'النهارده', 'آخر استكمال'].map(h => `<th>${h}</th>`).join('')}</tr></thead><tbody>${es.map(e => { const o = cfOpen === e.n || !!cfW;
+      return `<tr class="${o ? 'on' : ''}"><td><button type="button" class="lk" aria-expanded="${o}" data-n="${esc(e.n)}" onclick="cfOpen=cfOpen===this.dataset.n?'':this.dataset.n;cfDraw()">${o ? '▾' : '◂'} ${esc(e.n)}</button></td><td>${e.l.length}</td><td>${cfLeft(e.left)}</td><td style="min-width:130px">${cfBar(e.done, e.was)}</td><td>${e.today || '<span class="mu">مفيش</span>'}</td><td>${e.last ? `<span class="${e.left && -tcdDays(e.last) > 4 ? 'miss' : ''}">${cfAgo(e.last)}</span>` : e.left ? '<span class="miss">لسه مابدأش</span>' : '—'}</td></tr>`
+        + (o ? `<tr class="sub"><td colspan="6"><div class="in"><table><thead><tr>${['الشركة', 'كان ناقص', 'المتبقي', 'اتملى', 'آخر استكمال'].map(h => `<th>${h}</th>`).join('')}</tr></thead><tbody>${[...e.l].sort((a, b) => b.left - a.left).map(r => `<tr><td><button type="button" class="lk" onclick="cfCo='${esc(r.x.id)}';cfDraw();window.scrollTo(0,0)">${esc(r.name)}</button></td><td>${r.was}</td><td>${cfLeft(r.left)}</td><td style="min-width:120px">${cfBar(r.done, r.was)}</td><td>${r.last ? `${cfDate(r.last)} <span class="mu">(${cfN(r.g[r.g.length - 1].f.length)})</span>` : r.left ? '<span class="miss">لسه مابدأش</span>' : '—'}</td></tr>`).join('')}</tbody></table></div></td></tr>` : ''); }).join('') || '<tr><td colspan="6" class="empty">مفيش ممولين</td></tr>'}</tbody></table></div></div>`}`;
+}
+function cfDayHtml(rows, es) {
+  const q = es.flatMap(e => e.l).flatMap(r => r.g).sort((a, b) => b.at.localeCompare(a.at)), days = [...new Set(q.map(e => e.day))].sort().reverse(); let left = cfSum(es, 'left');
+  if (!days.length) return '<div class="panel empty">لسه مفيش خانات اتملت من يوم بداية المتابعة</div>';
+  return `<div class="tcd-c cf-l">${days.map((d, i) => { const l = q.filter(e => e.day === d), n = l.reduce((a, e) => a + e.f.length, 0), now = left; left += n; if (i >= cfDays) return '';
+    return `<div class="cf-day"><b>${cfWd(d)} ${cfDate(d)}</b><span class="mu">اتملى ${cfN(n)}، والمتبقي بعدها ${now}</span></div><div class="tablewrap"><table><colgroup><col style="width:16%"><col style="width:22%"><col><col style="width:13%"></colgroup><tbody>${l.map(e => `<tr><td>${cfBy(e)}</td><td><button type="button" class="lk" onclick="cfCo='${esc(e.x.id)}';cfDraw()">${esc(e.x.c.name)}</button></td><td>${cfChips(e.f)}</td><td>${e.left ? `المتبقي <b>${e.left}</b>` : '<span class="tcd-ok">خلصت ✓</span>'}</td></tr>`).join('')}</tbody></table></div>`; }).join('')}</div>${days.length > cfDays ? '<button class="btn-ghost" style="justify-self:center" onclick="cfDays+=14;cfDraw()">أيام أقدم</button>' : ''}`;
+}
+function cfCoHtml(r) {
+  return `<button type="button" class="lk" onclick="cfCo='';cfDraw()">رجوع لكل الشركات</button>
+    <div class="tcd-c cf-top"><div><h2>${esc(r.name)}</h2><span class="mu">المحاسب المسؤول: ${esc(r.acc)}</span></div><div class="w"><div class="cf-ln"><span>اتملى ${r.done} من ${r.was}</span><b>${r.left ? 'المتبقي ' + cfN(r.left) : 'خلص ✓'}</b></div>${cfBar(r.done, r.was)}</div><button class="btn-primary" onclick="tcdShow('${esc(r.x.id)}')">فتح الوثيقة</button></div>
+    ${r.left ? `<div class="tcd-c"><h2 style="margin-bottom:10px">لسه محتاج استكمال</h2>${cfChips(r.miss, 1)}</div>` : ''}
+    ${cfLog.ready === true ? `<div class="tcd-c cf-l"><div class="tablewrap"><table><thead><tr>${['التاريخ', 'اللي ملاها', 'اللي اتعمل', 'المتبقي بعدها'].map(h => `<th>${h}</th>`).join('')}</tr></thead><tbody>${[...r.g].reverse().map(q => `<tr><td><b>${cfWd(q.day)} ${cfDate(q.day)}</b>${q.at.length > 10 ? `<br><span class="mu">${new Date(q.at).toLocaleTimeString('ar-EG-u-nu-latn', { timeZone: 'Africa/Cairo', hour: 'numeric', minute: '2-digit' })}</span>` : ''}</td><td>${cfBy(q)}</td><td>${cfChips(q.f)}</td><td>${cfLeft(q.left)}</td></tr>`).join('')}<tr><td><b>${cfWd(cfLog.from)} ${cfDate(cfLog.from)}</b></td><td colspan="2" class="mu">بداية المتابعة</td><td>${cfLeft(r.was)}</td></tr></tbody></table></div></div>` : ''}`;
+}
+
+/* ── شريط الرئيسية (المدير العام) ── */
+async function cfHome() {
+  if (!isGM()) return; const at = () => currentView === 'dashboard' && isGM();
+  try {
+    if (Date.now() - cfAt > 3e5 || rxReady !== true) { await Promise.all([fetchTaxpayerFiles(), rxLoad(), rcEnsureClients()]); cfAt = Date.now(); }
+    await cfLoad();
+    if (!at() || rxReady !== true || tpfReady !== true || !tcdReady()) return;
+    const rows = cfRows(), es = cfEmps(rows), left = cfSum(rows, 'left'), main = document.getElementById('mainContent'); if (!rows.length) return;
+    document.getElementById('cfHome')?.remove();
+    main.insertAdjacentHTML('afterbegin', `<div class="tcd-c cf-home" id="cfHome"><div><h2>استكمال وثائق الممولين</h2><span class="muted" style="font-size:13.5px">${left ? `باقي ${cfN(left)}` : 'كل الخانات كاملة ✓'}${cfLog.ready === true ? `، والنهارده اتملى ${cfSum(es, 'today')}` : ''}</span></div>
+      <div class="em">${es.map(e => `<div><small><b>${esc(e.n)}</b><span>${e.left ? 'باقي ' + e.left : '<span class="tcd-ok">خلص ✓</span>'}</span></small><div class="cf-b${e.left ? '' : ' ok'}"><i><u style="width:${cfPct(e.done, e.was)}%"></u></i></div></div>`).join('')}</div><button class="btn-primary btn-sm" onclick="tcdMode='fill';cfCo='';cfV='emp';navigateTo('taxpayer-card')">التفاصيل</button></div>`);
+  } catch (e) { console.error('card fill:', e); }
+}
+
+/* ── التقرير المطبوع (التقارير ← أداء الموظفين ← استكمال الخانات) ── */
+const CF_CSS = `<style>.cfr .hd{padding-top:13px;padding-bottom:11px}.cfr .emb{width:60px;height:60px}.cfr .emb img{width:32px}.cfr .cl{margin:14px 0 3px;padding:5px 10px;break-after:avoid;page-break-after:avoid}.cfr table{width:100%;table-layout:fixed}.cfr table tbody td{padding:6px 5px;vertical-align:middle;white-space:normal;overflow-wrap:anywhere}.cfr tr{break-inside:avoid;page-break-inside:avoid}.cfr .miss{color:#a52d24;font-weight:700}.cfr .ok{color:#1a7148;font-weight:800}.cfr .sum{display:flex;gap:34px;margin:12px 0 0;font-size:12px}.cfr .sum b{display:block;font-size:19px;color:#0A1830;line-height:1.4}.cfr .sign{margin-top:22px}.cfr .ft{margin-top:14px}</style>`;
+function cfRange() {      // الفترة: من بداية المتابعة لحد النهارده لو مش مختارة
+  const t = cairoToday(), min = cfLog.from || t, to = cfR.to && cfR.to < t ? (cfR.to < min ? min : cfR.to) : t, from = cfR.from && cfR.from > min ? cfR.from : min;
+  return { from: from > to ? to : from, to, min, max: t };
+}
+function cfDoc() {
+  const { from, to } = cfRange(), es = cfEmps(cfRows(from, to)).filter(e => !cfR.acc || e.n === cfR.acc), one = cfR.acc, on = cfLog.ready === true, was = cfSum(es, 'was'), done = cfSum(es, 'done'), left = cfSum(es, 'left');
+  const micro = `<div class="micro">${'HAMADA AHMED ALI · ACCOUNTING · AUDITING · TAXATION · '.repeat(24)}</div>`, L = n => n ? `<b>${n}</b>` : '<span class="ok">خلص</span>', R = ['الموظف', 'الشركة', 'الخانات اللي لسه ناقصة', 'التاريخ', 'اللي ملاها', 'الخانات اللي اتملت'];
+  const tb = (w, h, rows) => `<table><colgroup>${w.map(x => `<col style="width:${x}%">`).join('')}</colgroup><thead><tr>${h.map(x => `<th${R.includes(x) ? ' class="r"' : ''}>${x}</th>`).join('')}</tr></thead><tbody>${rows.join('')}</tbody></table>`;
+  const reg = [OFFICE_INFO.reg && `رقم القيد بسجل المحاسبين والمراجعين: <b>${esc(OFFICE_INFO.reg)}</b>`, OFFICE_INFO.tax && `رقم التسجيل الضريبي: <b>${esc(OFFICE_INFO.tax)}</b>`].filter(Boolean).join('<br>');
+  const log = es.flatMap(e => e.l).flatMap(r => r.g).sort((a, b) => b.at.localeCompare(a.at));
+  return `${STM_CSS + CF_CSS}<div class="stm cfr"><img class="stmt-wm" style="position:absolute" src="${LOGO_NAVY_URL}" alt=""><div class="body">
+    <div class="hd"><div class="emb"><div><img src="${LOGO_URL}" alt=""></div></div><div class="brand"><div class="en">Hamada Ahmed Ali</div><div class="tag">ACCOUNTING · AUDITING · TAXATION</div><div class="ar">مكتب حمادة أحمد علي — محاسبون ومراجعون</div></div>${reg ? `<div class="reg">${reg}</div>` : ''}</div><div class="goldline"></div>${micro}
+    <div class="pg"><div class="title"><h1>${CF_TITLE}</h1><dl class="meta"><dt>${on ? 'الفترة' : 'التاريخ'}</dt><dd>${on ? `من ${cfDate(from)} إلى ${cfDate(to)}` : cfDate(to)}</dd><dt>المحاسب</dt><dd>${esc(one || 'كل المحاسبين')}</dd></dl></div>
+      <div class="sum"><div>كان ناقص<b>${was}</b></div><div>اتملى<b>${done}</b></div><div>المتبقي<b>${left}</b></div><div>نسبة الاستكمال<b>${cfPct(done, was)}%</b></div></div>
+      ${one ? '' : `<div class="cl"><b>ملخص المحاسبين</b></div>` + tb([28, 14, 14, 14, 14, 16], ['الموظف', 'الشركات', 'كان ناقص', 'اتملى', 'المتبقي', 'النسبة'], es.map(e => `<tr><td class="r bal">${esc(e.n)}</td><td>${e.l.length}</td><td>${e.was}</td><td>${e.done}</td><td>${L(e.left)}</td><td>${cfPct(e.done, e.was)}%</td></tr>`))}
+      ${es.map(e => `<div class="cl"><b>${one ? 'الشركات والخانات الناقصة' : esc(e.n)}</b><span>${e.left ? 'المتبقي ' + e.left : 'خلص'}</span></div>` + tb([22, 9, 8, 9, 38, 14], ['الشركة', 'كان ناقص', 'اتملى', 'المتبقي', 'الخانات اللي لسه ناقصة', 'آخر استكمال'], [...e.l].sort((a, b) => b.left - a.left).map(r => `<tr><td class="r bal">${esc(r.name)}</td><td>${r.was}</td><td>${r.done}</td><td>${L(r.left)}</td><td class="r"><span class="miss">${r.miss.map(esc).join('، ')}</span></td><td>${r.last ? cfDate(r.last) : '—'}</td></tr>`))).join('')}
+      ${on ? `<div class="cl"><b>اللي اتعمل بالتاريخ</b></div>` + (log.length ? tb([19, 16, 21, 34, 10], ['التاريخ', 'اللي ملاها', 'الشركة', 'الخانات اللي اتملت', 'المتبقي'], log.map(q => `<tr><td class="r">${cfWd(q.day)} ${cfDate(q.day)}</td><td class="r">${esc(q.by || 'غير متسجل')}</td><td class="r bal">${esc(q.x.c.name)}</td><td class="r">${q.f.map(esc).join('، ')}</td><td>${L(q.left)}</td></tr>`)) : '<p style="margin:8px 0">مفيش خانات اتملت في الفترة دي</p>') : ''}
+      ${one && one !== CF_NOACC ? `<div class="sign"><div class="s"><b>المحاسب</b><i></i>${esc(one)}</div><div class="s"><b>اعتماد</b><i></i>المدير العام</div></div>` : ''}</div>
+    ${micro}<div class="ft"><div class="in"><span>طبعها: ${esc(currentUser.name)}، ${cfDate(cairoToday())}</span><span>${CF_TITLE}</span></div></div></div></div>`;
+}
+async function renderCfReport(el) {
+  el.innerHTML = '<div class="panel empty">جاري التحميل…</div>';
+  await Promise.all([fetchTaxpayerFiles(), tcdLoad(), cfLoad()]); if (currentView !== 'rep-fill') return;
+  el.innerHTML = '<div class="tcd" id="cfRep"></div>'; cfRepDraw();
+}
+function cfRepDraw() {
+  const box = document.getElementById('cfRep'); if (!box) return;
+  if (rxReady !== true) { box.innerHTML = '<div class="panel empty">بيانات الفحوصات مش متاحة دلوقتي، فالعدد مش هيطلع مظبوط. حدّث الصفحة.</div>'; return; }
+  const names = cfEmps(cfRows()).map(e => e.n), g = cfRange(); if (cfR.acc && !names.includes(cfR.acc)) cfR.acc = '';
+  const day = (k, l) => `<label class="mu" style="display:flex;align-items:center;gap:8px;margin:0">${l}<input type="date" style="width:160px;margin:0" value="${g[k]}" min="${g.min}" max="${g.max}" onchange="cfR.${k}=this.value;cfRepDraw()"></label>`;
+  box.innerHTML = `<div class="tcd-hd"><h1>${CF_TITLE}</h1></div>${cfNotice()}<div class="tcd-c tcd-bar">${cfAccSel(cfR.acc, names, 'cfR.acc=this.value;cfRepDraw()').replace('<select', '<select style="width:200px"')}${cfLog.ready === true ? day('from', 'من') + day('to', 'إلى') : ''}<span class="sp"></span>
+    <button class="btn-ghost" onclick="cfExcel()">Excel</button><button class="btn-ghost" onclick="cfOut('share')">تصدير</button><button class="btn-ghost" id="cfPdf" onclick="cfOut('pdf')">تحميل PDF</button><button class="btn-primary" onclick="cfOut('print')">طباعة</button></div><div class="tcd-sheet"><div>${cfDoc()}</div></div>`;
+}
+function cfOut(kind) {
+  reportStash = { title: CF_TITLE + (cfR.acc ? ' — ' + cfR.acc : ''), html: cfDoc(), opts: { wide: false, to: cfR.acc || '' } };
+  return kind === 'share' ? openReportExport() : reportChoose(kind, 'cfPdf');
+}
+function cfExcel() {
+  const { from, to } = cfRange(), l = cfEmps(cfRows(from, to)).filter(e => !cfR.acc || e.n === cfR.acc).flatMap(e => e.l); if (!l.length) return showToast('مفيش بيانات');
+  exportRowsExcel('استكمال_خانات_الممولين', ['المحاسب', 'الشركة', 'كان ناقص', 'اتملى', 'المتبقي', 'الخانات اللي لسه ناقصة', 'آخر استكمال', 'اللي اتعمل بالتاريخ'], l.map(r => [r.acc, r.name, r.was, r.done, r.left, r.miss.join('، '), r.last ? stmDate(r.last) : '', r.g.map(q => `${stmDate(q.day)} (${q.by || 'غير متسجل'}): ${q.f.join('، ')}`).join('\n')]));
 }
 
 /* ── شيت بيانات الفحص (دليل الحسابات، المدير العام): بينزل بكل الممولين واللي متسجل، ويتملا ويترفع مرة واحدة ──

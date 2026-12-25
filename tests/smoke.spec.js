@@ -807,7 +807,7 @@ test('كل تقرير في مكان واحد: الضريبي والمالي مش
   // فلتر الإنجازات والساعات واحد: الموظف والفترة بينتقلوا بين الصفحتين
   const f = await page.evaluate(() => { const u = users.find(x => !x.is_gm); repF = { from: '2026-12-01', to: '2026-12-10' }; repOpen(u.id); const a = [dailyReportFilters.employee === u.name, dailyReportFilters.from]; setDailyFilter('to', '2026-12-05'); return [...a, hrsF.to, hrsF.emp === u.id, navPage()]; });
   expect(f).toEqual([true, '2026-12-01', '2026-12-05', true, 'rep-done']);
-  await expect(page.locator('#sectionTabs button')).toHaveText([/تقييم المحاسبين/, /الإنجازات/, /الساعات/]);
+  await expect(page.locator('#sectionTabs button')).toHaveText([/تقييم المحاسبين/, /الإنجازات/, /الساعات/, /استكمال الخانات/]);
   for (const v of ['tax-position', 'client-statement', 'tax-amounts']) {
     await page.evaluate(v => navigateTo(v), v);
     await expect(page.locator('#reportBody')).not.toBeEmpty();
@@ -1328,4 +1328,38 @@ test('توزيع المسؤولية: الشاشة والمهمة الجديدة 
   await expect(page.locator('#toast, .toast').first()).toContainText('المراجع لازم يكون شخص تاني');      // نفس الشخص محاسب ومراجع
   expect(await page.evaluate(() => ecKeep({ exam: { people: { main: ['a', 'b'] } } }, {}).people.main[0])).toBe('a');      // التوزيع مايضيعش لما المهمة تتعدّل
   expect(errors).toEqual([]);
+});
+
+/* ── متابعة استكمال خانات الوثيقة ── */
+test('متابعة الاستكمال: المتبقي هو نفس عدد الوثيقة، والسجل بالتاريخ والاسم، والتقرير بالفترة', async ({ page }) => {
+  await cardSet(page, { activity: 'تجارة', law: '91', tax_no: '123', address: 'القاهرة' });
+  const day = n => new Date(Date.now() - n * 864e5).toISOString();
+  await page.addInitScript(f => localStorage.setItem('__mock_fill', JSON.stringify(f)), { from: day(5), log: [
+    { c: '1', k: 'activity', on: true, by: 'محاسب تجريبي', at: day(3) }, { c: '1', k: 'law', on: true, by: 'محاسب تجريبي', at: day(3) },
+    { c: '1', k: 'tax_no', on: true, by: 'موظف الأرشيف', at: day(1) }, { c: '1', k: 'cr_no', on: true, by: 'محاسب تجريبي', at: day(2) }, { c: '1', k: 'cr_no', on: false, by: 'محاسب تجريبي', at: day(1) },
+    { c: '1', k: 'act_kind', on: true, by: 'محاسب تجريبي', at: day(1) }, { c: '1', k: 'imp_no', on: true, by: 'محاسب تجريبي', at: day(1) }] });
+  const errors = await openApp(page, 'gm');
+  await page.locator('#cfHome button').evaluate(b => b.click());      // نوافذ أول اليوم بتغطي الزرار في الاختبار
+  const box = page.locator('#cfBox'); await expect(box).toContainText('محاسب تجريبي');
+  // الخانة اللي اتمسحت رجعت ناقصة، واللي مش على الوثيقة مش بتتحسب
+  const n = await page.evaluate(() => { const r = cfRows()[0]; return { same: r.left === tcdData(r.x).miss.length, left: r.left, done: r.done, was: r.was, steps: r.g.map(q => [q.by, q.f.length, q.left]) }; });
+  expect(n).toEqual({ same: true, left: n.left, done: 3, was: n.left + 3, steps: [['محاسب تجريبي', 2, n.left + 1], ['موظف الأرشيف', 1, n.left]] });
+  await box.locator('button.lk').click(); await box.locator('.in button.lk').click();
+  await expect(box).toContainText('لسه محتاج استكمال'); await expect(box).toContainText('موظف الأرشيف'); await expect(box).toContainText('بداية المتابعة');
+  await box.getByRole('button', { name: 'رجوع لكل الشركات' }).click(); await box.getByRole('button', { name: 'باليوم' }).click(); await expect(box.locator('.cf-day')).toHaveCount(2);
+  await box.getByRole('button', { name: 'التقرير والطباعة' }).click();
+  await expect(page.locator('.cfr')).toContainText('تقرير استكمال خانات الممولين للمحاسبين'); await expect(page.locator('.cfr')).toContainText('ملخص المحاسبين');
+  // لحد يوم فات: اللي اتملى بعده بيرجع ناقص في التقرير
+  expect(await page.evaluate(d => { const r = cfRows('', d)[0]; return [r.done, r.left]; }, await page.evaluate(() => cfDay(Date.now() - 2 * 864e5)))).toEqual([2, n.left + 1]);
+  await page.locator('#cfRep select').selectOption('محاسب تجريبي'); await expect(page.locator('.cfr .sign')).toContainText('محاسب تجريبي'); await expect(page.locator('.cfr')).not.toContainText('ملخص المحاسبين');
+  expect(errors).toEqual([]);
+});
+test('متابعة الاستكمال: من غير ملف SQL العدد بيظهر ومعاه زرار نسخ الكود، والموظف مابيشوفهاش', async ({ page, browser }) => {
+  await cardSet(page, { activity: 'تجارة' });
+  let errors = await openApp(page, 'gm'); await page.evaluate(() => { tcdMode = 'fill'; navigateTo('taxpayer-card'); });
+  await expect(page.locator('#cfBox')).toContainText('تسجيل التواريخ لسه مش متفعّل'); await expect(page.locator('#cfBox').getByRole('button', { name: /نسخ الكود/ })).toBeVisible(); expect(errors).toEqual([]);
+  const p2 = await browser.newPage(); await cardSet(p2, { activity: 'تجارة' }); errors = await openApp(p2, 'worker');
+  expect(await p2.evaluate(() => [routeAllowed('rep-fill'), routeAllowed('taxpayer-card')])).toEqual([false, true]);
+  await p2.evaluate(() => { tcdMode = 'fill'; navigateTo('taxpayer-card'); }); await expect(p2.locator('.tcdoc')).toBeVisible();
+  await expect(p2.getByRole('button', { name: 'متابعة الاستكمال' })).toHaveCount(0); await expect(p2.locator('#cfHome')).toHaveCount(0); expect(errors).toEqual([]); await p2.close();
 });
