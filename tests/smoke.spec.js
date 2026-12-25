@@ -1363,3 +1363,22 @@ test('متابعة الاستكمال: من غير ملف SQL العدد بيظ�
   await p2.evaluate(() => { tcdMode = 'fill'; navigateTo('taxpayer-card'); }); await expect(p2.locator('.tcdoc')).toBeVisible();
   await expect(p2.getByRole('button', { name: 'متابعة الاستكمال' })).toHaveCount(0); await expect(p2.locator('#cfHome')).toHaveCount(0); expect(errors).toEqual([]); await p2.close();
 });
+
+test('الجمعة عطلة: ملخص كل ساعة والتقرير اليومي مش بيظهروا لوحدهم، والسبت بيفتح تقرير الخميس', async ({ page }) => {
+  await page.clock.setFixedTime(new Date('2026-12-25T11:15:00Z'));      // جمعة 1:15 الضهر بتوقيت القاهرة
+  const errors = await openApp(page, 'gm');
+  expect(await page.evaluate(() => [cairoToday(), isFriday(cairoToday()), isFriday('2026-12-24'), isFriday('2026-12-26')])).toEqual(['2026-12-25', true, false, false]);
+  await page.evaluate(() => hdTick());
+  await expect(page.locator('#hdPanel')).toHaveCount(0);
+  await expect(page.locator('#rpPreview')).toHaveCount(0);
+  expect(await page.evaluate(() => [localStorage.getItem('gmDailyShown:u-gm'), localStorage.getItem('hd_seen_u-gm')])).toEqual([null, null]);
+  // السبت: التقرير اليومي بتاع الخميس، وملخص الساعات راجع زي ما كان
+  await page.clock.setFixedTime(new Date('2026-12-26T11:15:00Z'));
+  await page.evaluate(() => gmDailyAuto());
+  await expect(page.locator('#rpPreview')).toContainText('2026-12-24');
+  expect(await page.evaluate(() => gmDay)).toBe('2026-12-24');
+  await page.evaluate(() => document.getElementById('rpPreview').remove());
+  await page.evaluate(() => hdTick());
+  await expect(page.locator('#hdPanel')).toBeVisible();
+  expect(errors).toEqual([]);
+});
