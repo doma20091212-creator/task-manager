@@ -6833,6 +6833,8 @@ const canEditForm = t => isGM();             // ... واللي يعدّل الم
 const denied = () => showToast('غير مصرّح لك بهذا الإجراء');
 const sqlMissing = e => !!e && /schema cache|does not exist|could not find/i.test(e.message || '');
 const cairoToday = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Cairo' }).format(new Date());
+// الجمعة عطلة المكتب: التقارير اللي بتوصل للمدير العام لوحدها مش بتظهر فيها (اللي بيتفتح بالإيد شغال عادي)
+const isFriday = d => !!d && new Date(String(d).slice(0, 10) + 'T12:00:00Z').getUTCDay() === 5;
 
 async function loadMyPerms() {
   const me = realUser || currentUser; if (!me) return;
@@ -9399,6 +9401,7 @@ async function hdOpen(day) {
 // كل دقيقة: لو في ساعة خلصت ولسه ماظهرتش
 async function hdTick() {
   if (!hdOn() || hdBusy || document.getElementById('hdPanel')) return;
+  if (isFriday(cairoToday())) return;      // الجمعة عطلة: مفيش ملخص ولا تنبيه
   const day = cairoToday(), seen = hdSeen(), done = seen.day === day ? seen.hs : [], due = hdHours(day).filter(h => !done.includes(h));
   if (!due.length) return;
   hdBusy = true;
@@ -9568,13 +9571,15 @@ function gmDailyExcel() {
     ...f.disb.map(x => ['إذن صرف (عهدة)', x.voucher_no || '', x.employee_name || '', x.description || '', Number(x.amount) || 0]), ...f.office.map(x => ['مصروف مكتب', '', '', x.category || '', Number(x.amount) || 0])]);
   XLSX.writeFile(wb, `التقرير اليومي الشامل ${d.day}.xlsx`);
 }
-// بيظهر للمدير العام لوحده أول مرة يفتح البرنامج في اليوم: تقرير امبارح
+// بيظهر للمدير العام لوحده أول مرة يفتح البرنامج في اليوم: تقرير آخر يوم شغل (مش بيظهر يوم الجمعة)
 async function gmDailyAuto() {
   if (!realUser || !realUser.is_gm || isActing()) return;
   const k = 'gmDailyShown:' + realUser.id, today = cairoToday();
+  if (isFriday(today)) return;                                // الجمعة عطلة: التقرير مش بيفتح لوحده
   if (localStorage.getItem(k) === today) return;
   localStorage.setItem(k, today);
   gmDay = examAddDays(today, -1);
+  if (isFriday(gmDay)) gmDay = examAddDays(gmDay, -1);        // السبت: تقرير الخميس بدل الجمعة الفاضي
   try { await gmDailyLoad(gmDay); openReportPreview(`التقرير اليومي الشامل - ${gmDay}`, gmDailyHtml(gmDailyData(gmDay))); } catch (e) { console.warn('daily report', e); }
 }
 
