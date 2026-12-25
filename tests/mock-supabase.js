@@ -103,6 +103,11 @@
       if (name === 'tpm_save') { S.sent = a.p_rows; S.base = (a.p_rows.find(x => x.id === '*') || { p: {} }).p; S.rows.forEach(r => { r.p = (a.p_rows.find(x => x.id === r.id) || { p: {} }).p; }); localStorage.setItem('__mock_tpm', JSON.stringify(S)); }
       return { data: { base: S.base, rows: S.rows }, error: null };
     }
+    if (/^resp_/.test(name)) {      // توزيع المسؤولية: شغال بس لو الاختبار حط __mock_resp = { roles, people, pw }
+      const raw = localStorage.getItem('__mock_resp'); if (!raw) return { data: null, error: { message: 'Could not find the function' } };
+      if (name === 'resp_save') localStorage.setItem('__mock_resp_sent', JSON.stringify(args.p));
+      return { data: JSON.parse(raw), error: null };
+    }
     if (name === 'app_taxpayer_delete') return { data: { blocked: { tasks: 2 } }, error: null };
     if (name === 'app_schema_status') return { data: STATUS, error: null };
     if (name.startsWith('emp_photo')) {

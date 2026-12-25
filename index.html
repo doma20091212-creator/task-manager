@@ -1675,7 +1675,7 @@ body:has(.ms) #hwBar{bottom:auto;top:78px}
     <form id="taskForm" onsubmit="saveTask(event)">
       <input type="hidden" id="editId">
       <div class="formgrid">
-        <div class="form-group"><label>اسم الممول / الشركة *</label><select id="client" required><option value="">اختر الممول</option></select></div>
+        <div class="form-group"><label>اسم الممول / الشركة *</label><select id="client" required onchange="respFill()"><option value="">اختر الممول</option></select></div>
         <div class="form-group"><label>القسم / نوع الخدمة *</label>
           <select id="category" required onchange="categoryChange()">
             <option value="">اختر القسم</option><option>ضريبة الدخل</option><option>القيمة المضافة</option>
@@ -1687,8 +1687,8 @@ body:has(.ms) #hwBar{bottom:auto;top:78px}
         <div class="form-group"><label>اسم الإجراء / المهمة *</label><select id="title" required onchange="examToggle();entityToggle()"><option value="">اختر الإجراء</option></select></div>
         <div class="form-group" id="entityBox" style="display:none"><label>الكيان القانوني *</label><select id="legalEntity"></select><div class="muted" id="entityWarn" style="display:none;color:var(--red);font-size:11px">شغّل ملف sql/entities.sql في Supabase الأول</div></div>
         <div class="form-group" id="weightBox" style="display:none"><label>وزن الإجراء في التقييم *</label><input type="number" min="0" step="any" id="taskWeight" placeholder="من 1 لـ 10"><div class="muted" id="weightHint" style="font-size:11px">الإجراء ده وزنه بيتحدد يدوي حسب حجمه (1 بسيط – 10 أصعب إجراء).</div><div class="muted" id="weightWarn" style="display:none;color:var(--red);font-size:11px">شغّل ملف sql/task-weight.sql في Supabase الأول عشان الوزن يتحفظ</div></div>
-        <div class="form-group"><label>المحاسب المسؤول *</label><select id="assignee" required onchange="taskPeopleChange()"></select></div>
-        <div class="form-group" id="reviewerBox"><label>المراجع *</label><select id="reviewer" onchange="taskPeopleChange()"></select></div>
+        <div class="form-group"><label>المحاسب المسؤول *</label><select id="assignee" required onchange="taskPeopleChange();respHand(this)"></select></div>
+        <div class="form-group" id="reviewerBox"><label>المراجع *</label><select id="reviewer" onchange="taskPeopleChange();respHand(this)"></select></div>
         <div class="form-group"><label>تاريخ الإضافة</label><input id="created" type="date"></div>
         <div class="form-group"><label>تاريخ الاستحقاق *</label><input id="due" type="date" required></div>
         <div class="form-group"><label>الأولوية</label>
@@ -2189,7 +2189,7 @@ async function fetchTasks() {
 }
 
 async function fetchAll() {
-  await Promise.all([fetchUsers(), fetchTasks(), fetchNotifications(), fetchGuides(), fetchTaxMeta(), fetchObligations(), fetchCustomProcs(), fetchEisSet(), fetchTaxpayerFiles()]);
+  await Promise.all([fetchUsers(), fetchTasks(), fetchNotifications(), fetchGuides(), fetchTaxMeta(), fetchObligations(), fetchCustomProcs(), fetchEisSet(), fetchTaxpayerFiles(), fetchResp()]);
 }
 
 /* ═══════════════════ NOTIFICATION CENTER ═══════════════════ */
@@ -2599,6 +2599,7 @@ const SECTIONS = [
   { key: 'cl-home', group: 'cl', icon: '👥', label: 'نظرة عامة', pages: [['clients-home', 'نظرة عامة']] },
   { key: 'cl-data', group: 'cl', icon: '👥', label: 'بيانات الممولين', pages: [['clients-data', 'بيانات الممولين']] },
   { key: 'cl-card', group: 'cl', icon: '📇', label: 'وثيقة بيانات الممول', pages: [['taxpayer-card', 'وثيقة بيانات الممول']] },
+  { key: 'cl-resp', group: 'cl', icon: '👥', label: 'توزيع المسؤولية', pages: [['resp', 'توزيع المسؤولية']] },
   { key: 'fin-home', group: 'fin', icon: '💰', label: 'نظرة عامة', pages: [['fin-home', 'نظرة عامة']] },
   { key: 'fin-inv', group: 'fin', icon: '🧾', label: 'الفواتير والتوريدات', pages: [['invoices', 'الفواتير والتوريدات'], ['claims', 'المطالبات'], ['uncollected', 'غير المحصّلة']] },
   { key: 'fin-stmt', group: 'fin', icon: '📄', label: 'كشف حساب الممولين', pages: [['client-statement', 'كشف الحساب'], ['accounts-summary', 'إجمالي الحسابات']] },
@@ -2817,6 +2818,7 @@ function navigateTo(view) {
     case 'clients-home': pending = renderClientsHome(main); break;
     case 'clients-data': pending = renderClientsData(main); break;
     case 'taxpayer-card': pending = renderTcd(main); break;
+    case 'resp': pending = renderResp(main); break;
     case 'invoices': pending = renderInvoices(main); break;
     case 'chart-accounts': pending = renderChartAccounts(main); break;
     case 'accounts-summary': pending = renderAccountsSummary(main); break;
@@ -4233,7 +4235,7 @@ function renderChartDetail() {
         <div class="stat"><small>تحت الحساب</small><div class="num">${fmtMoney(onAcc)}</div></div>
         <div class="stat"><small>الرسوم والمصروفات المحمّلة</small><div class="num">${fmtMoney(feesT)}</div></div>
         <div class="stat"><small>الفواتير + الرسوم والمصروفات − التوريدات</small><div class="num" style="color:${billed + feesT - received > 0 ? 'var(--red)' : 'var(--green)'}">${fmtMoney(billed + feesT - received)}</div></div></div>` : ''}
-      ${taxClientPanel(c)}<div class="panel"><h2>الإجراءات المفتوحة</h2>${vTable(['رقم الإجراء', 'الإجراء', 'الحالة', 'مصروفات + رسوم', ...(rv ? ['مورَّد عليه'] : [])],
+      ${respPanel(c)}${taxClientPanel(c)}<div class="panel"><h2>الإجراءات المفتوحة</h2>${vTable(['رقم الإجراء', 'الإجراء', 'الحالة', 'مصروفات + رسوم', ...(rv ? ['مورَّد عليه'] : [])],
         open.map(t => `<tr><td>${esc(getProcedureNo(t))}</td><td style="text-align:right">${taskCell(t, 9)}</td><td>${statusCell(t)}</td><td>${fmtMoney(taskStagesTotal(t))}</td>${rv ? `<td>${fmtMoney(sum(recs.filter(r => r.task_id === t.id)))}</td>` : ''}</tr>`), 'لا توجد إجراءات مفتوحة')}</div>
       ${rv ? `<div class="panel"><h2>الأتعاب المسجلة</h2>${vTable(['الخدمة', 'الدورية', 'القيمة'], svc.map(s => `<tr><td style="text-align:right">${esc(lbl(s.service_code))}</td><td>${FREQ_LABEL[s.frequency] || '—'}</td><td>${fmtMoney(s.amount)}</td></tr>`), 'لا توجد خدمات مسجلة')}</div>
       <div class="panel"><h2>آخر التوريدات</h2>${vTable(['الإذن', 'التاريخ', 'النوع', 'المبلغ'], recs.slice(0, 10).map(r => `<tr><td>${esc(r.receipt_no)}</td><td>${esc(r.receipt_date)}</td><td>${r.mode === 'procedure' ? 'مقابل إجراء ' + esc(r.procedure_no) : 'تحت الحساب'}</td><td>${fmtMoney(r.amount)}</td></tr>`), 'لا توجد توريدات')}</div>` : ''}`;
@@ -5018,7 +5020,7 @@ function renderTitleField(cat, cur) {        // اسم الإجراء: قايم�
 function categoryChange() {
   const cat = document.getElementById('category').value, t = document.getElementById('title'), cur = t ? t.value : '';
   renderTitleField(cat, cat === 'خدمات أخرى' || (procMap()[cat] || []).includes(cur) ? cur : '');
-  examToggle(); entityToggle();
+  examToggle(); entityToggle(); respFill();
 }
 async function populateTaskPickers(t) {
   const fill = () => {
@@ -6763,6 +6765,8 @@ function tpmX(c, k) {                  // c = كود الممول أو اسمه
   if (!currentUser || currentUser.is_gm || tpmReady !== true) return null;
   const x = tpmIx[c]; if (!x) return null;
   if (k in x.p) return x.p[k];
+  if (x.r && k in x.r) return x.r[k];          // دوره في توزيع المسؤولية (sql/responsibility.sql)
+  if (!x.acc && !x.task && !x.rev) return null;
   return !(k in tpmD.base) || (TPM_ACC.includes(k) && !x.acc) ? null : tpmD.base[k];
 }
 const tpmOk = (c, k, min = 1) => { const x = tpmX(c, k); return x === null || x >= min; };
@@ -6774,7 +6778,7 @@ const can = p => p === 'revenue' ? isGM() : p === 'vouchers' ? pcan('vouchers-ma
 const roleLabel = u => u.is_gm ? 'مدير عام' : u.role === 'admin' ? 'مدير' : 'موظف';
 const ROUTE_ALIAS = { employees: 'hr-employees', approvals: 'hr-approvals', receipts: 'invoices', reports: 'rep-home', 'daily-report': 'rep-done' };
 const hrTabs = () => HR_TABS.filter(t => t[0] === 'hr-home' ? isGM() || pcan('hr-attendance') : t[0] === 'hr-docs' ? hqCan() : t[0] === 'hr-reg' || t[0] === 'hr-permits' ? isGM() : pcan(t[0]));
-const routeAllowed = v => susFull() ? false : v === 'my-reg' || v === 'my-perm' ? regReady() && !isGM() : !attLocked() && regLocked() && !REG_FREE.includes(v) ? false : attLocked() ? v === 'my-attendance' : v === 'messages' ? !!currentUser && !isActing() && (msReady === true || isGM()) : v === 'fin-home' || v === 'gm-daily' || v === 'dup-review' ? isGM() : v.startsWith('hr-') ? hrTabs().some(t => t[0] === v) : v === 'tasks-home' ? pcan('tasks-all') : v === 'clients-home' ? pcan('clients-data') : v === 'rep-tasks' ? pcan('reports') && pcan('tasks-all') : v.startsWith('rep-') ? pcan('reports') : v === 'tax-home' ? pcan('reports') || (canAssignTax() && (hasTax === true || isGM())) : v === 'tax-position' ? pcan('reports') || tpmAny('pos') : v === 'tax-amounts' ? (pcan('reports') || tpmAny('amt')) && hasTax === true : v === 'exam-sessions' ? pcan(v) || (tpmAny('sess') && !(susOn() && susHas(SUS_PAGES[v]))) : v === 'client-obligations' ? canAssignTax() && (hasTax === true || isGM()) : v === 'obligations' ? !!currentUser && (hasTax === true || hasOb === true) : v === 'ratings' || v === 'required-exams' || v === 'data-check' ? !!currentUser : v === 'sap-check' ? !!currentUser && (isGM() || (sapReady === true && sapFiles.length > 0)) : v === 'hr' ? hrTabs().length > 0 : v === 'my-docs' ? !!currentUser && !isGM() && hq.ready === true : v === 'guides' ? hasGuides !== false && !!currentUser : v === 'task-review' ? !!hasReview && (pcan('tasks-all') || tasks.some(isReviewer)) : v === 'chart-accounts' ? pcan(v) || tpfMine().length > 0 : v === 'taxpayer-card' ? !!currentUser && (isGM() || tpfFiles.some(f => f.client_id && tcdSee(f))) : pcan(v);
+const routeAllowed = v => susFull() ? false : v === 'my-reg' || v === 'my-perm' ? regReady() && !isGM() : !attLocked() && regLocked() && !REG_FREE.includes(v) ? false : attLocked() ? v === 'my-attendance' : v === 'messages' ? !!currentUser && !isActing() && (msReady === true || isGM()) : v === 'fin-home' || v === 'gm-daily' || v === 'dup-review' || v === 'resp' ? isGM() : v.startsWith('hr-') ? hrTabs().some(t => t[0] === v) : v === 'tasks-home' ? pcan('tasks-all') : v === 'clients-home' ? pcan('clients-data') : v === 'rep-tasks' ? pcan('reports') && pcan('tasks-all') : v.startsWith('rep-') ? pcan('reports') : v === 'tax-home' ? pcan('reports') || (canAssignTax() && (hasTax === true || isGM())) : v === 'tax-position' ? pcan('reports') || tpmAny('pos') : v === 'tax-amounts' ? (pcan('reports') || tpmAny('amt')) && hasTax === true : v === 'exam-sessions' ? pcan(v) || (tpmAny('sess') && !(susOn() && susHas(SUS_PAGES[v]))) : v === 'client-obligations' ? canAssignTax() && (hasTax === true || isGM()) : v === 'obligations' ? !!currentUser && (hasTax === true || hasOb === true) : v === 'ratings' || v === 'required-exams' || v === 'data-check' ? !!currentUser : v === 'sap-check' ? !!currentUser && (isGM() || (sapReady === true && sapFiles.length > 0)) : v === 'hr' ? hrTabs().length > 0 : v === 'my-docs' ? !!currentUser && !isGM() && hq.ready === true : v === 'guides' ? hasGuides !== false && !!currentUser : v === 'task-review' ? !!hasReview && (pcan('tasks-all') || tasks.some(isReviewer)) : v === 'chart-accounts' ? pcan(v) || tpfMine().length > 0 : v === 'taxpayer-card' ? !!currentUser && (isGM() || tpfFiles.some(f => f.client_id && tcdSee(f))) : pcan(v);
 function homeView() { return susFull() ? 'suspended' : attLocked() ? 'my-attendance' : regLocked() ? 'my-reg' : pcan('dashboard') ? 'dashboard' : pcan('my-tasks') ? 'my-tasks' : (navList()[0] || { pages: [['settings']] }).pages[0][0]; }
 const ownTask = t => !!t && t.assignee === currentUser.name;
 const canEditTask = t => !outLocked() && !(ownTask(t) && susHas('cur_tasks')) && (pcan('tasks-all', 'e') || (ownTask(t) && pcan('my-tasks', 'e')));
@@ -7793,6 +7797,143 @@ async function savePerms() {
   permSaved = { ...data }; permDraft = { ...data }; keepScroll(drawPermissions); showToast(`تم حفظ صلاحيات ${u.name} ✓`);
 }
 
+/* ═══════════════════ توزيع المسؤولية (sql/responsibility.sql) ═══════════════════
+   محاسب مسؤول واحد لكل ممول. الأرشيف والبيانات الإلكترونية، والالتزامات الضريبية، والمراجع: شخص أساسي للمكتب، وأي ممول ممكن يبقى له شخص تاني.
+   المهام الموجودة مابتتغيّرش: التوزيع بيتملي لوحده في المهام الجديدة بس. من غير الملف كل حاجة ماشية زي ما كانت. */
+const RESP_ROLES = [['edata', 'الأرشيف وبيانات الممول الإلكترونية'], ['ob', 'الالتزامات الضريبية'], ['rev', 'المراجع']];
+let resp = { ready: null, roles: [], people: [], pw: 0 }, rp = { d: { office: {}, rows: {} }, q: '', f: '' }, rpBusy = false;
+function respPut(d) { resp = { ready: true, roles: d.roles || [], people: d.people || [], pw: d.pw || 0 }; }
+async function fetchResp() {
+  if (!currentUser) return;
+  const r = await db.rpc('resp_list');
+  if (r.error || !r.data) { if (!r.error || sqlMissing(r.error)) resp = { ready: false, roles: [], people: [], pw: 0 }; return; }
+  respPut(r.data);
+}
+const respUser = id => (users.find(u => String(u.id) === String(id) && u.status === 'approved') || {}).name || '';
+const respSet = (cid, role) => (resp.roles.find(r => r.id === String(cid) && r.role === role) || {}).user || '';
+const respName = (cid, role) => respUser(respSet(cid, role)) || respUser(respSet('*', role));
+const respFile = cid => resp.people.find(p => p.id === String(cid)) || { acc: '', rev: '' };
+// مراجع الممول، وإلا المراجع الأساسي. ومايبقاش هو نفسه المحاسب
+function respRev(cid, acc) { return [respFile(cid).rev, respUser(respSet('*', 'rev'))].find(n => n && n !== acc && getApprovedWorkers().some(u => u.name === n)) || ''; }
+const respCid = name => { const c = taxClients.find(x => tpfSame(x.name, name)) || billingClients.find(x => tpfSame(x.name, name)); return c ? String(c.id) : ''; };
+
+// المهمة الجديدة: المحاسب والمراجع بيتمليوا من التوزيع، إلا لو المستخدم اختار بإيده
+function respFill() {
+  if (resp.ready !== true || document.getElementById('editId').value) return;
+  const cid = respCid(document.getElementById('client').value), a = document.getElementById('assignee'), r = document.getElementById('reviewer'); if (!cid) return;
+  const has = (s, n) => n && [...s.options].some(o => o.value === n);
+  const who = document.getElementById('category').value === 'الالتزامات الضريبية' ? respName(cid, 'ob') : respFile(cid).acc;
+  if (!a.disabled && !a.dataset.hand && has(a, who)) a.value = who;
+  if (!r.disabled && !r.dataset.hand) { const n = respRev(cid, a.value); r.value = has(r, n) ? n : ''; }
+  taskPeopleChange();
+}
+function respHand(el) { el.dataset.hand = '1'; if (el.id === 'assignee') respFill(); }
+
+// سطر المسؤولين في صفحة الممول
+function respPanel(c) {
+  if (resp.ready !== true) return '';
+  const f = respFile(c.id), x = [['المحاسب المسؤول', f.acc], ['الأرشيف وبيانات الممول الإلكترونية', respName(c.id, 'edata')], ['الالتزامات الضريبية', respName(c.id, 'ob')], ['المراجع', respRev(c.id, f.acc)]];
+  return `<div class="panel"><h2>المسؤولين عن الممول</h2><div style="display:flex;gap:10px 32px;flex-wrap:wrap">${x.map(([l, n]) => `<div><small class="muted">${l}</small><div><b>${esc(n || 'لم يتحدد')}</b></div></div>`).join('')}</div>${isGM() ? '<div class="actions"><button class="btn-ghost btn-sm" onclick="navigateTo(\'resp\')">تعديل التوزيع</button></div>' : ''}</div>`;
+}
+
+async function renderResp(el) {
+  await Promise.all([fetchResp(), fetchTaxMeta()]); if (currentView !== 'resp') return;
+  if (resp.ready !== true) {
+    el.innerHTML = '<div class="section-title">توزيع المسؤولية</div><div class="panel" style="border-right:4px solid var(--gold)"><b>توزيع المسؤولية محتاج خطوة واحدة في Supabase</b><p class="muted" style="margin:6px 0 10px">انسخ الكود، والصقه في Supabase ← SQL Editor، واضغط Run، وبعدها حدّث الصفحة.</p><button class="btn-gold" onclick="copySqlFile(\'responsibility.sql\')">📋 نسخ الكود</button></div>'; return;
+  }
+  rpDraw();
+}
+const rpOff = k => k in rp.d.office ? rp.d.office[k] : k === 'pw' ? String(resp.pw) : respSet('*', k);
+const rpDirty = () => Object.keys(rp.d.office).length + Object.keys(rp.d.rows).length > 0;
+function rpRow(c) {                    // اللي ظاهر في السطر: التعديل اللي لسه ما اتحفظش فوق المحفوظ
+  const f = respFile(c.id), d = rp.d.rows[c.id] || {}, was = respUser(respSet('*', 'rev')), now = respUser(rpOff('rev')), acc = d.acc !== undefined ? d.acc : f.acc;
+  const rev = d.rev !== undefined ? d.rev : (!f.rev || f.rev === was) && now && now !== f.acc ? now : f.rev;
+  return { acc, rev, now, edata: d.edata !== undefined ? d.edata : respSet(c.id, 'edata'), ob: d.ob !== undefined ? d.ob : respSet(c.id, 'ob') };
+}
+const rpMiss = r => !r.acc || !r.rev || r.acc === r.rev;
+function rpSetOff(k, v) { rp.d.office[k] = v; if (v === (k === 'pw' ? String(resp.pw) : respSet('*', k))) delete rp.d.office[k]; keepScroll(rpDraw); }
+function rpSetRow(id, k, v) {
+  const d = rp.d.rows[id] = { ...rp.d.rows[id], [k]: v }, f = respFile(id);
+  if (v === (k === 'acc' || k === 'rev' ? f[k] : respSet(id, k))) delete d[k]; if (!Object.keys(d).length) delete rp.d.rows[id];
+  keepScroll(rpDraw);
+}
+function rpFind(q) { rp.q = q; document.querySelectorAll('.rs tr[data-n]').forEach(r => { r.hidden = !r.dataset.n.includes(q.trim()); }); }
+function rpDraw() {
+  const el = document.getElementById('mainContent'), ppl = getApprovedWorkers(), all = taxClients.filter(c => c.active !== false).sort((a, b) => a.name.localeCompare(b.name, 'ar'));
+  const accs = [...new Set(all.map(c => respFile(c.id).acc).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'ar')), miss = all.filter(c => rpMiss(rpRow(c))).length;
+  if (rp.f === '!' && !miss) rp.f = '';
+  const list = all.filter(c => !rp.f || (rp.f === '!' ? rpMiss(rpRow(c)) || rp.d.rows[c.id] : respFile(c.id).acc === rp.f));
+  const opts = (cur, byId, first) => `<option value="">${esc(first)}</option>${ppl.map(u => { const v = byId ? u.id : u.name; return `<option value="${esc(v)}" ${String(v) === String(cur) ? 'selected' : ''}>${esc(u.name)}</option>`; }).join('')}${cur && !byId && !ppl.some(u => u.name === cur) ? `<option selected>${esc(cur)}</option>` : ''}`;
+  const off = (k, l, first) => `<label><small>${l}</small><select onchange="rpSetOff('${k}',this.value)">${opts(rpOff(k), true, first)}</select></label>`;
+  const cell = (c, k, l, cur, byId, first, cls) => `<td data-l="${l}"><select class="${cls}" aria-label="${esc(l + ' — ' + c.name)}" onchange="rpSetRow('${esc(c.id)}','${k}',this.value)">${opts(cur, byId, first)}</select></td>`;
+  const def = k => respUser(rpOff(k)) || 'لم يتحدد';
+  el.innerHTML = `${RESP_CSS}<div class="rs"><div class="section-title">توزيع المسؤولية</div>
+    <p class="rs-sub">التوزيع بيمشي على المهام الجديدة. المهام المفتوحة والفحوصات الموجودة بتفضل على أصحابها.</p>
+    <div class="rs-c rs-o">${off('edata', RESP_ROLES[0][1], 'لم يتحدد')}${off('edata_alt', 'البديل لو غايب', 'من غير بديل')}${off('ob', RESP_ROLES[1][1], 'لم يتحدد')}${off('rev', 'المراجع', 'لم يتحدد')}
+      <label><small>باسوردات كل الممولين لمسؤول البيانات والبديل</small><select onchange="rpSetOff('pw',this.value)">${[['0', 'مقفولة'], ['1', 'رؤية بس'], ['2', 'رؤية وتعديل']].map(([v, l]) => `<option value="${v}" ${rpOff('pw') === v ? 'selected' : ''}>${l}</option>`).join('')}</select></label></div>
+    <div class="rs-bar"><input value="${esc(rp.q)}" placeholder="ابحث باسم الممول" aria-label="ابحث باسم الممول" oninput="rpFind(this.value)">
+      <select aria-label="فلتر" onchange="rp.f=this.value;rpDraw()"><option value="">كل الممولين (${all.length})</option>${miss ? `<option value="!" ${rp.f === '!' ? 'selected' : ''}>ناقص محاسب أو مراجع (${miss})</option>` : ''}${accs.map(a => `<option ${a === rp.f ? 'selected' : ''}>${esc(a)}</option>`).join('')}</select>
+      <span class="sp"></span>${rpDirty() ? '<span class="rs-w">فيه تعديلات لم تُحفظ</span><button class="btn-ghost" onclick="rp.d={office:{},rows:{}};keepScroll(rpDraw)">تراجع</button>' : ''}<button class="btn-primary" ${rpDirty() ? '' : 'disabled'} onclick="rpSave(this)">حفظ</button></div>
+    <div class="rs-c rs-t"><table><thead><tr><th>الممول</th><th>المحاسب المسؤول</th><th>الأرشيف والبيانات الإلكترونية</th><th>الالتزامات الضريبية</th><th>المراجع</th></tr></thead><tbody>
+      ${list.map(c => { const r = rpRow(c), bad = !r.rev || r.rev === r.acc; return `<tr data-n="${esc(c.name)}" ${c.name.includes(rp.q.trim()) ? '' : 'hidden'}><td class="n"><b>${esc(c.name)}</b></td>${cell(c, 'acc', 'المحاسب المسؤول', r.acc, false, 'لم يتحدد', r.acc ? 'own' : 'no')}${cell(c, 'edata', 'الأرشيف والبيانات الإلكترونية', r.edata, true, def('edata'), r.edata ? 'ch' : '')}${cell(c, 'ob', 'الالتزامات الضريبية', r.ob, true, def('ob'), r.ob ? 'ch' : '')}${cell(c, 'rev', 'المراجع', r.rev, false, 'لم يتحدد', bad ? 'no' : r.rev !== r.now ? 'ch' : '')}</tr>`; }).join('') || '<tr><td colspan="5" class="empty">مفيش ممولين</td></tr>'}</tbody></table></div>
+    <div class="rs-k"><span><i class="ch"></i> شخص تاني غير الأساسي</span><span><i class="no"></i> محتاج تحديد</span></div></div>`;
+}
+async function rpSave(btn) {
+  if (!isGM() || rpBusy) return;
+  const bad = taxClients.find(c => rp.d.rows[c.id] && (r => r.acc && r.acc === r.rev)(rpRow(c)));
+  if (bad) return showToast(`المراجع لازم يكون شخص تاني غير المحاسب المسؤول: ${bad.name}`);
+  if (rpOff('edata') && rpOff('edata') === rpOff('edata_alt')) return showToast('البديل لازم يكون شخص تاني');
+  if (Number(rp.d.office.pw) > 0 && !confirm(`${[rpOff('edata'), rpOff('edata_alt')].map(respUser).filter(Boolean).join(' و')}: هتتفتح باسوردات كل الممولين. تكمّل؟`)) return;
+  rpBusy = true; btn.disabled = true;
+  try {
+    const { data, error } = await db.rpc('resp_save', { p: { office: rp.d.office, rows: Object.entries(rp.d.rows).map(([id, d]) => ({ id, ...d })) } });
+    if (error) { showToast('خطأ: ' + error.message); btn.disabled = false; return; }
+    const accs = Object.values(rp.d.rows).some(d => 'acc' in d); if (data) respPut(data); rp.d = { office: {}, rows: {} };
+    logActivity('user', 'تعديل توزيع المسؤولية', ''); if (accs) portalSync();
+    await Promise.all([fetchTaxpayerFiles(), fetchTaxMeta(), fetchObligations()]); if (currentView === 'resp') keepScroll(rpDraw); showToast('تم حفظ التوزيع ✓');
+  } finally { rpBusy = false; }
+}
+const RESP_CSS = `<style>.rs{color:#16202f;line-height:1.7}.rs *{box-sizing:border-box}.rs-sub{color:#626b7a;font-size:14px;margin:-6px 0 16px}.rs-c{background:#fff;border:1px solid #e4e7ec;border-radius:14px;margin-bottom:14px}
+.rs-o{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px 18px;padding:16px 18px;align-items:end}.rs-o label{display:block;margin:0}.rs-o small{display:block;color:#626b7a;font-size:13px;font-weight:400;margin-bottom:4px}.rs-o select{width:100%;margin:0}
+.rs-bar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:12px}.rs-bar input,.rs-bar select{width:230px;margin:0;background-color:#fff}.rs-bar .sp{flex:1}.rs .rs-bar button:disabled{opacity:.45;cursor:default}.rs-w{color:#8a5406;font-weight:700;font-size:13.5px}
+.rs-t{overflow:auto;max-height:70vh}.rs-t table{width:100%;min-width:900px;border-collapse:separate;border-spacing:0;table-layout:fixed}.rs .rs-t th,.rs .rs-t td{border:0;border-bottom:1px solid #eff1f4;background:#fff;text-align:right;padding:6px 14px;font-size:14px;color:#16202f;white-space:normal}.rs .rs-t th{position:sticky;top:0;z-index:2;background:#f6f8fb;font-weight:700;font-size:13.5px;padding:12px 14px;line-height:1.6}.rs-t td.n b{font-weight:600}
+.rs .rs-t select{width:100%;margin:0;border-color:transparent;background-color:transparent;font-size:14px;min-height:38px;box-shadow:none;cursor:pointer}.rs .rs-t select:hover,.rs .rs-t select:focus{border-color:#cfd6e0;background-color:#fff}.rs .rs-t select.own{font-weight:700}.rs .rs-t select.ch{background-color:#fbf0d9;color:#75490a;font-weight:700}.rs .rs-t select.no{background-color:#fbe9e6;color:#a5322a;font-weight:700}.rs [hidden]{display:none!important}
+.rs-k{display:flex;gap:8px 24px;flex-wrap:wrap;font-size:13.5px;color:#566070}.rs-k i{display:inline-block;width:16px;height:16px;border-radius:5px;vertical-align:-3px;margin-inline-end:4px}.rs-k .ch{background:#f3d99b}.rs-k .no{background:#f0b8b0}
+@media(max-width:760px){.rs-bar input,.rs-bar select{width:100%}.rs-t{max-height:none;overflow:visible}.rs-t table,.rs-t tbody,.rs-t tr,.rs-t td{display:block;min-width:0}.rs-t thead{display:none}.rs-t tr{padding:10px 4px;border-bottom:1px solid #e4e7ec}.rs .rs-t td{border:0;padding:3px 12px}.rs .rs-t td:not(.n){display:grid;grid-template-columns:120px 1fr;gap:8px;align-items:center}.rs-t td:not(.n)::before{content:attr(data-l);color:#626b7a;font-size:13px}}</style>`;
+
+/* ── مراحل الفحص الأربعة: لكل مرحلة محاسب ومراجع (tasks.exam.people) ──
+   main = المسؤول عن الفحص ومراجعه، والمرحلة اللي مش مكتوبة ماشية عليهم. التسليم نفسه بيحصل في قاعدة البيانات أول ما المرحلة تتغيّر. */
+const EP_PARTS = [['docs', 'تجهيز المستندات'], ['office', 'الفحص في المأمورية'], ['comm', 'اللجان والطعن'], ['paper', 'ورقة العمل والتقرير']];
+function epPart(e) {                   // نفس exam_part في sql/responsibility.sql
+  e = e || {}; if (e.ws && (e.ws.done || e.ws.ended)) return 'paper';
+  if (e.status && !['docs', 'optional'].includes(e.status)) return 'comm';
+  if (e.status === 'optional' || (e.sent && e.sent.date) || (e.notice && e.notice.started)) return 'office';
+  return e.docreq || e.notice || e.status === 'docs' ? 'docs' : 'office';
+}
+const epBtn = t => isGM() && resp.ready === true && t.exam && isOpen(t) ? ` <button class="btn-ghost btn-sm" type="button" onclick="epOpen('${esc(t.id)}')">👥 مسؤولين المراحل${t.exam.people ? '<span class="stages-count" style="background:var(--green)">✓</span>' : ''}</button>` : '';
+function epOpen(id) {
+  const t = tasks.find(x => x.id === id); if (!t || !isGM()) return denied();
+  const p = (t.exam || {}).people || {}, main = p.main || [t.assignee || '', t.reviewer || ''], now = EP_PARTS.findIndex(x => x[0] === epPart(t.exam)), ppl = getApprovedWorkers().map(u => u.name);
+  const sel = (i, cur, first) => `<select id="${i}" style="margin:0">${first ? `<option value="">${first}</option>` : ''}${[...new Set([...ppl, ...(cur ? [cur] : [])])].map(n => `<option ${n === cur ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select>`;
+  openVModal('epForm', 'مسؤولين مراحل الفحص', `<div class="dep-box" style="display:block;background:#f3f0ea;margin-bottom:12px"><b>${esc(t.client)}</b><div>${taskHtml(t, 3)}</div></div>
+    <div class="formgrid"><div class="form-group"><label>المسؤول عن الفحص</label>${sel('ep_a_main', main[0], main[0] ? '' : 'اختار')}</div><div class="form-group"><label>المراجع</label>${sel('ep_r_main', main[1], main[1] ? '' : 'اختار')}</div></div>
+    ${vTable(['المرحلة', 'المحاسب', 'المراجع'], EP_PARTS.map(([k, l], i) => `<tr ${i === now ? 'style="background:#eef3fb"' : ''}><td style="text-align:right"><b>${l}</b>${i === now ? '<div class="muted">المرحلة الحالية</div>' : ''}</td><td>${sel('ep_a_' + k, (p[k] || [])[0] || '', 'المسؤول عن الفحص')}</td><td>${sel('ep_r_' + k, (p[k] || [])[1] || '', 'مراجع الفحص')}</td></tr>`))}
+    <p class="muted" style="margin:10px 0">أول ما الفحص يدخل مرحلة ليها شخص تاني، المهمة بتتسلم له لوحدها. المكافأة بتروح للي معاه المهمة وقت القفل.</p>
+    <div class="actions"><button class="btn-primary" onclick="epSave('${esc(t.id)}')">حفظ</button>${p.main ? `<button class="btn-ghost" onclick="epSave('${esc(t.id)}',true)">إلغاء توزيع المراحل</button>` : ''}</div>`, 720);
+}
+async function epSave(id, off) {
+  const t = tasks.find(x => x.id === id), v = i => document.getElementById(i).value; if (!t || !isGM()) return denied();
+  const exam = { ...(t.exam || {}) }; delete exam.people;
+  if (!off) {
+    const main = [v('ep_a_main'), v('ep_r_main')], p = { main };
+    if (!main[0] || !main[1]) return showToast('اختار المسؤول عن الفحص والمراجع');
+    EP_PARTS.forEach(([k]) => { const a = v('ep_a_' + k), r = v('ep_r_' + k); if (a || r) p[k] = [a || main[0], r || main[1]]; });
+    const bad = [['main', 'الفحص'], ...EP_PARTS].find(([k]) => p[k] && p[k][0] === p[k][1]); if (bad) return showToast(`المراجع لازم يكون شخص تاني غير المحاسب: ${bad[1]}`);
+    exam.people = p;
+  }
+  if (await ecSaveTask(t, { exam }, 'مسؤولين مراحل الفحص', off ? 'إلغاء التوزيع' : '')) { document.getElementById('epForm')?.remove(); showToast('تم الحفظ ✓'); ecRefresh(); }
+}
+
 /* ── تبويب «الممولين» في الصلاحيات (sql/taxpayer-perms.sql) ──
    xp.base = الأساسي لكل ممولينه، xp.own = المختلف لكل ممول. اللي مش متحدد بيتعرض باللي الموظف شايفه النهارده (xpOld).
    أول تعديل في الأساسي بيسجّل كل بنوده زي ما هي معروضة، عشان اللي على الشاشة هو اللي بيتنفذ. */
@@ -7809,11 +7950,11 @@ function xpOld(c, k) {                 // اللي الموظف شايفه من 
   if (TPM_ACC.includes(k)) return c.acc ? 2 : 0;
   return k === 'ob' ? 1 : 2;
 }
-const xpInh = (c, k) => k in xp.base && (c.acc || !TPM_ACC.includes(k)) ? xp.base[k] : xpOld(c, k);
+const xpInh = (c, k) => c.r && k in c.r ? c.r[k] : k in xp.base && (c.acc || !TPM_ACC.includes(k)) ? xp.base[k] : xpOld(c, k);
 const xpHas = (c, k) => c.id !== '*' && k in (xp.own[c.id] || {}) && xp.own[c.id][k] !== xpInh(c, k);
 function xpLv(c, k) { const own = xp.own[c.id] || {}, v = c.id !== '*' && k in own ? own[k] : xpInh(c, k); return k === 'settle' && v && !xpLv(c, 'pos') ? 0 : v; }
 const xpDiff = c => TPM_ITEMS.filter(p => xpHas(c, p[0])).length;
-const xpRel = c => c.acc ? 'محاسب مسؤول' : c.rev ? 'مراجع' : 'عنده مهمة';
+const xpRel = c => c.acc ? 'محاسب مسؤول' : c.r && 'file' in c.r ? 'مسؤول الأرشيف والبيانات' : c.r && 'ob' in c.r ? 'مسؤول الالتزامات' : c.rev ? 'مراجع' : 'عنده مهمة';
 const xpNum = n => n === 1 ? 'ممول واحد' : n > 1 && n < 11 ? `${n} ممولين` : `${n} ممول`;
 const xpNumP = n => n === 1 ? 'صلاحية واحدة مختلفة' : n === 2 ? 'صلاحيتين مختلفتين' : `${n} ${n < 11 ? 'صلاحيات' : 'صلاحية'} مختلفة`;
 const xpRows = () => [...(Object.keys(xp.base).length ? [{ id: '*', p: xp.base }] : []), ...Object.entries(xp.own).filter(([, p]) => Object.keys(p).length).map(([id, p]) => ({ id, p }))];
@@ -10116,7 +10257,7 @@ function openForm(t = null) {
   if (t ? !canEditForm(t) : !(pcan('tasks-all', 'e') || (pcan('my-tasks', 'e') && !susHas('new_tasks')))) return denied();
   renderTaskNav(t);
   document.getElementById('taskForm').reset();
-  populateAssignee();
+  populateAssignee(); ['assignee', 'reviewer'].forEach(k => { delete document.getElementById(k).dataset.hand; });
   document.getElementById('editId').value = t?.id || '';
   document.getElementById('taskClaimSlot').innerHTML = t ? claimBtn(t) : '';
   examReset();
@@ -10505,7 +10646,7 @@ async function sapNewExam(f, d, note, due, exam, src = 'متابعة الساب'
     notes: note, updated_date: todayStr(), created_by: currentUser.name,
     exam: { tax: d.evasion ? EXAM_EVASION : d.tax, years_from: d.years_from, years_to: d.years_to, ...exam } };
   if (exam.docreq || exam.notice) await ecCarryDocs(obj, d);       // قائمة المستندات اللي اتجهزت قبل الإخطار بتتنقل للمهمة
-  if (hasReview) obj.reviewer = prev ? prev.reviewer : '';
+  if (hasReview) obj.reviewer = respRev(respCid(client), assignee) || (prev ? prev.reviewer : '');
   if (hasStagesColumn === true) obj.stages = [];
   let { data, error } = await db.from('tasks').insert(obj).select();
   if (error && /موقوف عن استلام/.test(error.message || '') && obj.assignee !== currentUser.name) {   // المحاسب موقوف: مهمة الفحص تتفتح باسم اللي بيسجّل عشان الميعاد مايضيعش
@@ -10986,7 +11127,10 @@ async function taxSync(ids) {
   await fetchTasks();
 }
 /* ── توزيع المحاسبين والمراجعين على الممولين (التعديل من شاشة «التزامات الممولين») ── */
-const taxAssignOf = (cid, kind) => taxAssign.find(a => a.client_id === cid && a.kind === kind) || { accountant: '', reviewer: '' };
+const taxAssignOf = (cid, kind) => {         // المتحدد للإقرار، وإلا مسؤول الالتزامات في توزيع المسؤولية (بيتملي في المهمة لوحده: resp_fill)
+  const a = taxAssign.find(a => a.client_id === cid && a.kind === kind) || { accountant: '', reviewer: '' }; if (a.accountant || !respName(cid, 'ob')) return a;
+  return { ...a, accountant: respName(cid, 'ob'), reviewer: a.reviewer || respRev(cid, respName(cid, 'ob')) };
+};
 function taxClientKinds(cid) { return taxServices.filter(s => s.client_id === cid); }
 function taxPeopleCell(cid, kind) {
   const sv = taxServices.find(s => s.client_id === cid && s.kind === kind); if (!sv) return '<span class="muted">—</span>';
@@ -11210,7 +11354,8 @@ const obOld = cid => Object.keys(TAX_KINDS).filter(k => taxClientKinds(cid).some
 const obCanEdit = cid => canAssignTax() && (obNew().length > 0 || obOld(cid).length > 0);
 function obDefaults(cid) {                  // المحاسب والمراجع المقترحين: من إقراراته الموجودة، وإلا المحاسب المسؤول في ملفه
   const a = ['payroll', 'vat', 'income'].map(k => taxAssignOf(cid, k)).find(x => x.accountant), f = tpfByClient(cid);
-  return { accountant: a ? a.accountant : (f && f.accountant) || '', reviewer: a ? a.reviewer || '' : '' };
+  const acc = a ? a.accountant : respName(cid, 'ob') || (f && f.accountant) || '';
+  return { accountant: acc, reviewer: a ? a.reviewer || '' : respRev(cid, acc) };
 }
 function obRow(cid) {                       // اللي ظاهر في السطر: التعديل اللي لسه ما اتحفظش فوق المحفوظ
   const saved = obNew().map(k => obOf(cid, k)).filter(Boolean), act = saved.filter(o => o.active), old = obOld(cid).map(k => taxAssignOf(cid, k)), src = act.length || old.length ? [...act, ...old] : saved, def = obDefaults(cid), dr = obDraft[cid] || {};
@@ -12355,6 +12500,7 @@ const SQL_CHECKS = [
   ['data-jobs.sql', 'تحويل البيانات الناقصة للموظفين بديدلاين', ['tbl:data_jobs', 'fn:data_jobs_state', 'fn:data_jobs_give', 'fn:data_job_fill']],
   ['link-ids.sql', 'الربط بالكود جنب الاسم', ['col:tasks.assignee_id', 'col:tasks.client_id', 'col:taxpayer_files.accountant_id', 'trg:tasks_link_ids', 'fn:app_unlinked_names']],
   ['taxpayer-perms.sql', 'صلاحيات الممولين: لكل موظف على كل ممول', ['tbl:taxpayer_perms', 'fn:tpm_list', 'fn:tpm_save', 'fn:tps_mine', 'fn:tps_save', 'trg:tpm_tasks_guard']],
+  ['responsibility.sql', 'توزيع المسؤولية ومراحل الفحص', ['tbl:resp_roles', 'fn:resp_list', 'fn:resp_save', 'fn:resp_fill', 'trg:resp_fill', 'trg:exam_people_move']],
   ['exam-old.sql', 'قفل الفحوصات القديمة وتكملة ورقها بعدين', ['fn:exam_old_ok']],
   ['taxpayer-card.sql', 'وثيقة بيانات الممول', ['col:taxpayer_files.card', 'col:taxpayer_files.reviewer', 'fn:tpf_card_save', 'fn:tpf_card_ids', 'fn:tpf_card_v2']]];
 const SQL_RAW = 'https://raw.githubusercontent.com/doma20091212-creator/task-manager/main/sql/';
@@ -14219,7 +14365,7 @@ const ecDiff = o => { const a = ecNum(o && o.dec), b = ecNum(o && o.ex); return 
 // حقول مهمة الفحص اللي مش في فورم المهمة: بتفضل زي ما هي، ولو الضريبة أو السنين اتغيّروا ورقة العمل محتاجة مراجعة من جديد
 function ecKeep(old, d) {
   const e = (old && old.exam) || {}, out = {};
-  ['result', 'notice', 'docreq', 'sent', 'base', 'ws', 'report', 'late'].forEach(k => { if (e[k]) out[k] = e[k]; });
+  ['result', 'notice', 'docreq', 'sent', 'base', 'ws', 'report', 'late', 'people'].forEach(k => { if (e[k]) out[k] = e[k]; });
   if (out.ws && (isOpen(old) || out.late) && (d.tax !== examTypeOf(e) || (d.years_from || '') !== (e.years_from || '') || (d.years_to || '') !== (e.years_to || ''))) {
     out.ws = { ...out.ws }; delete out.ws.done; if (out.report) { out.report = { ...out.report }; delete out.report.at; }
   }
@@ -14250,7 +14396,7 @@ function ecBtns(t) {
   if (!t || !isExamTask(t.title) || isTaxPosProc(t) || hasReview === false || !tpmOk(t.client, 'cycle')) return '';
   const e = t.exam || {}; if (!isOpen(t) && !e.ws && !ecLate(t)) return '';
   const n = e.ws ? (e.ws.done ? '✓' : ecCheck(t).filter(x => !x).length + '/6') : '';
-  return ` <button class="btn-ghost btn-sm" type="button" onclick="ecDocs('${esc(t.id)}')">📂 المستندات</button> <button class="btn-ghost btn-sm" type="button" onclick="ecWs('${esc(t.id)}')">📋 ورقة العمل${n ? `<span class="stages-count" style="background:${n === '✓' ? 'var(--green)' : ''}">${n}</span>` : ''}</button>${e.report || (e.ws && e.ws.done) ? ` <button class="btn-ghost btn-sm" type="button" onclick="ecRep('${esc(t.id)}')">📄 تقرير فحص${e.report && e.report.at ? '<span class="stages-count" style="background:var(--green)">✓</span>' : ''}</button>` : ''}`;
+  return `${epBtn(t)} <button class="btn-ghost btn-sm" type="button" onclick="ecDocs('${esc(t.id)}')">📂 المستندات</button> <button class="btn-ghost btn-sm" type="button" onclick="ecWs('${esc(t.id)}')">📋 ورقة العمل${n ? `<span class="stages-count" style="background:${n === '✓' ? 'var(--green)' : ''}">${n}</span>` : ''}</button>${e.report || (e.ws && e.ws.done) ? ` <button class="btn-ghost btn-sm" type="button" onclick="ecRep('${esc(t.id)}')">📄 تقرير فحص${e.report && e.report.at ? '<span class="stages-count" style="background:var(--green)">✓</span>' : ''}</button>` : ''}`;
 }
 async function ecSaveTask(t, upd, title, detail) {
   if (ecBusy) return false; ecBusy = true;

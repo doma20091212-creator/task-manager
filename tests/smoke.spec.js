@@ -1286,3 +1286,24 @@ test('تجديد المستندات: مهامي بتخفي اللي بعد 15 ش
   expect(await page.locator('table').first().innerText()).toContain('ممول بعيد');
   expect(errors).toEqual([]);
 });
+test('توزيع المسؤولية: الشاشة والمهمة الجديدة ومراحل الفحص', async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem('__mock_resp', JSON.stringify({ roles: [{ id: '*', role: 'edata', user: 'u-w1' }, { id: '*', role: 'ob', user: 'u-gm' }, { id: '*', role: 'rev', user: 'u-gm' }], pw: 0, people: [{ id: '1', acc: 'محاسب تجريبي', rev: 'المدير العام' }] }));
+    localStorage.setItem('__mock_exam', JSON.stringify([{ id: 'ex-1', title: 'فحص ضريبة الدخل', client: 'ممول تجريبي', assignee: 'محاسب تجريبي', reviewer: 'المدير العام', status: 'قيد التنفيذ', category: 'الفحوصات', due_date: '2027-01-01', stages: [], exam: { tax: 'ضريبة الدخل', status: 'docs', years_from: '2022', years_to: '2023' } }]));
+  });
+  const errors = await openApp(page, 'gm');
+  await page.evaluate(() => navigateTo('resp'));
+  await expect(page.locator('.rs-t tbody tr')).toHaveCount(1);
+  await page.getByLabel('الالتزامات الضريبية — ممول تجريبي').selectOption('u-w1');
+  await page.getByRole('button', { name: 'حفظ', exact: true }).click();
+  await expect.poll(() => page.evaluate(() => localStorage.getItem('__mock_resp_sent'))).toBe(JSON.stringify({ office: {}, rows: [{ id: '1', ob: 'u-w1' }] }));
+  await page.evaluate(() => openForm()); await page.waitForTimeout(200);
+  await page.locator('#client').evaluate(s => { s.value = 'ممول تجريبي'; s.dispatchEvent(new Event('change')); });
+  await expect(page.locator('#assignee')).toHaveValue('محاسب تجريبي'); await expect(page.locator('#reviewer')).toHaveValue('المدير العام');
+  await page.evaluate(() => { closeForm(); epOpen('ex-1'); });
+  await expect(page.locator('#epForm')).toContainText('المرحلة الحالية');
+  await page.locator('#ep_a_comm').selectOption('المدير العام'); await page.locator('#epForm').getByRole('button', { name: 'حفظ' }).click();
+  await expect(page.locator('#toast, .toast').first()).toContainText('المراجع لازم يكون شخص تاني');      // نفس الشخص محاسب ومراجع
+  expect(await page.evaluate(() => ecKeep({ exam: { people: { main: ['a', 'b'] } } }, {}).people.main[0])).toBe('a');      // التوزيع مايضيعش لما المهمة تتعدّل
+  expect(errors).toEqual([]);
+});
