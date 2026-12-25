@@ -218,6 +218,9 @@ textarea{min-height:72px;resize:vertical}
 /* ═══════════════════ MISC ═══════════════════ */
 .empty{text-align:center;padding:30px;color:var(--muted);font-size:13px}
 .hidden{display:none!important}
+#mainContent .tv-l{cursor:pointer}#mainContent .tv-l:hover,#mainContent .tv-l:focus-visible,#mainContent .tv-u{color:var(--navy-light);text-decoration:underline;text-underline-offset:4px}
+.tv{line-height:1.8}.tv small{color:var(--muted);font-size:12.5px}.tv-h{display:flex;justify-content:space-between;gap:16px;align-items:flex-start;border-bottom:1px solid var(--line);padding-bottom:14px}.tv-t{font-size:18px;font-weight:700;color:var(--navy)}
+.tv-g{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(170px,42%),1fr));gap:14px 20px;margin:16px 0}.tv-g small{display:block}.tv h3{font-size:15px;color:var(--navy);margin:18px 0 8px}.tv-a{margin-top:18px;padding-top:14px;border-top:1px solid var(--line);flex-wrap:wrap}
 .muted{color:var(--muted);font-size:12px}
 .notice{padding:12px 14px;background:#fff8e7;border:1px solid #f0dfb4;border-radius:8px;color:#74551a;font-size:12px;margin:12px 0}
 .actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
@@ -2894,10 +2897,10 @@ function buildNotesWithStages(cleanNotes, stages) {
   return (base ? base + '\n' : '') + `<!--STAGES_JSON:${JSON.stringify(stages)}-->`;
 }
 
-function stagesBtn(t) {
+function stagesBtn(t, inView) {
   if (outLocked()) return `<button class="btn-ghost btn-sm" type="button" onclick="outTry('${esc(t.id)}')">🔒 مقفولة</button>`;
   const count = getTaskStages(t).length;
-  return `${msTaskBtn(t)}${isTaxPosProc(t) ? '' : `<button class="btn-stages btn-sm" type="button" onclick="openStagesModal('${t.id}')">📋 المراحل${count > 0 ? `<span class="stages-count">${count}</span>` : ''}</button>`}${guideBtn(t)}${taxBtn(t)}${examRepBtn(t)}${ecBtns(t)}${examResBtn(t)}${examAppealBtn(t)}${claimBtn(t)}`;
+  return `${inView ? '' : tvBtn(t) + ' '}${msTaskBtn(t)}${isTaxPosProc(t) ? '' : `<button class="btn-stages btn-sm" type="button" onclick="openStagesModal('${t.id}')">📋 المراحل${count > 0 ? `<span class="stages-count">${count}</span>` : ''}</button>`}${guideBtn(t)}${taxBtn(t)}${examRepBtn(t)}${ecBtns(t)}${examResBtn(t)}${examAppealBtn(t)}${claimBtn(t)}`;
 }
 
 let stagesHad = new Set();   // المراحل اللي كانت موجودة لما الشاشة اتفتحت
@@ -4384,7 +4387,7 @@ function tpfDetail(box, id) {
   if (!f || !tpfMine().includes(f)) { box.innerHTML = '<div class="panel empty">الملف غير موجود</div>'; return; }
   const open = tpfTasks(f).filter(t => isOpen(t) && tpmTask(t, tpfLvl(f, 'tasks') >= 1));
   box.innerHTML = `<div class="panel"><h2><span class="icon">👤</span> ${esc(f.approved_name)}</h2><p class="muted">${esc(f.legal_entity || '—')}</p></div>${tpfCard(f)}
-    <div class="panel"><h2>المهام المفتوحة</h2>${vTable(['رقم الإجراء', 'الإجراء', 'المحاسب', 'الحالة'], open.map(t => `<tr><td>${esc(getProcedureNo(t))}</td><td style="text-align:right">${taskCell(t, 9)}</td><td>${esc(t.assignee || '—')}</td><td>${statusCell(t)}</td></tr>`), 'لا توجد مهام مفتوحة')}</div>`;
+    <div class="panel"><h2>المهام المفتوحة</h2>${vTable(['رقم الإجراء', 'الإجراء', 'المحاسب', 'الحالة'], open.map(t => `<tr><td>${esc(getProcedureNo(t))}</td><td style="text-align:right">${taskCell(t, 25)}</td><td>${esc(t.assignee || '—')}</td><td>${statusCell(t)}</td></tr>`), 'لا توجد مهام مفتوحة')}</div>`;
 }
 
 /* ── تعديل الملف (المدير العام) ── */
@@ -5751,7 +5754,7 @@ function eisMatrixHtml(rows) {
   const open = rows.filter(isOpen), col = { q1: '#C2483E', q2: '#1C3457', q3: '#a86a12', q4: '#6b7280' }, bg = { q1: '#fbeceb', q2: '#e9eef7', q3: '#fbf1df', q4: '#f0f1f3' };
   const cell = ([k, l, h]) => { const list = open.filter(t => eisQuad(t) === k).sort((a, b) => String(a.due_date || '9999').localeCompare(String(b.due_date || '9999')));
     return `<td style="width:50%;vertical-align:top;background:${bg[k]};border:1px solid #ddd;padding:8px;text-align:right"><div style="font-weight:700;color:${col[k]};font-size:14px">${l} (${list.length})</div><div style="font-size:11px;color:#555;margin-bottom:6px">${h}</div>
-      ${list.map(t => `<div style="background:#fff;border:1px solid #e4e2d8;border-radius:6px;padding:5px 7px;margin-top:5px;font-size:11.5px"><b>${esc(tName(t))}</b> — ${esc(t.client || '')}<br><span style="color:#555">${taskHtml(t, 3)}</span><br><span style="color:#555">${esc(getProcedureNo(t))} · ${esc(t.assignee || '—')} · ${isLate(t) ? '<b style="color:#C2483E">متأخرة</b>' : 'الاستحقاق ' + esc(t.due_date || '—')}${examKindOf(t) ? ' · ' + esc(examKindOf(t)) : ''}${eisManual(t) ? ' · يدوي' : ''}</span></div>`).join('') || '<div style="font-size:11px;color:#888">مفيش</div>'}</td>`; };
+      ${list.map(t => `<div style="background:#fff;border:1px solid #e4e2d8;border-radius:6px;padding:5px 7px;margin-top:5px;font-size:11.5px"><b>${esc(tName(t))}</b> — ${esc(t.client || '')}<br><span style="color:#555">${taskHtml(t, 3)}</span><br><span style="color:#555">${esc(getProcedureNo(t))} · ${isLate(t) ? '<b style="color:#C2483E">متأخرة</b>' : 'الاستحقاق ' + esc(t.due_date || '—')}${examKindOf(t) ? ' · ' + esc(examKindOf(t)) : ''}${eisManual(t) ? ' · يدوي' : ''}</span></div>`).join('') || '<div style="font-size:11px;color:#888">مفيش</div>'}</td>`; };
   const done = rows.length - open.length;
   return `<table style="width:100%;border-collapse:collapse;table-layout:fixed"><tr>${cell(EIS_Q[0])}${cell(EIS_Q[1])}</tr><tr>${cell(EIS_Q[2])}${cell(EIS_Q[3])}</tr></table>${done ? `<p style="font-size:11px;color:#666;margin-top:6px">${done} مهمة منتهية مش داخلة في المصفوفة.</p>` : ''}`;
 }
@@ -8885,7 +8888,7 @@ function dailyReportSections(forPrint) {
     const sum = `<p class="muted" style="margin:4px 0 8px">أعمال على المهام: <b>${a.length}</b> — أعمال خارج المهام: <b>${b.length}</b> (${dwFmt(mins)}) — إجراءات مكتملة: <b>${c.length}</b></p>`;
     const t1 = wrap(`<thead><tr><th>التاريخ</th><th>الممول</th><th>الإجراء</th><th>ما تم</th></tr></thead><tbody>${a.map(x => `<tr><td>${esc(x.date)}</td><td>${esc(x.client)}</td><td>${taskCell(x.t, 3)}</td><td>${esc(x.action)}</td></tr>`).join('') || '<tr><td colspan="4" class="empty">لا توجد بيانات</td></tr>'}</tbody>`);
     const t2 = wrap(`<thead><tr><th>التاريخ</th><th>من</th><th>إلى</th><th>المدة</th><th>نوع العمل</th><th>الممول</th><th>التفاصيل</th></tr></thead><tbody>${b.map(l => `<tr><td>${esc(l.work_date)}</td><td>${esc(l.time_from)}</td><td>${esc(l.time_to)}</td><td>${dwFmt(l.minutes)}</td><td>${esc(l.work_type)}</td><td>${esc(l.client_name || '—')}</td><td>${esc(l.details || '—')}</td></tr>`).join('') || '<tr><td colspan="7" class="empty">لا توجد بيانات</td></tr>'}</tbody>`);
-    const t3 = wrap(`<thead><tr>${active.map(k => `<th>${DAILY_FIELDS[k]}</th>`).join('')}</tr></thead><tbody>${c.map(t => `<tr>${active.map(k => `<td>${k === 'title' ? taskCell(t, 3) : esc(dailyCell(t, k))}</td>`).join('')}</tr>`).join('') || `<tr><td colspan="${active.length}" class="empty">لا توجد بيانات</td></tr>`}</tbody>`);
+    const t3 = wrap(`<thead><tr>${active.map(k => `<th>${DAILY_FIELDS[k]}</th>`).join('')}</tr></thead><tbody>${c.map(t => `<tr>${active.map(k => `<td>${k === 'title' ? taskCell(t, f.fields.employee ? 19 : 3) : esc(dailyCell(t, k))}</td>`).join('')}</tr>`).join('') || `<tr><td colspan="${active.length}" class="empty">لا توجد بيانات</td></tr>`}</tbody>`);
     const box = h => forPrint ? h : `<div class="panel" style="margin-top:14px">${h}</div>`;
     return box(`${head}${sum}<h4 style="margin:8px 0 4px">① الأعمال المسجلة على المهام</h4>${t1}<h4 style="margin:10px 0 4px">② الأعمال خارج المهام</h4>${t2}<h4 style="margin:10px 0 4px">③ الإجراءات المكتملة</h4>${t3}`);
   }).join('');
@@ -8908,7 +8911,7 @@ function exportDailyActivity() {
   const tw = dailyTaskWork(), ow = dailyOutWork(), cw = dailyRows(), emp = new Set(dailyEmployees()), rows = [];
   tw.filter(x => emp.has(x.employee)).forEach(x => rows.push([x.employee, 'عمل على مهمة', x.date, x.client, x.title, '', '', '', x.action]));
   ow.filter(l => emp.has(l.employee_name)).forEach(l => rows.push([l.employee_name, 'خارج المهام', l.work_date, l.client_name, l.work_type, l.time_from, l.time_to, dwFmt(l.minutes), l.details]));
-  cw.filter(t => emp.has(t.assignee)).forEach(t => rows.push([t.assignee, 'إجراء مكتمل', t.completed_date, t.client, taskTxt(t, 3), '', '', '', getCleanNotes(t) || '']));
+  cw.filter(t => emp.has(t.assignee)).forEach(t => rows.push([t.assignee, 'إجراء مكتمل', t.completed_date, t.client, taskTxt(t, 19), '', '', '', getCleanNotes(t) || '']));
   exportRowsExcel('تقرير_إنجازات_الموظفين', ['الموظف', 'النوع', 'التاريخ', 'الممول', 'الإجراء / نوع العمل', 'من', 'إلى', 'المدة', 'التفاصيل'], rows);
 }
 
@@ -9482,18 +9485,18 @@ function gmDailyHtml(d) {
     h += h3(`👤 ${esc(e.n)}`) + T(['النوع', 'الممول', 'الإجراء / العمل', 'التفاصيل'], gmWorkRows(e), '');
   });
   h += h3('⏰ المهام المتأخرة حالياً') + T(['م', 'رقم الإجراء', 'الممول', 'الإجراء', 'المحاسب', 'الاستحقاق', 'متأخرة'],
-    d.late.map((t, i) => `<tr><td>${i + 1}</td><td>${P(t)}</td>${L(esc(t.client || ''))}${L(N(t))}<td>${esc(t.assignee || '—')}</td><td>${esc(t.due_date)}</td><td><b style="color:#b03a2e">${gmDaysSince(t.due_date)} يوم</b></td></tr>`), 'مفيش مهام متأخرة ✓');
+    d.late.map((t, i) => `<tr><td>${i + 1}</td><td>${P(t)}</td>${L(esc(t.client || ''))}${L(taskCell(t, 19))}<td>${esc(t.assignee || '—')}</td><td>${esc(t.due_date)}</td><td><b style="color:#b03a2e">${gmDaysSince(t.due_date)} يوم</b></td></tr>`), 'مفيش مهام متأخرة ✓');
   // 3) المراجعة والاعتماد
   h += H(3, 'المراجعة والاعتماد') + T(['م', 'رقم الإجراء', 'الممول', 'الإجراء', 'المحاسب', 'الحالة', 'مستنية عند', 'من تاريخ', 'من كام يوم'],
-    d.pending.map((x, i) => `<tr><td>${i + 1}</td><td>${P(x.t)}</td>${L(esc(x.t.client || ''))}${L(taskCell(x.t, 9))}<td>${esc(x.t.assignee || '—')}</td><td>${esc(x.t.status)}${stageHtml(x.t)}</td><td>${esc(x.who)}</td><td>${esc(x.since || '—')}</td><td>${x.since ? `<b style="color:${gmDaysSince(x.since) > 2 ? '#b03a2e' : '#1d2a44'}">${gmDaysSince(x.since)}</b>` : '—'}</td></tr>`), 'مفيش مهام مستنية مراجعة أو اعتماد ✓');
+    d.pending.map((x, i) => `<tr><td>${i + 1}</td><td>${P(x.t)}</td>${L(esc(x.t.client || ''))}${L(taskCell(x.t, 25))}<td>${esc(x.t.assignee || '—')}</td><td>${esc(x.t.status)}${stageHtml(x.t)}</td><td>${esc(x.who)}</td><td>${esc(x.since || '—')}</td><td>${x.since ? `<b style="color:${gmDaysSince(x.since) > 2 ? '#b03a2e' : '#1d2a44'}">${gmDaysSince(x.since)}</b>` : '—'}</td></tr>`), 'مفيش مهام مستنية مراجعة أو اعتماد ✓');
   // 4) الفحوصات
   h += H(4, 'الفحوصات') + h3('📅 جلسات النهارده وبكرة') + T(['م', 'التاريخ', 'الممول', 'الإجراء', 'المرحلة', 'المحاسب'],
-    d.sessions.map((t, i) => { const st = EXAM_STATUSES.find(x => x[0] === t.exam.status); return `<tr><td>${i + 1}</td><td><b>${esc(t.exam.session_date)}</b>${t.exam.session_date === d.now ? ' (النهارده)' : ' (بكرة)'}</td>${L(esc(t.client || ''))}${L(N(t))}<td>${esc(st ? st[2] : '—')}${t.exam.committee_no ? ' — لجنة ' + esc(t.exam.committee_no) : ''}${t.exam.court ? ' — ' + esc(t.exam.court) : ''}</td><td>${esc(t.assignee || '—')}</td></tr>`; }), 'مفيش جلسات النهارده أو بكرة')
+    d.sessions.map((t, i) => { const st = EXAM_STATUSES.find(x => x[0] === t.exam.status); return `<tr><td>${i + 1}</td><td><b>${esc(t.exam.session_date)}</b>${t.exam.session_date === d.now ? ' (النهارده)' : ' (بكرة)'}</td>${L(esc(t.client || ''))}${L(taskCell(t, 19))}<td>${esc(st ? st[2] : '—')}${t.exam.committee_no ? ' — لجنة ' + esc(t.exam.committee_no) : ''}${t.exam.court ? ' — ' + esc(t.exam.court) : ''}</td><td>${esc(t.assignee || '—')}</td></tr>`; }), 'مفيش جلسات النهارده أو بكرة')
     + h3('⚠️ مواعيد الطعن (خلال 7 أيام)') + T(['م', 'آخر موعد للطعن', 'المتبقي', 'الممول', 'الإجراء', 'المحاسب'],
-    d.appeals.map((t, i) => `<tr><td>${i + 1}</td><td><b>${esc(t.exam.appeal_deadline)}</b></td><td><b style="color:${t.exam.appeal_deadline < d.now ? '#b03a2e' : '#b9770e'}">${examLeft(t.exam.appeal_deadline)}</b></td>${L(esc(t.client || ''))}${L(N(t))}<td>${esc(t.assignee || '—')}</td></tr>`), 'مفيش مواعيد طعن قريبة');
+    d.appeals.map((t, i) => `<tr><td>${i + 1}</td><td><b>${esc(t.exam.appeal_deadline)}</b></td><td><b style="color:${t.exam.appeal_deadline < d.now ? '#b03a2e' : '#b9770e'}">${examLeft(t.exam.appeal_deadline)}</b></td>${L(esc(t.client || ''))}${L(taskCell(t, 19))}<td>${esc(t.assignee || '—')}</td></tr>`), 'مفيش مواعيد طعن قريبة');
   // 5) الالتزامات الضريبية
   h += H(5, 'الالتزامات الضريبية') + T(['م', 'الإقرار', 'المحاسب', 'آخر ميعاد', 'الحالة'],
-    d.taxes.map((t, i) => `<tr><td>${i + 1}</td>${L(N(t))}<td>${esc(t.assignee || '—')}</td><td>${esc(t.due_date)}</td><td>${t.due_date < d.now ? `<b style="color:#b03a2e">متأخر ${gmDaysSince(t.due_date)} يوم</b>` : `<b style="color:#b9770e">${examLeft(t.due_date)}</b>`}</td></tr>`), 'مفيش إقرارات مستحقة خلال 7 أيام ✓');
+    d.taxes.map((t, i) => `<tr><td>${i + 1}</td>${L(taskCell(t, 19))}<td>${esc(t.assignee || '—')}</td><td>${esc(t.due_date)}</td><td>${t.due_date < d.now ? `<b style="color:#b03a2e">متأخر ${gmDaysSince(t.due_date)} يوم</b>` : `<b style="color:#b9770e">${examLeft(t.due_date)}</b>`}</td></tr>`), 'مفيش إقرارات مستحقة خلال 7 أيام ✓');
   // 6) الحركة المالية
   const f = d.fin, sum = (a, k) => a.reduce((n, x) => n + (Number(x[k]) || 0), 0);
   const fr = [
@@ -9521,14 +9524,14 @@ async function renderGmDaily(el) {
   const work = e => e.st.length + e.sub.length + e.rev.length + e.done.length + e.out.length, st = f.stage.filter(x => x.kind === 'مصروفات الإجراءات'), fee = f.stage.filter(x => x.kind !== 'مصروفات الإجراءات');
   const lateBy = new Set(d.late.map(t => t.assignee)).size, old = d.pending.length ? gmDaysSince(d.pending[0].since) : 0, ap = d.logs.filter(x => x.action === 'final').length;
   const soon = [...d.sessions.map(t => ['جلسة', t.client, t.exam.session_date, t]), ...d.appeals.map(t => ['آخر موعد للطعن', t.client, t.exam.appeal_deadline, t]), ...d.taxes.map(t => [t.tax_label || tName(t), t.client, t.due_date, t])].sort((a, b) => a[2].localeCompare(b[2]));
-  const wait = d.pending.map(x => [tName(x.t), [[x.t.client, x.t.assignee].filter(Boolean).join('، '), taskInfo(x.t, 3, true, '\n')].filter(Boolean).join('\n'), 'second', `عند ${x.who}${x.since ? `، من ${obDays(gmDaysSince(x.since))}` : ''}`, "navigateTo('task-review')"]);
+  const wait = d.pending.map(x => [tName(x.t), [x.t.client, taskInfo(x.t, 3, true, '\n')].filter(Boolean).join('\n'), 'second', `عند ${x.who}${x.since ? `، من ${obDays(gmDaysSince(x.since))}` : ''}`, "navigateTo('task-review')"]);
   el.innerHTML = `<div class="g" data-p="day">${gHead('التقرير اليومي الشامل', `يوم ${esc(gmDayName(day))}`, `<input type="date" aria-label="اليوم" value="${esc(day)}" max="${esc(today)}" onchange="if(this.value){gmDay=this.value;navigateTo('gm-daily')}"><button class="g-b" onclick="gmDay=examAddDays(gmDay,-1);navigateTo('gm-daily')">اليوم السابق</button>${day < today ? `<button class="g-b" onclick="gmDay=cairoToday();navigateTo('gm-daily')">اليوم</button>` : ''}<button class="g-b" onclick="gmDailyExcel()">Excel</button><button class="g-b p" onclick="gmDailyPreview()">معاينة وطباعة</button>`)}
     ${gK4([['مهام اكتملت', d.done.length, `مهام جديدة: ${d.created.length}، اعتمدت: ${ap}`], ['الحضور', d.present === null ? '—' : `${d.present} من ${d.emps.length}`, `ساعات الحضور: ${Math.round(d.emps.reduce((n, e) => n + mins(e), 0) / 60)}`], ['بانتظار المراجعة والاعتماد', d.pending.length, old ? `أقدمها من ${obDays(old)}` : 'حتى الآن'], ['متأخرة حاليًا', d.late.length, d.late.length ? `عدد المحاسبين: ${lateBy}` : 'لا يوجد']])}
     <div style="margin-bottom:18px">${gBox('أداء الموظفين في اليوم', gLink('أداء الموظفين', "navigateTo('rep-home')"), gTable([['الموظف'], ['الحضور والانصراف'], ['ساعات الحضور', 'c hm'], ['أعمال على مهام', 'c hm'], ['مكتملة', 'c'], ['للمراجعة', 'c hm'], ['خارج المهام', 'c hm'], ['متأخرة', 'c hm'], ['', 'n']],
       d.emps.map((e, i) => gRow(`<b>${esc(e.n)}</b>`, [att(e), 'm'], [H(mins(e)), 'c hm'], [e.st.length || '—', 'c hm'], [e.done.length || '—', 'c'], [e.sub.length || '—', 'c hm'], [H(min(e.out)), 'c hm'], [e.late.length || '—', e.late.length ? 'c hm neg' : 'c hm'], [work(e) ? gLink('التفاصيل', `gmEmpOpen(${i})`) : '<span class="m">لا يوجد عمل مسجل</span>', 'n'])), 'لا يوجد موظفين'))}</div>
     <div class="g-r e">${gBox('الحركة المالية في اليوم', gLink('الإدارة المالية', "navigateTo('fin-home')"), gTable([['البند'], ['العدد', 'c'], ['المبلغ', 'n']], [['الفواتير', f.inv, 'total'], ['التوريدات', f.rec, 'amount'], ['مصروفات الإجراءات', st, 'amount'], ['رسوم الإجراءات', fee, 'amount'], ['أذون الصرف', f.disb, 'amount'], ['مصروفات المكتب', f.office, 'amount']].map(([l, a, k]) => gRow(l, [a.length || '—', 'c'], [a.length ? fmtMoney(sum(a, k)) : '—', 'n']))))}
       ${gBox('مواعيد خلال 7 أيام', gLink('الإدارة الضريبية', "navigateTo('tax-home')"), gTable([['البند'], ['الميعاد', 'n']], soon.slice(0, 6).map(([l, c, dt, t]) => gRow(`${gLink(`<b>${esc(t.exam && isExamTask(t.title) ? `${l}: ${tName(t)}` : l)}</b>`, `openStagesModal('${esc(t.id)}')`)}<small>${escNl([c, taskInfo(t, 3, true, '\n')].filter(Boolean).join('\n'))}</small>`, [gDot(dt < today ? 'bad' : 'second', gDay(dt)), 'n'])), 'لا توجد مواعيد قريبة') + (soon.length > 6 ? `<p class="m" style="margin:8px 0 4px">وعدد ${soon.length - 6} مواعيد أخرى في معاينة التقرير</p>` : ''))}</div>
-    <div class="g-r e">${gBox('المهام المتأخرة', gLink('متابعة اليوم', "navigateTo('tasks-today')"), gTable([['المهمة'], ['التأخير', 'n']], d.late.slice(0, 6).map(t => gRow(`${task(t)}<small>${escNl([[t.client, t.assignee].filter(Boolean).join('، '), taskInfo(t, 3, true, '\n')].filter(Boolean).join('\n'))}</small>`, [gDot('bad', obDays(gmDaysSince(t.due_date))), 'n'])), 'لا توجد مهام متأخرة') + gMore(d.late.length - 6, "navigateTo('tasks-today')"))}
+    <div class="g-r e">${gBox('المهام المتأخرة', gLink('متابعة اليوم', "navigateTo('tasks-today')"), gTable([['المهمة'], ['التأخير', 'n']], d.late.slice(0, 6).map(t => gRow(`${task(t)}<small>${escNl([t.client, taskInfo(t, 3, true, '\n')].filter(Boolean).join('\n'))}</small>`, [gDot('bad', obDays(gmDaysSince(t.due_date))), 'n'])), 'لا توجد مهام متأخرة') + gMore(d.late.length - 6, "navigateTo('tasks-today')"))}
       ${gBox('بانتظار المراجعة والاعتماد', gLink('المراجعة والاعتماد', "navigateTo('task-review')"), gTable([['المهمة'], ['الحالة', 'n']], wait.slice(0, 6).map(([t, sub, c, s2, js]) => gRow(`${gLink(`<b>${esc(t)}</b>`, js)}<small>${escNl(sub)}</small>`, [gDot(c, esc(s2)), 'n'])), 'لا توجد مهام منتظرة') + gMore(wait.length - 6, "navigateTo('task-review')"))}</div>
     <p class="muted">أداء الموظفين والحركة المالية عن اليوم المختار. المتأخرات والمراجعة والمواعيد حسب موقف اليوم ${gDay(today)}.</p></div>`;
 }
@@ -9551,10 +9554,10 @@ function gmDailyExcel() {
     e.out.forEach(l => det.push([e.n, 'خارج المهام', l.client_name, '', l.work_type, `${hm(l.time_from)}–${hm(l.time_to)} ${dwFmt(l.minutes)} ${l.details || ''}`]));
   });
   add('تفاصيل العمل', ['الموظف', 'النوع', 'الممول', 'رقم الإجراء', 'الإجراء / العمل', 'التفاصيل'], det);
-  add('المتأخرة', ['رقم الإجراء', 'الممول', 'الإجراء', 'المحاسب', 'الاستحقاق', 'أيام التأخير'], d.late.map(t => [getProcedureNo(t), t.client, taskTxt(t, 3), t.assignee, t.due_date, gmDaysSince(t.due_date)]));
-  add('المراجعة والاعتماد', ['رقم الإجراء', 'الممول', 'الإجراء', 'المحاسب', 'الحالة', 'مستنية عند', 'من تاريخ', 'من كام يوم'], d.pending.map(x => [getProcedureNo(x.t), x.t.client, taskTxt(x.t, 1), x.t.assignee, x.t.status, x.who, x.since, gmDaysSince(x.since)]));
-  add('الفحوصات', ['النوع', 'التاريخ', 'الممول', 'الإجراء', 'المحاسب'], [...d.sessions.map(t => ['جلسة', t.exam.session_date, t.client, taskTxt(t, 3), t.assignee]), ...d.appeals.map(t => ['آخر موعد للطعن', t.exam.appeal_deadline, t.client, taskTxt(t, 3), t.assignee])]);
-  add('الالتزامات الضريبية', ['الإقرار', 'المحاسب', 'آخر ميعاد', 'الحالة'], d.taxes.map(t => [taskTxt(t, 3), t.assignee, t.due_date, t.due_date < d.now ? 'متأخر' : examLeft(t.due_date)]));
+  add('المتأخرة', ['رقم الإجراء', 'الممول', 'الإجراء', 'المحاسب', 'الاستحقاق', 'أيام التأخير'], d.late.map(t => [getProcedureNo(t), t.client, taskTxt(t, 19), t.assignee, t.due_date, gmDaysSince(t.due_date)]));
+  add('المراجعة والاعتماد', ['رقم الإجراء', 'الممول', 'الإجراء', 'المحاسب', 'الحالة', 'مستنية عند', 'من تاريخ', 'من كام يوم'], d.pending.map(x => [getProcedureNo(x.t), x.t.client, taskTxt(x.t, 17), x.t.assignee, x.t.status, x.who, x.since, gmDaysSince(x.since)]));
+  add('الفحوصات', ['النوع', 'التاريخ', 'الممول', 'الإجراء', 'المحاسب'], [...d.sessions.map(t => ['جلسة', t.exam.session_date, t.client, taskTxt(t, 19), t.assignee]), ...d.appeals.map(t => ['آخر موعد للطعن', t.exam.appeal_deadline, t.client, taskTxt(t, 19), t.assignee])]);
+  add('الالتزامات الضريبية', ['الإقرار', 'المحاسب', 'آخر ميعاد', 'الحالة'], d.taxes.map(t => [taskTxt(t, 19), t.assignee, t.due_date, t.due_date < d.now ? 'متأخر' : examLeft(t.due_date)]));
   const f = d.fin; add('الحركة المالية', ['النوع', 'المرجع', 'الممول / الموظف', 'البيان', 'المبلغ'], [
     ...f.inv.map(i => ['فاتورة', i.invoice_no, i.client_name, i.period_label || '', Number(i.total) || 0]), ...f.rec.map(x => ['إذن توريد', x.receipt_no, x.client_name, x.mode === 'procedure' ? 'مقابل إجراء ' + (x.procedure_no || '') : 'تحت الحساب', Number(x.amount) || 0]),
     ...f.stage.map(x => [x.kind === 'مصروفات الإجراءات' ? 'مصروف إجراء' : 'رسوم إجراء', [x.procedure, taskRef('', x.procedure, '', '\n')].filter(Boolean).join('\n'), x.client, `${x.description} — ${x.employee}`, x.amount]),
@@ -9722,7 +9725,7 @@ setInterval(() => { if (currentUser && document.visibilityState === 'visible' &&
 /* ── جدول السجلات الناقصة (في النافذة وفي الصفحة المجمّعة) ── */
 let dqShown = [];
 // تفاصيل المهمة تحت اسمها: الحالة والمرحلة والمراجع
-const dqInfo = (k, t) => DQ_T.includes(k) && t ? `<div class="muted" style="margin-top:3px;font-size:12px;line-height:1.7">${taskHtml(t, 3, false)}</div>` : '';
+const dqInfo = (k, t) => DQ_T.includes(k) && t ? `<div class="muted" style="margin-top:3px;font-size:12px;line-height:1.7">${taskHtml(t, 3, false)}${tvCan(t) ? `<div><span class="tv-l tv-u" role="button" tabindex="0" data-tv="${esc(t.id)}">استعراض المهمة</span></div>` : ''}</div>` : '';
 const dqJobInfo = j => DQ_T.includes(j.kind) ? dqInfo(j.kind, tasks.find(t => String(t.id) === String(j.rec_id))) : '';
 function dqTable(items) {
   items = examGroup(items, x => DQ_T.includes(x.k) ? x.r : null); dqShown = items; const cap = dqAll ? items.length : 100;
@@ -11050,7 +11053,7 @@ function openTaxData(id, finishing = false) {
   const date = k => `<input type="date" id="tx_${k}" value="${esc(d[k] || '')}" ${dis}>`;
   const cell = (l, h) => `<div class="form-group" style="flex:1 1 150px;margin:0"><label>${l}</label>${h}</div>`;
   const parts = TAX_PARTS[t.tax_kind].map(([k, label]) => `<div style="border:1px solid #e5e0d5;border-radius:10px;padding:10px;margin-top:10px"><b>${label}</b><div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:6px">${cell('المبلغ', money(k))}${cell('المسدد', money(k + '_paid'))}${cell('تاريخ السداد', date(k + '_date'))}</div></div>`).join('');
-  openVModal('taxForm', '🧾 بيانات الإقرار', `<div class="dep-box" style="display:block;background:#f3f0ea"><b>${esc(tName(t))}</b><div class="muted">${esc(getProcedureNo(t))} | المحاسب: ${esc(t.assignee || '—')} | آخر ميعاد: ${esc(t.due_date || '—')}<br>${taskHtml(t, 3)}</div></div>
+  openVModal('taxForm', '🧾 بيانات الإقرار', `<div class="dep-box" style="display:block;background:#f3f0ea"><b>${esc(tName(t))}</b><div class="muted">${esc(getProcedureNo(t))} | المحاسب: ${esc(t.assignee || '—')} | آخر ميعاد: ${esc(t.due_date || '—')}<br>${taskHtml(t, 19)}</div></div>
     ${finishing ? '<p style="color:var(--red);margin-top:10px"><b>قبل إنهاء المهمة يرجى كتابة تاريخ إرسال الإقرار.</b></p>' : ''}
     <div class="form-group" style="margin-top:12px"><label>تاريخ إرسال الإقرار *</label>${date('sent_date')}</div>
     ${parts}
@@ -11354,7 +11357,7 @@ function obMonthHtml() {
     : `<div class="panel ob-wrap"><table class="ob-grid"><thead><tr><th>الممول</th>${d.cols.map(k => { const l = d.inMonth.filter(t => t.tax_kind === k); return `<th>${esc(OB_SHORT[k])}<small>${esc(obHead(k, l))}</small>${obBar(l, 5)}</th>`; }).join('')}</tr></thead><tbody>
       ${d.groups.map(g => { const la = obCount(g.list, 'la'); return `<tr class="ob-g"><td colspan="${d.cols.length + 1}"><bdi>${esc(g.acc)}</bdi><span>${g.clients.length} ممول · خلص ${obCount(g.list, 'ok')} من ${g.list.length}${la ? ` · <b style="color:#a5322a">متأخر ${la}</b>` : ''}</span></td></tr>`
         + g.clients.map(([n, l]) => `<tr><td><button type="button" class="ob-name" data-c="${esc(n)}" onclick="obGo({client:this.dataset.c,year:obF.month.slice(0,4)})" title="سنة الممول كاملة">${esc(n)}</button></td>${d.cols.map(k => { const c = l.filter(t => t.tax_kind === k); return `<td>${c.length ? c.map(obCell).join('') : obF.st ? '' : obEmpty(n, k, g.acc, d)}</td>`; }).join('')}</tr>`).join(''); }).join('')}</tbody></table></div>`;
-  const late = !d.late.length || obF.st ? '' : `<div class="panel" style="border-right:4px solid var(--red);margin-top:14px"><h2>متأخر من شهور قبل كده (${d.late.length})</h2>${vTable(['الممول', 'الالتزام', 'المحاسب', 'آخر ميعاد', 'التأخير', ''], d.late.map(t => `<tr><td style="text-align:right"><b>${esc(t.client)}</b></td><td>${taskCell(t, 3)}</td><td>${esc(obAcc(t))}</td><td>${esc(t.due_date)}</td><td><b style="color:var(--red)">${esc(obText(t))}</b></td><td><button class="btn-ghost btn-sm" onclick="openTaxData('${esc(t.id)}')">🧾 بيانات الإقرار</button></td></tr>`), '')}</div>`;
+  const late = !d.late.length || obF.st ? '' : `<div class="panel" style="border-right:4px solid var(--red);margin-top:14px"><h2>متأخر من شهور قبل كده (${d.late.length})</h2>${vTable(['الممول', 'الالتزام', 'المحاسب', 'آخر ميعاد', 'التأخير', ''], d.late.map(t => `<tr><td style="text-align:right"><b>${esc(t.client)}</b></td><td>${taskCell(t, 19)}</td><td>${esc(obAcc(t))}</td><td>${esc(t.due_date)}</td><td><b style="color:var(--red)">${esc(obText(t))}</b></td><td><button class="btn-ghost btn-sm" onclick="openTaxData('${esc(t.id)}')">🧾 بيانات الإقرار</button></td></tr>`), '')}</div>`;
   return filters + sum + grid + late;
 }
 
@@ -11510,7 +11513,7 @@ function obReport() {
   const cell = l => l.length ? l.map(obPill).join('<br>') : '—';
   return { title, html: OB_PDF_CSS + head(title) + ecRlm(voucherMeta([['شهر الاستحقاق', obMonthName(obF.month)], ['المحاسب', who || 'كل المحاسبين'], ['خلص', `${obCount(d.list, 'ok')} من ${d.list.length}`], ['ناقص سداد أو بيانات', String(obCount(d.list, 'pay'))], ['لسه في الميعاد', String(obCount(d.list, 'op'))], ['متأخر', String(obCount(d.list, 'la'))]])
     + `<table class="ob-pdf"><thead><tr><th>الممول</th>${d.cols.map(k => `<th>${esc(OB_SHORT[k])}<div style="font-weight:400;font-size:9.5px">${esc(obHead(k, d.inMonth.filter(t => t.tax_kind === k)))}</div></th>`).join('')}</tr></thead><tbody>${d.groups.map(g => `<tr class="g"><td colspan="${d.cols.length + 1}"><bdi>${esc(g.acc)}</bdi> — خلص ${obCount(g.list, 'ok')} من ${g.list.length}</td></tr>${g.clients.map(([n, l]) => `<tr><td style="text-align:right"><b>${esc(n)}</b></td>${d.cols.map(k => `<td>${cell(l.filter(t => t.tax_kind === k))}</td>`).join('')}</tr>`).join('')}`).join('')}</tbody></table>`
-    + (d.late.length && !obF.st ? `<h3 style="margin:14px 0 6px">متأخر من شهور قبل كده</h3><table class="ob-pdf"><thead><tr>${['الممول', 'الالتزام', 'المحاسب', 'آخر ميعاد', 'التأخير'].map(h => `<th>${h}</th>`).join('')}</tr></thead><tbody>${d.late.map(t => `<tr><td style="text-align:right">${esc(t.client)}</td><td>${taskCell(t, 3)}</td><td>${esc(obAcc(t))}</td><td>${esc(t.due_date)}</td><td>${obPill(t)}</td></tr>`).join('')}</tbody></table>` : '')),
+    + (d.late.length && !obF.st ? `<h3 style="margin:14px 0 6px">متأخر من شهور قبل كده</h3><table class="ob-pdf"><thead><tr>${['الممول', 'الالتزام', 'المحاسب', 'آخر ميعاد', 'التأخير'].map(h => `<th>${h}</th>`).join('')}</tr></thead><tbody>${d.late.map(t => `<tr><td style="text-align:right">${esc(t.client)}</td><td>${taskCell(t, 19)}</td><td>${esc(obAcc(t))}</td><td>${esc(t.due_date)}</td><td>${obPill(t)}</td></tr>`).join('')}</tbody></table>` : '')),
     opts: { wide: true, ...(!obSeesAll() ? { to: gm ? gm.name : '' } : {}) } };
 }
 function obIssue(kind) {
@@ -11577,7 +11580,7 @@ function openGuide(id, finishing = false) {
   }
   const part = ([k, label]) => g[k].length ? `<h3 style="margin:14px 0 6px">${label} <span class="muted" style="font-size:12px">(${guideCount(g, k)})</span></h3><div class="tablewrap"><table><thead><tr><th style="width:40px">م</th><th style="text-align:right">${GUIDE_COL[k]}</th><th style="width:56px">تم</th></tr></thead><tbody>${g[k].map((x, i) =>
     `<tr><td><b>${i + 1}</b></td><td style="text-align:right"><label for="gd_${k}_${i}" style="cursor:pointer">${esc(x.t)}</label>${x.x ? ' <span class="pill" style="font-size:11px">خاص بالمهمة</span>' : ''}</td><td><input type="checkbox" id="gd_${k}_${i}" style="width:auto" data-k="${k}" data-i="${i}" ${x.d ? 'checked' : ''} ${ed ? '' : 'disabled'}></td></tr>`).join('')}</tbody></table></div>` : '';
-  openVModal('guideForm', '📘 دليل الإجراء', `<div class="dep-box" style="display:block;background:#f3f0ea"><b>${esc(t.client)}</b> — ${taskCell(t, 3)}<div class="muted">${esc(getProcedureNo(t))} | المحاسب: ${esc(t.assignee || '—')}</div></div>
+  openVModal('guideForm', '📘 دليل الإجراء', `<div class="dep-box" style="display:block;background:#f3f0ea"><b>${esc(t.client)}</b> — ${taskCell(t, 3)}<div class="muted">${esc(getProcedureNo(t))}</div></div>
     ${finishing ? '<p style="color:var(--red);margin-top:10px"><b>قبل ما تنهي المهمة اكتب بيانات مستند الإنهاء.</b></p>' : ''}
     ${GUIDE_PARTS.map(part).join('')}
     ${ed ? `<div style="margin-top:10px"><button class="btn-ghost btn-sm" type="button" onclick="openGuideAdd('${t.id}')">＋ إضافة مستند أو خطوة للدليل</button></div>` : ''}
@@ -12221,8 +12224,8 @@ function exportRatingWeights() {
 }
 
 /* ═══════════════════ المراجعة والاعتماد النهائي ═══════════════════ */
-/* شكل المهمة الموحّد في كل مكان: الاسم، وتحته سطر سنوات الفحص (للفحص بس)، وسطر الحالة ومعاها مرحلة الفحص أو خلص فين، وسطر المراجع.
-   who: 1 المراجع، 2 الحالة، 3 الاتنين، و4 تشيل السنوات، و8 تشيل المرحلة (اللي ليه خانة لوحده في الجدول مايتكررش).
+/* شكل المهمة الموحّد في كل مكان: الاسم، وتحته سطر سنوات الفحص (للفحص بس)، وسطر الحالة ومعاها مرحلة الفحص أو خلص فين، وسطر المحاسب، وسطر المراجع. والاسم نفسه بيفتح «استعراض المهمة».
+   who: 1 المحاسب والمراجع، 2 الحالة، 3 الاتنين، و4 تشيل السنوات، و8 تشيل المرحلة، و16 تشيل المحاسب (اللي ليه خانة لوحده في الجدول مايتكررش).
    الجدول اللي فيه خانة «الحالة»: المرحلة بتتكتب تحت الحالة نفسها بـ statusCell، والاسم بياخد 8.
    gaps = false: من غير «غير مسجلة» (صفحة استكمال البيانات بتعرض الناقص لوحده)، إلا «خلص» فبتظهر دايمًا تحت «مكتمل» */
 const noRev = t => hasReview && !isTaxPosProc(t) ? 'غير محدد' : '';
@@ -12237,6 +12240,7 @@ const statusCell = t => `<span class="pill ${statusClass(t)}">${esc(t.status)}</
 const taskLines = (t, who = 0, gaps = true) => {
   const ex = isExamTask(t.title), y = examYears(t.exam || {}), miss = x => gaps ? x + ': غير مسجلة' : '';
   return [ex && !(who & 4) ? (y === '—' ? miss('سنوات الفحص') : 'سنوات الفحص: ' + y) : '', who & 2 ? 'الحالة: ' + (t.status || '—') : '', who & 8 ? '' : stageTxt(t, gaps || !isOpen(t)),
+    who & 1 && !(who & 16) && (t.assignee || (gaps && noRev(t))) ? 'المحاسب: ' + (t.assignee || 'غير محدد') : '',
     who & 1 && (t.reviewer || (gaps && noRev(t))) ? 'المراجع: ' + (t.reviewer || noRev(t)) : ''].filter(Boolean);
 };
 /* ترتيب الفحوصات في كل مكان: الشركة، وبعدها الدخل ثم المضافة ثم المرتبات ثم الدمغة ثم الباقي، وسنوات كل ضريبة تحت بعض.
@@ -12255,7 +12259,35 @@ const escNl = x => esc(x).replace(/\n/g, ' <br>');
 const taskInfo = (t, who, gaps, sep = ' · ') => taskLines(t, who, gaps).join(sep);
 const taskHtml = (t, who, gaps) => taskLines(t, who, gaps).map(x => x.startsWith('سنوات') ? `<span style="white-space:nowrap">${esc(x)}</span>` : esc(x)).join(' <br>');
 const taskTxt = (t, who, sep = ' · ') => tName(t) + taskLines(t, who).map(x => sep + x).join('');      // نص: القوايم والإكسل
-const taskCell = (t, who) => { const i = taskHtml(t, who); return esc(tName(t)) + (i ? `<div class="muted" style="margin-top:3px;font-size:12px;line-height:1.7">${i}</div>` : ''); };
+const taskCell = (t, who) => { const i = taskHtml(t, who); return tvName(t) + (i ? `<div class="muted" style="margin-top:3px;font-size:12px;line-height:1.7">${i}</div>` : ''); };
+/* استعراض المهمة: قراءة بس، بيفتح من اسم المهمة أو زرار «استعراض». المدير العام لكل المهام، والموظف لمهامه واللي هو مراجعها والمسموح له يشوفه */
+const tvCan = t => !!t && !!t.id && !!currentUser && !outLocked() && tpmTask(t, pcan('tasks-all'));
+const tvName = t => tvCan(t) ? `<span class="tv-l" role="button" tabindex="0" data-tv="${esc(t.id)}">${esc(tName(t))}</span>` : esc(tName(t));
+const tvBtn = t => tvCan(t) ? `<button class="btn-ghost btn-sm" type="button" onclick="taskView('${esc(t.id)}')">👁 استعراض</button>` : '';
+['click', 'keydown'].forEach(ev => document.addEventListener(ev, e => {
+  const x = e.target.closest && e.target.closest('#mainContent [data-tv]'); if (!x || (ev === 'keydown' && e.key !== 'Enter')) return;
+  e.preventDefault(); taskView(x.dataset.tv);
+}));
+function taskView(id) {
+  if (attLocked() || susFull()) return navigateTo('my-tasks');
+  if (outLocked()) return outTry(id);
+  const t = tasks.find(x => String(x.id) === String(id)); if (!tvCan(t)) return denied();
+  const e = t.exam || {}, ex = isExamTask(t.title), g = hasGuides ? guideOf(t) : null, st = getTaskStages(t), c = isGM() ? activeClaim(t.id) : null, cyc = ex && !isTaxPosProc(t) && tpmOk(t.client, 'cycle'), pp = e.people || {};
+  const row = (k, v) => v ? `<div><small>${k}</small><b>${v}</b></div>` : '', T = v => esc(v || ''), miss = '<span style="color:var(--red)">غير مسجل</span>', box = (h, x) => x ? `<h3>${h}</h3>${x}` : '';
+  openVModal('tvM', '👁 استعراض المهمة', `<div class="tv"><div class="tv-h"><div><div class="tv-t">${esc(tName(t))}</div><div>${esc(t.client || '')}</div><small>${esc([getProcedureNo(t), t.category].filter(Boolean).join(' · '))}</small></div><div>${statusCell(t)}${isLate(t) ? '<div style="margin-top:4px"><span class="pill p-late">متأخرة</span></div>' : ''}</div></div>
+    <div class="tv-g">${row('المحاسب', T(t.assignee) || (noRev(t) ? miss : ''))}${row('المراجع', T(t.reviewer) || (noRev(t) ? miss : ''))}
+      ${ex ? row('سنوات الفحص', examYears(e) === '—' ? miss : T(examYears(e))) + row('نوع الضريبة', T(examTypeOf(e)) || miss) + row('نوع الفحص', T(examMethodLabel(e))) : ''}
+      ${row('تاريخ الإضافة', T(t.created_date))}${row('تاريخ الاستحقاق', T(t.due_date))}${row('تاريخ الإنجاز', isOpen(t) ? '' : T(t.completed_date) || miss)}${row('الأولوية', T(t.priority))}
+      ${ex && isOpen(t) ? row('ميعاد الجلسة', T(e.session_date)) + row('آخر ميعاد للطعن', T(e.appeal_deadline)) : ''}
+      ${g && g.docs.length ? row('المستندات', `استلمنا ${ecGot(g.docs)[0]} من ${ecGot(g.docs)[1]}`) : ''}
+      ${cyc ? row('ورقة العمل', e.ws ? (e.ws.done ? 'كاملة' : 'مسودة') : 'لسه ما اتكتبتش') + row('تقرير الفحص', e.report ? (e.report.at ? 'اتكتب' : 'مسودة') : 'لسه ما اتكتبش') : ''}
+      ${c ? row('المطالبة', `${T(c.claim_no)} · ${esc(claimSt(c)[0])}`) : ''}</div>
+    ${box('مسؤولين مراحل الفحص', pp.main ? vTable(['المرحلة', 'المحاسب', 'المراجع'], EP_PARTS.map(([k, l]) => { const p = pp[k] || pp.main; return `<tr><td>${l}</td><td>${esc(p[0] || '—')}</td><td>${esc(p[1] || '—')}</td></tr>`; })) : '')}
+    ${box('ملاحظات', getCleanNotes(t) ? `<p style="white-space:pre-wrap;margin:0">${esc(getCleanNotes(t))}</p>` : '')}
+    ${box(`ما تم في المهمة (${st.length})`, vTable(['التاريخ', 'ما تم', 'المستندات', 'بواسطة'], st.slice().sort((a, b) => String(b.date || '').localeCompare(String(a.date || ''))).map(s => `<tr><td style="white-space:nowrap">${esc(s.date || '—')}</td><td>${esc([s.action, s.notes].filter(Boolean).join(' — ') || '—')}</td><td>${esc(s.documents || '—')}</td><td>${esc(s.by || '—')}</td></tr>`), 'لسه مفيش مراحل مسجلة'))}
+    ${reviewLog(t).length ? `<div style="margin-top:16px">${reviewLogHtml(t)}</div>` : ''}
+    <div class="actions tv-a" onclick="if(event.target.closest('button'))document.getElementById('tvM')?.remove()">${stagesBtn(t, true)}${canEditTask(t) && canEditForm(t) ? ` <button class="btn-ghost btn-sm" type="button" onclick="editTask('${esc(t.id)}')">✏️ تعديل</button>` : ''}</div></div>`, 820);
+}
 const taskOpt = t => `${esc(getProcedureNo(t))} — ${esc(taskTxt(t, 3))}`;
 // سجل محفوظ فيه رقم المهمة بس (مطالبة، مكافأة، مصروف): بيجيب تفاصيل المهمة الحالية
 const taskFind = (id, no) => tasks.find(x => (id && String(x.id) === String(id)) || (no && x.procedure_no === no));
@@ -12291,7 +12323,7 @@ function renderTaskReview(el) {
     ${isGM() ? '' : box('⏳ عند المدير العام', get(t => t.status === ST_FIN && (all || isReviewer(t))), '')}
     ${box('📋 مهام شغالة انت مراجعها', get(t => isOpen(t) && t.status !== ST_REV && t.status !== ST_FIN && isReviewer(t)), '')}`;
 }
-const reviewHead = t => `<div class="dep-box" style="display:block;background:#f3f0ea;margin-bottom:12px"><div><b>${esc(t.client)}</b> — ${esc(tName(t))}</div><div class="muted">${taskHtml(t, 3)}</div><div class="muted">${esc(getProcedureNo(t))} | المحاسب: ${esc(t.assignee)} | الاستحقاق: ${esc(t.due_date || '—')}</div>${getCleanNotes(t) ? `<div class="muted">${esc(getCleanNotes(t))}</div>` : ''}${guideLine(t)}${taxLine(t)}${reviewLogHtml(t)}</div>`;
+const reviewHead = t => `<div class="dep-box" style="display:block;background:#f3f0ea;margin-bottom:12px"><div><b>${esc(t.client)}</b> — ${esc(tName(t))}</div><div class="muted">${taskHtml(t, 3)}</div><div class="muted">${esc(getProcedureNo(t))} | الاستحقاق: ${esc(t.due_date || '—')}</div>${getCleanNotes(t) ? `<div class="muted">${esc(getCleanNotes(t))}</div>` : ''}${guideLine(t)}${taxLine(t)}${reviewLogHtml(t)}</div>`;
 const reviewNote = '<div class="form-group"><label>ملاحظات (إجبارية عند الإرجاع)</label><textarea id="rvNote" maxlength="1000"></textarea></div>';
 function openReview(id) {
   const t = tasks.find(x => x.id === id); if (!canReview(t)) return denied();
@@ -14966,7 +14998,7 @@ async function renderTaxHome(el) {
   const d = taxHomeData(), mn = gMonth(taxMonth), n = s => obCount(d.inM, s), old = d.late.filter(t => t.due_date.slice(0, 7) < taxMonth).length, rx = k => d.rx.filter(r => r.kind === k).length, ob = routeAllowed('obligations');
   const bar = l => `<div class="g-o">${TAX_HOME_ST.map(([s, c]) => { const v = obCount(l, s); return v ? `<span style="flex:${v};background:var(--${c})"></span>` : ''; }).join('')}</div>`;
   const cells = l => `<td class="c">${l.length}</td>${TAX_HOME_ST.map(([s]) => { const v = obCount(l, s); return `<td class="c${s === 'la' && v ? ' neg' : ''}${s === 'pay' || s === 'op' ? ' hm' : ''}">${v}</td>`; }).join('')}<td class="n hm">${bar(l)}</td>`;
-  const todo = [...d.late.slice(0, 4).map(t => [tName(t), [[t.client, obAcc(t)].filter(Boolean).join('، '), taskInfo(t, 3, true, '\n')].filter(Boolean).join('\n'), 'bad', obText(t), `openTaxData('${esc(t.id)}')`]),
+  const todo = [...d.late.slice(0, 4).map(t => [tName(t), [[t.client, obAcc(t)].filter(Boolean).join('، '), taskInfo(t, 19, true, '\n')].filter(Boolean).join('\n'), 'bad', obText(t), `openTaxData('${esc(t.id)}')`]),
     ...(d.late.length > 4 ? [['التزامات متأخرة أخرى', 'في جدول الالتزامات', 'bad', String(d.late.length - 4), "obGo({st:'la',client:''})"]] : []),
     ...d.missed.slice(0, 2).map(r => [r.kind, [r.client, r.assignee].filter(Boolean).join('، '), 'second', examLeft(r.date), "navigateTo('exam-sessions')"]),
     ...(d.sap ? [['متابعة منظومة الساب', `متابعة ${sapDayName(sapChecks[0])}`, 'second', `باقي ${d.sap} ممول`, "sapTab='task';sapDay=sapChecks[0];navigateTo('sap-check')"]] : [])];
@@ -15004,13 +15036,13 @@ function renderTasksHome(el) {      // مهام تجديد المستندات ا
   const wait = open.filter(t => t.status === 'بانتظار مستندات').length, rev = tasks.filter(t => t.status === ST_REV || t.status === ST_FIN), mine = tasks.filter(needsMe), doneToday = tasks.filter(t => t.status === 'مكتمل' && t.completed_date === today).length;
   const by = {}; open.forEach(t => { const k = t.assignee || 'من غير محاسب'; by[k] = (by[k] || 0) + 1; });
   const load = Object.entries(by).sort((a, b) => b[1] - a[1]), go = id => `openStagesModal('${esc(id)}')`, st = t => gDot(t.status === ST_REV || t.status === ST_FIN ? 'accent' : t.status === 'بانتظار مستندات' ? 'muted' : 'second', esc(t.status));
-  const todo = [...mine.slice(0, 4).map(t => [tName(t), [[t.client, t.assignee].filter(Boolean).join('، '), taskInfo(t, 3, true, '\n')].filter(Boolean).join('\n'), 'second', canFinal(t) ? 'بانتظار اعتمادك' : 'بانتظار مراجعتك', "navigateTo('task-review')"]),
+  const todo = [...mine.slice(0, 4).map(t => [tName(t), [t.client, taskInfo(t, 3, true, '\n')].filter(Boolean).join('\n'), 'second', canFinal(t) ? 'بانتظار اعتمادك' : 'بانتظار مراجعتك', "navigateTo('task-review')"]),
     ...(mine.length > 4 ? [['مهام أخرى بانتظارك', 'في المراجعة والاعتماد', 'second', String(mine.length - 4), "navigateTo('task-review')"]] : []),
-    ...late.slice(0, 5).map(t => [tName(t), [[t.client, t.assignee].filter(Boolean).join('، '), taskInfo(t, 3, true, '\n')].filter(Boolean).join('\n'), 'bad', `متأخرة ${obDays(gmDaysSince(t.due_date))}`, go(t.id)]),
+    ...late.slice(0, 5).map(t => [tName(t), [t.client, taskInfo(t, 3, true, '\n')].filter(Boolean).join('\n'), 'bad', `متأخرة ${obDays(gmDaysSince(t.due_date))}`, go(t.id)]),
     ...(late.length > 5 ? [['مهام متأخرة أخرى', 'في متابعة اليوم', 'bad', String(late.length - 5), "navigateTo('tasks-today')"]] : [])];
   el.innerHTML = `<div class="g" data-p="tasks">${gHead('المهام', `موقف المهام حتى ${gDay(today)}`, `<button class="g-b" onclick="gExport('المهام')">تصدير</button><button class="g-b" onclick="openMyTasksReport()">تقرير المهام</button>${pcan('tasks-all', 'e') ? '<button class="g-b p" onclick="openForm()">إضافة مهمة</button>' : ''}`)}
     ${gK4([['المهام المفتوحة', open.length, wait ? `منها ${wait} بانتظار مستندات` : 'لا يوجد ما ينتظر مستندات'], ['مستحقة اليوم', open.filter(t => t.due_date === today).length, `اكتمل اليوم: ${doneToday}`], ['متأخرة', late.length, late.length ? `أقدمها من ${obDays(gmDaysSince(late[0].due_date))}` : 'لا يوجد متأخرات'], ['للمراجعة والاعتماد', rev.length, `بانتظارك: ${mine.length}`]])}
-    <div class="g-r">${gBox('مستحقة اليوم وغدًا', routeAllowed('tasks-today') ? gLink('متابعة اليوم', "navigateTo('tasks-today')") : '', gTable([['المهمة'], ['المحاسب', 'hm'], ['الاستحقاق'], ['الحالة', 'n']], due.slice(0, 8).map(t => gRow(`${gLink(`<b>${esc(tName(t))}</b>`, go(t.id))}<small>${escNl([t.client, taskInfo(t, 9, true, '\n')].filter(Boolean).join('\n'))}</small>`, [esc(t.assignee || '—'), 'hm'], [gDay(t.due_date), 'm'], [`${st(t)}${stageHtml(t)}`, 'n'])), 'لا توجد مهام مستحقة اليوم أو غدًا') + gMore(due.length - 8, "navigateTo('tasks-all')"))}
+    <div class="g-r">${gBox('مستحقة اليوم وغدًا', routeAllowed('tasks-today') ? gLink('متابعة اليوم', "navigateTo('tasks-today')") : '', gTable([['المهمة'], ['المحاسب', 'hm'], ['الاستحقاق'], ['الحالة', 'n']], due.slice(0, 8).map(t => gRow(`${gLink(`<b>${esc(tName(t))}</b>`, go(t.id))}<small>${escNl([t.client, taskInfo(t, 25, true, '\n')].filter(Boolean).join('\n'))}</small>`, [esc(t.assignee || '—'), 'hm'], [gDay(t.due_date), 'm'], [`${st(t)}${stageHtml(t)}`, 'n'])), 'لا توجد مهام مستحقة اليوم أو غدًا') + gMore(due.length - 8, "navigateTo('tasks-all')"))}
       ${gBox('المهام المفتوحة لكل محاسب', gLink('كل المهام', "navigateTo('tasks-all')"), gBars(load.slice(0, 8), 'لا توجد مهام مفتوحة'))}</div>
     ${gTodo(todo)}</div>`;
 }
@@ -15091,7 +15123,7 @@ function taxAddSession() {
 function taxHomeExport() {
   const d = taxHomeData(), T = (h, r) => vTable(h, r.map(x => `<tr>${x.map(v => `<td>${esc(v)}</td>`).join('')}</tr>`), 'لا توجد بيانات'), title = `الإدارة الضريبية - ${obMonthName(taxMonth)}`, row = l => [l.length, ...TAX_HOME_ST.map(([s]) => obCount(l, s))];
   openReportPreview(title, `<h1>${esc(title)}</h1><h2>الالتزامات</h2>` + T(['الالتزام', 'المطلوب', ...TAX_HOME_ST.map(([s]) => OB_ST[s][0])], d.inM.length ? [...d.kinds.map(x => [ALL_TAX_KINDS[x.k], ...row(x.l)]), ['الإجمالي', ...row(d.inM)]] : [])
-    + '<h2>المتأخرات</h2>' + T(['الممول', 'الالتزام', 'المحاسب', 'آخر ميعاد', 'الحالة'], d.late.map(t => [t.client, taskTxt(t, 3), obAcc(t), t.due_date, obText(t)])) + '<h2>الجلسات ومواعيد الطعن</h2>' + T(['التاريخ', 'الموضوع', 'الممول', 'المحاسب'], d.next.map(r => [r.date, r.kind, r.client || '', r.assignee || '—']))
+    + '<h2>المتأخرات</h2>' + T(['الممول', 'الالتزام', 'المحاسب', 'آخر ميعاد', 'الحالة'], d.late.map(t => [t.client, taskTxt(t, 19), obAcc(t), t.due_date, obText(t)])) + '<h2>الجلسات ومواعيد الطعن</h2>' + T(['التاريخ', 'الموضوع', 'الممول', 'المحاسب'], d.next.map(r => [r.date, r.kind, r.client || '', r.assignee || '—']))
     + '<h2>المواعيد القانونية القادمة</h2>' + T(['الإقرار', 'الفترة', 'آخر ميعاد', 'لم يُقدَّم بعد'], d.up.map(({ t, n }) => [ALL_TAX_KINDS[t.tax_kind], taxPeriodLabel(t.tax_period), t.due_date, n])));
 }
 
