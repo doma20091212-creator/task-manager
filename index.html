@@ -5740,7 +5740,7 @@ async function myTasksForm() {
     <div class="form-group"><label>المهام</label><select id="mtStatus" onchange="myRepChange()">${Object.entries(MY_REP_STATUS).map(([k, l]) => `<option value="${k}" ${f.status === k ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
     <div class="grid2" style="gap:10px"><div class="form-group"><label>من تاريخ</label><input type="date" id="mtFrom" value="${esc(f.from)}" onchange="myRepChange()"></div>
       <div class="form-group"><label>إلى تاريخ</label><input type="date" id="mtTo" value="${esc(f.to)}" onchange="myRepChange()"></div></div>
-    <p class="muted" style="margin-bottom:10px">الفترة بتتحسب بتاريخ الاستحقاق للمهام المفتوحة وبتاريخ الإنجاز للمنتهية. سيبها فاضية لكل الفترات.</p>
+    <p class="muted" style="margin-bottom:10px">الفترة بتتحسب بتاريخ الاستحقاق للمهام المفتوحة وبتاريخ الإنجاز للمنتهية. سيبها فاضية لكل الفترات. <button type="button" class="btn-ghost btn-sm" id="mtNext15" onclick="document.getElementById('mtFrom').value=cairoToday();document.getElementById('mtTo').value=renewLimit();myRepChange()">الـ15 شهر الجايين</button></p>
     <div class="dep-box" style="background:#f3f0ea"><span>عدد المهام في التقرير</span><b id="mtCount">0</b></div>
     <div class="actions"><button class="btn-gold" onclick="previewMyTasksReport()">👁 معاينة</button><button class="btn-primary" id="mtPdf" onclick="downloadMyTasksReport()">⬇ تحميل PDF</button><button class="btn-success" onclick="exportMyTasksReport()">📊 Excel</button><button class="btn-ghost" onclick="printMyTasksReport()">🖨 طباعة</button></div>`];
 }
@@ -9821,6 +9821,21 @@ async function deleteOfficeExpense(id){if(!pcan('office-expenses','d'))return de
 function officeScope(){const from=document.getElementById('officeFrom')?.value||'',to=document.getElementById('officeTo')?.value||'',cat=document.getElementById('officeCat')?.value||'';return officeExpenses.filter(x=>inRange(x.expense_date,from,to)&&(!cat||x.category===cat));}function exportOfficeExpenses(){exportRowsExcel('مصروفات_المكتب',['التاريخ','الفئة','الوصف','المبلغ','طريقة الدفع','ملاحظات'],officeScope().map(x=>[x.expense_date,x.category,x.description,x.amount,x.payment_method,x.notes]));}function printOfficeExpenses(){const r=officeScope();printFinancial('مصروفات المكتب',`<p>إجمالي: <b>${fmtMoney(moneyTotal(r))}</b> ج.م</p><div class="tablewrap"><table><thead><tr><th>التاريخ</th><th>الفئة</th><th>الوصف</th><th>المبلغ</th></tr></thead><tbody>${r.map(x=>`<tr><td>${esc(x.expense_date)}</td><td>${esc(x.category)}</td><td>${esc(x.description)}</td><td>${fmtMoney(x.amount)}</td></tr>`).join('')}</tbody></table></div>`)}
 function statementTable(title,rows,bill){return `<div class="panel" style="margin-top:14px"><h2>${title}</h2><div class="tablewrap"><table><thead><tr><th>التاريخ</th><th>رقم الإجراء</th><th>الوصف / الخدمة</th><th>البيان</th><th>المبلغ</th>${bill?'<th>حساب الممول</th>':''}</tr></thead><tbody>${rows.map(x=>`<tr><td>${esc(x.date)}</td><td>${esc(x.procedure)}</td><td>${esc(x.service||'')}</td><td>${esc(x.description)}</td><td>${fmtMoney(x.amount)}</td>${bill?`<td>${billCell(x)}</td>`:''}</tr>`).join('')||`<tr><td colspan="${bill?6:5}" class="empty">لا توجد بيانات</td></tr>`}</tbody></table></div></div>`;}
 function isOpen(t) { return t.status !== 'مكتمل'; }
+/* ───────── تجديد المستندات: القوايم بتعرض الـ15 شهر الجايين بس ───────── */
+// مهمة التجديد المفتوحة اللي ميعادها بعد 15 شهر من النهارده بتستخبى من قوايم المهام وأرقام صفحة المهام بس، ومفيش حاجة بتتمسح أو تتغير.
+// المتأخرة واللي من غير ميعاد والمنتهية بتفضل ظاهرة، والبحث بيلاقي المخفية، والتقارير بتشوف أي فترة تختارها
+const RENEW_CATS = ['تجديد المستندات', 'تجديدات المستندات'], RENEW_MONTHS = 15;
+let showFarRenew = false;                 // زرار «اعرضها»: بيرجّعها في القوايم لحد ما تقفل البرنامج
+function renewLimit() {                   // آخر يوم في الـ15 شهر الجايين (نفس اليوم، أو آخر الشهر لو أقصر)
+  const [y, m, d] = cairoToday().split('-').map(Number), mm = m - 1 + RENEW_MONTHS, last = new Date(Date.UTC(y, mm + 1, 0)).getUTCDate();
+  return new Date(Date.UTC(y, mm, Math.min(d, last))).toISOString().slice(0, 10);
+}
+const renewFar = t => !!t && isOpen(t) && RENEW_CATS.includes(String(t.category || '').trim()) && !!t.due_date && String(t.due_date).slice(0, 10) > renewLimit();
+const renewBtn = () => `<button class="btn-ghost btn-sm" onclick="showFarRenew=!showFarRenew;navigateTo(currentView)">${showFarRenew ? 'اخفيها' : 'اعرضها'}</button>`;
+function renewNote(n, search) {           // سطر «مخفي X مهمة تجديد»
+  if (!n) return '';
+  return `${showFarRenew ? `ظاهر ${n} مهمة تجديد مستندات ميعادها بعد 15 شهر (بعد ${renewLimit()})` : search ? `البحث بيعرض كمان مهام تجديد المستندات اللي ميعادها بعد 15 شهر (${n} مهمة)` : `مخفي ${n} مهمة تجديد مستندات ميعادها بعد 15 شهر (بعد ${renewLimit()})`} ${search && !showFarRenew ? '' : renewBtn()}`;
+}
 function isLate(t) { return isOpen(t) && t.due_date && t.due_date < todayStr(); }
 function statusClass(t) {
   if (t.status === 'مكتمل') return 'p-done';
@@ -12035,7 +12050,7 @@ function renderAllTasks(el) {
         ${money ? '<select id="fBonus" onchange="filterTasks()"><option value="">كل المكافآت</option><option value="without">غير منطبق</option><option value="with">ليها مكافأة</option></select>' : ''}
         ${isGM() ? '<select id="fClaim" onchange="filterTasks()"><option value="">كل المطالبات</option><option value="without">بدون مطالبة</option><option value="with">ليها مطالبة</option></select>' : ''}
       </div>
-      <p class="muted" id="taskCount" style="margin-bottom:8px"></p>
+      <p class="muted" id="taskCount" style="margin-bottom:8px"></p><p class="muted" id="renewHidden" style="margin-bottom:8px;display:none"></p>
       <div class="tablewrap"><table><thead><tr><th>رقم الإجراء</th><th>الممول</th><th>الإجراء</th><th>المحاسب</th>${money ? '<th>المكافأة</th>' : ''}<th>الاستحقاق</th><th>الأولوية</th><th>الحالة</th><th>إجراء</th></tr></thead>
       <tbody id="allTaskRows"></tbody></table></div>
     </div>`;
@@ -12055,12 +12070,14 @@ function filterTasks() {
   const c = document.getElementById('fCategory')?.value || '', m = taskBonusLoaded ? document.getElementById('fBonus')?.value || '' : '';
   const cl = claimsReady ? document.getElementById('fClaim')?.value || '' : '';   // بدون مطالبة = المهام اللي ينفع يتعمل لها مطالبة (مالهاش خطة إيراد) ولسه ماتعملتش
   const every = tasks.filter(t => tpmTask(t)), arr = examGroup(every.filter(t => {
+    if (!showFarRenew && !q && renewFar(t)) return false;           // تجديد بعد 15 شهر: مخفي إلا بالبحث أو «اعرضها»
     const stagesText = getTaskStages(t).map(st => [st.date, st.action, st.documents, st.notes].join(' ')).join(' ');
     return (!q || [t.procedure_no, t.id, t.client, t.title, t.tax_label || '', getCleanNotes(t), stagesText].join(' ').toLowerCase().includes(q)) &&
       (!s || t.status === s) && (!e || t.assignee === e) && (!c || t.category === c) && (!m || (m === 'with') === !!taskBonus(t.id)) &&
       (!cl || (cl === 'with' ? !!activeClaim(t.id) : !activeClaim(t.id) && !taskInPlan(t) && !isTaxPosProc(t)));
   }));
   const count = document.getElementById('taskCount'); if (count) count.textContent = `عدد المهام المعروضة: ${arr.length} من ${every.length}`;
+  const far = document.getElementById('renewHidden'); if (far) { const n = every.filter(renewFar).length; far.innerHTML = renewNote(n, !!q); far.style.display = n ? '' : 'none'; }
   taskNavIds = arr.map(t => t.id);
   const tbody = document.getElementById('allTaskRows');
   if (!tbody) return;
@@ -12583,7 +12600,8 @@ function download(blob, name) { const a = document.createElement('a'); a.href = 
 
 /* ═══════════════════ WORKER VIEWS ═══════════════════ */
 function renderWorkerTasks(el) {
-  const myTasks = tasks.filter(t => t.assignee === currentUser.name && isOpen(t));
+  const mineOpen = tasks.filter(t => t.assignee === currentUser.name && isOpen(t)), farN = mineOpen.filter(renewFar).length;
+  const myTasks = showFarRenew ? mineOpen : mineOpen.filter(t => !renewFar(t));       // تجديد بعد 15 شهر مخفي
   const myDone = tasks.filter(t => t.assignee === currentUser.name && t.status === 'مكتمل');
   el.innerHTML = `
     <div class="section-title"><span class="accent">📋</span> مهامي الحالية</div>${outBox()}
@@ -12595,7 +12613,7 @@ function renderWorkerTasks(el) {
     </div>
     <div class="panel">
       <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:14px">
-        <h2 style="margin:0">المهام المُسندة إليّ</h2>
+        <h2 style="margin:0">المهام المُسندة إليّ</h2>${farN ? `<p class="muted" id="renewHidden" style="margin:0;flex-basis:100%;order:3">${renewNote(farN, false)}</p>` : ''}
         <span style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn-ghost" onclick="openMyTasksReport()">🖨 تقرير مهامي (طباعة / PDF)</button>${pcan('my-tasks', 'e') && !susHas('new_tasks') ? '<button class="btn-gold" onclick="openForm()">＋ إضافة مهمة</button>' : ''}</span>
       </div>
       <div class="tablewrap"><table><thead><tr><th>رقم الإجراء</th><th>الممول</th><th>الإجراء</th><th>الاستحقاق</th><th>الأولوية</th><th>الحالة</th><th>إجراء</th></tr></thead>
@@ -14645,8 +14663,8 @@ function gExport(title) {
 }
 
 /* ── المهام: نظرة عامة ── */
-function renderTasksHome(el) {
-  const today = cairoToday(), tmr = examAddDays(today, 1), open = tasks.filter(isOpen), late = open.filter(isLate).sort((a, b) => a.due_date.localeCompare(b.due_date)), due = open.filter(t => t.due_date === today || t.due_date === tmr).sort((a, b) => a.due_date.localeCompare(b.due_date));
+function renderTasksHome(el) {      // مهام تجديد المستندات اللي بعد 15 شهر مش داخلة في الأرقام (renewFar)
+  const today = cairoToday(), tmr = examAddDays(today, 1), open = tasks.filter(t => isOpen(t) && !renewFar(t)), late = open.filter(isLate).sort((a, b) => a.due_date.localeCompare(b.due_date)), due = open.filter(t => t.due_date === today || t.due_date === tmr).sort((a, b) => a.due_date.localeCompare(b.due_date));
   const wait = open.filter(t => t.status === 'بانتظار مستندات').length, rev = tasks.filter(t => t.status === ST_REV || t.status === ST_FIN), mine = tasks.filter(needsMe), doneToday = tasks.filter(t => t.status === 'مكتمل' && t.completed_date === today).length;
   const by = {}; open.forEach(t => { const k = t.assignee || 'من غير محاسب'; by[k] = (by[k] || 0) + 1; });
   const load = Object.entries(by).sort((a, b) => b[1] - a[1]), go = id => `openStagesModal('${esc(id)}')`, st = t => gDot(t.status === ST_REV || t.status === ST_FIN ? 'accent' : t.status === 'بانتظار مستندات' ? 'muted' : 'second', esc(t.status));

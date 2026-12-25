@@ -1170,3 +1170,43 @@ test('وثيقة بيانات الممول: فحص ضريبة مش على الن
   expect((await page.evaluate(() => window.__exSaved.p_row))).toEqual({ payroll_reg_date: null, last: { payroll: 'na' } });      // القيمة المضافة لسه عليها فحص، فبياناتها مابتتلمسش
   expect(errors).toEqual([]);
 });
+test('تجديد المستندات: القوايم بتعرض الـ15 شهر الجايين بس، والتقرير بأي فترة', async ({ page }) => {
+  await page.addInitScript(() => {
+    const day = n => { const d = new Date(new Date().toLocaleDateString('en-CA', { timeZone: 'Africa/Cairo' }) + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
+    const r = (id, client, due, extra = {}) => ({ id, title: 'تجديد السجل التجاري', client, assignee: 'محاسب تجريبي', status: 'جديد', category: 'تجديد المستندات', created_date: '2026-01-01', due_date: due, stages: [], ...extra });
+    localStorage.setItem('__mock_exam', JSON.stringify([r('rn-near', 'ممول قريب', day(30)), r('rn-far', 'ممول بعيد', day(800)), r('rn-old', 'ممول بعيد قديم', day(900), { category: 'تجديدات المستندات' }),
+      r('rn-late', 'ممول متأخر', day(-20)), r('rn-done', 'ممول منتهي', day(900), { status: 'مكتمل', completed_date: day(-1) })]));
+  });
+  const errors = await openApp(page, 'gm');
+  await page.evaluate(() => navigateTo('tasks-all')); const rows = page.locator('#allTaskRows');
+  for (const c of ['ممول قريب', 'ممول متأخر']) await expect(rows).toContainText(c);
+  await expect(rows).not.toContainText('ممول بعيد');
+  await expect(page.locator('#renewHidden')).toContainText('مخفي 2 مهمة تجديد');
+  await page.locator('#q').fill('ممول بعيد'); await expect(rows).toContainText('ممول بعيد قديم');         // البحث بيلاقيها
+  await page.locator('#q').fill(''); await expect(rows).not.toContainText('ممول بعيد');
+  await page.locator('#renewHidden').getByRole('button', { name: 'اعرضها' }).click(); await expect(page.locator('#allTaskRows')).toContainText('ممول بعيد');
+  await page.locator('#renewHidden').getByRole('button', { name: 'اخفيها' }).click(); await expect(page.locator('#allTaskRows')).not.toContainText('ممول بعيد');
+  expect(await page.evaluate(() => tasks.filter(t => t.id.startsWith('rn-')).length)).toBe(5);               // مفيش حاجة اتمسحت
+  await page.evaluate(() => openMyTasksReport()); await page.locator('#mtCat').selectOption('تجديد المستندات');
+  await expect(page.locator('#mtCount')).toHaveText('4');                                                     // التقرير من غير فترة = الكل (القسم الجديد بس)
+  await page.locator('#mtNext15').click(); expect(await page.locator('#mtTo').inputValue()).toBe(await page.evaluate(() => renewLimit()));
+  await expect(page.locator('#mtCount')).toHaveText('1');
+  await page.locator('#mtFrom').fill(''); await page.locator('#mtFrom').dispatchEvent('change'); await page.locator('#mtTo').fill(''); await page.locator('#mtTo').dispatchEvent('change');
+  await expect(page.locator('#mtCount')).toHaveText('4');
+  expect(errors).toEqual([]);
+});
+test('تجديد المستندات: مهامي بتخفي اللي بعد 15 شهر', async ({ page }) => {
+  await page.addInitScript(() => {
+    const day = n => { const d = new Date(new Date().toLocaleDateString('en-CA', { timeZone: 'Africa/Cairo' }) + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
+    const r = (id, client, due) => ({ id, title: 'تجديد البطاقة الضريبية', client, assignee: 'محاسب تجريبي', status: 'جديد', category: 'تجديد المستندات', created_date: '2026-01-01', due_date: due, stages: [] });
+    localStorage.setItem('__mock_exam', JSON.stringify([r('rn-near', 'ممول قريب', day(30)), r('rn-far', 'ممول بعيد', day(800))]));
+  });
+  const errors = await openApp(page, 'worker');
+  await page.evaluate(() => navigateTo('my-tasks'));
+  await expect(page.locator('#mainContent, main, body').first()).toContainText('ممول قريب');
+  await expect(page.locator('#renewHidden')).toContainText('مخفي 1 مهمة تجديد');
+  expect(await page.locator('table').first().innerText()).not.toContain('ممول بعيد');
+  await page.locator('#renewHidden').getByRole('button', { name: 'اعرضها' }).click();
+  expect(await page.locator('table').first().innerText()).toContain('ممول بعيد');
+  expect(errors).toEqual([]);
+});
