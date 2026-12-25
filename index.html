@@ -5449,7 +5449,8 @@ function pdfFixArabic(root) {
 function pdfFlow(root, pageH) {
   const top0 = () => root.getBoundingClientRect().top, pageOf = v => Math.floor((v - 0.5) / pageH);
   const spacer = h => { const d = document.createElement('div'); d.style.height = Math.max(0, h) + 'px'; return d; };
-  const push = n => { const y = n.getBoundingClientRect().top - top0(), r = y % pageH; if (y > 1 && r > 0.5 && pageH - r > 0.5) { n.before(spacer(pageH - r)); return true; } return false; };
+  // 8 بكسل زيادة بعد حد الصفحة: الصفحة في ملف الـ PDF أطول بكسور بكسل، فمن غيرها أول سطر كان بيبان طرفه آخر الصفحة اللي قبلها
+  const push = n => { const y = n.getBoundingClientRect().top - top0(), r = y % pageH; if (y > 1 && r > 0.5 && pageH - r > 0.5) { n.before(spacer(pageH - r + 8)); return true; } return false; };
   const crosses = n => { const b = n.getBoundingClientRect(); return b.height < pageH * 0.9 && pageOf(b.bottom - top0()) !== pageOf(b.top - top0() + 1); };
   const sel = '[data-pdf-newpage],[data-pdf-keep],[data-pdf-keepnext],table';
   for (let i = 0, list = root.querySelectorAll(sel); i < list.length && i < 5000; i++, list = root.querySelectorAll(sel)) {
@@ -7190,7 +7191,7 @@ async function regPdfPerson(name, list) {
   const got = await Promise.all(list.map(d => d.sign ? db.rpc('reg_signed', { p_id: d.sign }) : null));
   const bad = got.find(r => r && (r.error || !r.data)); if (bad) return showToast(bad.error ? bad.error.message : 'تعذّر تحميل توقيع');
   const one = (d, r) => {
-    const label = esc(REG_SHORT[d.code] || d.title) + (d.item && d.item.info ? ` <span class="lpx-m">(${esc(d.code === 'visa' ? `${d.item.info.bank || ''} ${d.item.info.last4 || ''}` : d.item.info.model || '')})</span>` : '');
+    const label = esc(REG_SHORT[d.code] || d.title) + (d.item && d.item.info ? ` <span class="lpx-m">(<bdi>${esc(d.code === 'visa' ? `${d.item.info.bank || ''} ${d.item.info.last4 || ''}` : d.item.info.model || '')}</bdi>)</span>` : '');
     if (!r) return [`${label}: <b>لسه ما وقّعش</b>`, `<section data-pdf-newpage>${lpxHead(d)}<p class="lpx-o" data-pdf-keep>لم يوقّع الموظف على هذا المستند حتى تاريخ التقرير.</p></section>`];
     const x = r.data, doc = x.doc, s = x.sign;
     const body = doc.pages.map(p => lpxBody(p.md, doc.code, x.item)).join('');
