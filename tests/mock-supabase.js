@@ -59,6 +59,7 @@
   function rpcResult(name, args) {
     if (name === 'exam_data_save') window.__exSaved = args;
     if (name === 'tpf_card_save') { localStorage.setItem('__mock_card_saved', JSON.stringify(args)); return { data: null, error: null }; }
+    if (name === 'card_fill_list') { const f = localStorage.getItem('__mock_fill'); return f ? { data: JSON.parse(f), error: null } : { data: null, error: { message: 'Could not find the function' } }; }
     if (name === 'app_me') return { data: who(), error: null };
     if (name === 'tax_pos_clients') return { data: [{ id: '1', name: 'ممول تجريبي', legal_entity: 'الشركات', activity_start: '2019-03-01', vat_reg_date: null, payroll_reg_date: null, tax_period: 'calendar', period_start: '', period_end: '' }], error: null };
     if (name === 'att_gate') return { data: JSON.parse(localStorage.getItem('__mock_gate') || 'null'), error: null };
