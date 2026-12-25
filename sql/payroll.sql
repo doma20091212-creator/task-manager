@@ -4,6 +4,8 @@
 --   • الجزاءات من 1/1/2027 بس، وبحد أقصى أجر 5 أيام في الشهر (مادة 37). أجر يوم الغياب نفسه مش جزاء، وبيتخصم زي الأول.
 --   • رصيد الإجازات بينزل بعد 6 شهور من تاريخ التعيين: 15 يوم، ثم 21 من السنة التانية، ثم 30 بعد 10 سنين. الإجازة قبل الرصيد أو فوقه بدون أجر.
 --   • كل موظف يشوف مرتبه بس، وبعد الاعتماد.
+--   • الاحتساب في نص الشهر بيمشي لحد النهارده بس، كأن الشهر خلص دلوقتي، ومعاه المكافآت المتوقعة اللي لسه ما اتعتمدتش (للمدير بس).
+--   • بعد الاعتماد: الموظف يسجّل «تم الاطلاع»، وبعدها التحويل، وبعدها يأكد «تم الاستلام». كل خطوة بتتسجّل بوقتها.
 --   • «انخفض دخلك»: الإجراءات المتأخرة ومكافآتها، والباقي من مكافأة التقييم. للعرض بس، ومش داخل في الصافي.
 -- لو اتشغّل regulation.sql تاني بعد كده، شغّل الملف ده بعده.
 
@@ -31,6 +33,18 @@ create table if not exists public.pay_penalties (
 create table if not exists public.pay_details (slip_id text primary key, user_id text not null, month text not null, data jsonb not null, at timestamptz not null default now());
 -- مكافأة التقييم الكاملة في الشهر، ونتيجة كل موظف وقت الاعتماد: {"id": {"s": المتوسط, "n": أيام التقييم, "l": المستوى}}
 create table if not exists public.pay_ratings (month text primary key, full_amount numeric(12,2) not null, people jsonb not null, by_user text not null, at timestamptz not null default now());
+
+-- مراحل المرتب بعد الاعتماد. مفيش سطر = مسودة، أو مرتب اتعتمد قبل المراحل دي
+create table if not exists public.pay_flow (
+  slip_id text primary key,
+  user_id text not null,
+  ok_at   timestamptz,      -- اعتماد المدير
+  seen_at timestamptz,      -- تم الاطلاع
+  sent_at timestamptz,      -- تم التحويل
+  got_at  timestamptz,      -- تم الاستلام
+  ask     text,             -- آخر استفسار من الموظف قبل الاطلاع
+  ask_at  timestamptz
+);
 
 alter table public.hr_payslips add column if not exists late_deduction    numeric(12,2) not null default 0;   -- تأخير وانصراف مبكر
 alter table public.hr_payslips add column if not exists penalty_deduction numeric(12,2) not null default 0;   -- جزاء الغياب بدون إذن
@@ -149,14 +163,24 @@ language sql stable security definer set search_path = public as $$
     't', (select coalesce(jsonb_agg(jsonb_build_object('t', t.title, 'c', t.client, 'd', t.due_date, 'a', b.amount) order by t.due_date, t.title), '[]'::jsonb)
             from achievement_bonuses b join tasks t on t.id::text = b.task_id::text
            where b.employee_id::text = p_user and b.status::text = 'potential' and b.base_amount is not null and b.amount > 0
-             and t.due_date <= ((p_month || '-01')::date + interval '1 month - 1 day')::date
+             and t.due_date <= ((p_month || '-01')::date + interval '1 month - 1 day')::date and t.due_date < reg_day()      -- ميعاده لسه ما فاتش = مش متأخر
              and case when b.share_role::text = 'reviewer' then t.status = 'بانتظار المراجعة' else t.status not in ('مكتمل', 'بانتظار المراجعة', 'بانتظار الاعتماد', 'بانتظار مستندات') end),
     'r', (select jsonb_build_object('full', q.full_amount, 's', q.people->p_user->'s', 'l', q.people->p_user->'l') from pay_ratings q
            where q.month = p_month and (q.people->p_user->>'n')::int >= 15)) $$;
 
+-- المكافآت المتوقعة في الشهر الحالي: w = الشغل اتسلّم ومستني الاعتماد، o = لسه تحت التنفيذ وميعاده لحد آخر الشهر
+create or replace function public.pay_expect(p_user text, p_month text) returns jsonb
+language sql stable security definer set search_path = public as $$
+  select coalesce(jsonb_agg(jsonb_build_object('t', x.title, 'c', x.client, 'd', x.due_date, 'a', x.amount, 's', x.s) order by x.s desc, x.due_date, x.title), '[]'::jsonb)
+    from (select t.title, t.client, t.due_date, b.amount,
+                 case when t.status in ('مكتمل', 'بانتظار الاعتماد') or (t.status = 'بانتظار المراجعة' and b.share_role::text <> 'reviewer') then 'w' else 'o' end s
+            from achievement_bonuses b join tasks t on t.id::text = b.task_id::text
+           where b.employee_id::text = p_user and b.status::text = 'potential' and b.base_amount is not null and b.amount > 0) x
+   where p_month = to_char(reg_day(), 'YYYY-MM') and (x.s = 'w' or x.due_date <= ((p_month || '-01')::date + interval '1 month - 1 day')::date) $$;
+
 create or replace function public.pay_data(p_user text, p_month text, p_base numeric, p_slip text, p_fix int) returns jsonb
 language plpgsql stable security definer set search_path = public as $$
-declare a date := (p_month || '-01')::date; b date := (a + interval '1 month - 1 day')::date; v numeric := coalesce(p_base, 0) / 30.0; used numeric := 0; x numeric;
+declare a date := (p_month || '-01')::date; b date := least((a + interval '1 month - 1 day')::date, reg_day()); v numeric := coalesce(p_base, 0) / 30.0; used numeric := 0; x numeric;
   r record; ev jsonb := '[]'::jsonb; lt numeric := 0; pn numeric := 0; un jsonb; ln int; dd jsonb;
 begin
   for r in select * from pay_events(p_user, a, b) loop
@@ -195,6 +219,54 @@ end $$;
 drop trigger if exists a_2_pay_calc on public.hr_payslips;
 create trigger a_2_pay_calc before update on public.hr_payslips for each row execute function public.pay_slip_calc();
 
+-- مراحل المرتب بتتسجّل لوحدها مع تغيير الحالة. التحويل بعد اطلاع الموظف، والمدير العام بس يقدر يحوّل من غيره
+create or replace function public.pay_slip_flow() returns trigger
+language plpgsql security definer set search_path = public as $$
+declare me text := app_uid()::text;
+begin
+  if tg_op = 'DELETE' then delete from pay_flow where slip_id = old.id::text; return null; end if;
+  if new.status::text = old.status::text then return null; end if;
+  if new.status::text = 'draft' then delete from pay_flow where slip_id = new.id::text;
+  elsif new.status::text = 'approved' and old.status::text = 'draft' then
+    insert into pay_flow(slip_id, user_id, ok_at) values (new.id::text, new.employee_id::text, now())
+      on conflict (slip_id) do update set ok_at = now(), seen_at = null, sent_at = null, got_at = null, ask = null, ask_at = null;
+    if me is not null then perform reg_tell(me, new.employee_id::text, 'مرتب شهر ' || new.month || ' اتعتمد. افتح «ملفي» ← «المرتب»، وراجع البيان، وسجّل «تم الاطلاع» عشان يبدأ التحويل.'); end if;
+  elsif new.status::text = 'paid' then
+    if not exists (select 1 from pay_flow where slip_id = new.id::text and seen_at is not null) and not coalesce(app_is_gm(), false) and me is not null then
+      raise exception 'الموظف لسه ما سجّلش «تم الاطلاع» على المرتب'; end if;
+    insert into pay_flow(slip_id, user_id, sent_at) values (new.id::text, new.employee_id::text, now()) on conflict (slip_id) do update set sent_at = now(), got_at = null;
+    if me is not null then perform reg_tell(me, new.employee_id::text, 'مرتب شهر ' || new.month || ' اتحوّل. لما يوصلك افتح «ملفي» ← «المرتب» ودوس «تم الاستلام».'); end if;
+  else update pay_flow set sent_at = null, got_at = null where slip_id = new.id::text; end if;
+  return null;
+end $$;
+drop trigger if exists z_pay_flow on public.hr_payslips;
+create trigger z_pay_flow after update or delete on public.hr_payslips for each row execute function public.pay_slip_flow();
+
+create or replace function public.pay_flow_json(p_slip text) returns jsonb
+language sql stable security definer set search_path = public as $$
+  select jsonb_build_object('ok', ok_at, 'seen', seen_at, 'sent', sent_at, 'got', got_at, 'ask', ask, 'ask_at', ask_at) from pay_flow where slip_id = p_slip $$;
+
+-- الموظف على مرتبه هو بس: seen اطلع، got استلم، ask استفسار بيوصل للمدير العام رسالة
+create or replace function public.pay_ack(p_slip text, p_do text, p_note text default null) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare me text := reg_me(); s record; r text := nullif(btrim(coalesce(p_note, '')), ''); g text;
+begin
+  select id::text id, status::text st, month::text mo into s from hr_payslips where id::text = p_slip and employee_id::text = me and status::text <> 'draft' for update;
+  if s.id is null then raise exception 'المرتب ده مش متاح'; end if;
+  insert into pay_flow(slip_id, user_id) values (s.id, me) on conflict (slip_id) do nothing;
+  if p_do = 'seen' then update pay_flow set seen_at = coalesce(seen_at, now()) where slip_id = s.id;
+  elsif p_do = 'got' then
+    if s.st <> 'paid' then raise exception 'المرتب لسه ما اتحوّلش'; end if;
+    update pay_flow set seen_at = coalesce(seen_at, now()), got_at = coalesce(got_at, now()) where slip_id = s.id;
+  elsif p_do = 'ask' then
+    if r is null then raise exception 'اكتب استفسارك'; end if;
+    if length(r) > 500 then raise exception 'الكلام طويل قوي'; end if;
+    update pay_flow set ask = r, ask_at = now() where slip_id = s.id;
+    for g in select id::text from app_users where coalesce(is_gm, false) and status = 'approved' loop perform reg_tell(me, g, 'استفسار عن مرتب شهر ' || s.mo || ': ' || r); end loop;
+  else raise exception 'الخطوة مش معروفة'; end if;
+  return pay_flow_json(s.id);
+end $$;
+
 -- ───── الشاشات ─────
 -- المدير العام: تفاصيل كل مرتب في الشهر (المسودة محسوبة دلوقتي، والمعتمد زي ما اتثبت)، ورصيد كل موظف
 create or replace function public.pay_month(p_month text) returns jsonb
@@ -202,7 +274,9 @@ language plpgsql stable security definer set search_path = public as $$
 begin
   perform reg_gm();
   if p_month !~ '^\d{4}-(0[1-9]|1[0-2])$' then raise exception 'الشهر مش مظبوط'; end if;
-  return jsonb_build_object('today', reg_day(),
+  return jsonb_build_object('today', reg_day(), 'at', (select max(t.at) from pay_details t where t.month = p_month), 'full', (select full_amount from pay_ratings where month = p_month),
+    'flow', (select coalesce(jsonb_object_agg(s.id::text, pay_flow_json(s.id::text)), '{}'::jsonb) from hr_payslips s join pay_flow f on f.slip_id = s.id::text where s.month::text = p_month),
+    'exp', (select coalesce(jsonb_object_agg(s.id::text, pay_expect(s.employee_id::text, p_month)), '{}'::jsonb) from hr_payslips s where s.month::text = p_month and s.status::text = 'draft'),
     'slips', (select coalesce(jsonb_object_agg(s.id::text, case when s.status::text <> 'draft' and t.data is not null then t.data else pay_data(s.employee_id::text, p_month, s.base, s.id::text, s.leave_fix) end), '{}'::jsonb)
                 from hr_payslips s left join pay_details t on t.slip_id = s.id::text where s.month::text = p_month),
     'people', (select coalesce(jsonb_agg(jsonb_build_object('id', u.id::text, 'name', u.name) || pay_leave_json(u.id::text, reg_day()) order by u.name), '[]'::jsonb)
@@ -214,6 +288,7 @@ language plpgsql stable security definer set search_path = public as $$
 declare me text := reg_me();
 begin
   return jsonb_build_object('bal', pay_leave_json(me, reg_day()),
+    'flow', (select coalesce(jsonb_object_agg(f.slip_id, pay_flow_json(f.slip_id)), '{}'::jsonb) from pay_flow f join hr_payslips s on s.id::text = f.slip_id where s.employee_id::text = me and s.status::text <> 'draft'),
     'rows', (select coalesce(jsonb_agg(to_jsonb(s) order by s.month desc), '[]'::jsonb) from hr_payslips s where s.employee_id::text = me and s.status::text <> 'draft'),
     'slips', (select coalesce(jsonb_object_agg(s.id::text, t.data || jsonb_build_object('ev', (select coalesce(jsonb_agg(e), '[]'::jsonb) from jsonb_array_elements(t.data->'ev') e where e->>'s' = 'ok'))), '{}'::jsonb)
                 from hr_payslips s join pay_details t on t.slip_id = s.id::text where s.employee_id::text = me and s.status::text <> 'draft'));
@@ -275,7 +350,7 @@ end $$;
 
 -- ───── الصلاحيات ─────
 do $$ declare t text; f text; r text; begin
-  foreach t in array array['pay_people', 'pay_penalties', 'pay_details', 'pay_ratings'] loop
+  foreach t in array array['pay_people', 'pay_penalties', 'pay_details', 'pay_ratings', 'pay_flow'] loop
     execute format('alter table public.%I enable row level security', t);
     foreach r in array array['anon', 'authenticated'] loop
       if exists (select 1 from pg_roles where rolname = r) then execute format('revoke all on public.%I from %I', t, r); end if;
@@ -287,11 +362,11 @@ do $$ declare t text; f text; r text; begin
   end loop;
   foreach f in array array['pay_hire(text)', 'pay_due(text)', 'pay_year(text, date)', 'pay_quota(text, date)', 'pay_leaves(text, date)', 'pay_unpaid(text, date)', 'pay_leave_json(text, date)', 'pay_days(text, date, date)', 'pay_events(text, date, date)',
       'pay_data(text, text, numeric, text, integer)', 'pay_slip_calc()', 'perm_taken(text, date)', 'perm_json(public.perm_requests)',
-      'pay_month(text)', 'pay_mine()', 'pay_missed(text, text)', 'pay_rating_set(text, numeric, jsonb)', 'pay_people_set(jsonb)', 'pay_decide(text, date, text, text, text)', 'perm_mine()'] loop
+      'pay_month(text)', 'pay_mine()', 'pay_missed(text, text)', 'pay_expect(text, text)', 'pay_slip_flow()', 'pay_flow_json(text)', 'pay_ack(text, text, text)', 'pay_rating_set(text, numeric, jsonb)', 'pay_people_set(jsonb)', 'pay_decide(text, date, text, text, text)', 'perm_mine()'] loop
     execute 'revoke all on function public.' || f || ' from public';
     foreach r in array array['anon', 'authenticated'] loop
       continue when not exists (select 1 from pg_roles where rolname = r);
-      if f ~ '^(pay_(month|mine|people_set|decide|rating_set)|perm_mine)\(' then execute format('grant execute on function public.%s to %I', f, r);
+      if f ~ '^(pay_(month|mine|ack|people_set|decide|rating_set)|perm_mine)\(' then execute format('grant execute on function public.%s to %I', f, r);
       else execute format('revoke all on function public.%s from %I', f, r); end if;
     end loop;
   end loop;
