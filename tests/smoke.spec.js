@@ -646,9 +646,9 @@ test('طلب الإذن قبل الحضور: مش حضور، والمدير بي
   const late = await page.evaluate(async () => {
     const d = cairoToday(), v = JSON.parse(localStorage.getItem('__mock_reg')); v.perms[0].user_id = 'u-w1'; await pmLoadDays(d, d);
     const c = (emp, t, o) => attCalc({ employee_id: emp, work_date: d, status: 'present', check_in: t, ...o }).late;
-    const r = [c('u-w1', '10:50'), c('u-w1', '11:00'), c('u-w2', '10:40'), c('u-w2', '10:10')]; pmMis.add('u-w2|' + d); return [...r, c('u-w2', '10:10')];
+    const r = [c('u-w1', '11:00'), c('u-w1', '11:05'), c('u-w2', '10:45'), c('u-w2', '10:10')]; pmMis.add('u-w2|' + d); return [...r, c('u-w2', '10:10')];
   });
-  expect(late).toEqual([0, 20, 40, 0, 10]);      // بإذن لحد 10:40، وبعده التأخير بيتحسب من الإذن. المأمورية من غير فترة سماح
+  expect(late).toEqual([0, 20, 40, 0, 10]);      // بإذن لحد 10:40، ومدة فتح الجهاز 5 دقايق، وبعدهم التأخير بيتحسب من الإذن. المأمورية من غير فترة سماح
   expect(errors, errors.join('\n')).toHaveLength(0);
 });
 
@@ -709,7 +709,7 @@ test('المرتبات: المدير بيفتح التفاصيل ويعفي من
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem('__mock_pay')).slips.p1.ev[0].s)).toBe('wait');      // من غير سبب مفيش إعفاء
   await page.fill('#payWhy', 'عطل في المترو'); await page.click('text=تأكيد الإعفاء');
   await expect(page.locator('.py-ask')).toHaveCount(0); await expect(page.locator('#hrBody')).toContainText('عطل في المترو');
-  await page.click('.py-h >> text=كل الموظفين'); await page.click('.py-tabs >> text=رصيد الإجازات');
+  await page.click('.py-h >> text=كل الموظفين'); await page.click('.py-tabs >> text=بدء العمل والإجازات');
   await expect(page.locator('#hrBody')).toContainText('ينزل 1 أبريل 2027');
   expect(errors).toEqual([]);
 });
@@ -743,6 +743,18 @@ test('المرتبات: احتساب لحد النهارده، ومراحل ال
   await page.evaluate(() => { localStorage.setItem('__mock_role', 'gm'); navigateTo('hr'); }); await page.click('text=تحويل الجاهزين (1)'); await expect(row).toContainText('مستني تأكيد الاستلام');
   await me.evaluate(() => { localStorage.setItem('__mock_role', 'worker'); navigateTo('my-payroll'); }); await me.click('.ak .y'); await expect(me.locator('.ak.ok')).toContainText('تم استلام المرتب');
   expect([...errors, ...err2]).toEqual([]);
+});
+
+test('المرتبات في ديسمبر: من غير تسجيل غياب، والتأخير بالدقيقة بعد مدة فتح الجهاز، وبدء العمل في نص الشهر', async ({ page }) => {
+  const errors = await openPay(page, 'gm', 'draft'); const late = await page.evaluate(() => { const f = (d, i) => attCalc({ employee_id: 'u-x', work_date: d, status: 'present', check_in: i }).late, s = JSON.parse(localStorage.getItem('__mock_pay')), p = s.slips.p1;
+    s.rows.length = 1; Object.assign(s.rows[0], { month: '2026-12', bonus: 0, absence_days: 1, absence_deduction: 100, late_deduction: 6.25, leave_deduction: 900, other_deductions: 906.25, net: 1993.75 }); p.bon = []; p.ev = []; p.bal = { hire: '2026-12-10', quota: 0, taken: 0 };
+    p.days = [{ d: '2026-12-14', s: 'present', l: 30, e: 0, i: '10:40', o: '18:00', m: false, p: [] }, { d: '2026-12-16', s: 'absent', b: true, l: 0, e: 0, i: null, o: null, m: false, p: [] }]; p.tot = { late: 6.25, pen: 0, ln: 0, leave: 900, pre: 9, lm: 30, lr: 6.25 / 30 };
+    localStorage.setItem('__mock_pay', JSON.stringify(s)); hrTab = 'hr-payroll'; payMonth = '2026-12'; navigateTo('hr'); return [f('2026-12-07', '10:40'), f('2026-12-07', '10:20'), f('2026-11-30', '10:40')]; });
+  expect(late).toEqual([35, 0, 40]);
+  await expect(page.locator('#hrBody')).toContainText('واتحسبت غياب: محاسب تجريبي (يوم واحد)'); await expect(page.locator('#hrBody')).not.toContainText('بعد آخر احتساب');
+  await page.click('.py-tb tbody button'); await expect(page.locator('.rp-2')).toContainText('30 دقيقة، بالدقيقة'); await expect(page.locator('.rp-2')).toContainText('أيام قبل بدء العمل'); await expect(page.locator('.rp-2')).not.toContainText('إجازة بدون أجر');
+  await expect(page.locator('.py-evs')).toContainText('من غير تسجيل حضور'); await expect(page.locator('.py-evs')).toContainText('6.25');
+  expect(errors).toEqual([]);
 });
 
 test('المرتبات قبل تشغيل ملف SQL: الكشف شغال وبيقول للمدير يشغّل الملف', async ({ page }) => {
