@@ -5532,7 +5532,7 @@ async function downloadPdfFlow(html, base, opts, reset) {
   const pw = 210, ph = 297, iw = pw - 16, ih = ph - 18, cw = Math.floor(iw * 96 / 25.4), name = base.replace(/[\\\/:*?"<>|]/g, ' ') + '.pdf';
   const box = document.createElement('div'); box.innerHTML = html;
   const css = [...box.querySelectorAll('style')].map(x => x.outerHTML).join(''), root = box.querySelector('[data-pdf-flow]');
-  const secs = root ? [...root.children].filter(x => x.tagName === 'SECTION') : []; secs.forEach(x => x.remove());
+  const secs = root ? [...root.children].filter(x => x.tagName === 'SECTION') : []; secs.forEach(x => { x.remove(); x.removeAttribute('data-pdf-newpage'); });      // كل جزء بيبدأ صفحة جديدة لوحده
   const cls = root ? root.className : '', parts = [box.innerHTML, ...secs.map(x => `${css}<div class="${cls}" data-pdf-flow>${x.outerHTML}</div>`)];
   if (document.fonts) await document.fonts.ready;
   const make = h => { const el = document.createElement('div'); el.innerHTML = `${PDF_CSS}<div class="mrep" style="width:${Math.min(740, cw)}px">${h}</div>`; el.style.cssText = `position:absolute;left:-10000px;top:0;width:${cw}px`; document.body.appendChild(el); return el; };
@@ -7181,7 +7181,7 @@ function regPdfBlank() {
   const docs = regAdm.docs;
   lpxOpen('لائحة المكتب والإقرارات — نموذج', [LPX_OFFICE, ['النوع', 'نموذج فاضي بآخر نسخة منشورة'], ['عدد المستندات', docs.length + 1]],
     docs.map(d => `${esc(d.title)} <span class="lpx-m">(نسخة ${d.version})</span>`),
-    docs.map(d => `<section data-pdf-newpage>${lpxHead(d)}${d.pages.map(p => lpxBody(p.md, d.code)).join('')}${d.pages.length > 1 ? `<p class="lpx-o" data-pdf-keep>${REG_OATH}</p>` : ''}${lpxSign()}</section>`).join(''));
+    docs.map(d => `<section data-pdf-newpage>${lpxHead(d)}${d.pages.map(p => lpxBody(p.md, d.code)).join('')}<div data-pdf-keep>${d.pages.length > 1 ? `<p class="lpx-o">${REG_OATH}</p>` : ''}${lpxSign()}</div></section>`).join(''));
 }
 // نسخة موظف: كل مستند بالنسخة اللي وقّع عليها، وبيانات عهدته، ومواعيد موافقاته وتوقيعه
 async function regPdfPerson(name, list) {
@@ -7194,7 +7194,7 @@ async function regPdfPerson(name, list) {
     if (!r) return [`${label}: <b>لسه ما وقّعش</b>`, `<section data-pdf-newpage>${lpxHead(d)}<p class="lpx-o" data-pdf-keep>لم يوقّع الموظف على هذا المستند حتى تاريخ التقرير.</p></section>`];
     const x = r.data, doc = x.doc, s = x.sign;
     const body = doc.pages.map(p => lpxBody(p.md, doc.code, x.item)).join('');
-    return [`${label}: موقّع ${regDate(s.at)}`, `<section data-pdf-newpage>${lpxHead(doc)}${body}${doc.pages.length > 1 ? `<div data-pdf-keep>${lpxFix(regPagesTable(doc.pages, x.pages))}</div><p class="lpx-o" data-pdf-keep>${REG_OATH}</p>` : ''}${lpxStamp(s)}</section>`];
+    return [`${label}: موقّع ${regDate(s.at)}`, `<section data-pdf-newpage>${lpxHead(doc)}${body}${doc.pages.length > 1 ? `<div data-pdf-keep>${lpxFix(regPagesTable(doc.pages, x.pages))}</div>` : ''}<div data-pdf-keep>${doc.pages.length > 1 ? `<p class="lpx-o">${REG_OATH}</p>` : ''}${lpxStamp(s)}</div></section>`];
   };
   const parts = list.map((d, i) => one(d, got[i])), signed = got.filter(Boolean).length;
   lpxOpen(`لائحة المكتب والإقرارات — ${name}`, [LPX_OFFICE, ['الموظف', name], ['الموقّع', `${signed} من ${list.length} مستند`], ['ملاحظة', 'كل مستند بالنسخة اللي وقّع عليها الموظف']], parts.map(p => p[0]), parts.map(p => p[1]).join(''));
