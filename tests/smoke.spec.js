@@ -1382,3 +1382,33 @@ test('الجمعة عطلة: ملخص كل ساعة والتقرير اليوم�
   await expect(page.locator('#hdPanel')).toBeVisible();
   expect(errors).toEqual([]);
 });
+
+/* ── الموظف بيشوف ممولينه بس في كل تقرير ── */
+test('ممولين الموظف: التقارير والقوايم بتعرض ممولينه بس، والمدير العام وصلاحية «يشوف كل الممولين» بيشوفوا الكل', async ({ page, browser }) => {
+  const seed = () => {
+    currentUser.acts = { ...defaultActs(currentUser), 'tasks-all': 'v', dashboard: 'v', 'tasks-today': 'v', completed: 'v', reports: 'v', 'clients-data': 'v' };
+    const t0 = tasks[0], mk = (id, client, who) => ({ ...t0, id, client, assignee: who, reviewer: '', status: 'قيد التنفيذ' });
+    tasks.push(mk('t-mine', 'ممول تجريبي', 'محاسب تاني'), mk('t-other', 'ممول غريب', 'محاسب تاني'));
+    tpfFiles = tpfFiles.map(f => ({ ...f, accountant: 'محاسب تجريبي' })).concat([{ id: 'TPF-2', client_id: '2', serial: 2, approved_name: 'ممول غريب', accountant: 'محاسب تاني', extra: {} }]);
+    billingClients = [{ id: '1', name: 'ممول تجريبي', active: true }, { id: '2', name: 'ممول غريب', active: true }];
+  };
+  let errors = await openApp(page, 'worker'); await page.evaluate(seed);
+  const peek = () => page.evaluate(() => ({ every: tasks.filter(t => tpmTask(t)).map(t => t.id).sort(), all: tpTasks().map(t => t.id).sort(),
+    clients: myBC().map(c => c.name), mine: myTp('ممول تجريبي'), other: myTp('ممول غريب'), people: rcPeople().filter(p => p.kind === 'c').map(p => p.name) }));
+  let r = await peek();
+  expect(r.every).not.toContain('t-other'); expect(r.every).toContain('t-mine'); expect(r.every).toContain('t-1');      // مهامه وممولينه بس
+  expect(r.all).not.toContain('t-other'); expect([r.mine, r.other]).toEqual([true, false]); expect(r.clients).toEqual(['ممول تجريبي']); expect(r.people).toEqual(['ممول تجريبي']);
+  await page.evaluate(() => navigateTo('tasks-all')); await expect(page.locator('#mainContent')).not.toContainText('ممول غريب');
+  await page.evaluate(() => navigateTo('dashboard')); await expect(page.locator('#mainContent')).not.toContainText('ممول غريب');
+  // المراجع في ملف الممول بيشوفه برضه
+  await page.evaluate(() => { tpfFiles = tpfFiles.map(f => f.id === 'TPF-2' ? { ...f, reviewer: 'محاسب تجريبي' } : f); });
+  expect(await page.evaluate(() => myTp('ممول غريب'))).toBe(true);
+  // صلاحية «يشوف كل الممولين»
+  await page.evaluate(() => { tpfFiles = tpfFiles.map(f => f.id === 'TPF-2' ? { ...f, reviewer: '' } : f); currentUser.acts = { ...currentUser.acts, 'all-clients': 'v' }; });
+  r = await peek(); expect(r.all).toContain('t-other'); expect(r.other).toBe(true); expect(r.clients.length).toBe(2);
+  expect(errors).toEqual([]);
+  // المدير العام بيشوف الكل
+  const p2 = await browser.newPage(); errors = await openApp(p2, 'gm'); await p2.evaluate(seed);
+  expect(await p2.evaluate(() => [tpTasks().some(t => t.id === 't-other'), myTp('ممول غريب'), myBC().length])).toEqual([true, true, 2]);
+  expect(errors).toEqual([]); await p2.close();
+});
