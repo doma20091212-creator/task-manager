@@ -5,6 +5,8 @@
 --   • رصيد الإجازات بينزل بعد 6 شهور من تاريخ التعيين: 15 يوم، ثم 21 من السنة التانية، ثم 30 بعد 10 سنين. الإجازة قبل الرصيد أو فوقه بدون أجر.
 --   • كل موظف يشوف مرتبه بس، وبعد الاعتماد.
 --   • الاحتساب في نص الشهر بيمشي لحد النهارده بس، كأن الشهر خلص دلوقتي، ومعاه المكافآت المتوقعة اللي لسه ما اتعتمدتش (للمدير بس).
+--   • من 1/12/2026: يوم الشغل اللي عدّى من غير تسجيل حضور ولا إذن غياب، اليوم بيوم. واللي بدأ الشغل بعد كده بيتحسب له من تاريخ بدء العمل.
+--   • التأخير بيتحسب بعد خصم مدة دخول المكتب وفتح الجهاز (⚙ المواعيد). في ديسمبر 2026 بيتخصم بالدقيقة، ومن 1/1/2027 حسب جدول اللائحة.
 --   • بعد الاعتماد: الموظف يسجّل «تم الاطلاع»، وبعدها التحويل، وبعدها يأكد «تم الاستلام». كل خطوة بتتسجّل بوقتها.
 --   • «انخفض دخلك»: الإجراءات المتأخرة ومكافآتها، والباقي من مكافأة التقييم. للعرض بس، ومش داخل في الصافي.
 -- لو اتشغّل regulation.sql تاني بعد كده، شغّل الملف ده بعده.
@@ -107,24 +109,49 @@ begin
     'list', (select coalesce(jsonb_agg(perm_json(q) order by q.id desc), '[]'::jsonb) from (select * from perm_requests where user_id = me order by id desc limit 60) q));
 end $$;
 
+-- أول يوم بيتحسب فيه الغياب من غير تسجيل
+create or replace function public.pay_att_start() returns date language sql immutable as $$ select date '2026-12-01' $$;
+-- أيام الشغل اللي عدّت من غير أي تسجيل: من تاريخ بدء العمل (أو أول ديسمبر، أو يوم فتح الحساب لو اتفتح بعد 1/1/2027) لحد امبارح.
+-- الجمعة، واليوم المتسجّل عطلة لأي حد، وأيام الإيقاف، والمدير العام: مش محسوبين
+create or replace function public.pay_blank(p_user text, p_from date, p_to date) returns table (day date)
+language plpgsql stable security definer set search_path = public as $$
+declare a date; sus boolean := to_regclass('public.hr_suspensions') is not null; hit boolean;
+begin
+  select greatest(p_from, pay_att_start(), coalesce(pay_hire(p_user), case when u.created_at::date >= pay_start() then u.created_at::date end)) into a
+    from app_users u where u.id::text = p_user and not coalesce(u.is_gm, false);
+  if a is null then return; end if;
+  for day in select g::date from generate_series(a, least(p_to, reg_day() - 1), interval '1 day') g
+              where extract(dow from g) <> 5
+                and not exists (select 1 from hr_attendance_log l where left(l.work_date::text, 10) = g::date::text and (l.employee_id::text = p_user or l.status::text = 'holiday')) loop
+    if sus then
+      execute 'select exists (select 1 from hr_suspensions s where s.employee_id::text = $1 and (s.kind = ''full'' or s.pay_stop) and not s.replaced and $2 >= s.date_from
+        and (s.date_to is null or $2 <= s.date_to) and (s.lifted_at is null or $2 < (s.lifted_at at time zone ''Africa/Cairo'')::date))' into hit using p_user, day;
+      continue when hit;
+    end if;
+    return next;
+  end loop;
+end $$;
+
 -- ───── أيام الشهر والمخالفات ─────
--- كل يوم متسجّل: التأخير والانصراف المبكر بالدقايق بعد الإذن وفترة السماح (نفس حساب الحضور والتقييم)
+-- كل يوم: التأخير والانصراف المبكر بالدقايق بعد الإذن وفترة السماح (نفس حساب الحضور والتقييم)
 create or replace function public.pay_days(p_user text, p_from date, p_to date)
 returns table (day date, st text, late int, early int, mis boolean, perm text[], ci text, co text)
 language plpgsql stable security definer set search_path = public as $$
-declare w jsonb; s int; e int; g int;
+declare w jsonb; s int; e int; g int; su int;
 begin
   select value into w from hr_settings where key = 'work' limit 1;
-  w := '{"start":"10:00","end":"18:00","grace":15}'::jsonb || coalesce(w, '{}'::jsonb);
-  s := extract(epoch from (w->>'start')::time)::int / 60; e := extract(epoch from (w->>'end')::time)::int / 60; g := coalesce(nullif(w->>'grace', '')::int, 0);
+  w := '{"start":"10:00","end":"18:00","grace":15,"setup":10}'::jsonb || coalesce(w, '{}'::jsonb);
+  s := extract(epoch from (w->>'start')::time)::int / 60; e := extract(epoch from (w->>'end')::time)::int / 60; g := coalesce(nullif(w->>'grace', '')::int, 0); su := coalesce(nullif(w->>'setup', '')::int, 0);
   return query
-  with a as (
+  with a0 as (
     select distinct on (left(l.work_date::text, 10)) left(l.work_date::text, 10)::date d, l.status::text t, coalesce((to_jsonb(l)->>'is_mission')::boolean, false) m,
            left(nullif(l.check_in::text, ''), 5) i, left(nullif(l.check_out::text, ''), 5) o
       from hr_attendance_log l where l.employee_id::text = p_user and left(l.work_date::text, 10) between p_from::text and p_to::text order by left(l.work_date::text, 10)),
+  a as (select * from a0 union all select k.day, 'absent', false, null, null from pay_blank(p_user, p_from, p_to) k),
   p as (select q.day d, q.kind k, case when q.kind = 'late' then max(q.at_time) else min(q.at_time) end t from perm_requests q
          where q.user_id = p_user and q.status = 'ok' and q.kind in ('late', 'early') and q.day between p_from and p_to group by 1, 2),
   b as (select a.*, case when a.t = 'present' and a.i is not null and extract(dow from a.d) <> 5 then greatest(0, extract(epoch from a.i::time)::int / 60 - s
+                      - case when a.d < pay_att_start() or a.m and a.d >= date '2026-12-24' then 0 else su end      -- مدة دخول المكتب وفتح الجهاز والبرنامج
                       - greatest(0, coalesce((select extract(epoch from p.t)::int / 60 - s from p where p.d = a.d and p.k = 'late'), 0))) else 0 end lt,
                case when a.t = 'present' and a.o is not null and extract(dow from a.d) <> 5 then greatest(0, e - extract(epoch from a.o::time)::int / 60
                       - greatest(0, coalesce((select e - extract(epoch from p.t)::int / 60 from p where p.d = a.d and p.k = 'early'), 0))) else 0 end er from a)
@@ -181,35 +208,47 @@ language sql stable security definer set search_path = public as $$
 create or replace function public.pay_data(p_user text, p_month text, p_base numeric, p_slip text, p_fix int) returns jsonb
 language plpgsql stable security definer set search_path = public as $$
 declare a date := (p_month || '-01')::date; b date := least((a + interval '1 month - 1 day')::date, reg_day()); v numeric := coalesce(p_base, 0) / 30.0; used numeric := 0; x numeric;
-  r record; ev jsonb := '[]'::jsonb; lt numeric := 0; pn numeric := 0; un jsonb; ln int; dd jsonb;
+  mi int := 0; mr numeric := 0; h date := pay_hire(p_user); pre int := 0; r record; ev jsonb := '[]'::jsonb; lt numeric := 0; pn numeric := 0; un jsonb; ln int; dd jsonb;
 begin
   for r in select * from pay_events(p_user, a, b) loop
     x := case when r.status = 'ok' then least(r.days, 5 - used) else 0 end; used := used + x;
     if r.grp = 'absent' then pn := pn + round(x * v, 2); else lt := lt + round(x * v, 2); end if;
     ev := ev || jsonb_build_object('d', r.day, 'g', r.grp, 'k', r.kind, 'm', r.mins, 'n', r.step, 'x', r.days, 's', r.status, 'note', r.note, 'by', r.by_name, 'at', r.at, 'amt', round(x * v, 2), 'cap', r.status = 'ok' and x < r.days);
   end loop;
-  select coalesce(jsonb_agg(jsonb_build_object('d', z.day, 's', z.st, 'l', z.late, 'e', z.early, 'm', z.mis, 'p', to_jsonb(z.perm), 'i', z.ci, 'o', z.co) order by z.day), '[]'::jsonb) into dd from pay_days(p_user, a, b) z;
+  -- قبل 1/1/2027 مفيش جزاءات: التأخير بالدقيقة بس
+  if a >= pay_att_start() and a < pay_start() then
+    select coalesce(sum(z.late), 0) into mi from pay_days(p_user, a, b) z;
+    select v / greatest(1, extract(epoch from coalesce(q.w->>'end', '18:00')::time - coalesce(q.w->>'start', '10:00')::time) / 60) into mr
+      from (select (select value from hr_settings where key = 'work' limit 1) w) q;
+    lt := lt + round(mi * mr, 2);
+  end if;
+  if h > a and h <= (a + interval '1 month - 1 day')::date then pre := least(30, h - a); end if;      -- بدأ الشغل في نص الشهر
+  select coalesce(jsonb_agg(jsonb_build_object('d', z.day, 's', z.st, 'b', z.st = 'absent' and not exists (select 1 from hr_attendance_log l where l.employee_id::text = p_user and left(l.work_date::text, 10) = z.day::text), 'l', z.late, 'e', z.early, 'm', z.mis, 'p', to_jsonb(z.perm), 'i', z.ci, 'o', z.co) order by z.day), '[]'::jsonb) into dd from pay_days(p_user, a, b) z;
   select coalesce(jsonb_agg(z.day order by z.day), '[]'::jsonb) into un from pay_days(p_user, a, b) z where z.st = 'leave' and pay_unpaid(p_user, z.day);
   ln := coalesce(p_fix, jsonb_array_length(un));
   return jsonb_build_object('days', dd, 'ev', ev, 'unpaid', un, 'miss', pay_missed(p_user, p_month), 'bal', pay_leave_json(p_user, b),
-    'tot', jsonb_build_object('late', lt, 'pen', pn, 'ln', ln, 'leave', round(ln * v, 2)),
+    'tot', jsonb_build_object('late', lt, 'pen', pn, 'ln', ln, 'leave', round((ln + pre) * v, 2), 'pre', pre, 'lm', mi, 'lr', mr),
     'bon', (select coalesce(jsonb_agg(jsonb_build_object('k', case when j->>'base_amount' is not null then 'proc' else coalesce(j->>'pay_kind', 'other') end, 'r', j->>'reason', 'n', j->>'notes', 'a', (j->>'amount')::numeric)), '[]'::jsonb)
               from (select to_jsonb(q) j from achievement_bonuses q where q.employee_id::text = p_user) q
              where j->>'status' in ('approved', 'paid') and (j->>'payroll_id' = p_slip or (coalesce(j->>'payroll_id', '') = '' and left(j->>'award_date', 7) = p_month))));
 end $$;
 
--- الشاشة بتطلب الحساب بإنها تبعت pay_calc = -1 لمسودة. الخصومات بتدخل جوه «خصومات أخرى» عشان الصافي يتحسب زي الأول بالظبط.
+-- الشاشة بتطلب الحساب بإنها تبعت pay_calc = -1 لمسودة، و-2 (زرار الاحتساب) بيحسب الغياب كمان من الأول. الخصومات بتدخل جوه «خصومات أخرى» عشان الصافي يتحسب زي الأول بالظبط.
 -- الاسم بعد a_1_sus_pay وقبل أي حساب للصافي.
 create or replace function public.pay_slip_calc() returns trigger
 language plpgsql security definer set search_path = public as $$
-declare d jsonb;
+declare d jsonb; ab boolean := new.pay_calc = -2;
 begin
-  if new.pay_calc is distinct from -1 then return new; end if;
+  if coalesce(new.pay_calc, 0) not in (-1, -2) then return new; end if;
   new.pay_calc := old.pay_calc;
   if new.status::text <> 'draft' then return new; end if;
   d := pay_data(new.employee_id::text, new.month::text, new.base, new.id::text, new.leave_fix);
   new.other_deductions := greatest(0, coalesce(new.other_deductions, 0) - old.late_deduction - old.penalty_deduction - old.leave_deduction);
   new.late_deduction := (d->'tot'->>'late')::numeric; new.penalty_deduction := (d->'tot'->>'pen')::numeric;
+  if ab then
+    new.absence_days := (select count(*) from jsonb_array_elements(d->'days') x where x->>'s' = 'absent');
+    new.absence_deduction := round(coalesce(new.base, 0) / 30.0 * new.absence_days, 2);
+  end if;
   new.leave_days := (d->'tot'->>'ln')::int; new.leave_deduction := (d->'tot'->>'leave')::numeric;
   new.other_deductions := new.other_deductions + new.late_deduction + new.penalty_deduction + new.leave_deduction;
   insert into pay_details(slip_id, user_id, month, data) values (new.id::text, new.employee_id::text, new.month::text, d)
@@ -360,7 +399,7 @@ do $$ declare t text; f text; r text; begin
       execute format('create trigger a_0_sus before insert or update or delete on public.%I for each statement execute function public.sus_full_guard()', t);
     end if;
   end loop;
-  foreach f in array array['pay_hire(text)', 'pay_due(text)', 'pay_year(text, date)', 'pay_quota(text, date)', 'pay_leaves(text, date)', 'pay_unpaid(text, date)', 'pay_leave_json(text, date)', 'pay_days(text, date, date)', 'pay_events(text, date, date)',
+  foreach f in array array['pay_hire(text)', 'pay_due(text)', 'pay_year(text, date)', 'pay_quota(text, date)', 'pay_leaves(text, date)', 'pay_unpaid(text, date)', 'pay_leave_json(text, date)', 'pay_blank(text, date, date)', 'pay_days(text, date, date)', 'pay_events(text, date, date)',
       'pay_data(text, text, numeric, text, integer)', 'pay_slip_calc()', 'perm_taken(text, date)', 'perm_json(public.perm_requests)',
       'pay_month(text)', 'pay_mine()', 'pay_missed(text, text)', 'pay_expect(text, text)', 'pay_slip_flow()', 'pay_flow_json(text)', 'pay_ack(text, text, text)', 'pay_rating_set(text, numeric, jsonb)', 'pay_people_set(jsonb)', 'pay_decide(text, date, text, text, text)', 'perm_mine()'] loop
     execute 'revoke all on function public.' || f || ' from public';
