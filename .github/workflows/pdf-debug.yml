@@ -16,5 +16,5 @@ jobs:
       - run: |
           sudo apt-get install -y poppler-utils >/dev/null 2>&1
           cd debug/out
-          for f in blank person print; do pdftoppm -r 60 -png $f.pdf $f; done
+          pdftoppm -r 110 -f 1 -l 1 -png blank.pdf hi-cover; pdftoppm -r 110 -f 13 -l 13 -png blank.pdf hi-visa; pdftoppm -r 110 -f 13 -l 13 -png print.pdf hi-print
           for x in *.png; do echo "==IMG $x"; base64 -w0 $x; echo; echo "==END"; done
