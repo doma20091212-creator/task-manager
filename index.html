@@ -5827,6 +5827,7 @@ const EXAM_METHODS = [['regular', 'حسابات منتظمة'], ['estimated', '�
 const examMethodLabel = e => ((EXAM_METHODS.find(x => x[0] === (e || {}).method) || [])[1]) || '';
 const EXAM_COURTS = ['المحكمة الابتدائية', 'محكمة الاستئناف', 'محكمة القضاء الإداري', 'محكمة النقض'];
 let examVals = {}, _examReady = null;
+const EXAM_Y0 = 2010;      // أول سنة في قوايم سنوات الفحص
 const isExamTask = title => EXAM_RE.test(title || '');
 const examNorm = v => String(v == null ? '' : v).replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d));
 function examAddDays(d, n) { if (!d) return ''; const [y, m, da] = d.split('-').map(Number); return new Date(Date.UTC(y, m - 1, da + n)).toISOString().slice(0, 10); }
@@ -5876,7 +5877,7 @@ function examToggle(t) {
   examVals.tax = examTypeOf(examVals); delete examVals.cls;
   examVals.tax_sel = !examVals.tax ? '' : examVals.tax !== EXAM_OTHER && EXAM_TAXES.includes(examVals.tax) ? examVals.tax : '__other';
   examVals.tax_other = examVals.tax_sel === '__other' && examVals.tax !== EXAM_OTHER ? examVals.tax : '';
-  const y = new Date().getFullYear(), yrs = [...new Set([...Array.from({ length: 14 }, (_, i) => String(y + 1 - i)), examVals.years_from, examVals.years_to].filter(Boolean))].sort();
+  const y = new Date().getFullYear(), yrs = [...new Set([...rxRange(EXAM_Y0, y + 1).map(String), examVals.years_from, examVals.years_to].filter(Boolean))].sort();
   const opts = (list, cur, ph) => `<option value="">${ph}</option>${list.map(x => `<option ${x === cur ? 'selected' : ''}>${esc(x)}</option>`).join('')}`;
   box.innerHTML = `<div style="border:1px solid var(--line);border-radius:10px;padding:12px;background:#faf8f3"><b>⚖️ خصائص الفحص</b>
     <div class="formgrid" style="margin-top:10px">
@@ -9749,7 +9750,7 @@ function dupDraw() {
   const card = (x, n) => `<div class="panel dup"><h2>${esc(x.list[0].client)} <span class="dq-f${x.lvl === 'sure' ? ' must' : ''}">${x.lvl === 'sure' ? 'مؤكد غالبًا' : 'محتمل'}</span></h2><p class="muted" style="margin:2px 0 12px">${esc(x.why)}</p>
     <div class="dup-g">${x.list.map(t => { const h = dupHold(t), st = getTaskStages(t).length, e = t.exam && isExamTask(t.title) ? t.exam : null, r = (l, v) => `<div><span>${l}</span><b>${esc(v || '—')}</b></div>`;
       return `<div class="dup-c"><b>${esc(tName(t))}</b><div class="muted">${esc(getProcedureNo(t))} · ${dupAuto(t) ? 'نازلة تلقائي' : t.recur_parent ? 'نسخة دورية' : 'اتضافت بالإيد'}</div>
-        ${r('الحالة', t.status)}${r('المحاسب', t.assignee)}${r('المراجع', t.reviewer)}${r('ميعاد التسليم', t.due_date)}${r('اتضافت يوم', String(t.created_date || '').slice(0, 10))}${e ? r('سنوات الفحص', examYears(e)) + (examEndOf(t) ? r('الفحص اكتمل في', examEnd(examEndOf(t))) : r('مرحلة الفحص', (EXAM_STATUSES.find(z => z[0] === e.status) || [])[1])) : ''}${t.tax_period ? r('الفترة', taxPeriodLabel(t.tax_period)) : ''}${r('المراحل المسجلة', String(st))}
+        ${r('الحالة', t.status)}${r('المحاسب', t.assignee)}${r('المراجع', t.reviewer)}${r('ميعاد التسليم', t.due_date)}${r('اتضافت يوم', String(t.created_date || '').slice(0, 10))}${e ? r('سنوات الفحص', examYears(e)) + (!isOpen(t) ? r('الفحص اكتمل في', examEnd(examEndOf(t)) || 'غير مسجلة') : r('مرحلة الفحص', (EXAM_STATUSES.find(z => z[0] === e.status) || [])[1])) : ''}${t.tax_period ? r('الفترة', taxPeriodLabel(t.tax_period)) : ''}${r('المراحل المسجلة', String(st))}
         ${h.length ? `<p class="dup-h">مابتتحذفش من هنا: ${esc(h.join('، '))}</p>` : ''}
         <div class="actions" style="justify-content:flex-start"><button class="btn-ghost btn-sm" type="button" onclick="editTask('${esc(t.id)}')">افتحها</button>${h.length || !dupLinks.trash ? '' : `<button class="btn-danger btn-sm" type="button" onclick="dupDel(${n},'${esc(t.id)}')">دي المكررة، احذفها</button>`}</div></div>`; }).join('')}</div>
     ${x.list.every(t => dupHold(t).length) ? '<p class="muted" style="margin-top:10px">كل واحدة عليها حاجة مرتبطة بيها. افتحهم وانقل اللي محتاجه للأساسية الأول.</p>' : ''}
@@ -10238,7 +10239,7 @@ const sapFiled = d => ['assessment', 'session', 'notice', 'docreq'].includes(d.k
 const sapBody = d => (SAP_BODIES.find(x => x[0] === d.body) || [])[1] || '';
 const sapSesTxt = d => [d.court || sapBody(d), d.committee_no ? (d.body === 'court' ? '' : 'رقم ') + d.committee_no : '', d.committee_address].filter(Boolean).join(' — ');
 function sapBoxHtml(f) {
-  const docs = sapDraft[f.id] || [], y = new Date().getFullYear(), yrs = Array.from({ length: 15 }, (_, i) => String(y - i));
+  const docs = sapDraft[f.id] || [], y = new Date().getFullYear(), yrs = rxRange(EXAM_Y0, y).reverse().map(String);
   const opts = (list, cur, ph) => `<option value="">${ph}</option>${list.map(x => `<option ${x === cur ? 'selected' : ''}>${esc(x)}</option>`).join('')}`;
   const fid = esc(f.id);
   return `<div style="background:#fff;border:1.5px solid #2A5C99;border-radius:12px;padding:14px 16px">${docs.map((d, i) => {
@@ -11314,7 +11315,7 @@ function examReport(id) {
   const examRows = [['نوع الفحص', examMethodLabel(e)], ['الفحص اكتمل في مرحلة', examEnd((e.result || {}).ended)], ...(st || !(e.result || {}).ended ? [['المرحلة', st ? st[2] : '—'], ['الموقف', st ? st[1] : '—']] : []), ['تاريخ نموذج الربط', e.assess_date], ['آخر موعد للطعن', e.appeal_deadline], ['ميعاد الجلسة', e.session_date], ['المحكمة', e.court], [e.status === 'court' ? 'رقم الدعوى / الدائرة' : 'رقم اللجنة', e.committee_no], [e.status === 'court' ? 'عنوان المحكمة' : 'عنوان اللجنة', e.committee_address]].filter(([, v]) => v);
   const log = reviewLog(t);
   const html = `<div class="pdf-header"><div><h1>Hamada Ahmed Ali — ${esc('تقرير ' + t.title)}</h1><div class="sub">ACCOUNTING, AUDITING AND TAXATION</div></div><div class="meta">تاريخ الإصدار: ${cairoToday()}</div></div>
-    ${voucherMeta([['الممول', t.client], ['رقم الإجراء', getProcedureNo(t)], ['الإجراء', tName(t)], ['نوع الضريبة', examTypeOf(e) || '—'], ['سنوات الفحص', years], ['القسم', t.category], ['المحاسب', t.assignee], ['المراجع', t.reviewer || '—'], ['الحالة', t.status], ['تاريخ البداية', t.created_date], ['تاريخ الإنهاء', t.completed_date || '—']])}
+    ${voucherMeta([['الممول', t.client], ['رقم الإجراء', getProcedureNo(t)], ['الإجراء', tName(t)], ['نوع الضريبة', examTypeOf(e) || '—'], ['سنوات الفحص', years], ['القسم', t.category], ['المحاسب', t.assignee], ['المراجع', t.reviewer || '—'], ['الحالة', statusTxt(t)], ['تاريخ البداية', t.created_date], ['تاريخ الإنهاء', t.completed_date || '—']])}
     ${examRows.length ? `<h3 style="margin:10px 0 6px;color:#1b2a4e">⚖️ موقف الفحص</h3><table><tbody>${examRows.map(([a, b]) => `<tr><td style="width:200px;background:#f7f5f0"><b>${a}</b></td><td style="text-align:right">${esc(b)}</td></tr>`).join('')}</tbody></table>` : ''}
     ${part('docs')}${part('steps')}${part('closing')}
     ${g && g.closing.length ? `<p style="margin-top:8px"><b>بيانات مستند الإنهاء:</b> ${esc(g.note || '—')}</p>` : ''}
@@ -11459,7 +11460,7 @@ function guidesExcel(i) {
 function taskGuidePdf(id) {
   const t = tasks.find(x => x.id === id), g = document.getElementById('guideForm') && canEditTask(t) ? readGuideChecks(t) : guideOf(t); if (!g) return;
   document.getElementById('guideForm')?.remove();
-  openReportPreview('دليل الإجراء — ' + getProcedureNo(t), guidePdfHeader('دليل الإجراء — ' + getProcedureNo(t)) + voucherMeta([['رقم الإجراء', getProcedureNo(t)], ['الممول', t.client], ['الإجراء', taskTxt(t, 0, '\n')], ['المحاسب', t.assignee], ['المراجع', t.reviewer || '—'], ['الحالة', t.status], ['المستندات', guideCount(g, 'docs')], ['الخطوات', guideCount(g, 'steps')]])
+  openReportPreview('دليل الإجراء — ' + getProcedureNo(t), guidePdfHeader('دليل الإجراء — ' + getProcedureNo(t)) + voucherMeta([['رقم الإجراء', getProcedureNo(t)], ['الممول', t.client], ['الإجراء', taskTxt(t, 8, '\n')], ['المحاسب', t.assignee], ['المراجع', t.reviewer || '—'], ['الحالة', statusTxt(t)], ['المستندات', guideCount(g, 'docs')], ['الخطوات', guideCount(g, 'steps')]])
     + guideBlock(t.title, g, true) + (g.closing.length ? `<p><b>بيانات مستند الإنهاء:</b> ${esc(g.note || '—')}</p>` : ''), { task: t });
 }
 
@@ -11882,7 +11883,7 @@ function exportRatingWeights() {
 /* شكل المهمة الموحّد في كل مكان: الاسم، وتحته سطر سنوات الفحص (للفحص بس)، وسطر الحالة ومعاها مرحلة الفحص أو خلص فين، وسطر المراجع.
    who: 1 المراجع، 2 الحالة، 3 الاتنين، و4 تشيل السنوات، و8 تشيل المرحلة (اللي ليه خانة لوحده في الجدول مايتكررش).
    الجدول اللي فيه خانة «الحالة»: المرحلة بتتكتب تحت الحالة نفسها بـ statusCell، والاسم بياخد 8.
-   gaps = false: من غير «غير مسجلة» (صفحة استكمال البيانات بتعرض الناقص لوحده) */
+   gaps = false: من غير «غير مسجلة» (صفحة استكمال البيانات بتعرض الناقص لوحده)، إلا «خلص» فبتظهر دايمًا تحت «مكتمل» */
 const noRev = t => hasReview && !isTaxPosProc(t) ? 'غير محدد' : '';
 // مرحلة الفحص: واقف فين لو شغال، وخلص فين لو اكتمل
 const stageTxt = (t, gaps = true) => {
@@ -11890,10 +11891,11 @@ const stageTxt = (t, gaps = true) => {
   return p ? (o ? 'المرحلة: ' + p : examEndTxt(p)) : gaps ? (o ? 'المرحلة: غير مسجلة' : 'خلص: غير مسجلة') : '';
 };
 const stageHtml = t => { const x = stageTxt(t), i = x.indexOf(': '); return x ? `<div style="margin-top:4px;font-size:12px;line-height:1.6;min-width:110px;white-space:normal">${esc(x.slice(0, i + 2))}<b>${esc(x.slice(i + 2))}</b></div>` : ''; };
+const statusTxt = t => [t.status, stageTxt(t)].filter(Boolean).join('\n');      // نفس الكلام نص، لبيانات المستندات المطبوعة
 const statusCell = t => `<span class="pill ${statusClass(t)}">${esc(t.status)}</span>${stageHtml(t)}`;
 const taskLines = (t, who = 0, gaps = true) => {
   const ex = isExamTask(t.title), y = examYears(t.exam || {}), miss = x => gaps ? x + ': غير مسجلة' : '';
-  return [ex && !(who & 4) ? (y === '—' ? miss('سنوات الفحص') : 'سنوات الفحص: ' + y) : '', who & 2 ? 'الحالة: ' + (t.status || '—') : '', who & 8 ? '' : stageTxt(t, gaps),
+  return [ex && !(who & 4) ? (y === '—' ? miss('سنوات الفحص') : 'سنوات الفحص: ' + y) : '', who & 2 ? 'الحالة: ' + (t.status || '—') : '', who & 8 ? '' : stageTxt(t, gaps || !isOpen(t)),
     who & 1 && (t.reviewer || (gaps && noRev(t))) ? 'المراجع: ' + (t.reviewer || noRev(t)) : ''].filter(Boolean);
 };
 /* ترتيب الفحوصات في كل مكان: الشركة، وبعدها الدخل ثم المضافة ثم المرتبات ثم الدمغة ثم الباقي، وسنوات كل ضريبة تحت بعض.
@@ -13542,7 +13544,7 @@ function tpPeriod(c, tax, y, asof) {
     out.status = out.bal <= 0.005 ? 'فروق ضريبية مضافة وتم سدادها' : out.paid > 0 ? `فروق ضريبية مضافة — سُدد ${fmtMoney(out.paid)} والباقي ${fmtMoney(out.bal)}` : `فروق ضريبية مضافة مبلغ ${fmtMoney(out.due)}`; }
   else if (!ex) { out.kind = 'none'; out.status = 'لم يتم الفحص'; out.stage = examAddDays(tpEnd(c, tax, y), 365 * 5 + 1) < asof ? 'مر عليها أكتر من 5 سنين' : ''; }
   else if (!res && isOpen(ex)) { out.kind = 'open'; out.status = 'جاري الفحص'; out.stage = (st ? st[2] : 'المأمورية') + (ex.exam.session_date ? ` (جلسة ${ex.exam.session_date})` : ''); }
-  else if (!res) { out.kind = 'nores'; out.status = 'تم الفحص — النتيجة لسه ما اتسجلتش'; out.stage = ''; }
+  else if (!res) { out.kind = 'nores'; out.status = 'تم الفحص — النتيجة لسه ما اتسجلتش'; out.stage = stageTxt(ex); }
   else {
     out.kind = 'done'; out.stage = examEndTxt(res.ended);
     if (out.groupedOn) out.status = `تم الفحص — الفروق مسجلة على فترة ${tpLabel(c, tax, out.groupedOn)}`;
@@ -14261,7 +14263,7 @@ function ecWsAct(k, a, b) {
   if (k === 'pt') { w.points.push({ p: '', ex: '', re: '', res: '' }); w.nopts = false; } if (k === 'unpt') w.points.splice(a, 1);
   ecWsDraw();
 }
-const ecInfo = t => { const e = t.exam, n = e.notice || {}, q = e.docreq || {}; return [['الممول', t.client], ['نوع الضريبة', ecTaxName(t)], ['سنوات الفحص', examYears(e)], ['نوع الفحص', examMethodLabel(e)], ['رقم الإجراء', getProcedureNo(t)], ['المحاسب', t.assignee], ['المراجع', t.reviewer], ['الحالة', t.status],
+const ecInfo = t => { const e = t.exam, n = e.notice || {}, q = e.docreq || {}; return [['الممول', t.client], ['نوع الضريبة', ecTaxName(t)], ['سنوات الفحص', examYears(e)], ['نوع الفحص', examMethodLabel(e)], ['رقم الإجراء', getProcedureNo(t)], ['المحاسب', t.assignee], ['المراجع', t.reviewer], ['الحالة', statusTxt(t)],
   ['إخطار تجهيز المستندات', [q.no, q.date].filter(Boolean).join(' — ')], ['إخطار الفحص', [n.no, n.date].filter(Boolean).join(' — ')], ['ميعاد الفحص', n.exam_date], ['تقديم المستندات', [(e.sent || {}).date, (e.sent || {}).no].filter(Boolean).join(' — ')], ['نموذج الربط', e.assess_date]]; };
 function ecWsDraw() {
   const { w, docs } = ecW, t = tasks.find(x => x.id === ecW.id), x = ecCtx(t), chk = ecCheck(t, w, docs), keep = document.querySelector('#ecWsForm .modalbox')?.scrollTop || 0;
