@@ -6960,11 +6960,11 @@ function regItemTable(i) {
   return `<div class="rg-tw"><table><thead><tr><th>البيان</th><th>التفاصيل</th></tr></thead><tbody>${rows.map(([k, v]) => `<tr><td>${k}</td><td><b>${esc(v || '—')}</b></td></tr>`).join('')}</tbody></table></div>`;
 }
 const REG_OATH = 'أقر أنا الموقّع أدناه بأنني قرأت اللائحة الداخلية للمكتب وجدول المخالفات والجزاءات الملحق بها، وفهمت ما ورد بهما، وأتعهد بالالتزام بأحكامهما.';
-const regPaper = (d, bar, body, foot) => `<article class="rg-d"><div class="rg-h"><img src="https://hamada-portal.onrender.com/assets/logo-white.png" alt=""><div><b>مكتب حمادة أحمد علي</b><span>للمحاسبة والمراجعة والضرائب</span></div></div>
+const regPaper = (d, bar, body, foot) => `<article class="rg-d"><div class="rg-h"><img src="https://hamada-portal.onrender.com/assets/logo-white.png" alt=""><div><b>مكتب المحاسب القانوني</b><span>حمادة أحمد علي</span></div></div>
   <div class="rg-t"><h1>${esc(d.title)}</h1></div><div class="rg-m"><span>رقم المستند<b dir="ltr">HAA-0${d.no}</b></span><span>النسخة<b>${d.version}</b></span><span>تاريخ النشر<b>${regDate(d.published_at)}</b></span>${d.effective ? `<span>تاريخ السريان<b>${regDate(d.effective + 'T12:00:00Z')}</b></span>` : ''}</div>
   ${bar}<div class="rg-b">${body}</div>${foot}</article>`;
 const regWho = w => `<div class="rg-w"><div>الاسم<b>${esc(w.name)}</b></div><div>الصفة<b>${esc(w.role || '—')}</b></div><div>البريد المسجل<b dir="ltr">${esc(w.email || '—')}</b></div></div>`;
-const regStamp = (w, at, no, more = '') => `<div class="rg-f">${regWho(w)}<div class="rg-g"><div class="st">موقّع إلكترونياً<small>مكتب حمادة أحمد علي</small></div><dl><dt>الموقّع</dt><dd>${esc(w.name)}</dd><dt>التاريخ</dt><dd>${regWhen(at)}</dd><dt>رقم التوقيع</dt><dd>${String(no).padStart(6, '0')}</dd></dl>${more}</div></div>`;
+const regStamp = (w, at, no, more = '') => `<div class="rg-f">${regWho(w)}<div class="rg-g"><div class="st">موقّع إلكترونياً<small>مكتب المحاسب القانوني حمادة أحمد علي</small></div><dl><dt>الموقّع</dt><dd>${esc(w.name)}</dd><dt>التاريخ</dt><dd>${regWhen(at)}</dd><dt>رقم التوقيع</dt><dd>${String(no).padStart(6, '0')}</dd></dl>${more}</div></div>`;
 const regPagesTable = (pages, done) => `<h3>مراجعة الموافقات قبل التوقيع</h3><div class="rg-tw"><table><thead><tr><th>الصفحة</th><th>الموافقة</th><th>الوقت</th></tr></thead><tbody>${pages.map((p, i) => `<tr><td>${i + 1}. ${esc(p.t)}</td><td class="rg-y">تمت الموافقة</td><td>${done[i + 1] ? `${regDate(done[i + 1])}، ${regTime(done[i + 1])}` : '—'}</td></tr>`).join('')}</tbody></table></div>`;
 
 /* صفحة الموظف. نفس الشاشة بتتعرض للمدير «معاينة كموظف» من غير ما تسجّل حاجة */
@@ -7173,7 +7173,7 @@ const lpxStamp = s => `<div class="lpx-g" data-pdf-keep><b>موقّع إلكتر
 const lpxMeta = d => [`رقم المستند <bdi dir="ltr">HAA-0${d.no}</bdi>`, `النسخة ${d.version}`, `تاريخ النشر ${regDate(d.published_at)}`, d.effective ? `تاريخ السريان ${regDate(d.effective + 'T12:00:00Z')}` : ''].filter(Boolean).join(' · ');
 const lpxHead = (d, more = '') => `<div class="lpx-t" data-pdf-keep><h2>${esc(d.title)}</h2><div class="lpx-m">${lpxMeta(d)}${more}</div></div>`;
 function lpxHire() {
-  const st = d => d[4] ? 'حسب الحالة' : 'إلزامي';
+  const st = hqNeedTxt;
   return `<section data-pdf-newpage><div class="lpx-t" data-pdf-keep><h2>ملحق: مسوغات التعيين المطلوبة</h2><div class="lpx-m">${HQ_DOCS.length} مستند</div></div>
     <p data-pdf-keep>لا يُباشر العامل عمله إلا بعد استيفاء المستندات التالية، وفقاً للمادة 4 من اللائحة الداخلية.</p>
     ${Object.keys(HQ_GROUP).map(g => { const l = HQ_DOCS.filter(d => d[3] === g); return l.length ? `<h3 data-pdf-keepnext>${HQ_GROUP[g]}</h3>${lpxTable(['م', 'المستند', 'المطلوب', 'الصفة', 'ملاحظات'], l.map((d, i) => [`<td class="lpx-c">${i + 1}</td>`, `<td><b>${esc(d[1])}</b></td>`, `<td>${esc(d[2])}</td>`, `<td>${st(d)}</td>`, `<td>${esc(d[5] || '—')}</td>`]))}` : ''; }).join('')}</section>`;
@@ -7182,7 +7182,7 @@ function lpxOpen(t, meta, toc, body) {
   const list = [...toc, 'ملحق: مسوغات التعيين المطلوبة'].map((x, i) => `<div class="lpx-i" data-pdf-keep><span class="lpx-n">${i + 1}</span><span class="lpx-x2">${x}</span></div>`).join('');
   openReportPreview(t, `${LPX_CSS}<div class="lpx" dir="rtl" lang="ar" data-pdf-flow>${hqHead(t)}<div class="lpx-v lpx-cv" data-pdf-keep>${meta.map(([k, v]) => `<div><span>${k}</span><b>${esc(String(v))}</b></div>`).join('')}</div><h3 data-pdf-keepnext>محتويات الملف</h3><div class="lpx-l">${list}</div>${body}${lpxHire()}</div>`, { wide: false });
 }
-const LPX_OFFICE = ['المكتب', 'مكتب حمادة أحمد علي للمحاسبة والمراجعة والضرائب'];
+const LPX_OFFICE = ['المكتب', 'مكتب المحاسب القانوني حمادة أحمد علي'];
 // النموذج الفاضي: آخر نسخة منشورة من كل مستند
 function regPdfBlank() {
   const docs = regAdm.docs;
@@ -7467,24 +7467,19 @@ const HQ_DOCS = [
   ['id', 'بطاقة الرقم القومي', 'صورة الوش والضهر', 'all', 0, 'لازم تكون سارية'],
   ['birth', 'شهادة الميلاد', 'مميكنة', 'all', 0, ''],
   ['degree', 'المؤهل الدراسي', 'صورة، والأصل للاطلاع', 'all', 0, ''],
-  ['criminal', 'صحيفة الحالة الجنائية (فيش)', 'أصل حديث', 'all', 0, 'موجهة لاسم المكتب'],
-  ['work_card', 'كعب العمل', 'أصل', 'all', 0, 'من مكتب العمل التابع له الموظف'],
+  ['criminal', 'صحيفة الحالة الجنائية (فيش)', 'أصل حديث', 'all', 'في حالة طلبها', 'موجهة لاسم المكتب'],
+  ['work_card', 'كعب العمل', 'أصل', 'all', 'عند الطلب', 'من مكتب العمل التابع له الموظف'],
   ['insurance', 'برنت التأمينات', 'أصل حديث', 'all', 0, 'يبين الرقم التأميني والمدد السابقة'],
-  ['medical', 'تقرير اللياقة الطبية', 'أصل على النموذج المعتمد', 'all', 0, 'مطلوب مع استمارة التأمينات س1'],
   ['photos', 'صور شخصية', '6 صور حديثة', 'all', 0, 'ارفع صورة واحدة هنا، وسلّم الباقي للمكتب'],
   ['cv', 'السيرة الذاتية وشهادات الخبرة', 'صورة', 'all', 1, 'شهادة الخبرة لمن سبق له العمل'],
   ['syndicate', 'كارنيه نقابة التجاريين أو قيد سجل المحاسبين', 'صورة', 'all', 1, 'للمحاسبين المقيدين'],
   ['military', 'شهادة الموقف من التجنيد', 'صورة، والأصل للاطلاع', 'm', 0, 'لو تأجيل أو إعفاء مؤقت، اكتب تاريخ انتهائه'],
-  ['military_card', 'بطاقة الخدمة العسكرية والوطنية', 'صورة', 'm', 0, ''],
-  ['public_service', 'شهادة الخدمة العامة', 'صورة', 'f', 1, 'أداء الخدمة أو ما يفيد عدم التكليف'],
-  ['contract', 'عقد العمل', '4 نسخ', 'office', 0, 'للمكتب والموظف ومكتب التأمينات ومكتب العمل'],
-  ['s1', 'استمارة التأمينات س1', 'أصل وصورتان', 'office', 0, 'خلال أسبوعين من استلام العمل'],
-  ['start', 'إقرار استلام العمل', 'أصل', 'office', 0, ''],
-  ['secrecy', 'إقرار سرية بيانات الممولين', 'أصل', 'office', 0, ''],
-  ['custody', 'إقرار استلام العهدة', 'أصل', 'office', 1, 'لو استلم لابتوب أو مفاتيح أو غيرها']];
+  ['military_card', 'بطاقة الخدمة العسكرية والوطنية', 'صورة', 'm', 1, ''],
+  ['public_service', 'شهادة الخدمة العامة', 'صورة', 'f', 1, 'أداء الخدمة أو ما يفيد عدم التكليف']];
 const HQ_GROUP = { all: 'المستندات الأساسية', m: 'للذكور', f: 'للإناث', office: 'يجهزها المكتب ويوقعها الموظف' };
 const HQ_ST = { ok: ['p-approved', 'مقبول'], review: ['p-pending', 'بانتظار المراجعة'], bad: ['p-rejected', 'مرفوض'], old: ['p-rejected', 'منتهي'], waived: ['p-na', 'مش مطلوب منه'], none: ['p-na', 'لسه ما اترفعش'] };
 const HQ_EXP = ['id', 'military'], HQ_MAX = 5 * 1024 * 1024;
+const hqNeedTxt = d => d[4] ? (typeof d[4] === 'string' ? d[4] : 'حسب الحالة') : 'إلزامي';      // المستند مش إلزامي لو d[4] فيه قيمة
 let hq = { ready: null, uid: '', me: null, can: false, pend: 0, soon: 0 }, hqAt = 0, hqPeople = [], hqRevs = [], hqWho = '', hqShow = 'all', hqPicked = [];
 
 async function hqLoad() {
@@ -7547,7 +7542,7 @@ function hqFileHtml(p, hr) {
       n ? `<button class="${hr && st === 'review' ? 'btn-gold' : 'btn-ghost'} btn-sm" onclick="hqView('${id}','${k}')">${hr && st === 'review' ? 'مراجعة' : 'عرض'}</button>` : '',
       lock ? '' : `<button class="${n ? 'btn-ghost' : 'btn-primary'} btn-sm" onclick="hqUp('${id}','${k}')">${n ? 'رفع من جديد' : 'رفع'}</button>`,
       hr && !n && !opt ? `<button class="btn-ghost btn-sm" onclick="hqWaive('${id}','${k}',${st !== 'waived'})">${st === 'waived' ? 'رجّعه مطلوب' : 'مش مطلوب منه'}</button>` : ''].join('');
-    return `<li><div class="hq-t"><b>${esc(title)}</b>${opt ? '<span class="muted">حسب الحالة</span>' : ''}<p class="muted">${esc([what, hint].filter(Boolean).join(' · '))}</p>${bits}</div>
+    return `<li><div class="hq-t"><b>${esc(title)}</b>${opt ? `<span class="muted">${typeof opt === 'string' ? esc(opt) : 'حسب الحالة'}</span>` : ''}<p class="muted">${esc([what, hint].filter(Boolean).join(' · '))}</p>${bits}</div>
       <div class="hq-s">${st === 'none' && grp === 'office' && !hr ? '<span class="pill p-na">عند المكتب</span>' : st === 'waived' && !hr ? '<span class="pill p-na">مش مطلوب منك</span>' : hqPill(st)}</div><div class="hq-a">${acts}</div></li>`;
   };
   return `<div class="panel"><div class="hq-top"><div><b class="hq-n">${s.done} من ${s.need}</b> <span class="muted">مستند إلزامي مقبول</span></div>${hr ? `<label class="hq-g">النوع <select onchange="hqGender('${id}',this.value)"><option value="m" ${p.gender === 'm' ? 'selected' : ''}>ذكر</option><option value="f" ${p.gender === 'f' ? 'selected' : ''}>أنثى</option></select></label><button class="btn-ghost btn-sm" onclick="hqSheet('${id}')">🖨 كشف الموظف</button>` : ''}</div>${hqBar(s)}</div>
@@ -7713,7 +7708,7 @@ function hqSheet(id) {
   const p = hqFind(id); if (!p) return;
   const s = hqSum(p), t = `كشف مسوغات التعيين — ${p.name}`;
   openReportPreview(t, hqHead(t) + voucherMeta([['الموظف', p.name], ['النوع', p.gender === 'm' ? 'ذكر' : 'أنثى'], ['المقبول', `${s.done} من ${s.need}`]])
-    + hqTable(['م', 'المستند', 'المطلوب', 'الصفة', 'الحالة', 'ينتهي'], hqList(p).map((d, i) => [i + 1, esc(d[1]), esc(d[2]), d[4] ? 'حسب الحالة' : 'إلزامي', HQ_ST[hqStatus(p, d[0])][1], esc((p.docs[d[0]] || {}).expires || '—')])) + voucherSignatures('توقيع الموظف', 'مسؤول الموارد البشرية'), { wide: false });
+    + hqTable(['م', 'المستند', 'المطلوب', 'الصفة', 'الحالة', 'ينتهي'], hqList(p).map((d, i) => [i + 1, esc(d[1]), esc(d[2]), hqNeedTxt(d), HQ_ST[hqStatus(p, d[0])][1], esc((p.docs[d[0]] || {}).expires || '—')])) + voucherSignatures('توقيع الموظف', 'مسؤول الموارد البشرية'), { wide: false });
 }
 
 async function renderEmployees(el) {

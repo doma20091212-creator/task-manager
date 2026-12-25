@@ -542,11 +542,13 @@ test('مسوغات التعيين: الموظف بيرفع، والمدير بي
   await expect(page.locator('.hq-note')).toContainText('ابدأ ملف تعيينك');
   await page.locator('.hq-note button').click();
   await page.getByRole('button', { name: 'أنثى', exact: true }).click();
-  await expect(page.locator('#hqBox')).toContainText('0 من 12');
+  await expect(page.locator('#hqBox')).toContainText('0 من 5');
   await expect(page.locator('#hqBox')).not.toContainText('التجنيد');
   await page.evaluate(() => hqGender('u-w1', 'm'));
-  await expect(page.locator('#hqBox')).toContainText('0 من 14');
-  await expect(page.locator('.hq-l li', { hasText: 'عقد العمل' }).getByRole('button')).toHaveCount(0);
+  await expect(page.locator('#hqBox')).toContainText('0 من 6');
+  for (const x of ['عقد العمل', 'تقرير اللياقة الطبية', 'يجهزها المكتب']) await expect(page.locator('#hqBox')).not.toContainText(x);
+  await expect(page.locator('.hq-l li', { hasText: 'صحيفة الحالة الجنائية' })).toContainText('في حالة طلبها');
+  await expect(page.locator('.hq-l li', { hasText: 'كعب العمل' })).toContainText('عند الطلب');
   const id = page.locator('.hq-l li', { hasText: 'بطاقة الرقم القومي' });
   await id.getByRole('button', { name: 'رفع' }).click();
   const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64');
@@ -565,7 +567,7 @@ test('مسوغات التعيين: الموظف بيرفع، والمدير بي
   await page.reload();
   await expect(page.locator('#appShell')).toHaveClass(/active/);
   await page.evaluate(() => navigateTo('hr-employees'));
-  await page.getByRole('button', { name: 'مسوغات التعيين (0 من 14)' }).click();
+  await page.getByRole('button', { name: 'مسوغات التعيين (0 من 6)' }).click();
   await id.getByRole('button', { name: 'مراجعة' }).click();
   await page.getByRole('button', { name: 'رفض', exact: true }).click();
   await expect(page.locator('#hqVw')).toBeVisible();           // الرفض من غير سبب مرفوض
@@ -574,9 +576,9 @@ test('مسوغات التعيين: الموظف بيرفع، والمدير بي
   await expect(id).toContainText('الصورة مش واضحة');
   await id.getByRole('button', { name: 'عرض' }).click();
   await page.getByRole('button', { name: '✓ قبول' }).click();
-  await expect(page.locator('#hqBox')).toContainText('1 من 14');
+  await expect(page.locator('#hqBox')).toContainText('1 من 6');
   await page.locator('.hq-l li', { hasText: 'برنت التأمينات' }).getByRole('button', { name: 'مش مطلوب منه' }).click();
-  await expect(page.locator('#hqBox')).toContainText('1 من 13');
+  await expect(page.locator('#hqBox')).toContainText('1 من 5');
   await page.getByRole('button', { name: /كل الموظفين/ }).click();
   await page.getByRole('button', { name: /تقرير المسوغات الناقصة/ }).click();
   await expect(page.locator('#rpPreview')).toContainText('شهادة الميلاد');
