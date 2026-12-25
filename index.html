@@ -5885,7 +5885,7 @@ function examToggle(t) {
       <div class="form-group" id="exMethodBox"><label>نوع الفحص *</label><select id="exMethod" onchange="examSync()"><option value="">اختر نوع الفحص</option>${EXAM_METHODS.map(([k, l]) => `<option value="${k}" ${k === examVals.method ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
       <div class="form-group"><label>سنوات النزاع — من</label><select id="exYf" onchange="examSync()">${opts(yrs, examVals.years_from, 'من سنة')}</select></div>
       <div class="form-group"><label>إلى</label><select id="exYt" onchange="examSync()">${opts(yrs, examVals.years_to, 'إلى سنة')}</select></div>
-      <div class="form-group full" id="exEndBox" style="display:none"><label id="exEndLbl" for="exEnded"></label><select id="exEnded" onchange="examSync()">${examEndOpts(examVals.ended_sel)}</select><div class="muted" id="exEndNote" style="margin-top:4px;line-height:1.7"></div></div>
+      <div class="form-group full" id="exEndBox" style="display:none"><label id="exEndLbl" for="exEnded"></label><select id="exEnded" onchange="examSync()">${examEndOpts(examVals.ended_sel)}</select><label id="exOldBox" style="display:none;gap:8px;align-items:flex-start;margin-top:10px;font-weight:700"><input type="checkbox" id="exOld" style="width:auto;margin-top:5px" onchange="examEndShow(true)"> <span>فحص قديم: اقفله دلوقتي، وأكمّل مستنداته وورقة العمل والتقرير بعدين</span></label><div class="muted" id="exEndNote" style="margin-top:4px;line-height:1.7"></div></div>
       <div class="form-group full" id="exStatusBox"><label id="exStatusLbl" for="exStatus">حالة الفحص *</label><select id="exStatus" onchange="examStatusChange()"><option value="">اختر الحالة</option>${EXAM_STATUSES.map(([k, l]) => `<option value="${k}" ${k === examVals.status ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
       <div class="full" id="examDyn" style="display:contents"></div></div>
     <p class="muted" id="examWarn" style="display:none;margin-top:6px;color:var(--red)">بيانات الفحص مش هتتحفظ لحد ما تشغّل ملف sql/exam.sql في Supabase.</p></div>`;
@@ -5896,18 +5896,25 @@ function examToggle(t) {
 const examEndSaved = t => { const e = (t && t.exam) || {}, r = (e.result || {}).ended, w = (e.ws || {}).ended; return (t && isOpen(t) ? w || r : r || w) || ''; };
 const examEndLocked = t => !!t && (isOpen(t) ? t.status === ST_REV || t.status === ST_FIN : !!(t.exam || {}).ws && !isGM());
 const examEndNow = () => document.getElementById('status')?.value === 'مكتمل';
-function examEndShow() {
+// المدير العام بيقفل الفحص القديم على طول من غير ورقة عمل وتقرير (sql/exam-old.sql)، وبيتكمّلوا بعد القفل
+const examOldCan = t => isGM() && examEndNow() && ecNeeds({ title: document.getElementById('title').value, status: t ? t.status : 'جديد' }) && !examEndLocked(t);
+const examOldOn = t => examOldCan(t) && !!document.getElementById('exOld')?.checked;
+function examEndShow(keep) {
   const box = document.getElementById('exEndBox'); if (!box) return;
   const on = examEndNow(), t = tasks.find(x => x.id === document.getElementById('editId').value), had = !!(t && t.exam && t.exam.status), show = !on || had;
   box.style.display = on ? '' : 'none'; document.getElementById('exEnded').disabled = examEndLocked(t);
   document.getElementById('exEndLbl').textContent = 'الفحص خلص فين؟' + (t && !isOpen(t) ? '' : ' *');
-  document.getElementById('exEndNote').textContent = ecNeeds({ title: document.getElementById('title').value, status: t ? t.status : 'جديد' }) ? 'بعد الحفظ هتفتحلك ورقة عمل الفحص والاختيار ده مكتوب فيها. المهمة بتتقفل بعد ورقة العمل وتقرير الفحص واعتماد المراجع.' : '';
+  const old = document.getElementById('exOld'), can = examOldCan(t); document.getElementById('exOldBox').style.display = can ? 'flex' : 'none';
+  if (!keep) old.checked = can && !((t && t.exam) || {}).report;
+  document.getElementById('exEndNote').textContent = can && old.checked ? 'المهمة هتتقفل أول ما تحفظ. لو الفحص خلص من زمان اكتب «تاريخ الإنجاز» الحقيقي فوق، ولو سبته فاضي هيتكتب تاريخ النهارده.' : on && ecNeeds({ title: document.getElementById('title').value, status: t ? t.status : 'جديد' }) ? 'بعد الحفظ هتفتحلك ورقة عمل الفحص والاختيار ده مكتوب فيها. المهمة بتتقفل بعد ورقة العمل وتقرير الفحص واعتماد المراجع.' : '';
   document.getElementById('exStatusBox').style.display = show ? '' : 'none'; document.getElementById('examDyn').style.display = show ? 'contents' : 'none';
   document.getElementById('exStatusLbl').textContent = on ? 'آخر حالة كانت متسجلة للفحص' : 'حالة الفحص *';
 }
+const examOldSql = () => openVModal('exOldSql', 'خطوة واحدة في Supabase', `<p style="line-height:1.9">المهمة ما اتحفظتش. قفل الفحص القديم من غير ورقة عمل وتقرير محتاج تشغّل ملف <b>exam-old.sql</b> مرة واحدة: انسخ الكود، والصقه في Supabase ← SQL Editor، واضغط Run، وارجع احفظ تاني.</p><div class="actions" style="margin-top:10px"><button class="btn-gold" type="button" onclick="copySqlFile('exam-old.sql')">📋 نسخ الكود</button></div>`, 520);
 function examEndPut(obj, old) {      // بيكتب الاختيار في obj.exam
   const v = examVals.ended_sel || '', e = obj.exam; if (!e || !v || !examEndNow() || examEndLocked(old)) return;
   const w = e.ws, same = w && w.ended === v;
+  if (examOldOn(old)) e.late = { by: currentUser.name, at: new Date().toISOString() };
   if (obj.status === 'مكتمل') { e.result = { ...(e.result || {}), ended: v }; if (w && !same) e.ws = { ...w, ended: v }; return; }
   if (same) return;
   e.ws = { ...(w || ecWsInit(obj)), ended: v };
@@ -10095,7 +10102,8 @@ async function saveTask(e) {
   const rReady = rOn || (existingTask && existingTask.recur) ? await recurReady() : false;
   if (rOn && !rReady) return showToast('شغّل ملف sql/recurring.sql في Supabase الأول عشان المهمة الدورية تتحفظ');
   // «مكتمل» لمهمة ليها مراجع أو مكافأة بتعدي على مسار الاعتماد بعد الحفظ
-  const finishing = !taxPos && status === 'مكتمل' && (!existingTask || isOpen(existingTask)) && !!hasReview && (!!reviewer || (isGM() && bonusNow > 0));
+  const oldClose = !taxPos && isExamTask(document.getElementById('title').value) && examOldOn(existingTask);      // فحص قديم بيتقفل على طول
+  const finishing = !oldClose && !taxPos && status === 'مكتمل' && (!existingTask || isOpen(existingTask)) && !!hasReview && (!!reviewer || (isGM() && bonusNow > 0));
 
   const obj = {
     id,
@@ -10146,6 +10154,7 @@ async function saveTask(e) {
       ({ data: savedRows, error } = await db.from('tasks').insert(obj).select());
     }
   }
+  if (error && oldClose && /ما تتقفلش غير/.test(error.message)) return examOldSql();
   if (error) return showToast('خطأ في الحفظ: ' + error.message);
 
   const savedTask = savedRows && savedRows[0];
@@ -11331,7 +11340,7 @@ async function saveGuideAdd(id) {
   await fetchGuides(); await fetchTasks(); if (!document.getElementById('reviewForm')) navigateTo(currentView); openGuide(id);
 }
 // تقرير الفحص: بيظهر لمهام الفحص بعد ما تخلص
-function examRepBtn(t) { return !!t && isExamTask(t.title) && !isOpen(t) && !(t.exam && t.exam.report) ? ` <button class="btn-ghost btn-sm" type="button" onclick="examReport('${t.id}')">📄 تقرير الفحص</button>` : ''; }
+function examRepBtn(t) { return !!t && isExamTask(t.title) && !isOpen(t) && !(t.exam && (t.exam.report || t.exam.ws)) ? ` <button class="btn-ghost btn-sm" type="button" onclick="examReport('${t.id}')">📄 تقرير الفحص</button>` : ''; }
 function examReport(id) {
   const t = tasks.find(x => x.id === id); if (!t) return;
   const e = t.exam || {}, st = EXAM_STATUSES.find(x => x[0] === e.status), years = examYears(e), g = hasGuides ? guideOf(t) : null;
@@ -12231,6 +12240,7 @@ const SQL_CHECKS = [
   ['data-jobs.sql', 'تحويل البيانات الناقصة للموظفين بديدلاين', ['tbl:data_jobs', 'fn:data_jobs_state', 'fn:data_jobs_give', 'fn:data_job_fill']],
   ['link-ids.sql', 'الربط بالكود جنب الاسم', ['col:tasks.assignee_id', 'col:tasks.client_id', 'col:taxpayer_files.accountant_id', 'trg:tasks_link_ids', 'fn:app_unlinked_names']],
   ['taxpayer-perms.sql', 'صلاحيات الممولين: لكل موظف على كل ممول', ['tbl:taxpayer_perms', 'fn:tpm_list', 'fn:tpm_save', 'fn:tps_mine', 'fn:tps_save', 'trg:tpm_tasks_guard']],
+  ['exam-old.sql', 'قفل الفحوصات القديمة وتكملة ورقها بعدين', ['fn:exam_old_ok']],
   ['taxpayer-card.sql', 'وثيقة بيانات الممول', ['col:taxpayer_files.card', 'col:taxpayer_files.reviewer', 'fn:tpf_card_save', 'fn:tpf_card_ids', 'fn:tpf_card_v2']]];
 const SQL_RAW = 'https://raw.githubusercontent.com/doma20091212-creator/task-manager/main/sql/';
 let sysStatusCache = null;
@@ -14077,7 +14087,12 @@ const EC_ROWS = { 'ضريبة الدخل': ['الإيرادات', 'تكلفة ا
 const EC_WS_PARTS = ['بيانات الفحص', 'المستندات', 'مقارنة الإقرار بالفحص', 'نقاط الخلاف', 'الجلسات', 'النتيجة'];
 let ecD = null, ecW = null, ecSent = new Set(), ecF = { client: '', tax: '', stage: '', acc: '', closed: true }, ecV = { by: 'client', map: false, dir: 1 }, ecMoneyOk = false, ecBusy = false;
 const ecNeeds = t => !!t && hasReview !== false && isExamTask(t.title) && !isTaxPosProc(t) && isOpen(t);
-const ecLocked = t => !isOpen(t) || t.status === ST_REV || t.status === ST_FIN;
+/* فحص اتقفل من غير ورق: مستنداته وورقة العمل والتقرير بيتكمّلوا وهو مقفول. المدير العام على أي فحص مقفول ملهوش ورقة عمل،
+   والمحاسب على اللي المدير قفله كده (exam.late) لحد ما التقرير يخلص. مش بيدخل لوحده في «محتاج مطالبة» لأنه ممكن يكون اتحاسب عليه من زمان */
+const ecLate = t => { const e = (t && t.exam) || {}; return !!t && !!t.exam && !isOpen(t) && isExamTask(t.title) && !isTaxPosProc(t) && (isGM() ? !!e.late || !e.ws : !!e.late && !(e.report && e.report.at)); };
+const ecBill = t => !isOpen(t) && !!t.exam && !!t.exam.ws && (!t.exam.late || !!activeClaim(t.id));
+const ecLateNext = t => { const e = t.exam || {}, g = hasGuides ? guideOf(t) : null; return !e.ws || !e.ws.done ? ['ws', 'ناقص ورقة العمل والتقرير'] : !e.report || !e.report.at ? ['rep', 'ناقص تقرير الفحص'] : ['', g && g.docs.length && ecNoWhy(g.docs, t).length ? 'ناقص مستندات' : 'ورقه كامل ✓']; };
+const ecLocked = t => (!isOpen(t) && !ecLate(t)) || t.status === ST_REV || t.status === ST_FIN;
 const ecCanWork = t => canEditTask(t) && tpmOk(t.client, 'cycle', 2) && !isActing() && !ecLocked(t);
 const ecBaseTax = t => (SAP_TAXES.find(x => x[1] === guideTitle(t)) || [])[0] || examTypeOf(t.exam);
 const ecTaxName = t => { const k = examTypeOf(t.exam), b = ecBaseTax(t); return k === EXAM_EVASION && b !== k ? `${k} (${b})` : k || '—'; };
@@ -14088,8 +14103,8 @@ const ecDiff = o => { const a = ecNum(o && o.dec), b = ecNum(o && o.ex); return 
 // حقول مهمة الفحص اللي مش في فورم المهمة: بتفضل زي ما هي، ولو الضريبة أو السنين اتغيّروا ورقة العمل محتاجة مراجعة من جديد
 function ecKeep(old, d) {
   const e = (old && old.exam) || {}, out = {};
-  ['result', 'notice', 'docreq', 'sent', 'base', 'ws', 'report'].forEach(k => { if (e[k]) out[k] = e[k]; });
-  if (out.ws && isOpen(old) && (d.tax !== examTypeOf(e) || (d.years_from || '') !== (e.years_from || '') || (d.years_to || '') !== (e.years_to || ''))) {
+  ['result', 'notice', 'docreq', 'sent', 'base', 'ws', 'report', 'late'].forEach(k => { if (e[k]) out[k] = e[k]; });
+  if (out.ws && (isOpen(old) || out.late) && (d.tax !== examTypeOf(e) || (d.years_from || '') !== (e.years_from || '') || (d.years_to || '') !== (e.years_to || ''))) {
     out.ws = { ...out.ws }; delete out.ws.done; if (out.report) { out.report = { ...out.report }; delete out.report.at; }
   }
   return out;
@@ -14117,12 +14132,13 @@ function ecFinish(t) {
 }
 function ecBtns(t) {
   if (!t || !isExamTask(t.title) || isTaxPosProc(t) || hasReview === false || !tpmOk(t.client, 'cycle')) return '';
-  const e = t.exam || {}; if (!isOpen(t) && !e.ws) return '';
+  const e = t.exam || {}; if (!isOpen(t) && !e.ws && !ecLate(t)) return '';
   const n = e.ws ? (e.ws.done ? '✓' : ecCheck(t).filter(x => !x).length + '/6') : '';
   return ` <button class="btn-ghost btn-sm" type="button" onclick="ecDocs('${esc(t.id)}')">📂 المستندات</button> <button class="btn-ghost btn-sm" type="button" onclick="ecWs('${esc(t.id)}')">📋 ورقة العمل${n ? `<span class="stages-count" style="background:${n === '✓' ? 'var(--green)' : ''}">${n}</span>` : ''}</button>${e.report || (e.ws && e.ws.done) ? ` <button class="btn-ghost btn-sm" type="button" onclick="ecRep('${esc(t.id)}')">📄 تقرير فحص${e.report && e.report.at ? '<span class="stages-count" style="background:var(--green)">✓</span>' : ''}</button>` : ''}`;
 }
 async function ecSaveTask(t, upd, title, detail) {
   if (ecBusy) return false; ecBusy = true;
+  if (!isOpen(t) && isGM() && !(t.exam || {}).late) upd = { ...upd, exam: { ...(upd.exam || t.exam), late: { by: currentUser.name, at: new Date().toISOString() } } };      // فحص مقفول من قبل كده وبيتكمّل ورقه
   try {
     const { error } = await db.from('tasks').update({ ...upd, updated_date: todayStr() }).eq('id', t.id); if (error) { showToast('خطأ: ' + error.message); return false; }
     await logActivity('exam', title, `${getProcedureNo(t)} — ${t.client} (${tName(t)})${detail ? ' | ' + detail : ''}`, t.id);
@@ -14186,7 +14202,7 @@ function ecDocSet(i, k, v) {
 function ecDocAdd() { const v = document.getElementById('ecNewDoc').value.trim().slice(0, 300); if (!v) return showToast('اكتب اسم المستند'); if (ecD.list.some(x => String(x.t).trim() === v)) return showToast('المستند ده موجود في القائمة'); ecD.list.push({ t: v, d: false, x: true }); ecDocsDraw(); }
 function ecDocsMethod(v) { ecD.method = v; ecD.list = ecPrepDocs(ecD.title, v, ecD.list); ecDocsDraw(); }
 function ecDocsDraw() {
-  const d = ecD, t = d.t, dis = d.ed ? '' : 'disabled', [got, all] = ecGot(d.list), due = t ? ecDue(t) : null, keep = document.querySelector('#ecDocsForm .modalbox')?.scrollTop || 0;
+  const d = ecD, t = d.t, dis = d.ed ? '' : 'disabled', [got, all] = ecGot(d.list), due = t && isOpen(t) ? ecDue(t) : null, keep = document.querySelector('#ecDocsForm .modalbox')?.scrollTop || 0;
   const rows = d.list.map((x, i) => { const s = ecDocSt(x), c = EC_DOC[+s][2];
     return `<tr><td>${i + 1}</td><td style="text-align:right"><b>${esc(x.t)}</b>${x.x ? ' <span class="pill" style="font-size:11px">مضاف</span>' : ''}</td><td><select ${dis} style="min-width:140px;color:${c};font-weight:700" onchange="ecDocSet(${i},'s',this.value)">${EC_DOC.map(o => `<option value="${o[0]}" ${o[0] === s ? 'selected' : ''}>${o[1]}</option>`).join('')}</select></td>
       <td>${s === '0' ? '—' : `<input type="date" ${dis} value="${esc((x.d ? x.g : x.q) || '')}" onchange="ecDocSet(${i},'date',this.value)">`}</td><td>${x.d ? '—' : `<input ${dis} maxlength="200" value="${esc(x.w || '')}" placeholder="لو مش هيتوفر" oninput="ecDocSet(${i},'w',this.value)">`}</td></tr>`; });
@@ -14334,6 +14350,7 @@ async function ecWsSave(done) {
     const years = {}; x.ys.forEach(y => { const o = { principal: Math.max(0, ecDiff(w.y[y]) || 0) }; Object.entries((w.extra || {})[y] || {}).forEach(([k, v]) => { if (v !== '') o[k] = tpR2(v); }); years[y] = o; });
     exam.result = { ended: w.ended, date: w.date, ref: String(w.ref || '').trim().slice(0, 200), years };
   }
+  else if (!isOpen(t) && w.ended) exam.result = { ...(exam.result || {}), ended: w.ended };      // مقفول ولسه مسودة: «خلص فين» في التقارير بتمشي مع ورقة العمل
   const upd = { exam }; if (ecW.g) upd.guide = { ...ecW.g, docs: ecW.docs };
   if (!(await ecSaveTask(t, upd, done ? 'ورقة عمل الفحص كملت' : 'ورقة عمل الفحص', done ? examEndTxt(w.ended) : ''))) return;
   document.getElementById('ecWsForm')?.remove(); showToast(done ? 'ورقة العمل كملت ✓ — اكتب تقرير الفحص' : 'اتحفظت ✓'); ecRefresh(); if (done) ecRep(t.id);
@@ -14369,7 +14386,7 @@ function ecRep(id) {
   openVModal('ecRepForm', '📄 تقرير فحص', `<div class="dep-box" style="display:block;background:#f3f0ea"><b>${esc(t.client)} — ${esc(ecTaxName(t))} ${esc(examYears(t.exam))}</b><div class="muted">المحاسب: ${esc(t.assignee || '—')} · المراجع: ${t.reviewer ? esc(t.reviewer) : '<b style="color:var(--red)">لسه ما اتحددش</b>'}</div></div>
     ${last && last.action === 'return' ? `<p style="color:var(--red);margin-top:10px"><b>↩ رجّعه ${esc(last.by)}:</b> ${esc(last.note || '')}</p>` : ''}
     <div style="margin:12px 0">${ecYearsTable(t)}</div>${ta('summary', 'ملخص الفحص')}${ta('reasons', 'أسباب الفروق', 'سبب في كل سطر')}${ta('advice', 'توصية المحاسب')}
-    <div class="actions"><button class="btn-success" onclick="ecRepSave('${esc(id)}','send')">📤 رفع التقرير للمراجع</button><button class="btn-ghost" onclick="ecRepSave('${esc(id)}','view')">👁 حفظ ومعاينة</button><button class="btn-ghost" onclick="document.getElementById('ecRepForm').remove();ecWs('${esc(id)}')">📋 ورقة العمل</button></div>`, 760);
+    <div class="actions"><button class="btn-success" onclick="ecRepSave('${esc(id)}','send')">${isOpen(t) ? '📤 رفع التقرير للمراجع' : '✓ التقرير كمل'}</button><button class="btn-ghost" onclick="ecRepSave('${esc(id)}','view')">👁 حفظ ومعاينة</button><button class="btn-ghost" onclick="document.getElementById('ecRepForm').remove();ecWs('${esc(id)}')">📋 ورقة العمل</button></div>`, 760);
 }
 async function ecRepSave(id, act) {
   const t = tasks.find(x => x.id === id); if (!t || !ecCanWork(t)) return denied();
@@ -14380,23 +14397,24 @@ async function ecRepSave(id, act) {
     if (t.reviewer === t.assignee) return showToast('المراجع لازم يكون شخص تاني غير المحاسب');
     Object.assign(r, { by: currentUser.name, at: new Date().toISOString() });
   }
-  if (!(await ecSaveTask(t, { exam: { ...t.exam, report: r } }, 'تقرير فحص', act === 'send' ? 'جاهز للمراجعة' : 'مسودة'))) return;
+  if (!(await ecSaveTask(t, { exam: { ...t.exam, report: r } }, 'تقرير فحص', act !== 'send' ? 'مسودة' : isOpen(t) ? 'جاهز للمراجعة' : 'اتكتب بعد القفل'))) return;
   if (act === 'view') { showToast('اتحفظ ✓'); return ecRepPreview(id); }
-  document.getElementById('ecRepForm')?.remove(); ecSent.add(id); await completeTask(id);
+  document.getElementById('ecRepForm')?.remove(); if (!isOpen(t)) { showToast('تقرير الفحص كمل ✓'); ecRefresh(); return ecRepPreview(id); }
+  ecSent.add(id); await completeTask(id);
 }
 function ecRepHtml(t) {
   const e = t.exam, r = e.report || {}, w = e.ws || {}, P = s => String(s || '—').split('\n').filter(x => x.trim()).map(x => `<p style="line-height:2;margin:0">${esc(x)}</p>`).join(''); let ok = null; reviewLog(t).forEach(x => { if (x.action === 'approve') ok = x; else if (x.action === 'return' || x.action === 'submit') ok = null; else if (x.action === 'final' && !ok && x.by === t.reviewer) ok = x; });
   const day = d => d ? new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Cairo' }).format(new Date(d)) : '', box = (a, n, d, c) => `<div style="border:1px solid #ddd5c8;border-radius:8px;padding:12px;text-align:center"><div style="color:#667085">${a}</div><b>${esc(n || '—')}</b><div style="color:${c};font-weight:700;margin-top:4px">${d}</div></div>`;
   return ecHead(t, 'تقرير فحص') + '<h2 style="text-align:center;color:#1b2a4e;margin:14px 0">تقرير فحص</h2>' + voucherMeta([['الممول', t.client], ['نوع الضريبة', ecTaxName(t)], ['سنوات الفحص', examYears(e)], ['نوع الفحص', examMethodLabel(e)], ['المأمورية', w.office], ['المأمور الفاحص', w.examiner], ['الفحص اكتمل في مرحلة', examEnd(w.ended)], ['تاريخ القرار / الربط', w.date], ['السند', w.ref], ['رقم الإجراء', getProcedureNo(t)]])
     + ecH('أولاً: ملخص الفحص') + P(r.summary) + ecH('ثانياً: نتيجة الفحص') + ecYearsTable(t) + ecH('ثالثاً: أسباب الفروق') + P(r.reasons) + ecH('رابعاً: توصية المحاسب') + P(r.advice)
-    + `<div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:22px;page-break-inside:avoid">${box('إعداد: المحاسب', r.by || t.assignee, r.at ? 'اترفع ' + day(r.at) : 'مسودة', '#2A5C99')}${box('اعتماد: المراجع', t.reviewer, ok ? '✓ معتمد ' + day(ok.at) : 'لسه ما اتعتمدش', ok ? '#187A4C' : '#b03a2e')}</div>`;
+    + `<div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:22px;page-break-inside:avoid">${box('إعداد: المحاسب', r.by || t.assignee, r.at ? 'اترفع ' + day(r.at) : 'مسودة', '#2A5C99')}${ok || !e.late ? box('اعتماد: المراجع', t.reviewer, ok ? '✓ معتمد ' + day(ok.at) : 'لسه ما اتعتمدش', ok ? '#187A4C' : '#b03a2e') : box('قفل الفحص: المدير العام', e.late.by, day(e.late.at), '#187A4C')}</div>`;
 }
 function ecRepPreview(id) { const t = tasks.find(x => x.id === id); if (t && !tpmOk(t.client, 'cycle')) return ecShut(); if (t && t.exam && t.exam.report && t.exam.ws) openReportPreview(`تقرير فحص — ${t.client}`, ecRlm(ecRepHtml(t)), { task: t, wide: false }); }
 
 /* ── المرحلة والمهلة ── */
 function ecStage(t) {
   const e = t.exam || {};
-  if (!isOpen(t)) return isGM() && ecMoneyOk && e.ws ? ecMoney(t).stage : 'done';
+  if (!isOpen(t)) return isGM() && ecMoneyOk && ecBill(t) ? ecMoney(t).stage : 'done';
   if (t.status === ST_REV) return 'rep_rev'; if (t.status === ST_FIN) return 'final';
   if (e.ws && e.ws.done) return 'report'; if (e.ws && e.ws.ended) return 'ws';
   if (e.status && !['docs', 'optional'].includes(e.status)) return 'assess';
@@ -14433,7 +14451,7 @@ async function ecAlerts() {
   const done = tasks.filter(t => !isOpen(t) && isExamTask(t.title) && t.exam && t.exam.ws); if (!isGM()) return { exClaim: 0, exConfirm: 0 };
   if (claimsReady === false) return { exClaim: 0, exConfirm: 0 };
   if (done.length && !billingClients.length) await fetchBilling(); else await fetchClaims();
-  return { exClaim: claimsReady ? done.filter(t => !activeClaim(t.id) && !taskInPlan(t)).length : 0, exConfirm: claimsList.filter(claimWait).length };
+  return { exClaim: claimsReady ? done.filter(t => ecBill(t) && !activeClaim(t.id) && !taskInPlan(t)).length : 0, exConfirm: claimsList.filter(claimWait).length };
 }
 function ecGo(stage) { if (stage === 'confirm') { claimFilter = { status: 'open', q: '' }; return navigateTo('claims'); } rxTab = 'cycle'; ecF = { client: '', tax: '', stage, acc: '', closed: true }; ecV.map = false; navigateTo('required-exams'); }
 async function ecAfterClose(id) {        // بعد الاعتماد النهائي: المطالبة بتتفتح جاهزة ببيانات الفحص
@@ -14451,7 +14469,7 @@ async function ecReceipt(id) {           // إذن توريد على إجراء 
 /* ── تبويب «دورة الفحوصات» ── */
 const EC_HEAD = ['م', 'رقم الإجراء', 'الممول', 'الضريبة', 'السنوات', 'المحاسب', 'المراجع', 'الحالة والمرحلة', 'رقم المرحلة', 'أقرب ميعاد', 'المستندات', 'ورقة العمل'], EC_HEAD_GM = ['المطالبة', 'قيمتها', 'الفاتورة', 'المحصّل', 'الباقي'];
 function ecRows() {
-  return ecCycleTasks().map(t => ({ t, s: ecStage(t), m: isGM() && ecMoneyOk && !isOpen(t) && t.exam.ws ? ecMoney(t) : null }))
+  return ecCycleTasks().map(t => ({ t, s: ecStage(t), m: isGM() && ecMoneyOk && ecBill(t) ? ecMoney(t) : null }))
     .filter(r => (!ecF.client || r.t.client === ecF.client) && (!ecF.tax || examTypeOf(r.t.exam) === ecF.tax) && (!ecF.acc || r.t.assignee === ecF.acc) && (ecF.stage ? r.s === ecF.stage : ecF.closed || !['closed', 'plan', 'done'].includes(r.s)))
     .sort((a, b) => ecCmp(a.t, b.t));
 }
@@ -14471,7 +14489,7 @@ const ecSum = rows => { const o = rows.filter(r => isOpen(r.t)).length; return [
 // الحالة، وتحتها المرحلة: واقف فين لو شغال، وخلص فين لو اكتمل
 function ecStatus(r) {
   const t = r.t, s = ecStageOf(r.s);
-  return `${statusCell(t)}${r.s === 'done' ? '' : `<div class="muted ec-s">${s[1]} <span style="white-space:nowrap">(${s[4]} من ${isGM() ? 15 : 11})</span></div>`}`;
+  return `${statusCell(t)}${r.s === 'done' ? '' : `<div class="muted ec-s">${s[1]} <span style="white-space:nowrap">(${s[4]} من ${isGM() ? 15 : 11})</span></div>`}${(t.exam || {}).late ? `<div class="muted ec-s">${ecLateNext(t)[1]}</div>` : ''}`;
 }
 function ecCells(r, i) {
   const t = r.t, g = (hasGuides && guideOf(t)) || { docs: [] }, [a, b] = ecGot(g.docs), n = ecNext(t), m = r.m, s = ecStageOf(r.s), w = t.exam.ws;
@@ -14483,11 +14501,11 @@ function ecAction(r) {
   const t = r.t, id = esc(t.id), b = (l, f, c = 'btn-gold') => `<button class="${c} btn-sm" onclick="${f}">${l}</button>`, w = ecCanWork(t);
   const next = { docreq: w && b('📂 المستندات', `ecDocs('${id}')`), notice: w && b('📂 المستندات', `ecDocs('${id}')`), running: w && b('📋 ورقة العمل', `ecWs('${id}')`), sent: w && b('📋 ورقة العمل', `ecWs('${id}')`), assess: w && b('📋 ورقة العمل', `ecWs('${id}')`), ws: w && b('📋 ورقة العمل', `ecWs('${id}')`), report: w && b('📄 تقرير فحص', `ecRep('${id}')`),
     rep_rev: isReviewer(t) && b('مراجعة', `openReview('${id}')`), final: canFinal(t) && b('تقييم واعتماد', `openFinal('${id}')`), claim: b('💰 إنشاء مطالبة', `openClaimForm('${id}')`), confirm: r.m && r.m.c && b('✓ تأكيد المطالبة', `openClaimView('${esc(r.m.c.id)}')`),
-    inv: r.m && r.m.c && (r.m.inv ? b('🧾 تأكيد الفاتورة', "navigateTo('invoices')") : b('🧾 فوترة', `invoiceClaims(['${esc(r.m.c.id)}'])`)), rcpt: b('＋ إذن توريد', `ecReceipt('${id}')`) }[r.s] || '';
+    inv: r.m && r.m.c && (r.m.inv ? b('🧾 تأكيد الفاتورة', "navigateTo('invoices')") : b('🧾 فوترة', `invoiceClaims(['${esc(r.m.c.id)}'])`)), rcpt: b('＋ إذن توريد', `ecReceipt('${id}')`), done: w && ecLate(t) && { ws: b('📋 ورقة العمل', `ecWs('${id}')`), rep: b('📄 تقرير فحص', `ecRep('${id}')`) }[ecLateNext(t)[0]] }[r.s] || '';
   return `${next} ${b('التفاصيل', `ecOpen('${id}')`, 'btn-ghost')}`;
 }
 function ecOpen(id) {
-  const t = tasks.find(x => x.id === id); if (!t) return; if (!tpmOk(t.client, 'cycle')) return ecShut(); const e = t.exam, s = ecStageOf(ecStage(t)), top = isGM() ? 15 : 11, n = Math.min(s[4], top), m = isGM() && ecMoneyOk && !isOpen(t) && e.ws ? ecMoney(t) : null;
+  const t = tasks.find(x => x.id === id); if (!t) return; if (!tpmOk(t.client, 'cycle')) return ecShut(); const e = t.exam, s = ecStageOf(ecStage(t)), top = isGM() ? 15 : 11, n = Math.min(s[4], top), m = isGM() && ecMoneyOk && ecBill(t) ? ecMoney(t) : null;
   openVModal('ecOpenBox', '⚖️ دورة الفحص', `${voucherMeta(ecInfo(t))}<div style="margin:10px 0"><b>المرحلة ${n} من ${top}:</b> ${ecChip(s[0])}<div style="height:8px;background:#eee9df;border-radius:9px;margin-top:8px;overflow:hidden"><div style="height:100%;width:${Math.round(n * 100 / top)}%;background:${s[2]}"></div></div></div>
     ${m && m.c ? voucherMeta([['المطالبة', `${m.c.claim_no} (${claimSt(m.c)[0]})`], ['قيمتها', fmtMoney(m.total)], ['الفاتورة', m.inv ? (m.inv.status === 'draft' ? 'مسودة بانتظار التأكيد' : m.inv.invoice_no) : '—'], ['المحصّل', fmtMoney(m.paid)], ['الباقي', fmtMoney(m.rem)]]) : ''}
     <div class="actions" style="justify-content:flex-start;flex-wrap:wrap">${stagesBtn(t)}${isOpen(t) && canEditTask(t) ? ` ${finishBtn(t)}` : ''}</div>${reviewLogHtml(t)}`, 760);

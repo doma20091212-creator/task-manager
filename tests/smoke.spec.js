@@ -1062,6 +1062,7 @@ test('خلص فين جوه تعديل المهمة: بتظهر مع «مكتمل
   // مهمة مفتوحة: الاختيار بيظهر مع «مكتمل» بس، وإجباري، وبيروح لورقة العمل مش للموقف الضريبي
   await page.evaluate(() => openForm(tasks[0])); await expect(end).toBeHidden(); await expect(st).toBeVisible();
   await page.locator('#status').selectOption('مكتمل'); await expect(end).toBeVisible(); await expect(st).toBeHidden(); expect(await end.locator('option').count()).toBe(7);
+  await expect(page.locator('#exOld')).toBeChecked(); await expect(page.locator('#exEndNote')).toContainText('هتتقفل أول ما تحفظ'); await page.locator('#exOld').uncheck();      // من غير «فحص قديم»: الدورة العادية
   await expect(page.locator('#exEndNote')).toContainText('ورقة عمل الفحص');
   const go = (i, status) => page.evaluate(async ([i, status]) => { const o = { title: tasks[i].title, client: tasks[i].client, status }; return [await attachExam(o), o.exam]; }, [i, status]);
   expect((await go(0, 'جديد'))[0]).toBe(false);
@@ -1076,6 +1077,34 @@ test('خلص فين جوه تعديل المهمة: بتظهر مع «مكتمل
   // ليها حالة متسجلة: بتفضل ظاهرة، ومش بتوقف الحفظ
   await page.evaluate(() => openForm(tasks[2])); await page.locator('#status').selectOption('مكتمل'); await expect(st).toBeVisible(); await end.selectOption('المحكمة');
   expect((await go(2, 'قيد التنفيذ'))[0]).toBe(true);
+  expect(errors).toEqual([]);
+});
+
+test('الفحص القديم: بيتقفل على طول، وورقه بيتكمّل بعد القفل', async ({ page }) => {
+  await dqSet(page, null); const errors = await openApp(page, 'gm'); await dqSeed(page);
+  await page.evaluate(() => {
+    const b = { ...tasks[1], title: 'فحص ضريبة الدخل', client: 'ممول تجريبي', category: 'الفحوصات', assignee: 'محاسب تجريبي', reviewer: 'المدير العام', due_date: todayStr(), completed_date: null }, ex = { tax: 'ضريبة الدخل', years_from: '2018', years_to: '2018', method: 'regular', status: '' };
+    window.__t = tasks = [{ ...b, id: 'o1', status: 'جديد', exam: ex }, { ...b, id: 'c0', status: 'مكتمل', completed_date: todayStr(), exam: { ...ex, years_from: '2016', years_to: '2016' } }];
+    fetchTasks = async () => { tasks = window.__t.slice(); }; window.__up = [];
+    const from = db.from.bind(db); db.from = n => n !== 'tasks' ? from(n) : Object.assign(Object.create(from(n)), { update: o => ({ eq: (k, id) => { window.__up.push(o); const r = window.__fail ? { data: null, error: { message: window.__fail } } : { data: [], error: null }; if (!window.__fail) window.__t = window.__t.map(t => t.id === id ? { ...t, ...o } : t); return { select: async () => r, then: (f, g) => Promise.resolve(r).then(f, g) }; } }) });
+  });
+  const save = async () => { await page.evaluate(() => { openForm(tasks[0]); const s = document.getElementById('status'); s.value = 'مكتمل'; s.onchange(); }); await page.locator('#exEnded').selectOption('لجنة الطعن'); await page.evaluate(() => saveTask({ preventDefault() {} })); };
+  // قبل تشغيل الملف: رسالة فيها زرار النسخ، والمهمة زي ما هي
+  await page.evaluate(() => { window.__fail = 'مهمة الفحص ما تتقفلش غير لما ورقة عمل الفحص تكمل'; }); await save();
+  await expect(page.locator('#exOldSql')).toContainText('exam-old.sql'); await page.evaluate(() => { window.__fail = ''; document.getElementById('exOldSql').remove(); });
+  await save();
+  const t = await page.evaluate(() => { const t = tasks.find(x => x.id === 'o1'); return { st: t.status, ended: t.exam.result.ended, late: !!t.exam.late.at, ws: t.exam.ws, day: !!t.completed_date, txt: stageTxt(t), work: ecCanWork(t), btns: ecBtns(t), next: ecLateNext(t)[0], wsForm: !!document.getElementById('ecWsForm') }; });
+  expect(t).toMatchObject({ st: 'مكتمل', ended: 'لجنة الطعن', late: true, ws: undefined, day: true, txt: 'خلص: قرار لجنة طعن وموافقة الممول', work: true, next: 'ws', wsForm: false }); expect(t.btns).toContain('ورقة العمل'); expect(t.btns).toContain('المستندات');
+  // ورقة العمل مسودة ثم كاملة ثم التقرير، والمهمة بتفضل مكتملة ومش بتطلب مطالبة
+  await page.evaluate(() => { document.querySelectorAll('.modal.show').forEach(m => m.classList.remove('show')); ecWs('o1'); }); await expect(page.locator('#ecWsForm select[data-w="ended"]')).toHaveValue('لجنة الطعن');
+  await page.evaluate(() => ecWsSave(false));
+  expect(await page.evaluate(() => { const t = tasks.find(x => x.id === 'o1'); return [t.status, !!t.exam.ws, !!t.exam.late, ecBill(t), ecCanWork(t)]; })).toEqual(['مكتمل', true, true, false, true]);
+  await page.evaluate(() => { const t = window.__t.find(x => x.id === 'o1'); t.exam = { ...t.exam, ws: { ...t.exam.ws, office: 'الدقي', date: '2020-01-01', y: { 2018: { rows: [], dec: '5', ex: '9', why: 'فرق' } }, done: '2026-12-25' } }; tasks = window.__t.slice(); ecRep('o1'); });
+  await expect(page.locator('#ecRepForm')).toContainText('التقرير كمل'); await page.locator('#ecr_advice').fill('تمام'); await page.evaluate(() => ecRepSave('o1', 'send'));
+  expect(await page.evaluate(() => { const t = tasks.find(x => x.id === 'o1'); return [t.status, !!t.exam.report.at, ecRepHtml(t).includes('قفل الفحص: المدير العام'), window.__rpc.some(x => x[0] === 'task_review')]; })).toEqual(['مكتمل', true, true, false]);
+  // فحص مقفول من قبل كده: المدير يكمّله، والمحاسب لأ غير لما المدير يفتحه
+  const c0 = await page.evaluate(async () => { const t = tasks.find(x => x.id === 'c0'), a = ecLate(t); await ecSaveTask(t, { guide: { docs: [] } }, 'مستندات الفحص', ''); return [a, !!tasks.find(x => x.id === 'c0').exam.late, ecLate({ ...t, exam: { ...t.exam, ws: {} } })]; });
+  expect(c0).toEqual([true, true, false]);
   expect(errors).toEqual([]);
 });
 

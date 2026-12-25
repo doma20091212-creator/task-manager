@@ -82,6 +82,9 @@ grant execute on function public.exam_prep_mine(text) to anon, authenticated;
 
 -- ═════ قفل الفحص: ورقة عمل كاملة + تقرير فحص + اعتماد المراجع (على الكل، حتى المدير العام) ═════
 -- الفحوصات المقفولة قبل كده و«إدراج فحص لغرض استكمال الموقف الضريبي» مش داخلين.
+-- فحص قديم المدير العام قفله على طول، ومكتوب خلص فين. الورق بيتكمّل بعد القفل
+create or replace function public.exam_old_ok(ex jsonb) returns boolean language sql immutable as $$
+  select coalesce(ex->'late'->>'at', '') <> '' and coalesce(ex->'result'->>'ended', '') <> '' $$;
 create or replace function public.exam_close_guard() returns trigger
 language plpgsql security definer set search_path = public as $$
 declare n jsonb := to_jsonb(new); o jsonb; ex jsonb; ox jsonb; log jsonb; rev text; last_ok int := 0; last_other int := 0; x record;
@@ -94,14 +97,18 @@ begin
     return new;                                                              -- المدير العام: استيراد الفحوصات القديمة وسلة المحذوفات
   end if;
   o := to_jsonb(old); ox := coalesce(nullif(o->'exam', 'null'::jsonb), '{}'::jsonb);
+  -- علامة «فحص قديم اتقفل من غير ورق» (exam.late) للمدير العام بس
+  if ex->'late' is distinct from ox->'late' and not public.app_is_gm() then raise exception 'قفل الفحص القديم من غير ورقة عمل وتقرير للمدير العام بس'; end if;
   -- بعد الرفع للمراجع مفيش تعديل في ورقة العمل أو التقرير أو النتيجة غير لو المراجع رجّعها
   if (old.status in ('بانتظار المراجعة', 'بانتظار الاعتماد') and new.status in ('بانتظار المراجعة', 'بانتظار الاعتماد', 'مكتمل')
       and (ex->'ws' is distinct from ox->'ws' or ex->'report' is distinct from ox->'report' or ex->'result' is distinct from ox->'result') and ox ? 'report')
      or (old.status = 'مكتمل' and new.status = 'مكتمل' and ox ? 'ws' and not public.app_is_gm()
+      and not (ox ? 'late' and coalesce(ox->'report'->>'at', '') = '')      -- الفحص القديم: ورقه بيتكمّل وهو مقفول لحد ما التقرير يخلص
       and (ex->'ws' is distinct from ox->'ws' or ex->'report' is distinct from ox->'report')) then
     raise exception 'ورقة العمل وتقرير الفحص مقفولين بعد الرفع للمراجع. لازم المهمة ترجع للتعديل الأول';
   end if;
   if new.status <> 'مكتمل' or old.status = 'مكتمل' then return new; end if;
+  if public.app_is_gm() and ex->'late' is distinct from ox->'late' and public.exam_old_ok(ex) then return new; end if;      -- المدير العام بيقفل فحص قديم
   if coalesce(ex->'ws'->>'done', '') = '' then raise exception 'مهمة الفحص ما تتقفلش غير لما ورقة عمل الفحص تكمل'; end if;
   if coalesce(ex->'report'->>'at', '') = '' then raise exception 'مهمة الفحص ما تتقفلش غير بتقرير فحص من المحاسب'; end if;
   rev := btrim(coalesce(n->>'reviewer', ''));
