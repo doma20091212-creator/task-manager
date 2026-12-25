@@ -7137,16 +7137,19 @@ function regBack(id) {
 function regRcShow(id) { const i = regAdm.items.find(x => x.id === id); openVModal('rgRcs', `إيصالات ${esc(i.name || '')}`, regRcTable(i), 640); }
 /* تحميل اللائحة كاملة PDF: المدير العام بينزّل نموذج فاضي بآخر نسخة منشورة أو نسخة أي موظف موقّعة، والموظف بينزّل نسخته هو بس.
    فيها اللائحة وجدول الجزاءات وكل الإقرارات، وفي الآخر ملحق مسوغات التعيين من HQ_DOCS */
-const LPX_CSS = `<style>.mrep .lpx{direction:rtl;text-align:right}.mrep .lpx h2{font-size:17px;color:#1b2a4e;margin:0 0 4px;line-height:1.9}.mrep .lpx-t{border-bottom:2px solid #c9a23c;padding-bottom:8px;margin:4px 0 12px}.mrep .lpx-m{font-size:11px;color:#5b6475;line-height:1.9}
-  .mrep .lpx h3{font-size:14px;color:#1b2a4e;margin:14px 0 6px;line-height:1.9}.mrep .lpx p{font-size:12.5px;line-height:2.1;margin:0 0 6px;text-align:right;break-inside:avoid;page-break-inside:avoid}
-  .mrep .lpx-l{margin:0 0 8px}.mrep .lpx-i{display:flex;flex-direction:row;align-items:flex-start;gap:9px;margin:0 0 6px;font-size:12.5px;line-height:2.1;break-inside:avoid;page-break-inside:avoid}
-  .mrep .lpx-n,.mrep .lpx-k{flex:none;display:inline-block;min-width:22px;height:22px;line-height:22px;margin-top:3px;border-radius:5px;background:#1b2a4e;color:#fff;font-size:11px;font-weight:700;text-align:center}.mrep .lpx-k{min-width:20px;height:20px;line-height:20px;margin:0 0 0 6px;font-size:10px}
-  .mrep .lpx-d{flex:none;width:7px;height:7px;margin-top:12px;border-radius:50%;background:#c9a23c}.mrep .lpx-x2{flex:1;min-width:0}
-  .mrep .lpx-tw{margin:4px 0 12px;padding-bottom:1px}.mrep .lpx table{width:100%;border-collapse:collapse;break-inside:auto}.mrep .lpx tr{break-inside:avoid;page-break-inside:avoid}.mrep .lpx td,.mrep .lpx th{line-height:1.9;text-align:right;border:1px solid #cfc9b8;padding:6px 8px}.mrep .lpx th{border-color:#1b2a4e}
-  .mrep .lpx td.lpx-e{height:30px}.mrep .lpx .lpx-c{width:34px;text-align:center}
-  .mrep .lpx-o{background:#f7f3e8;border-right:3px solid #c9a23c;padding:8px 12px;border-radius:4px}
-  .mrep .lpx-s{display:grid;grid-template-columns:1fr 1fr;gap:22px 34px;margin:28px 0 8px;font-size:12.5px;line-height:2;break-inside:avoid}.mrep .lpx-s div{display:flex;align-items:flex-end;gap:10px}.mrep .lpx-s b{flex:none;color:#1b2a4e}.mrep .lpx-s i{flex:1;border-bottom:1px dotted #8a8f9c;height:22px}
-  .mrep .lpx-g{border:1.5px solid #1b2a4e;border-radius:6px;padding:10px 14px;margin:22px 0 6px;break-inside:avoid}.mrep .lpx-g>b{color:#1b2a4e;font-size:13px}.mrep .lpx-v{display:grid;grid-template-columns:1fr 1fr;gap:6px 24px;margin-top:8px;font-size:12px;line-height:1.9}.mrep .lpx-v span{display:block;color:#5b6475;font-size:11px}.mrep .lpx-v b{display:block}</style>`;
+const LPX_CSS = `<style>.lpx{direction:rtl;text-align:right}.lpx h2{font-size:17px;color:#1b2a4e;margin:0 0 4px;line-height:1.9}.lpx .lpx-t{border-bottom:2px solid #c9a23c;padding-bottom:8px;margin:4px 0 12px}.lpx .lpx-m{font-size:11px;color:#5b6475;line-height:1.9}
+  .lpx h3{font-size:14px;color:#1b2a4e;margin:14px 0 6px;line-height:1.9}.lpx p{font-size:12.5px;line-height:2.1;margin:0 0 6px;text-align:right;break-inside:avoid;page-break-inside:avoid}
+  .lpx .lpx-l{margin:0 0 8px}.lpx .lpx-i{display:flex;flex-direction:row;align-items:flex-start;gap:9px;margin:0 0 6px;font-size:12.5px;line-height:2.1;break-inside:avoid;page-break-inside:avoid}
+  .lpx .lpx-n,.lpx .lpx-k{flex:none;display:inline-block;min-width:22px;height:22px;line-height:22px;margin-top:3px;border-radius:5px;background:#1b2a4e;color:#fff;font-size:11px;font-weight:700;text-align:center}.lpx .lpx-k{min-width:20px;height:20px;line-height:20px;margin:0 0 0 6px;font-size:10px}
+  .lpx .lpx-d{flex:none;width:7px;height:7px;margin-top:12px;border-radius:50%;background:#c9a23c}.lpx .lpx-x2{flex:1;min-width:0}
+  .lpx .lpx-tw{margin:4px 0 12px;padding-bottom:1px}.lpx table{width:100%;border-collapse:collapse;break-inside:auto}.lpx tr{break-inside:avoid;page-break-inside:avoid}.lpx td,.lpx th{line-height:1.9;text-align:right;border:1px solid #cfc9b8;padding:6px 8px}.lpx th{border-color:#1b2a4e}
+  .lpx td.lpx-e{height:30px}.lpx .lpx-c{width:34px;text-align:center}
+  .lpx .lpx-o{background:#f7f3e8;border-right:3px solid #c9a23c;padding:8px 12px;border-radius:4px}
+  .lpx .lpx-s{display:grid;grid-template-columns:1fr 1fr;gap:22px 34px;margin:28px 0 8px;font-size:12.5px;line-height:2;break-inside:avoid}.lpx .lpx-s div{display:flex;align-items:flex-end;gap:10px}.lpx .lpx-s b{flex:none;color:#1b2a4e}.lpx .lpx-s i{flex:1;border-bottom:1px dotted #8a8f9c;height:22px}
+  .lpx .lpx-g{border:1.5px solid #1b2a4e;border-radius:6px;padding:10px 14px;margin:22px 0 6px;break-inside:avoid}.lpx .lpx-g>b{color:#1b2a4e;font-size:13px}.lpx .lpx-v{display:grid;grid-template-columns:1fr 1fr;gap:6px 24px;margin-top:8px;font-size:12px;line-height:1.9}.lpx .lpx-v span{display:block;color:#5b6475;font-size:11px}.lpx .lpx-v b{display:block}
+  .lpx-cv{border:1px solid #cfc9b8;border-radius:6px;padding:8px 12px;margin:0 0 14px}
+  @page lpxp{size:A4 portrait;margin:12mm 11mm 16mm;@bottom-center{content:"صفحة " counter(page) " من " counter(pages);font-family:Tahoma,Arial,sans-serif;font-size:10px;color:#5a5a5a}}
+  @media print{.lpx{page:lpxp}.lpx section+section,.lpx>section{break-before:page;page-break-before:always}.lpx h2,.lpx h3{break-after:avoid;page-break-after:avoid}.lpx p,.lpx .lpx-i,.lpx .lpx-s,.lpx .lpx-g,.lpx .lpx-t,.lpx [data-pdf-keep]{break-inside:avoid;page-break-inside:avoid}.lpx table{table-layout:auto!important;font-size:11.5px!important}.lpx td,.lpx th{white-space:normal!important;text-align:right!important}}</style>`;
 const LPX_ITEM = { laptop: ['النوع والموديل', 'الرقم المسلسل', 'الملحقات', 'الحالة عند الاستلام', 'تاريخ الاستلام'], visa: ['البنك', 'آخر أربعة أرقام', 'الغرض من السداد', 'الحد الأقصى للسداد', 'تاريخ التسليم', 'موعد الرد'] };
 const lpxTable = (h, rows) => `<div class="lpx-tw"><table><thead><tr>${h.map(x => `<th>${x}</th>`).join('')}</tr></thead><tbody>${rows.map(r => `<tr>${r.join('')}</tr>`).join('')}</tbody></table></div>`;
 // كل فقرة وكل نقطة مابتتقسمش بين صفحتين، والعنوان مابيفضلش لوحده آخر الصفحة
@@ -7174,7 +7177,7 @@ function lpxHire() {
 }
 function lpxOpen(t, meta, toc, body) {
   const list = [...toc, 'ملحق: مسوغات التعيين المطلوبة'].map((x, i) => `<div class="lpx-i" data-pdf-keep><span class="lpx-n">${i + 1}</span><span class="lpx-x2">${x}</span></div>`).join('');
-  openReportPreview(t, `${LPX_CSS}${hqHead(t)}<div class="lpx" dir="rtl" lang="ar" data-pdf-flow>${voucherMeta(meta)}<h3 data-pdf-keepnext>محتويات الملف</h3><div class="lpx-l">${list}</div>${body}${lpxHire()}</div>`, { wide: false });
+  openReportPreview(t, `${LPX_CSS}<div class="lpx" dir="rtl" lang="ar" data-pdf-flow>${hqHead(t)}<div class="lpx-v lpx-cv" data-pdf-keep>${meta.map(([k, v]) => `<div><span>${k}</span><b>${esc(String(v))}</b></div>`).join('')}</div><h3 data-pdf-keepnext>محتويات الملف</h3><div class="lpx-l">${list}</div>${body}${lpxHire()}</div>`, { wide: false });
 }
 const LPX_OFFICE = ['المكتب', 'مكتب حمادة أحمد علي للمحاسبة والمراجعة والضرائب'];
 // النموذج الفاضي: آخر نسخة منشورة من كل مستند

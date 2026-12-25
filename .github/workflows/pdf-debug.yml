@@ -1,0 +1,20 @@
+name: pdf-debug
+on: [pull_request]
+jobs:
+  pdf:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - run: |
+          npm i --no-save @playwright/test@1.49.1
+          npx playwright install --with-deps chromium
+          sudo apt-get install -y fonts-noto-core >/dev/null 2>&1 || true
+      - run: npx playwright test --config debug/pw.config.js
+      - run: |
+          sudo apt-get install -y poppler-utils >/dev/null 2>&1
+          cd debug/out
+          for f in blank person print; do pdftoppm -r 60 -png $f.pdf $f; done
+          for x in *.png; do echo "==IMG $x"; base64 -w0 $x; echo; echo "==END"; done
