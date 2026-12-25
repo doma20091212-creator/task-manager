@@ -719,7 +719,8 @@ test('مرتبي: الموظف بيشوف مرتبه هو بس من غير صل�
   await expect(page.locator('.py-net')).toContainText('3,750');
   await expect(page.locator('#mainContent')).not.toContainText('10,749');
   await expect(page.locator('#mainContent')).not.toContainText('مستني قرارك');
-  await page.evaluate(() => { hrTab = 'hr-payroll'; navigateTo('hr'); }); await expect(page.locator('#mainContent')).not.toContainText('10,749');
+  await page.evaluate(() => { currentUser.acts = { ...currentUser.acts, 'hr-payroll': 'ved', 'my-tasks': 've' }; hrTab = 'hr-payroll'; payTab = 'reg'; navigateTo('hr'); }); await expect(page.locator('#mainContent')).not.toContainText('10,749');      // حتى لو معاه صلاحية قديمة
+  expect(await page.evaluate(() => [pcan('hr-payroll'), pcan('hr-payroll', 'e')])).toEqual([false, false]); await expect(page.locator('.rv')).toHaveCount(0);
   await page.evaluate(() => { const s = JSON.parse(localStorage.getItem('__mock_pay')); s.rows.forEach(r => r.status = 'draft'); localStorage.setItem('__mock_pay', JSON.stringify(s)); navigateTo('my-payroll'); });
   await expect(page.locator('#mainContent')).toContainText('لسه مفيش مرتب معتمد');
   expect(errors).toEqual([]);
@@ -743,6 +744,27 @@ test('المرتبات: احتساب لحد النهارده، ومراحل ال
   await page.evaluate(() => { localStorage.setItem('__mock_role', 'gm'); navigateTo('hr'); }); await page.click('text=تحويل الجاهزين (1)'); await expect(row).toContainText('مستني تأكيد الاستلام');
   await me.evaluate(() => { localStorage.setItem('__mock_role', 'worker'); navigateTo('my-payroll'); }); await me.click('.ak .y'); await expect(me.locator('.ak.ok')).toContainText('تم استلام المرتب');
   expect([...errors, ...err2]).toEqual([]);
+});
+
+test('الكشف الرسمي للمرتبات: التوقيع بالاطلاع بيبقى بالاستلام، والاعتماد تحت، وكشف الفترة', async ({ page }) => {
+  const errors = await openPay(page, 'gm', 'draft'), rv = page.locator('.rv'), sg = rv.locator('tbody tr').first().locator('.sg');
+  const set = f => page.evaluate(f => { const s = JSON.parse(localStorage.getItem('__mock_pay')); new Function('s', f)(s); localStorage.setItem('__mock_pay', JSON.stringify(s)); payGo(); }, f);
+  await page.evaluate(() => { window.confirm = () => true; payTab = 'reg'; hrTab = 'hr-payroll'; payMonth = '2027-01'; navigateTo('hr'); });
+  await expect(rv.locator('.ap')).toContainText('لم يُعتمد بعد'); await expect(sg).toContainText('يبدأ بعد الاعتماد'); await expect(rv).toContainText('مسودة، غير ظاهرة للموظفين');
+  await rv.getByRole('button', { name: 'اعتماد الكشف' }).click(); await expect(rv.locator('.ap')).toContainText('معتمد إلكترونيًا'); await expect(sg).toContainText('في انتظار الاطلاع');
+  await set("s.flow={p1:{ok:'2027-02-01T09:20:00Z',by:'<b>حمادة</b>',seen:'2027-02-01T12:40:00Z'},p2:{ok:'2027-02-01T09:20:00Z',by:'<b>حمادة</b>'}}");
+  await expect(sg).toContainText('توقيع بالاطلاع'); await expect(sg).toContainText('محاسب تجريبي، 1 فبراير'); await expect(rv.locator('.ap')).toContainText('<b>حمادة</b>'); await expect(rv.locator('.ap')).toContainText('1 فبراير 2027');
+  await set("s.rows[0].status='paid';s.flow.p1.sent='2027-02-02T08:00:00Z'"); await expect(rv).toContainText('وقّعوا بالاطلاع1 من 2'); await expect(sg).toContainText('توقيع بالاطلاع');      // التحويل لوحده مش استلام
+  await set("s.flow.p1.got='2027-02-02T11:20:00Z'"); await expect(sg).toContainText('توقيع بالاستلام'); await expect(sg).toContainText('2 فبراير');
+  // الفترة: ديسمبر مسودة لموظف واحد، والتوقيع والاعتماد مايظهروش كاملين قبل ما الكل يتعتمد
+  await set("s.rows.push({...s.rows[0],id:'d1',month:'2026-12',status:'draft',net:1000,absence_deduction:50})");
+  await page.evaluate(() => { payRows = payRows.filter(r => r.month === '2027-01'); }); await page.getByRole('button', { name: 'فترة', exact: true }).click();
+  await expect(rv).toContainText('عن الفترة من نوفمبر 2026 إلى يناير 2027'); const tr = rv.locator('tbody tr').first();
+  await expect(tr.locator('.net')).toHaveText('4,750'); await expect(tr.locator('.sg')).toContainText('لم يوقّع بعد'); await expect(tr.locator('.sg')).toContainText('ديسمبر'); await expect(rv.locator('.ap')).toContainText('اعتُمد 2 من 3');
+  await set("s.rows[2].status='paid';s.flow.d1={ok:s.flow.p1.ok,got:'2027-01-02T11:20:00Z'}"); await expect(tr.locator('.sg')).toContainText('عن شهرين'); await expect(rv.locator('.ap')).toContainText('كل كشوف الفترة معتمدة');
+  await page.evaluate(() => rvSet('who', 'u-w1')); await expect(rv.locator('tbody tr')).toHaveCount(1); await expect(rv).toContainText('كشف رواتب موظف');
+  expect(await page.evaluate(() => { rvSet('from', '2025-01'); return [rvFrom, rvTo, rvMonths().length]; })).toEqual(['2025-01', '2025-12', 12]);
+  expect(errors).toEqual([]);
 });
 
 test('المرتبات في ديسمبر: من غير تسجيل غياب، والتأخير بالدقيقة بعد مدة فتح الجهاز، وبدء العمل في نص الشهر', async ({ page }) => {

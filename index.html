@@ -1437,13 +1437,30 @@ td,.stat .num{font-variant-numeric:tabular-nums}
 .py-evs{margin-top:16px}.py-ev{display:grid;grid-template-columns:70px 1fr auto;gap:12px;padding:8px 0;border-top:1px solid var(--line-soft);font-size:14.5px;align-items:baseline}.py-ev>span{color:var(--muted);font-size:14px}.py-ev small{color:var(--muted);font-size:13.5px;margin-inline-start:6px}.py-ev>b{font-weight:600;color:var(--strong)}.py-u{display:inline!important;margin-inline-start:6px}
 .py-bar{height:8px;border-radius:9px;background:var(--raised);overflow:hidden;margin:10px 0 6px;max-width:100%}.py-lv .py-bar{max-width:200px}.py-bar i{display:block;height:100%;background:var(--accent);border-radius:9px}.py-big{color:var(--muted);margin:4px 0 0;font-size:15px}.py-big b{font-size:28px;color:var(--strong);margin-inline-end:4px}
 .py-foot{display:flex;gap:18px;align-items:flex-start;color:var(--muted);font-size:14px;line-height:1.9;margin:16px 4px}.py-foot p{margin:0}.py-foot button{flex:none}.py-q{background:var(--raised);border-radius:10px;padding:14px 18px;line-height:2;color:var(--strong)}
-.py-dh{display:flex;align-items:center;gap:15px;padding:22px 28px;background:var(--chrome);color:var(--chrome-ink)}.py-dh img{height:42px;width:auto}.py-dh b{display:block;font-size:16.5px}.py-dh span{color:var(--chrome-muted);font-size:13.5px}.py-dh div:last-child{margin-inline-start:auto;text-align:left}
 @media(max-width:1100px){.py-2{grid-template-columns:1fr}}
-@media(max-width:800px){.py h1{font-size:22px}.py .sp{margin:0}.py-r.hd{display:none}.py-r,.py-b .py-r,.py-lv .py-r{grid-template-columns:1fr 1fr;padding:16px 18px;gap:12px}.py-r>:first-child{grid-column:1/-1}.py-r [data-l]:before{content:attr(data-l);display:block;color:var(--muted);font-size:12.5px;font-weight:400}.py-p{padding:20px 18px}.py-dh{padding:18px;gap:11px}.py-dh span{font-size:12.5px}.py-foot{flex-direction:column}.py-cal{gap:4px}.py-cal small{font-size:10px}}
-.py-doc{direction:rtl;font-variant-numeric:tabular-nums;color:#1b2430;--strong:#141c28;--ink:#1b2430;--muted:#5b6472;--line:#d5dae1;--line-soft:#e6e9ee;--good:#1c7a4b;--accent-soft:#e8ecf3;--accent-ink:#1F3B63}.py-doc .py-dh{background:#12233f;color:#fff;border-radius:8px;padding:12px 18px}.py-doc .py-dh span{color:#c3ccda}.py-doc .py-p{padding:14px 6px}.py-sg{display:flex;justify-content:space-between;color:var(--muted);font-size:11.5px;margin-top:16px}
+@media(max-width:800px){.py h1{font-size:22px}.py .sp{margin:0}.py-r.hd{display:none}.py-r,.py-b .py-r,.py-lv .py-r{grid-template-columns:1fr 1fr;padding:16px 18px;gap:12px}.py-r>:first-child{grid-column:1/-1}.py-r [data-l]:before{content:attr(data-l);display:block;color:var(--muted);font-size:12.5px;font-weight:400}.py-p{padding:20px 18px}.py-foot{flex-direction:column}.py-cal{gap:4px}.py-cal small{font-size:10px}}
+.py-doc{direction:rtl;font-variant-numeric:tabular-nums;color:#1b2430;--strong:#141c28;--ink:#1b2430;--muted:#5b6472;--line:#d5dae1;--line-soft:#e6e9ee;--good:#1c7a4b;--accent-soft:#e8ecf3;--accent-ink:#1F3B63}
 @media print{#pdfPrintArea .py-rp{border:0;border-radius:0;max-width:none}#pdfPrintArea .py-rp header{background:#12233f!important;color:#fff!important;border-radius:8px;flex-wrap:nowrap;padding:12px 18px;-webkit-print-color-adjust:exact;print-color-adjust:exact}#pdfPrintArea .py-rp header b{color:#fff!important}#pdfPrintArea .py-rp header span{color:#c3ccda!important}#pdfPrintArea .py-rp header img{height:38px;filter:none}#pdfPrintArea .py-rp header>div:nth-child(2){flex:none}#pdfPrintArea .py-rp .no{display:block;width:auto;margin-inline-start:auto;padding:0;border:0}#pdfPrintArea .py-rp section{padding:14px 18px;break-inside:avoid}#pdfPrintArea .py-rp .top{display:flex}#pdfPrintArea .py-rp .nt{text-align:left;margin:0}#pdfPrintArea .py-rp .py-net{font-size:32px}#pdfPrintArea .rp-2{grid-template-columns:1fr 1fr;gap:22px}#pdfPrintArea .rp-2 h2{padding:8px 14px;-webkit-print-color-adjust:exact;print-color-adjust:exact}#pdfPrintArea .rp-2 .i{background:#e4f2ea!important}#pdfPrintArea .rp-2 .o{background:#f9e9e7!important;color:#b3362c!important}#pdfPrintArea .rp-2 .py-l{padding:8px 14px}#pdfPrintArea .py-rp .att{grid-template-columns:repeat(5,1fr);padding-block:12px}}
 @page pyland{size:A4 landscape;margin:10mm}
-@media print{.py-doc.land{page:pyland}#pdfPrintArea .py-t th,#pdfPrintArea .py-t td{background:none!important;color:var(--ink)!important;border:0!important;border-bottom:1px solid var(--line-soft)!important;text-align:center!important;padding:9px 5px!important;vertical-align:middle!important}#pdfPrintArea .py-t th{color:var(--muted)!important;font-weight:500;border-bottom-color:var(--strong)!important}#pdfPrintArea .py-t .gr th{color:var(--strong)!important;font-weight:700;border-bottom-color:var(--line)!important}#pdfPrintArea .py-t .s{border-inline-start:1px solid var(--line)!important}#pdfPrintArea .py-t .k,#pdfPrintArea .py-t tfoot td{font-weight:700;color:var(--strong)!important}#pdfPrintArea .py-t tfoot td{border-top:2px solid var(--strong)!important;border-bottom:0!important}#pdfPrintArea .py-t th:first-child,#pdfPrintArea .py-t td:first-child{text-align:right!important;width:16%}.py-doc .py-av{display:none}}
+@media print{.py-doc.land{page:pyland}.py-doc .py-av{display:none}}
+/* الكشف الرسمي: ورقة بيضا بألوان ثابتة في كل الثيمات. :is(#rv_) بترفع الأولوية فوق قواعد جداول الطباعة */
+.rv-bar{display:flex;gap:10px 14px;align-items:center;flex-wrap:wrap;margin-bottom:16px}.rv-bar .report-tabs{margin:0}.rv-bar label{display:inline-flex;align-items:center;gap:8px;color:var(--muted);font-size:14px;margin:0}.rv-bar select{width:auto;min-width:130px;height:40px;margin:0;padding-block:0}.rv-bar .sp{margin-inline-start:auto;display:flex;gap:8px}
+.rv{color-scheme:light;font-family:'IBM Plex Sans Arabic','Cairo','Segoe UI',Tahoma,sans-serif;background:#fff;color:#1c2536;direction:rtl;padding:32px 34px 30px;border:1px solid #d9dee6;border-radius:6px;font-variant-numeric:tabular-nums;font-size:14px;line-height:1.6}.rv *,.rv :before{box-sizing:border-box}.rv h1,.rv h2,.rv p,.rv dl,.rv dd{margin:0}
+.rv .lh{display:grid;grid-template-columns:1fr auto 1fr;gap:20px;align-items:center;padding-bottom:16px;border-bottom:2px solid #14253f}.rv .o{display:flex;gap:12px;align-items:center}.rv .o img{height:44px;width:auto}.rv .o b{display:block;font-size:14px;font-weight:700;color:#14253f}.rv .o span{color:#5a6578;font-size:12.5px}.rv .ti{text-align:center}.rv .ti h1{font-size:25px;font-weight:700;color:#14253f;line-height:1.35}.rv .ti p{font-size:14.5px;color:#1c2536}
+.rv dl{display:grid;grid-template-columns:auto auto;gap:2px 14px;font-size:13px;justify-content:start}.rv .lh dl{justify-self:end}.rv dt{color:#5a6578;font-weight:400}.rv dd{font-weight:600}
+.rv .tw{overflow-x:auto;margin-top:18px}:is(.rv,#rv_) .rt{width:100%!important;border-collapse:collapse!important;table-layout:auto!important;font-size:14px!important;margin:0;background:none}
+:is(.rv,#rv_) .rt :is(th,td){background:none!important;color:#1c2536!important;border:0!important;padding:0 5px!important;text-align:center!important;vertical-align:middle!important;white-space:nowrap!important;overflow-wrap:normal!important;word-break:normal!important}
+:is(.rv,#rv_) .rt th{font-weight:600;font-size:12.5px;color:#46526a!important;padding:7px 5px!important;vertical-align:bottom!important;white-space:normal!important}:is(.rv,#rv_) .rt .g th{color:#14253f!important;font-size:13.5px;font-weight:700}:is(.rv,#rv_) .rt thead :is(tr:last-child th,th[rowspan],.u){border-bottom:1.5px solid #14253f!important}
+:is(.rv,#rv_) .rt td{height:56px;border-bottom:1px solid #dfe3ea!important}:is(.rv,#rv_) .rt s{text-decoration:none;color:#a3abb9}:is(.rv,#rv_) .rt .ix{width:26px;color:#667085!important;text-align:right!important;padding-inline-start:0!important}:is(.rv,#rv_) .rt .nm{text-align:right!important;font-weight:600}:is(.rv,#rv_) .rt .t{font-weight:700}:is(.rv,#rv_) .rt .sep{border-inline-start:1px solid #dfe3ea!important}
+:is(.rv,#rv_) .rt .net{background:#eef1f6!important;color:#14253f!important;font-weight:700;-webkit-print-color-adjust:exact;print-color-adjust:exact}:is(.rv,#rv_) .rt td.net{font-size:16px}:is(.rv,#rv_) .rt .tt td{height:46px;font-weight:700;border-block:2px solid #14253f!important}
+:is(.rv,#rv_) .rt .sg{text-align:right!important;padding-inline-start:14px!important;padding-inline-end:0!important}.rv .rt small{display:block;font-size:12px;line-height:1.5;color:#5a6578}.rv .rt .sg b{display:block;font-size:13.5px;font-weight:700;color:inherit}.rv .rt .sg b:before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;margin-inline-end:6px;border:4px solid currentColor}.rv .rt .w b:before{border-width:1.5px}.rv .rt .r.sg b,.rv .rt .r.mo small{color:#17653f}.rv .rt .s.sg b,.rv .rt .s.mo small{color:#1d4a86}.rv .rt .sg.w b{color:#667085;font-weight:500}.rv .rt td.mo b{display:block;color:#1c2536;font-weight:600;line-height:1.45}
+.rv.many .rt td,.rv.many .rt th{font-size:12px!important;padding-inline:3px!important}.rv.many .rt td.net{font-size:13.5px!important}.rv.many .rt small{font-size:11px}
+.rv .wd{margin-top:12px;font-size:14px}.rv .wd span{color:#5a6578}.rv .ft{display:grid;grid-template-columns:1fr minmax(300px,380px);gap:40px;margin-top:22px;align-items:start;break-inside:avoid}.rv h2{font-size:14.5px;font-weight:700;color:#14253f}.rv .kv dl{gap:4px 22px;margin-top:4px}.rv.many .kv dl{grid-template-columns:repeat(2,auto auto)}
+.rv .ap{border:1.5px solid #14253f;padding:14px 18px;display:flex;align-items:center;justify-content:space-between;gap:16px}.rv .ap b{display:block;font-size:19px;font-weight:700;color:#14253f;line-height:1.6}.rv .ap p{color:#46526a;font-size:13px}.rv .ap i{flex:none;width:48px;height:48px;border-radius:50%;background:#14253f;color:#fff;font:700 24px/48px sans-serif;text-align:center;-webkit-print-color-adjust:exact;print-color-adjust:exact}.rv .ap.no{border:1.5px dashed #8a94a6}.rv .ap.no b{color:#667085;font-size:16px;font-weight:600}:is(.rv,#rv_) .ap button{flex:none;background:#14253f!important;color:#fff!important;border:0!important;border-radius:9px;padding:0 20px;min-height:42px;font-weight:600}
+@media(max-width:800px){.rv{padding:18px 16px}.rv .lh,.rv .ft{grid-template-columns:1fr;gap:14px}.rv .ti{text-align:right}.rv .lh dl{justify-self:start}.rv .rt{min-width:940px}.rv-bar .sp{margin:0}}
+.rv .rt tr{break-inside:avoid}
+@media print{.rv{border:0;padding:0}.rv .tw{overflow:visible}.rv .rt{min-width:0}.rv .lh,.rv .ft{grid-template-columns:1fr auto 1fr}.rv .ft{grid-template-columns:1fr 360px}}
+:is(.mrep,#pdfPrintArea) .rv{border:0;font-size:13px;line-height:1.5}:is(.mrep,#pdfPrintArea) .rv .lh{padding-bottom:9px}:is(.mrep,#pdfPrintArea) .rv dl{gap:0 14px}:is(.mrep,#pdfPrintArea) .rv .tw{margin-top:8px;overflow:visible}:is(.mrep,#pdfPrintArea) .rv .rt td{height:41px}:is(.mrep,#pdfPrintArea) .rv .rt .tt td{height:36px}:is(.mrep,#pdfPrintArea) .rv .rt th{padding-block:4px!important}:is(.mrep,#pdfPrintArea) .rv .rt small{line-height:1.35}:is(.mrep,#pdfPrintArea) .rv .wd{margin-top:8px}:is(.mrep,#pdfPrintArea) .rv .ft{margin-top:10px}:is(.mrep,#pdfPrintArea) .rv .ap{padding:9px 16px}:is(.mrep,#pdfPrintArea) .rv.tight .rt td{height:34px}:is(.mrep,#pdfPrintArea) .rv.tight .rt b{font-size:12px;line-height:1.25}:is(.mrep,#pdfPrintArea) .rv.tight .rt small{font-size:10.5px;line-height:1.2}.mrep .rv{padding:2px 6px}
 /* وثيقة بيانات الممول */
 .tcd{display:grid;gap:14px;line-height:1.7;margin-bottom:16px}.tcd>*{min-width:0;margin:0}.tcd [hidden]{display:none!important}.tcd .mu{color:var(--muted);font-size:13px}.tcd .sp{flex:1}.tcd .miss{color:var(--red);font-weight:700}.tcd .miss[data-f]{cursor:pointer;text-decoration:underline;text-underline-offset:3px}.tcd-amb{color:var(--amber);font-weight:700}.tcd-ok{color:var(--green);font-weight:700}
 .tcd-c{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px}.tcd-c h3,#tcdForm h3{font-size:15.5px;margin:0 0 8px;font-weight:700;color:var(--strong)}.tcd-g{display:grid;grid-template-columns:1fr 1fr;gap:14px;align-items:start}
@@ -5514,6 +5531,7 @@ function pdfPaginate(root, pageH) {
     const b2 = document.createElement('tbody'); rows.slice(k).forEach(r => b2.appendChild(r)); t2.appendChild(b2);
     t.after(t2); toNextPage(t2);
   }
+  root.querySelectorAll('.rv [data-pdf-keep]').forEach(n => { const b = n.getBoundingClientRect(), y = b.top - top0(); if (Math.floor((b.bottom - top0() - 0.5) / pageH) !== Math.floor((y + 0.5) / pageH)) n.before(spacer(pageH - y % pageH + 8)); });
 }
 // html = محتوى التقرير بالهيدر. بيرجّع: ok | fallback (يتحوّل للطباعة) | error
 async function downloadPdf(html, base, btnId, opts = {}) {
@@ -6293,7 +6311,6 @@ const HR_CATALOG = [
     ['hr-approvals', 'طلبات التسجيل', 'ved', '', '', 'التعديل = قبول ورفض الطلبات'],
     ['hr-perms', 'الصلاحيات', 've', '', '', 'لو اتمنحت لمدير: يحدد صلاحيات الموظفين فقط، وفي حدود صلاحياته هو'],
     ['hr-attendance', 'الحضور والانصراف', 'ved', '', '', 'سجل كل الموظفين'],
-    ['hr-payroll', 'المرتبات', 'ved', '', '', 'مرتبات كل الموظفين'],
     ['hr-bonuses', 'مكافآت الإنجاز الفعال', 'ved', '', '', 'نسبة جودة الإنجاز يحددها المدير العام فقط']]],
   ['الإدارة والمتابعة', [
     ['dashboard', 'لوحة التحكم', 'v', 'v', ''],
@@ -6325,7 +6342,7 @@ const HR_CATALOG = [
     ['export', 'تصدير نسخة من المهام', 'v', 'v', ''],
     ['act-as', 'العمل بصفة موظف', 'v', 'v', '', 'على الموظفين فقط']]]];
 const HR_PAGES = Object.fromEntries(HR_CATALOG.flatMap(g => g[1]).map(p => [p[0], p]));
-const GM_PAGES = { invoices: 'الفواتير', 'client-statement': 'كشف حساب الممولين', 'accounts-summary': 'إجمالي حسابات الممولين', 'revenue-plan': 'خطة الإيراد', receipts: 'أذون التوريد', 'client-fees': 'أتعاب الممولين', claims: 'المطالبات المالية', uncollected: 'الفواتير غير المحصلة', 'service-offers': 'عروض الخدمات' };
+const GM_PAGES = { 'hr-payroll': 'كشف المرتبات', invoices: 'الفواتير', 'client-statement': 'كشف حساب الممولين', 'accounts-summary': 'إجمالي حسابات الممولين', 'revenue-plan': 'خطة الإيراد', receipts: 'أذون التوريد', 'client-fees': 'أتعاب الممولين', claims: 'المطالبات المالية', uncollected: 'الفواتير غير المحصلة', 'service-offers': 'عروض الخدمات' };
 const HR_TABS = [['hr-home', 'نظرة عامة'], ['hr-employees', '👤 الموظفون'], ['hr-docs', '📂 مسوغات التعيين'], ['hr-reg', '📘 اللائحة والإقرارات'], ['hr-permits', '📨 طلبات الإذن'], ['hr-approvals', '📨 طلبات التسجيل'], ['hr-perms', '🔐 الصلاحيات'], ['hr-attendance', '🕘 الحضور والانصراف'], ['hr-payroll', '💵 المرتبات'], ['hr-bonuses', '🏆 مكافآت الإنجاز الفعال']];
 const AUTO_INVOICE_START = '2027-01';
 let hrReady = null, hrTab = '', gmAlerts = { drafts: 0, quality: 0 };
@@ -7857,7 +7874,7 @@ function drawPermissions() {
       <div class="tablewrap"><table><thead><tr><th>الصفحة</th><th style="width:90px">رؤية</th><th style="width:120px">إضافة وتعديل</th><th style="width:90px">حذف</th></tr></thead><tbody>
       ${pages.map(p => `<tr><td style="text-align:right"><b>${p[1]}</b>${p[5] ? `<div class="muted">${p[5]}</div>` : ''}</td><td>${cell(p, 'v')}</td><td>${cell(p, 'e')}</td><td>${cell(p, 'd')}</td></tr>`).join('')}</tbody></table></div></div>`).join('')}
     ${edit && dirty ? '<div style="position:sticky;bottom:12px;margin-top:14px;text-align:center"><button class="btn-primary" style="box-shadow:0 6px 18px rgba(0,0,0,.25)" onclick="savePerms()">✓ حفظ الصلاحيات</button></div>' : ''}
-    ${isGM() ? `<div class="panel" style="margin-top:14px;border-right:4px solid var(--gold)"><h2>🔒 الإيرادات — للمدير العام فقط</h2><p class="muted">${Object.values(GM_PAGES).join(' · ')}. الصفحات دي مقفولة على مستوى قاعدة البيانات ومش بتتمنح لأي مدير أو موظف.</p></div>` : ''}`;
+    ${isGM() ? `<div class="panel" style="margin-top:14px;border-right:4px solid var(--gold)"><h2>🔒 المرتبات والإيرادات — للمدير العام فقط</h2><p class="muted">${Object.values(GM_PAGES).join(' · ')}. الصفحات دي مقفولة على مستوى قاعدة البيانات ومش بتتمنح لأي مدير أو موظف.</p></div>` : ''}`;
 }
 const permClean = (page, acts) => { const p = HR_PAGES[page]; let s = [...p[2]].filter(a => acts.includes(a)).join(''); if (s && p[2].includes('v') && !s.includes('v')) s = 'v' + s; return s; };
 function setPerm(page, acts) {         // بيحترم الخانات المقفولة على المدير
@@ -8414,7 +8431,7 @@ async function payFetch() {
 }
 async function renderPayroll(el) {
   payMonth = payMonth || cairoToday().slice(0, 7);
-  await payFetch(); if (!el.isConnected) return; payDraw(el);
+  await payFetch(); if (!el.isConnected) return; rvData = null; payDraw(el);
 }
 const payGo = () => navigateTo('hr');
 function payDraw(el) {
@@ -8422,10 +8439,11 @@ function payDraw(el) {
   const v = payView && payRows.find(r => r.id === payView);
   if (v) { el.innerHTML = payPerson(v); return; } payView = '';
   if (payTab === 'leave' && !isGM()) payTab = 'sheet';
-  const tabs = [['sheet', 'كشف الشهر'], ...(isGM() ? [['leave', 'بدء العمل والإجازات']] : []), ['base', 'المرتب الأساسي']];
-  el.innerHTML = `<div class="py">${paySqlNote()}${payTab === 'sheet' ? '' : `<div class="py-h"><div><h1>المرتبات</h1><p>${payTab === 'leave' ? 'الغياب بيتحسب من تاريخ بدء العمل، والرصيد بينزل بعده بـ6 شهور' : 'المرتب الثابت لكل موظف'}</p></div></div>`}
-    <div class="report-tabs py-tabs">${tabs.map(([k, l]) => `<button class="${payTab === k ? 'active' : ''}" onclick="payTab='${k}';payDraw()">${l}</button>`).join('')}</div>${payTab === 'leave' ? payLeaveHtml() : payTab === 'base' ? payBaseHtml() : paySheetHtml()}</div>`;
+  const tabs = [['sheet', 'كشف الشهر'], ['reg', 'الكشف الرسمي'], ...(isGM() ? [['leave', 'بدء العمل والإجازات']] : []), ['base', 'المرتب الأساسي']];
+  el.innerHTML = `<div class="py">${paySqlNote()}${payTab === 'sheet' || payTab === 'reg' ? '' : `<div class="py-h"><div><h1>المرتبات</h1><p>${payTab === 'leave' ? 'الغياب بيتحسب من تاريخ بدء العمل، والرصيد بينزل بعده بـ6 شهور' : 'المرتب الثابت لكل موظف'}</p></div></div>`}
+    <div class="report-tabs py-tabs">${tabs.map(([k, l]) => `<button class="${payTab === k ? 'active' : ''}" onclick="payTab='${k}';payDraw()">${l}</button>`).join('')}</div>${payTab === 'leave' ? payLeaveHtml() : payTab === 'base' ? payBaseHtml() : payTab === 'reg' ? rvHtml() : paySheetHtml()}</div>`;
   if (payTab === 'leave') payArt19();
+  if (payTab === 'reg') { rvLogo(); if (rvSpan && !rvData) rvLoad(); }
 }
 function payShift(n) { payMonth = payAdd(payMonth, n); payGo(); }
 const payEd = r => pcan('hr-payroll', 'e') && !hrSelf(r.employee_id);
@@ -8435,10 +8453,14 @@ function paySheetHead() {
   return `<header><img src="${LOGO_URL}" alt=""><div class="ti"><h1>كشف مرتبات ${payMon(payMonth)}</h1><p>${n ? `${n === 1 ? 'موظف واحد' : n === 2 ? 'موظفين' : n <= 10 ? `${n} موظفين` : `${n} موظف`}، اتعتمد منهم ${ok}` : 'لسه ما اتعملش كشف للشهر ده'}${n && at && dr ? `. آخر احتساب ${payAt(at)}` : ''}</p></div>
     <div class="ac">${payMonthNav('payShift', payMonth)}${n ? b('exportPayroll()', 'Excel') + b('printPayroll()', 'طباعة') : ''}${isGM() && payInfo && payMonth >= PAY_START ? b('payRating(this)', 'مكافأة التقييم') : ''}${ed ? b('generatePayroll(this)', payNow() ? 'احتساب لحد دلوقتي' : n ? 'إعادة الاحتساب' : 'احتساب المرتبات', dr && n ? '' : rd ? '' : 'go') : ''}${ed && dr ? b("payBulk('approved',this)", `اعتماد الباقي (${dr})`, 'go') : ''}${ed && rd ? b("payBulk('paid',this)", `تحويل الجاهزين (${rd})`, dr ? '' : 'go') : ''}</div></header>`;
 }
+// أعمدة كشف الشهر وقيمها: للكشف على الشاشة وللكشف الرسمي
+function paySum() {
+  const S = payRows.map(r => { const s = paySplit(r, payX(r)); return { ...s, rt: s.rating + s.star, ot: s.all + s.other, ab: s.abs + s.leave, lt: s.late + s.pen, ms: s.misc + s.sus }; }), sum = k => S.reduce((a, s) => a + s[k], 0);
+  return { S, sum, I: [['base', 'الأساسي'], ['proc', 'مكافأة الإجراءات'], ['rt', 'مكافأة التقييم'], ...(sum('ot') > 0.005 ? [['ot', 'أخرى']] : [])], O: [['ab', 'الغياب'], ['lt', 'التأخير والجزاءات'], ['ms', 'سلف وأخرى']] };
+}
 function paySheetHtml() {
   if (!payRows.length) return `<div class="py-sh">${paySheetHead()}<div class="empty">${pcan('hr-payroll', 'e') ? `اكتب المرتبات في «المرتب الأساسي»، وبعدها دوس «${payNow() ? 'احتساب لحد دلوقتي' : 'احتساب المرتبات'}»` : 'لسه مفيش كشف للشهر ده'}</div></div>`;
-  const S = payRows.map(r => { const s = paySplit(r, payX(r)); return { ...s, rt: s.rating + s.star, ot: s.all + s.other, ab: s.abs + s.leave, lt: s.late + s.pen, ms: s.misc + s.sus }; }), sum = k => S.reduce((a, s) => a + s[k], 0), z = v => Math.abs(v) < 0.005 ? '<s>0</s>' : fmtMoney(v);
-  const I = [['base', 'الأساسي'], ['proc', 'مكافأة الإجراءات'], ['rt', 'مكافأة التقييم'], ...(sum('ot') > 0.005 ? [['ot', 'أخرى']] : [])], O = [['ab', 'الغياب'], ['lt', 'التأخير والجزاءات'], ['ms', 'سلف وأخرى']];
+  const { S, sum, I, O } = paySum(), z = v => Math.abs(v) < 0.005 ? '<s>0</s>' : fmtMoney(v);
   const X = payRows.map(payExp), w = X.reduce((a, L) => a + payExpSum(L, 'w'), 0), o = X.reduce((a, L) => a + payExpSum(L, 'o'), 0), sent = payRows.reduce((a, r, i) => a + (r.status === 'paid' ? S[i].net : 0), 0), blank = payRows.map(r => [r.employee_name, payBlank(r)]).filter(b => b[1]);
   const td = (s, L) => L.map(([k, l]) => `<td data-l="${l}">${z(s[k])}</td>`).join(''), cells = (s, L = []) => { const e = payExpSum(L, 'w'); return I.map(([k, l]) => `<td data-l="${l}">${z(s[k])}${k === 'proc' && e ? `<small>+ ${fmtMoney(e)} متوقعة</small>` : ''}</td>`).join('') + `<td class="in" data-l="إجمالي الاستحقاقات">${z(s.inn)}</td>${td(s, O)}<td class="out" data-l="إجمالي الاستقطاعات">${z(s.out)}</td><td class="net" data-l="الصافي">${fmtMoney(s.net)}</td>`; };
   return `${payRows.some(payStale) ? '<div class="py-ask"><div><b>فيه تغييرات في الحضور أو الإجازات بعد آخر احتساب</b><p>دوس زرار الاحتساب عشان المسودات تتحدّث.</p></div></div>' : ''}<div class="py-sh">${paySheetHead()}
@@ -8698,20 +8720,97 @@ async function payBulk(status, btn) {      // اعتماد كل المسودات
 }
 async function deletePayroll(id) { if (!confirm('حذف مسودة المرتب؟')) return; const { error } = await db.from('hr_payslips').delete().eq('id', id); if (error) return showToast('خطأ: ' + error.message); payGo(); }
 /* ── الطباعة وExcel ── */
-const PAY_COLS = [['base', 'الأساسي', 1], ['proc', 'الإجراءات'], ['rating', 'التقييم'], ['oth', 'أخرى'], ['inn', 'الإجمالي'], ['ab', 'الغياب', 1], ['late', 'التأخير'], ['pen', 'الجزاءات'], ['mis', 'سلف وأخرى'], ['out', 'الإجمالي'], ['net', 'الصافي', 1]];
-const payFlat = r => { const s = paySplit(r, payX(r)); return { ...s, oth: s.star + s.other + s.all, ab: s.abs + s.leave, mis: s.misc + s.sus }; };
 function exportPayroll() {
-  const al = payRows.some(r => +r.allowances), X = [['star', 'محاسب الشهر'], ['other', 'مكافآت أخرى'], ['inn', 'إجمالي الاستحقاقات'], ['abs', 'غياب بدون إذن'], ['leave', 'إجازة بدون أجر'], ['late', 'التأخير والانصراف'], ['pen', 'جزاء الغياب'], ['sus', 'الإيقاف'], ['misc', 'سلف وخصومات أخرى'], ['out', 'إجمالي الاستقطاعات'], ['net', 'الصافي']], C = [['base', 'الأساسي'], ...(al ? [['all', 'البدلات']] : []), ['proc', 'مكافأة الإجراءات'], ['rating', 'مكافأة التقييم'], ...X], S = payRows.map(payFlat);
-  exportRowsExcel('مرتبات_' + payMonth, ['الموظف', ...C.map(c => c[1]), 'المرحلة'], [...payRows.map((r, i) => [r.employee_name, ...C.map(c => S[i][c[0]]), payStage(r)[1]]), ['الإجمالي', ...C.map(c => Math.round(S.reduce((a, s) => a + s[c[0]], 0) * 100) / 100), '']]);
+  const al = payRows.some(r => +r.allowances), X = [['star', 'محاسب الشهر'], ['other', 'مكافآت أخرى'], ['inn', 'إجمالي الاستحقاقات'], ['abs', 'غياب بدون إذن'], ['leave', 'إجازة بدون أجر'], ['late', 'التأخير والانصراف'], ['pen', 'جزاء الغياب'], ['sus', 'الإيقاف'], ['misc', 'سلف وخصومات أخرى'], ['out', 'إجمالي الاستقطاعات'], ['net', 'الصافي']], C = [['base', 'الأساسي'], ...(al ? [['all', 'البدلات']] : []), ['proc', 'مكافأة الإجراءات'], ['rating', 'مكافأة التقييم'], ...X], S = payRows.map(r => paySplit(r, payX(r))), G = payRows.map(r => rvSig(r, payFlow(r), !!payInfo));
+  exportRowsExcel('مرتبات_' + payMonth, ['الموظف', ...C.map(c => c[1]), 'المرحلة', 'توقيع الموظف', 'وقت التوقيع'], [...payRows.map((r, i) => [r.employee_name, ...C.map(c => S[i][c[0]]), payStage(r)[1], G[i][1], G[i][3] || '']), ['الإجمالي', ...C.map(c => Math.round(S.reduce((a, s) => a + s[c[0]], 0) * 100) / 100), '', '', '']]);
 }
-const payDocHead = (a, b) => `<div class="py-dh"><img src="${LOGO_URL}" alt=""><div><b>مكتب حمادة أحمد علي</b><span>للمحاسبة والمراجعة والضرائب</span></div><div><b>${a}</b><span>${b}</span></div></div>`;
 function payPrint(html, title, land) {
   document.getElementById('pdfPrintArea').innerHTML = `<div class="py-doc${land ? ' land' : ''}" data-report-title="${esc(title)}">${html}</div>`; document.body.classList.add('printing-report');
   const c = () => document.body.classList.remove('printing-report'); window.addEventListener('afterprint', c, { once: true }); setTimeout(() => { window.print(); setTimeout(c, 1000); }, 150);
 }
-function printPayroll() {
-  const S = payRows.map(payFlat), all = payRows.every(r => r.status !== 'draft'), tr = (n, s) => `<tr><td class="k">${n}</td>${PAY_COLS.map(c => `<td class="${c[2] ? 's' : ''}${c[0] === 'net' ? ' k' : ''}">${payM(s(c[0]))}</td>`).join('')}</tr>`;
-  payPrint(`${payDocHead('كشف مرتبات الموظفين', payMon(payMonth))}<div class="py-p"><table class="py-t"><thead><tr class="gr"><th></th><th class="s" colspan="5">الاستحقاقات</th><th class="s" colspan="5">الاستقطاعات</th><th class="s"></th></tr><tr><th>الموظف</th>${PAY_COLS.map(c => `<th class="${c[2] ? 's' : ''}">${c[1]}</th>`).join('')}</tr></thead><tbody>${payRows.map((r, i) => tr(esc(r.employee_name), k => S[i][k])).join('')}</tbody><tfoot>${tr('الإجمالي', k => S.reduce((a, s) => a + s[k], 0))}</tfoot></table><div class="py-sg"><span>${all ? 'معتمد من المدير العام' : 'مسودة قبل الاعتماد النهائي'}</span><span>كل المبالغ بالجنيه المصري</span></div></div>`, 'كشف مرتبات ' + payMonth, true);
+function printPayroll() { payPrint(rvMonth(true), 'كشف رواتب ' + payMon(payMonth), true); }
+/* ── الكشف الرسمي: شهر أو فترة، بتوقيعات الموظفين واعتماد المدير العام ── */
+let rvSpan = false, rvFrom = '', rvTo = '', rvWho = '', rvData = null, rvLg = '';
+function rvLogo() { if (!rvLg) logoWatermark().then(w => { rvLg = w ? w.url : LOGO_URL; document.querySelectorAll('.rv-lg').forEach(i => { i.src = rvLg; }); }); }
+const rvMonths = () => { const L = []; for (let m = rvFrom; m <= rvTo && L.length < 12; m = payAdd(m, 1)) L.push(m); return L; };
+const rvMon = m => regDt(m + '-15T12:00:00Z', { month: 'long' }), rvN = n => n === 1 ? 'شهر واحد' : n === 2 ? 'شهرين' : `${n} ${n <= 10 ? 'شهور' : 'شهر'}`;
+// توقيع الموظف: [اللون، العنوان، التفاصيل، الوقت]. بالاطلاع الأول، وبيبقى بالاستلام بعد التحويل وتأكيده هو
+function rvSig(r, f, known) {
+  if (r.status === 'draft') return ['w', 'لم يوقّع بعد', 'يبدأ بعد الاعتماد'];
+  if (!known) return ['w', '—', ''];
+  const t = f.got || f.seen; if (t) return [f.got ? 'r' : 's', f.got ? 'توقيع بالاستلام' : 'توقيع بالاطلاع', `${esc(r.employee_name)}، ${payAt(t)}`, payAt(t)];
+  return ['w', 'لم يوقّع بعد', r.status === 'paid' ? 'تم التحويل، في انتظار الاستلام' : 'في انتظار الاطلاع'];
+}
+const rvCell = g => `<td class="sg ${g[0]}"><b>${g[1]}</b><small>${g[2]}</small></td>`, rvZ = v => Math.abs(v) < 0.005 ? '<s>—</s>' : fmtMoney(v);
+const rvHead = (t, m, n) => `<div class="lh"><div class="o"><img class="rv-lg" src="${rvLg || LOGO_URL}" alt=""><div><b>مكتب المحاسب القانوني حمادة أحمد علي</b><span>للمحاسبة والمراجعة والضرائب</span></div></div><div class="ti"><h1>${t}</h1><p>${m}</p></div><dl><dt>عدد الموظفين</dt><dd>${n}</dd><dt>تاريخ الإصدار</dt><dd>${regDate(new Date().toISOString())}</dd><dt>العملة</dt><dd>جنيه مصري</dd></dl></div>`;
+const rvKv = (t, L) => `<div class="kv"><h2>${t}</h2><dl>${L.map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join('')}</dl></div>`;
+// L = [[المرتب، مراحله]، ...]. الاعتماد بيظهر بس لما كل المرتبات في الكشف تكون معتمدة
+function rvOk(L, note, btn) {
+  const ok = L.filter(([r]) => r.status !== 'draft'), by = [...new Set(ok.map(([, f]) => f.by).filter(Boolean))], at = ok.map(([, f]) => f.ok || '').sort().pop(), gm = users.find(u => u.is_gm && u.status === 'approved') || (isGM() ? currentUser : {});
+  if (!L.length || ok.length < L.length) return `<div class="ap no"><div><h2>اعتماد المدير العام</h2><b>${ok.length ? `اعتُمد ${ok.length} من ${L.length}` : 'لم يُعتمد بعد'}</b></div>${btn}</div>`;
+  return `<div class="ap"><div><h2>اعتماد المدير العام</h2><b>${esc(by.join('، ') || gm.name || 'المدير العام')}</b><p>${note || (at ? `اعتُمد إلكترونيًا يوم ${regDate(at)}، ${regTime(at)}` : 'معتمد إلكترونيًا')}</p></div><i aria-hidden="true">✓</i></div>`;
+}
+function rvMonth(pr) {
+  const { S, sum, I, O } = paySum(), G = payRows.map(r => rvSig(r, payFlow(r), !!payInfo)), n = payRows.length, dr = payRows.filter(r => r.status === 'draft').length, cnt = k => G.filter(g => g[0] === k).length, can = payDrafts().length;
+  const cells = s => I.map(c => `<td>${rvZ(s[c[0]])}</td>`).join('') + `<td class="t">${rvZ(s.inn)}</td>` + O.map((c, i) => `<td${i ? '' : ' class="sep"'}>${rvZ(s[c[0]])}</td>`).join('') + `<td class="t">${rvZ(s.out)}</td><td class="net">${fmtMoney(s.net)}</td>`;
+  return `<div class="rv${n > 9 ? ' tight' : ''}">${rvHead('كشف الرواتب', `عن شهر ${payMon(payMonth)}`, n)}
+    <div class="tw"><table class="rt"><thead><tr class="g"><th rowspan="2" class="ix">م</th><th rowspan="2" class="nm">الموظف</th><th colspan="${I.length + 1}" class="u">الاستحقاقات</th><th colspan="${O.length + 1}" class="u sep">الاستقطاعات</th><th rowspan="2" class="net">صافي الراتب</th><th rowspan="2" class="sg">توقيع الموظف</th></tr><tr>${I.map(c => `<th>${c[1]}</th>`).join('')}<th>الإجمالي</th>${O.map((c, i) => `<th${i ? '' : ' class="sep"'}>${c[1]}</th>`).join('')}<th>الإجمالي</th></tr></thead>
+    <tbody>${payRows.map((r, i) => `<tr><td class="ix">${i + 1}</td><td class="nm">${esc(r.employee_name)}</td>${cells(S[i])}${rvCell(G[i])}</tr>`).join('')}<tr class="tt"><td></td><td class="nm">الإجمالي</td>${cells(Object.fromEntries([...I, ...O].map(c => c[0]).concat('inn', 'out', 'net').map(k => [k, sum(k)])))}<td></td></tr></tbody></table></div>
+    <p class="wd"><span>صافي الرواتب:</span> ${amountWords(sum('net'))}</p>
+    <div class="ft" data-pdf-keep>${rvKv('موقف الكشف', dr === n ? [['الحالة', 'مسودة، غير ظاهرة للموظفين']] : [...(payInfo ? [['وقّعوا بالاستلام', `${cnt('r')} من ${n}`], ['وقّعوا بالاطلاع', `${cnt('s')} من ${n}`], ['لم يوقّعوا بعد', `${cnt('w') - dr} من ${n}`]] : []), ...(dr ? [['لم يُعتمدوا بعد', `${dr} من ${n}`]] : [])])}${rvOk(payRows.map(r => [r, payFlow(r)]), '', !pr && can ? `<button type="button" onclick="payBulk('approved',this)">${can === n ? 'اعتماد الكشف' : `اعتماد الباقي (${can})`}</button>` : '')}</div></div>`;
+}
+async function rvLoad() {
+  const M = rvMonths(), k = M.join();
+  const [p, ...I] = await Promise.all([db.from('hr_payslips').select('*').in('month', M).order('employee_name'), ...(isGM() ? M.map(m => db.rpc('pay_month', { p_month: m })) : [])]);
+  if (k !== rvMonths().join()) return;
+  const bad = [p, ...I].find(r => r.error && !sqlMissing(r.error)); if (bad) showToast('خطأ: ' + bad.error.message);
+  rvData = { rows: (p.data || []).filter(r => M.includes(r.month)), flow: Object.assign({}, ...I.map(i => (i.data && i.data.flow) || {})), known: I.length > 0 && I.every(i => i.data && i.data.flow) };
+  if (payTab === 'reg' && rvSpan) payDraw();
+}
+// موظف في الفترة: الشهور بترتيبها، والتوقيع بيمشي مع أقل مرحلة
+function rvPeople() {
+  const M = rvMonths(), by = {}; rvData.rows.forEach(r => { (by[r.employee_id] = by[r.employee_id] || { id: r.employee_id, name: r.employee_name, m: {} }).m[r.month] = r; });
+  return Object.values(by).filter(p => !rvWho || p.id === rvWho).map(p => {
+    const L = M.filter(m => p.m[m]).map(m => [m, p.m[m], rvSig(p.m[m], rvData.flow[p.m[m].id] || {}, rvData.known)]), sum = f => L.reduce((a, [, r]) => a + f(r), 0), low = ['w', 's', 'r'].find(k => L.some(l => l[2][0] === k)), W = L.filter(l => l[2][0] === low), g = W[0][2];
+    const names = W.length > 3 ? rvN(W.length) : W.map(l => rvMon(l[0])).join('، ');
+    return { ...p, L: Object.fromEntries(L.map(l => [l[0], l])), out: sum(r => (+r.absence_deduction || 0) + (+r.other_deductions || 0)), net: sum(r => +r.net || 0), sig: [low, g[1], !g[2] ? '' : low === 'r' ? (L.length === 1 ? names : `عن ${rvN(L.length)}`) : `${names}، ${low === 's' ? 'في انتظار الاستلام' : W.every(l => l[2][2] === g[2]) ? g[2] : 'في انتظار التوقيع'}`] };
+  });
+}
+function rvPeriod() {
+  const M = rvMonths(), P = rvPeople(), A = P.flatMap(p => Object.values(p.L)), tot = f => P.reduce((a, p) => a + f(p), 0), yr = rvFrom.slice(0, 4) === rvTo.slice(0, 4), many = M.length > 6, span = M.length === 1 ? `عن شهر ${payMon(rvFrom)}` : `عن الفترة من ${yr ? rvMon(rvFrom) : payMon(rvFrom)} إلى ${payMon(rvTo)}`;
+  const mo = l => { if (!l) return '<td><s>—</s></td>'; const [, r, g] = l, t = (rvData.flow[r.id] || {})[g[0] === 'r' ? 'got' : 'seen'], w = r.status === 'draft' ? 'مسودة' : g[0] === 'r' ? 'استلام' : g[0] === 's' ? 'اطلاع' : g[1] === '—' ? '' : 'لم يوقّع'; return `<td class="mo ${g[0]}"><b>${fmtMoney(r.net)}</b><small>${w}${t && !many ? ' ' + regDt(t, { day: 'numeric', month: 'long' }) : ''}</small></td>`; };
+  const ends = (inn, out, net) => `<td class="sep">${rvZ(inn)}</td><td>${rvZ(out)}</td><td class="net">${fmtMoney(net)}</td>`;
+  const okM = m => { const L = A.filter(l => l[0] === m), ok = L.filter(l => l[1].status !== 'draft'), at = ok.map(l => (rvData.flow[l[1].id] || {}).ok || '').sort().pop(); return [payMon(m), !L.length ? 'لا يوجد كشف' : ok.length < L.length ? (ok.length ? `اعتُمد ${ok.length} من ${L.length}` : 'لم يُعتمد بعد') : at ? payAt(at) : 'معتمد']; };
+  return `<div class="rv${many ? ' many' : ''}${P.length > 9 ? ' tight' : ''}">${rvHead(rvWho ? 'كشف رواتب موظف' : 'كشف الرواتب المجمّع', span, P.length)}
+    <div class="tw"><table class="rt"><thead><tr class="g"><th rowspan="2" class="ix">م</th><th rowspan="2" class="nm">الموظف</th><th colspan="${M.length}" class="u">صافي كل شهر</th><th colspan="2" class="u sep">إجمالي الفترة</th><th rowspan="2" class="net">صافي الفترة</th><th rowspan="2" class="sg">توقيع الموظف</th></tr><tr>${M.map(m => `<th>${rvMon(m)}${yr ? '' : ' ' + m.slice(0, 4)}</th>`).join('')}<th class="sep">الاستحقاقات</th><th>الاستقطاعات</th></tr></thead>
+    <tbody>${P.map((p, i) => `<tr><td class="ix">${i + 1}</td><td class="nm">${esc(p.name)}</td>${M.map(m => mo(p.L[m])).join('')}${ends(p.net + p.out, p.out, p.net)}${rvCell(p.sig)}</tr>`).join('')}${P.length > 1 ? `<tr class="tt"><td></td><td class="nm">الإجمالي</td>${M.map(m => `<td>${rvZ(tot(p => p.L[m] ? +p.L[m][1].net || 0 : 0))}</td>`).join('')}${ends(tot(p => p.net + p.out), tot(p => p.out), tot(p => p.net))}<td></td></tr>` : ''}</tbody></table></div>
+    <p class="wd"><span>صافي الفترة:</span> ${amountWords(tot(p => p.net))}</p>
+    <div class="ft" data-pdf-keep>${rvKv('اعتماد كل شهر', M.filter(m => A.some(l => l[0] === m)).map(okM))}${rvOk(A.map(l => [l[1], rvData.flow[l[1].id] || {}]), M.length > 1 ? 'كل كشوف الفترة معتمدة إلكترونيًا' : '', '')}</div></div>`;
+}
+function rvSet(k, v) {
+  if (k === 'span') { rvSpan = v; if (v && !rvFrom) { rvTo = payMonth; rvFrom = payAdd(payMonth, -2); } }
+  else if (k === 'who') rvWho = v;
+  else {
+    if (k === 'from') { rvFrom = v; if (rvTo < v) rvTo = v; else if (rvTo > payAdd(v, 11)) { rvTo = payAdd(v, 11); showToast('أقصى فترة 12 شهر'); } }
+    else { rvTo = v; if (rvFrom > v) rvFrom = v; else if (rvFrom < payAdd(v, -11)) { rvFrom = payAdd(v, -11); showToast('أقصى فترة 12 شهر'); } }
+    rvData = null; rvWho = '';
+  }
+  payDraw();
+}
+function rvBar() {
+  const now = cairoToday().slice(0, 7), opt = (k, l, v) => { const L = [...new Set([...Array.from({ length: 26 }, (_, i) => payAdd(now, 1 - i)), v])].sort().reverse(); return `<label>${l}<select onchange="rvSet('${k}',this.value)">${L.map(m => `<option value="${m}"${m === v ? ' selected' : ''}>${payMon(m)}</option>`).join('')}</select></label>`; };
+  const who = rvData ? [...new Map(rvData.rows.map(r => [r.employee_id, r.employee_name]))] : [], any = rvSpan ? who.length : payRows.length;
+  return `<div class="rv-bar"><div class="report-tabs"><button type="button" class="${rvSpan ? '' : 'active'}" onclick="rvSet('span',false)">شهر واحد</button><button type="button" class="${rvSpan ? 'active' : ''}" onclick="rvSet('span',true)">فترة</button></div>${rvSpan ? `${opt('from', 'من', rvFrom)}${opt('to', 'إلى', rvTo)}<label>الموظف<select onchange="rvSet('who',this.value)"><option value="">الكل</option>${who.map(([i, n]) => `<option value="${esc(i)}"${i === rvWho ? ' selected' : ''}>${esc(n)}</option>`).join('')}</select></label>` : payMonthNav('payShift', payMonth)}${any ? `<span class="sp"><button type="button" class="btn-ghost btn-sm" onclick="${rvSpan ? 'rvExcel()' : 'exportPayroll()'}">Excel</button><button type="button" class="btn-gold btn-sm" onclick="${rvSpan ? 'rvPrint()' : 'printPayroll()'}">PDF / طباعة</button></span>` : ''}</div>`;
+}
+function rvHtml() {
+  const empty = t => `<div class="py-c"><div class="empty">${t}</div></div>`;
+  return rvBar() + (!rvSpan ? (payRows.length ? rvMonth() : empty('لسه مفيش كشف للشهر ده. احسب المرتبات من «كشف الشهر» الأول.')) : !rvData ? empty('جاري التحميل…') : rvData.rows.length ? rvPeriod() : empty('مفيش مرتبات محسوبة في الفترة دي'));
+}
+const rvTitle = () => `كشف رواتب ${rvFrom === rvTo ? '' : payMon(rvFrom) + ' إلى '}${payMon(rvTo)}`;
+function rvPrint() { payPrint(rvPeriod(), rvTitle(), true); }
+function rvExcel() {
+  const M = rvMonths(), P = rvPeople(), n2 = v => Math.round(v * 100) / 100, net = (p, m) => p.L[m] ? +p.L[m][1].net || 0 : '', tot = f => n2(P.reduce((a, p) => a + (+f(p) || 0), 0));
+  exportRowsExcel(`رواتب_${rvFrom}_${rvTo}`, ['الموظف', ...M.map(m => 'صافي ' + payMon(m)), 'إجمالي الاستحقاقات', 'إجمالي الاستقطاعات', 'صافي الفترة', 'توقيع الموظف', 'التفاصيل'], [...P.map(p => [p.name, ...M.map(m => net(p, m)), n2(p.net + p.out), n2(p.out), n2(p.net), p.sig[1], p.sig[2]]), ['الإجمالي', ...M.map(m => tot(p => net(p, m))), tot(p => p.net + p.out), tot(p => p.out), tot(p => p.net), '', '']]);
 }
 /* ── صفحة الموظف: مرتبه هو بس، وبعد الاعتماد ── */
 async function renderMyPayroll(el) {
@@ -12693,7 +12792,7 @@ const SQL_CHECKS = [
   ['emp-photos.sql', 'صور الموظفين', ['tbl:emp_photos', 'fn:emp_photos_list', 'fn:emp_photo_get', 'fn:emp_photo_set', 'trg:emp_photo_drop']],
   ['hire-docs.sql', 'مسوغات التعيين', ['tbl:hire_docs', 'tbl:hire_files', 'tbl:hire_reviewers', 'fn:hire_state', 'fn:hire_list', 'fn:hire_put', 'fn:hire_review']],
   ['regulation.sql', 'اللائحة والإقرارات وطلبات الإذن', ['tbl:reg_docs', 'tbl:reg_signs', 'tbl:reg_items', 'tbl:perm_requests', 'fn:reg_state', 'fn:reg_sign', 'fn:perm_decide', 'fn:perm_days', 'trg:a_reg_need']],
-  ['payroll.sql', 'كشف المرتبات والجزاءات ورصيد الإجازات', ['tbl:pay_people', 'tbl:pay_penalties', 'tbl:pay_details', 'col:hr_payslips.late_deduction', 'col:achievement_bonuses.pay_kind', 'fn:pay_month', 'fn:pay_mine', 'fn:pay_decide', 'tbl:pay_ratings', 'fn:pay_missed', 'fn:pay_rating_set', 'fn:pay_blank', 'tbl:pay_flow', 'fn:pay_ack', 'fn:pay_expect', 'trg:z_pay_flow', 'trg:a_2_pay_calc']],
+  ['payroll.sql', 'كشف المرتبات والجزاءات ورصيد الإجازات', ['tbl:pay_people', 'tbl:pay_penalties', 'tbl:pay_details', 'col:hr_payslips.late_deduction', 'col:achievement_bonuses.pay_kind', 'fn:pay_month', 'fn:pay_mine', 'fn:pay_decide', 'tbl:pay_ratings', 'fn:pay_missed', 'fn:pay_rating_set', 'fn:pay_blank', 'tbl:pay_flow', 'col:pay_flow.ok_by', 'fn:pay_ack', 'fn:pay_expect', 'trg:z_pay_flow', 'trg:a_2_pay_calc']],
   ['data-check.sql', 'استكمال البيانات: غير منطبق ووقف التقارير الناقصة', ['tbl:data_na', 'fn:data_check_state', 'fn:data_na_set', 'fn:data_check_from_set']],
   ['data-jobs.sql', 'تحويل البيانات الناقصة للموظفين بديدلاين', ['tbl:data_jobs', 'fn:data_jobs_state', 'fn:data_jobs_give', 'fn:data_job_fill']],
   ['link-ids.sql', 'الربط بالكود جنب الاسم', ['col:tasks.assignee_id', 'col:tasks.client_id', 'col:taxpayer_files.accountant_id', 'trg:tasks_link_ids', 'fn:app_unlinked_names']],

@@ -47,6 +47,7 @@ create table if not exists public.pay_flow (
   ask     text,             -- آخر استفسار من الموظف قبل الاطلاع
   ask_at  timestamptz
 );
+alter table public.pay_flow add column if not exists ok_by text;      -- مين اعتمد، لخانة الاعتماد في الكشف الرسمي
 
 alter table public.hr_payslips add column if not exists late_deduction    numeric(12,2) not null default 0;   -- تأخير وانصراف مبكر
 alter table public.hr_payslips add column if not exists penalty_deduction numeric(12,2) not null default 0;   -- جزاء الغياب بدون إذن
@@ -267,8 +268,8 @@ begin
   if new.status::text = old.status::text then return null; end if;
   if new.status::text = 'draft' then delete from pay_flow where slip_id = new.id::text;
   elsif new.status::text = 'approved' and old.status::text = 'draft' then
-    insert into pay_flow(slip_id, user_id, ok_at) values (new.id::text, new.employee_id::text, now())
-      on conflict (slip_id) do update set ok_at = now(), seen_at = null, sent_at = null, got_at = null, ask = null, ask_at = null;
+    insert into pay_flow(slip_id, user_id, ok_at, ok_by) values (new.id::text, new.employee_id::text, now(), me)
+      on conflict (slip_id) do update set ok_at = now(), ok_by = me, seen_at = null, sent_at = null, got_at = null, ask = null, ask_at = null;
     if me is not null then perform reg_tell(me, new.employee_id::text, 'مرتب شهر ' || new.month || ' اتعتمد. افتح «ملفي» ← «المرتب»، وراجع البيان، وسجّل «تم الاطلاع» عشان يبدأ التحويل.'); end if;
   elsif new.status::text = 'paid' then
     if not exists (select 1 from pay_flow where slip_id = new.id::text and seen_at is not null) and not coalesce(app_is_gm(), false) and me is not null then
@@ -283,7 +284,7 @@ create trigger z_pay_flow after update or delete on public.hr_payslips for each 
 
 create or replace function public.pay_flow_json(p_slip text) returns jsonb
 language sql stable security definer set search_path = public as $$
-  select jsonb_build_object('ok', ok_at, 'seen', seen_at, 'sent', sent_at, 'got', got_at, 'ask', ask, 'ask_at', ask_at) from pay_flow where slip_id = p_slip $$;
+  select jsonb_build_object('ok', ok_at, 'by', (select u.name from app_users u where u.id::text = ok_by), 'seen', seen_at, 'sent', sent_at, 'got', got_at, 'ask', ask, 'ask_at', ask_at) from pay_flow where slip_id = p_slip $$;
 
 -- الموظف على مرتبه هو بس: seen اطلع، got استلم، ask استفسار بيوصل للمدير العام رسالة
 create or replace function public.pay_ack(p_slip text, p_do text, p_note text default null) returns jsonb
@@ -411,20 +412,16 @@ do $$ declare t text; f text; r text; begin
   end loop;
 end $$;
 
--- كل موظف يشوف مرتبه بس، وبعد الاعتماد. اللي المدير العام مدّيه صلاحية «المرتبات» بيشوف الكشف زي الأول.
+-- كشف المرتبات للمدير العام فقط، حتى لو حد واخد صلاحية «المرتبات» قبل كده. وكل موظف يشوف مرتبه بس، وبعد الاعتماد.
 create or replace function public.pay_can() returns boolean
-language plpgsql stable security definer set search_path = public as $$
-begin
-  if coalesce(app_is_gm(), false) then return true; end if;
-  return position('v' in coalesce(to_jsonb(hr_my_perms())->'acts'->>'hr-payroll', '')) > 0;
-exception when undefined_function then return false;
-end $$;
-do $$ declare t text; begin
-  foreach t in array array['hr_payslips', 'hr_pay_rates'] loop
+language sql stable security definer set search_path = public as $$ select coalesce(app_is_gm(), false) $$;
+do $$ declare t text; begin      -- hr_salaries وhr_payroll جداول قديمة، ممكن ما تكونش موجودة
+  foreach t in array array['hr_payslips', 'hr_pay_rates', 'hr_salaries', 'hr_payroll'] loop
+    continue when not exists (select 1 from pg_class where oid = to_regclass('public.' || t) and relkind = 'r');
     execute format('alter table public.%I enable row level security', t);
     execute format('drop policy if exists pay_private on public.%I', t);
-    execute format('create policy pay_private on public.%I as restrictive for select using ((select public.pay_can()) %s)', t,
-      case when t = 'hr_payslips' then 'or (employee_id::text = (select public.app_uid()) and status::text <> ''draft'')' else '' end);
+    execute format('create policy pay_private on public.%I as restrictive for all using ((select public.pay_can()) %s) with check ((select public.pay_can()))', t,
+      case when t in ('hr_payslips', 'hr_payroll') then 'or (employee_id::text = (select public.app_uid()) and status::text <> ''draft'')' else '' end);
   end loop;
 end $$;
 
