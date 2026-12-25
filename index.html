@@ -5443,7 +5443,33 @@ function pdfFixArabic(root) {
   });
 }
 // تقسيم الجداول على الصفحات: كل صفحة بتبدأ بعناوين الأعمدة، ومفيش سطر بيتقطع بين صفحتين
+// تقرير نصّه طويل (data-pdf-flow): كل حاجة بالترتيب في لفّة واحدة، فالفقرة والسطر مايتقسموش والجداول بتكمّل بعناوينها
+function pdfFlow(root, pageH) {
+  const top0 = () => root.getBoundingClientRect().top, pageOf = v => Math.floor((v - 0.5) / pageH);
+  const spacer = h => { const d = document.createElement('div'); d.style.height = Math.max(0, h) + 'px'; return d; };
+  const push = n => { const y = n.getBoundingClientRect().top - top0(), r = y % pageH; if (y > 1 && r > 0.5 && pageH - r > 0.5) { n.before(spacer(pageH - r)); return true; } return false; };
+  const crosses = n => { const b = n.getBoundingClientRect(); return b.height < pageH * 0.9 && pageOf(b.bottom - top0()) !== pageOf(b.top - top0() + 1); };
+  const sel = '[data-pdf-newpage],[data-pdf-keep],[data-pdf-keepnext],table';
+  for (let i = 0, list = root.querySelectorAll(sel); i < list.length && i < 5000; i++, list = root.querySelectorAll(sel)) {
+    const n = list[i];
+    if (n.matches('[data-pdf-newpage]')) { push(n); continue; }
+    if (n.matches('[data-pdf-keepnext]')) { const b = n.getBoundingClientRect(), r = (b.top - top0()) % pageH; if (pageH - r < b.height + 70) push(n); continue; }
+    if (n.matches('[data-pdf-keep]')) { if (crosses(n)) push(n); continue; }
+    if (n.tagName !== 'TABLE') continue;
+    const rows = [...n.tBodies].flatMap(b => [...b.rows]), k = rows.findIndex(crosses);
+    if (k < 0) continue;
+    if (k === 0) {        // أول سطر مش هيلحق: الجدول بعنوانه (لو قبله) يروح الصفحة اللي بعدها
+      const w = n.parentElement && n.parentElement.classList.contains('rg-tw') ? n.parentElement : n, prev = w.previousElementSibling;
+      if (push(prev && prev.matches('[data-pdf-keepnext]') ? prev : w)) i--;
+      continue;
+    }
+    const t2 = n.cloneNode(false); [...n.children].forEach(c => { if (c.tagName !== 'TBODY') t2.appendChild(c.cloneNode(true)); });
+    const b2 = document.createElement('tbody'); rows.slice(k).forEach(r => b2.appendChild(r)); t2.appendChild(b2);
+    n.after(t2); push(t2);
+  }
+}
 function pdfPaginate(root, pageH) {
+  if (root.querySelector('[data-pdf-flow]')) return pdfFlow(root, pageH);
   const top0 = () => root.getBoundingClientRect().top;
   const spacer = h => { const d = document.createElement('div'); d.style.height = Math.max(0, h) + 'px'; return d; };
   const toNextPage = node => { const y = node.getBoundingClientRect().top - top0(), r = y % pageH; if (r > 0.5 && pageH - r > 0.5) node.before(spacer(pageH - r)); };
@@ -6944,7 +6970,7 @@ async function regDraw(el, top) {
     : many ? `<div class="rg-f"><label class="rg-c"><input type="checkbox" id="rgPage" ${ok ? 'checked disabled' : ''} onchange="regPageOk(this)"><span><b>قرأت هذه الصفحة وأوافق على ما ورد بها</b><span>${ok ? `تمت الموافقة على الصفحة ${k + 1}، ${regWhen(d.pages[k + 1])}` : 'لا يمكن الانتقال إلى الصفحة التالية قبل الموافقة على هذه الصفحة.'}</span></span></label>${nav(`${done} من ${N} صفحات تمت الموافقة عليها`, `<button class="btn-primary" ${ok ? '' : 'disabled'} onclick="regGo(${k + 1})">التالي</button>`)}</div>`
     : `<div class="rg-f">${regWho(rv.who)}${ask}</div>`;
   const body = final ? regPagesTable(pages, d.pages) + `<p>${REG_OATH}</p>` : regHtml(pages[k].md, d.item);
-  el.innerHTML = `${rv.prev ? `<div class="pr-n"><div><b>معاينة كموظف</b><span>ده اللي بيظهر للموظف. الموافقات هنا للتجربة ومش بتتسجل.</span></div><button class="btn-ghost" onclick="rv=null;navigateTo('hr')">رجوع</button></div>` : '<div class="section-title"><span class="accent">📘</span> اللائحة والإقرارات</div>'}
+  el.innerHTML = `${rv.prev ? `<div class="pr-n"><div><b>معاينة كموظف</b><span>ده اللي بيظهر للموظف. الموافقات هنا للتجربة ومش بتتسجل.</span></div><button class="btn-ghost" onclick="rv=null;navigateTo('hr')">رجوع</button></div>` : `<div class="section-title"><span class="accent">📘</span> اللائحة والإقرارات${currentUser.is_gm ? '' : '<button class="btn-gold btn-sm" style="margin-inline-start:auto" onclick="regPdfMine()">🖨 تحميل نسختي PDF</button>'}</div>`}
     <div class="rg">${side}<div class="rg-main">${regPaper(d, bar, body, foot)}${d.sign && d.code === 'visa' && !rv.prev ? regReceipts(d.item) : ''}</div></div>`;
   if (top) window.scrollTo(0, 0);
 }
@@ -7020,7 +7046,7 @@ async function renderRegAdmin(el) {
     return `<td class="rg-y">${l.map(x => `<button type="button" class="rg-l" title="عرض الموقّع" onclick="regShow(${x.sign})">موقّع<small>${regDate(x.signed_at)}<br>${regTime(x.signed_at)}</small></button>`).join('')}</td>`; };
   const items = k => data.items.filter(i => i.kind === k), open = i => i.returned_at ? `<td class="rg-y">اتردت<small>${regDate(i.returned_at)}، ${regTime(i.returned_at)}</small></td>` : `<td><b>${i.signed_at ? 'معاه دلوقتي' : 'لسه ما وقّعش'}</b>${i.due_at ? `<br><small class="${Date.parse(i.due_at) < Date.now() ? 'hq-bad' : 'muted'}">${Date.parse(i.due_at) < Date.now() ? 'عدّى موعد الرد' : 'يردها'} ${regDay(i.due_at)} ${regTime(i.due_at)}</small>` : ''}</td>`;
   const act = i => `<td>${i.returned_at ? '' : `<button class="btn-success btn-sm" onclick="regBack(${i.id})">استلمتها منه</button> `}${i.sign_id ? `<button class="btn-ghost btn-sm" onclick="regShow(${i.sign_id})">الإقرار</button> ` : ''}${i.receipts.length ? `<button class="btn-ghost btn-sm" onclick="regRcShow(${i.id})">الإيصالات (${i.receipts.length})</button>` : ''}</td>`;
-  el.innerHTML = `<div class="panel"><div class="hq-top"><h2>المستندات</h2><label class="rg-on"><input type="checkbox" ${data.on ? 'checked' : ''} onchange="regOn(this)"> البرنامج مقفول لحد التوقيع</label><button class="btn-ghost btn-sm" onclick="regPreview()">معاينة كموظف</button></div>
+  el.innerHTML = `<div class="panel"><div class="hq-top"><h2>المستندات</h2><label class="rg-on"><input type="checkbox" ${data.on ? 'checked' : ''} onchange="regOn(this)"> البرنامج مقفول لحد التوقيع</label><button class="btn-ghost btn-sm" onclick="regPreview()">معاينة كموظف</button><button class="btn-gold btn-sm" onclick="regPdf()">🖨 تحميل اللائحة PDF</button></div>
       <div class="rg-k">${vTable(['المستند', 'النسخة المنشورة', 'الموقّعين', ''], data.docs.map(d => { const n = need(d.code); return `<tr><td><b>${esc(d.title)}</b></td><td>نسخة ${d.version} · ${regDate(d.published_at)}</td><td>${n.length ? `${n.filter(x => x.sign).length} من ${n.length}` : '—'}</td><td><button class="btn-ghost btn-sm" onclick="regEdit('${d.code}')">تعديل ونشر نسخة جديدة</button></td></tr>`; }), '')}</div></div>
     <div class="panel rg-sp"><div class="hq-top"><h2>كشف التوقيعات</h2><span class="muted">${left ? `${left} لسه ما خلصوش` : data.people.length ? 'الكل وقّع' : ''}</span></div>
       <div class="rg-k">${vTable(['الموظف', ...codes.map(c => REG_COL[c])], data.people.map(p => `<tr><td><b>${esc(p.name)}</b></td>${codes.map(c => cell(p, c)).join('')}</tr>`), 'لا يوجد موظفين')}</div></div>
@@ -7075,6 +7101,78 @@ function regBack(id) {
     <div class="actions"><button class="btn-success" onclick="regAct(this,'reg_item_return',{p_id:${id},p_note:document.getElementById('bkN').value},'اتسجّل الاستلام ✓','rgBk')">تأكيد الاستلام</button></div>`, 460);
 }
 function regRcShow(id) { const i = regAdm.items.find(x => x.id === id); openVModal('rgRcs', `إيصالات ${esc(i.name || '')}`, regRcTable(i), 640); }
+/* تحميل اللائحة كاملة PDF: المدير العام بينزّل نموذج فاضي بآخر نسخة منشورة أو نسخة أي موظف موقّعة، والموظف بينزّل نسخته هو بس.
+   فيها اللائحة وجدول الجزاءات وكل الإقرارات، وفي الآخر ملحق مسوغات التعيين من HQ_DOCS */
+const LPX_CSS = `<style>.mrep .lpx h2{font-size:17px;color:#1b2a4e;margin:0 0 4px;line-height:1.9}.mrep .lpx-t{border-bottom:2px solid #c9a23c;padding-bottom:8px;margin:4px 0 12px}.mrep .lpx-m{font-size:11px;color:#5b6475;line-height:1.9}
+  .mrep .lpx h3{font-size:14px;color:#1b2a4e;margin:14px 0 6px;line-height:1.9}.mrep .lpx p,.mrep .lpx li{font-size:12.5px;line-height:2.1;margin:0 0 6px;text-align:right;break-inside:avoid;page-break-inside:avoid}
+  .mrep .lpx ul,.mrep .lpx ol{margin:0 0 8px;padding-right:24px}.mrep .lpx td,.mrep .lpx th{line-height:1.9;text-align:right}.mrep .lpx td.lpx-e{height:30px}.mrep .lpx .lpx-c{width:34px;text-align:center}
+  .mrep .lpx-o{background:#f7f3e8;border-right:3px solid #c9a23c;padding:8px 12px;border-radius:4px}.mrep .lpx-s{display:grid;grid-template-columns:1fr 1fr;gap:18px 30px;margin:26px 0 8px;font-size:12.5px;line-height:2}
+  .mrep .lpx-s div{border-bottom:1px dotted #8a8f9c;padding-bottom:4px}.mrep .lpx-x li{margin:0}.mrep .lpx-g{border:1.5px solid #1b2a4e;border-radius:6px;padding:10px 14px;margin:22px 0 6px}.mrep .lpx-g>b{color:#1b2a4e;font-size:13px}.mrep .lpx-g .lpx-s{margin:8px 0 4px}.mrep .lpx-g p{margin:0}</style>`;
+const LPX_ITEM = { laptop: ['النوع والموديل', 'الرقم المسلسل', 'الملحقات', 'الحالة عند الاستلام', 'تاريخ الاستلام'], visa: ['البنك', 'آخر أربعة أرقام', 'الغرض من السداد', 'الحد الأقصى للسداد', 'تاريخ التسليم', 'موعد الرد'] };
+const lpxTable = (h, rows) => `<div class="rg-tw"><table><thead><tr>${h.map(x => `<th>${x}</th>`).join('')}</tr></thead><tbody>${rows.map(r => `<tr>${r.join('')}</tr>`).join('')}</tbody></table></div>`;
+// كل فقرة وكل نقطة مابتتقسمش بين صفحتين، والعنوان مابيفضلش لوحده آخر الصفحة
+function lpxBody(md, code, item) {
+  return String(md || '').replace(/\r/g, '').trim().split(/\n\s*\n+/).map(b => b.trim() === '{{item}}'
+    ? item ? regItemTable(item) : lpxTable(['البيان', 'التفاصيل'], (LPX_ITEM[code] || []).map(k => [`<td>${k}</td>`, '<td class="lpx-e"></td>']))
+    : regHtml(b).replace(/^<p>/, '<p data-pdf-keep>').replace(/^<h3>/, '<h3 data-pdf-keepnext>').replaceAll('<li>', '<li data-pdf-keep>')).join('');
+}
+const lpxSign = () => `<div class="lpx-s" data-pdf-keep><div>الاسم:</div><div>الوظيفة:</div><div>التوقيع:</div><div>التاريخ:</div></div>`;
+const lpxStamp = s => `<div class="lpx-g" data-pdf-keep><b>موقّع إلكترونياً على البرنامج</b><div class="lpx-s"><div>الاسم: <b>${esc(s.user_name || '—')}</b></div><div>الصفة: <b>${esc(s.user_role || '—')}</b></div><div>البريد المسجل: <bdi dir="ltr">${esc(s.user_email || '—')}</bdi></div><div>رقم التوقيع: <b dir="ltr">${String(s.id).padStart(6, '0')}</b></div></div><p>تاريخ التوقيع: <b>${regWhen(s.at)}</b></p></div>`;
+const lpxMeta = d => [`رقم المستند <bdi dir="ltr">HAA-0${d.no}</bdi>`, `النسخة ${d.version}`, `تاريخ النشر ${regDate(d.published_at)}`, d.effective ? `تاريخ السريان ${regDate(d.effective + 'T12:00:00Z')}` : ''].filter(Boolean).join(' · ');
+const lpxHead = (d, more = '') => `<div class="lpx-t" data-pdf-keep><h2>${esc(d.title)}</h2><div class="lpx-m">${lpxMeta(d)}${more}</div></div>`;
+function lpxHire() {
+  const st = d => d[4] ? 'حسب الحالة' : 'إلزامي';
+  return `<section data-pdf-newpage><div class="lpx-t" data-pdf-keep><h2>ملحق: مسوغات التعيين المطلوبة</h2><div class="lpx-m">${HQ_DOCS.length} مستند</div></div>
+    <p data-pdf-keep>لا يُباشر العامل عمله إلا بعد استيفاء المستندات التالية، وفقاً للمادة 4 من اللائحة الداخلية.</p>
+    ${Object.keys(HQ_GROUP).map(g => { const l = HQ_DOCS.filter(d => d[3] === g); return l.length ? `<h3 data-pdf-keepnext>${HQ_GROUP[g]}</h3>${lpxTable(['م', 'المستند', 'المطلوب', 'الصفة', 'ملاحظات'], l.map((d, i) => [`<td class="lpx-c">${i + 1}</td>`, `<td><b>${esc(d[1])}</b></td>`, `<td>${esc(d[2])}</td>`, `<td>${st(d)}</td>`, `<td>${esc(d[5] || '—')}</td>`]))}` : ''; }).join('')}</section>`;
+}
+function lpxOpen(t, meta, toc, body) {
+  openReportPreview(t, `${LPX_CSS}${hqHead(t)}<div class="lpx" data-pdf-flow>${voucherMeta(meta)}<h3 data-pdf-keepnext>محتويات الملف</h3><ol class="lpx-x">${toc.map(x => `<li data-pdf-keep>${x}</li>`).join('')}<li data-pdf-keep>ملحق: مسوغات التعيين المطلوبة</li></ol>${body}${lpxHire()}</div>`, { wide: false });
+}
+const LPX_OFFICE = ['المكتب', 'مكتب حمادة أحمد علي للمحاسبة والمراجعة والضرائب'];
+// النموذج الفاضي: آخر نسخة منشورة من كل مستند
+function regPdfBlank() {
+  const docs = regAdm.docs;
+  lpxOpen('لائحة المكتب والإقرارات — نموذج', [LPX_OFFICE, ['النوع', 'نموذج فاضي بآخر نسخة منشورة'], ['عدد المستندات', docs.length + 1]],
+    docs.map(d => `${esc(d.title)} <span class="lpx-m">(نسخة ${d.version})</span>`),
+    docs.map(d => `<section data-pdf-newpage>${lpxHead(d)}${d.pages.map(p => lpxBody(p.md, d.code)).join('')}${d.pages.length > 1 ? `<p class="lpx-o" data-pdf-keep>${REG_OATH}</p>` : ''}${lpxSign()}</section>`).join(''));
+}
+// نسخة موظف: كل مستند بالنسخة اللي وقّع عليها، وبيانات عهدته، ومواعيد موافقاته وتوقيعه
+async function regPdfPerson(name, list) {
+  if (!list || !list.length) return showToast('مفيش مستندات مطلوبة من الموظف ده');
+  showToast('جاري تجهيز الملف…');
+  const got = await Promise.all(list.map(d => d.sign ? db.rpc('reg_signed', { p_id: d.sign }) : null));
+  const bad = got.find(r => r && (r.error || !r.data)); if (bad) return showToast(bad.error ? bad.error.message : 'تعذّر تحميل توقيع');
+  const one = (d, r) => {
+    const label = esc(REG_SHORT[d.code] || d.title) + (d.item && d.item.info ? ` <span class="lpx-m">(${esc(d.code === 'visa' ? `${d.item.info.bank || ''} ${d.item.info.last4 || ''}` : d.item.info.model || '')})</span>` : '');
+    if (!r) return [`${label}: <b>لسه ما وقّعش</b>`, `<section data-pdf-newpage>${lpxHead(d)}<p class="lpx-o" data-pdf-keep>لم يوقّع الموظف على هذا المستند حتى تاريخ التقرير.</p></section>`];
+    const x = r.data, doc = x.doc, s = x.sign;
+    const body = doc.pages.map(p => lpxBody(p.md, doc.code, x.item)).join('');
+    return [`${label}: موقّع ${regDate(s.at)}`, `<section data-pdf-newpage>${lpxHead(doc)}${body}${doc.pages.length > 1 ? `<div data-pdf-keep>${regPagesTable(doc.pages, x.pages)}</div><p class="lpx-o" data-pdf-keep>${REG_OATH}</p>` : ''}${lpxStamp(s)}</section>`];
+  };
+  const parts = list.map((d, i) => one(d, got[i])), signed = got.filter(Boolean).length;
+  lpxOpen(`لائحة المكتب والإقرارات — ${name}`, [LPX_OFFICE, ['الموظف', name], ['الموقّع', `${signed} من ${list.length} مستند`], ['ملاحظة', 'كل مستند بالنسخة اللي وقّع عليها الموظف']], parts.map(p => p[0]), parts.map(p => p[1]).join(''));
+}
+function regPdf() {
+  if (!isGM() || !regAdm || !regAdm.docs) return;
+  const ppl = regAdm.people.map(p => `<option value="${esc(p.id)}">${esc(p.name)}</option>`).join('');
+  openVModal('rgPdf', 'تحميل اللائحة PDF', `<label class="rg-c"><input type="radio" name="lpxM" value="blank" checked onchange="document.getElementById('lpxWho').disabled=true"><span><b>نموذج فاضي بآخر تحديث</b><span>اللائحة وكل الإقرارات بآخر نسخة منشورة، وخانات الاسم والتوقيع وبيانات العهد فاضية.</span></span></label>
+    <label class="rg-c"><input type="radio" name="lpxM" value="one" onchange="document.getElementById('lpxWho').disabled=false"><span><b>نسخة موظف موقّعة</b><span>كل مستند بالنسخة اللي وقّع عليها، ببيانات عهدته وتاريخ موافقته وتوقيعه.</span></span></label>
+    <div class="form-group"><label for="lpxWho">الموظف</label><select id="lpxWho" disabled><option value="">اختار</option>${ppl}</select></div>
+    <div class="actions"><button class="btn-gold" onclick="regPdfGo()">معاينة وتحميل</button></div>`, 560);
+}
+function regPdfGo() {
+  const m = (document.querySelector('input[name="lpxM"]:checked') || {}).value;
+  if (m !== 'one') { document.getElementById('rgPdf')?.remove(); return regPdfBlank(); }
+  const p = regAdm.people.find(x => String(x.id) === document.getElementById('lpxWho').value); if (!p) return showToast('اختار الموظف');
+  document.getElementById('rgPdf')?.remove(); return regPdfPerson(p.name, p.docs);
+}
+// الموظف: نسخته هو بس
+async function regPdfMine() {
+  if (!currentUser || currentUser.is_gm || isActing()) return;
+  await regLoad(); if (!reg) return showToast('تعذّر تحميل اللائحة، حدّث الصفحة وجرّب تاني');
+  return regPdfPerson(currentUser.name, reg.docs);
+}
 async function regShow(id) {
   const { data, error } = await db.rpc('reg_signed', { p_id: id }); if (error || !data) return showToast(error ? error.message : 'التوقيع ده مش موجود');
   const s = data.sign, d = data.doc, reg1 = d.pages.length > 1;

@@ -662,10 +662,29 @@ test('المدير: كشف التوقيعات وتسليم فيزا والمعا
   await expect(main).toContainText('لسه ما وقّعش');
   const give = await page.evaluate(() => window.__rpc.find(r => r[0] === 'reg_item_give')[1].p_info); expect([give.last4, give.max]).toEqual(['1234', '5000']);
   await main.getByRole('button', { name: 'استلمتها منه' }).click(); await page.getByRole('button', { name: 'تأكيد الاستلام' }).click(); await expect(main).toContainText('اتردت');
+  // تحميل اللائحة PDF: النموذج الفاضي بآخر نسخة، ونسخة الموظف الموقّعة
+  await main.getByRole('button', { name: /تحميل اللائحة PDF/ }).click(); await page.getByRole('button', { name: 'معاينة وتحميل' }).click();
+  for (const x of ['إقرار استلام بطاقة سداد بنكية (فيزا)', 'المرة الأولى', 'ملحق: مسوغات التعيين المطلوبة', 'صحيفة الحالة الجنائية', 'نموذج فاضي']) await expect(page.locator('#rpPreview')).toContainText(x);
+  await expect(page.locator('#rpPreview .pv-paper')).not.toContainText('{{item}}'); await page.locator('#rpPreview').evaluate(n => n.remove());
+  await main.getByRole('button', { name: /تحميل اللائحة PDF/ }).click(); await page.locator('input[name="lpxM"][value="one"]').check();
+  await page.getByRole('button', { name: 'معاينة وتحميل' }).click(); await expect(page.locator('#toast')).toContainText('اختار الموظف');
+  await page.locator('#lpxWho').selectOption('u-w1'); await page.getByRole('button', { name: 'معاينة وتحميل' }).click();
+  for (const x of ['موقّع إلكترونياً', '000001', 'لسه ما وقّعش', 'مراجعة الموافقات قبل التوقيع']) await expect(page.locator('#rpPreview')).toContainText(x);
+  await page.locator('#rpPreview').evaluate(n => n.remove());
   await main.getByRole('button', { name: 'معاينة كموظف' }).click(); await page.locator('#rgPage').check();
   await expect(main.getByRole('button', { name: 'التالي', exact: true })).toBeEnabled();
   expect(await page.evaluate(() => window.__rpc.some(r => r[0] === 'reg_page_ok'))).toBe(false);      // المعاينة مابتسجّلش
   expect(await page.evaluate(() => { const S = rtSettings(null); return [rtWOf(S, '2026-12-31'), rtWOf(S, '2027-01-01')]; })).toEqual([{ att: 25, ach: 35, qual: 30, load: 10 }, { att: 10, ach: 25, qual: 25, load: 40 }]);
+  expect(errors, errors.join('\n')).toHaveLength(0);
+});
+
+test('الموظف بينزّل نسخته هو بس من اللائحة PDF', async ({ page }) => {
+  await page.addInitScript(() => { if (!localStorage.getItem('__mock_reg')) localStorage.setItem('__mock_reg', JSON.stringify({ on: false, signs: { '1-0': { id: 1, at: new Date().toISOString() } }, pages: { 1: { 1: new Date().toISOString(), 2: new Date().toISOString() } } })); });
+  const errors = await openApp(page, 'worker'), main = page.locator('#mainContent');
+  await page.evaluate(() => navigateTo('my-reg'));
+  await main.getByRole('button', { name: /تحميل نسختي PDF/ }).click();
+  for (const x of ['محاسب تجريبي', '000001', 'لسه ما وقّعش', 'ملحق: مسوغات التعيين المطلوبة']) await expect(page.locator('#rpPreview')).toContainText(x);
+  expect(await page.evaluate(() => window.__rpc.filter(r => r[0] === 'reg_signed').map(r => r[1].p_id))).toEqual([1]);
   expect(errors, errors.join('\n')).toHaveLength(0);
 });
 
