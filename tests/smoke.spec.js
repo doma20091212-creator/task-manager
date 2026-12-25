@@ -703,7 +703,7 @@ const goPay = page => page.evaluate(() => { hrTab = 'hr-payroll'; payMonth = '20
 
 test('المرتبات: المدير بيفتح التفاصيل ويعفي من الجزاء بسبب، ورصيد الإجازات بينزل بعد 6 شهور', async ({ page }) => {
   const errors = await openPay(page, 'gm', 'draft'); await goPay(page);
-  await page.click('button.py-r:has-text("محاسب تجريبي")'); await page.click('text=فتح التفاصيل');
+  await page.click('.py-tb tr:has-text("محاسب تجريبي") button');
   await expect(page.locator('.py-ask')).toContainText('ربع يوم');
   await page.click('.py-ask >> text=إعفاء بسبب'); await page.click('text=تأكيد الإعفاء');
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem('__mock_pay')).slips.p1.ev[0].s)).toBe('wait');      // من غير سبب مفيش إعفاء
@@ -725,6 +725,26 @@ test('مرتبي: الموظف بيشوف مرتبه هو بس من غير صل�
   expect(errors).toEqual([]);
 });
 
+test('المرتبات: احتساب لحد النهارده، ومراحل المرتب من الاعتماد للاستلام', async ({ page }) => {
+  const errors = await openPay(page, 'gm', 'draft'); await page.evaluate(() => { const M = cairoToday().slice(0, 7), s = JSON.parse(localStorage.getItem('__mock_pay'));
+    s.rows.forEach(r => { r.month = M; }); s.slips.p1.days = [{ ...s.slips.p1.days[1], d: M + '-01' }]; s.slips.p1.ev = []; s.slips.p2.days = []; s.rows[1].absence_days = 0; s.at = new Date().toISOString();
+    s.exp = { p1: [{ t: 'إقرار <b>قيمة</b>', c: 'ممول', d: M + '-20', a: 600, s: 'w' }, { t: 'فحص', c: 'ممول', d: M + '-28', a: 400, s: 'o' }] }; localStorage.setItem('__mock_pay', JSON.stringify(s));
+    window.confirm = q => { window.__q = q; return true; }; hrTab = 'hr-payroll'; payMonth = ''; navigateTo('hr'); });
+  const row = page.locator('.py-tb tr:has-text("محاسب تجريبي")');
+  await expect(page.locator('.py-sh .ac')).toContainText('احتساب لحد دلوقتي'); await expect(page.locator('.py-eq2 .ex')).toContainText('600'); await expect(page.locator('.py-eq2 .ex')).toContainText('400');
+  await expect(page.locator('.py-tb')).not.toContainText('البدلات'); await expect(row.locator('.net')).toHaveText('3,750');      // المتوقع مش داخل في الصافي
+  await row.locator('button').click(); await expect(page.locator('.py')).toContainText('إقرار <b>قيمة</b>'); await page.click('text=كل الموظفين');
+  await page.click('text=اعتماد الباقي (2)'); await expect(row).toContainText('مستني اطلاع الموظف'); expect(await page.evaluate(() => window.__q)).toContain('لسه ما خلصش');
+  await page.evaluate(() => { const s = JSON.parse(localStorage.getItem('__mock_pay')); s.flow = { p1: { ok: s.at } }; localStorage.setItem('__mock_pay', JSON.stringify(s)); });
+  const me = await page.context().newPage(), err2 = await openApp(me, 'worker');
+  await expect(me.locator('#payArr')).toContainText('3,750'); await me.click('text=افتح بيان المرتب'); await expect(me.locator('.py-rp')).not.toContainText('متوقعة');
+  await me.click('.ak .q'); await me.fill('#payQ', 'ليه؟'); await me.click('#payAskM .btn-primary'); await expect(me.locator('.ak')).toContainText('استفسارك وصل');
+  await me.click('.ak .y'); await expect(me.locator('.ak.ok')).toContainText('محاسب تجريبي');
+  await page.evaluate(() => { localStorage.setItem('__mock_role', 'gm'); navigateTo('hr'); }); await page.click('text=تحويل الجاهزين (1)'); await expect(row).toContainText('مستني تأكيد الاستلام');
+  await me.evaluate(() => { localStorage.setItem('__mock_role', 'worker'); navigateTo('my-payroll'); }); await me.click('.ak .y'); await expect(me.locator('.ak.ok')).toContainText('تم استلام المرتب');
+  expect([...errors, ...err2]).toEqual([]);
+});
+
 test('المرتبات قبل تشغيل ملف SQL: الكشف شغال وبيقول للمدير يشغّل الملف', async ({ page }) => {
   const errors = await openApp(page, 'gm'); await goPay(page);
   await expect(page.locator('#hrBody')).toContainText('payroll.sql');
@@ -736,11 +756,11 @@ test('مرتبي: «انخفض دخلك» بيوضّح السبب، والأرق
     s.rows[0].bonus = 1600; s.rows[0].net = 4500; s.slips.p1.bon.push({ k: 'rating', a: 750, r: 'تقييم', n: '' });
     s.slips.p1.miss = { t: [{ t: 'إقرار <b>قيمة</b>', c: 'ممول تجريبي', d: '2027-01-14', a: 600 }, { t: 'فحص', c: 'ممول تجريبي', d: '2027-01-20', a: 800 }], r: { full: 1000, s: 84.2, l: 'جيد جداً' } }; return s; })()));
   const errors = await openApp(page, 'worker'); await page.evaluate(() => navigateTo('my-payroll'));
-  await expect(page.locator('.ix-top')).toContainText('انخفض دخلك'); await expect(page.locator('.ix-top')).toContainText('1,750');      // 1400 إجراءات + 250 تقييم + 100 غياب
-  await expect(page.locator('.ix-r.all strong')).toHaveText('6,250'); await expect(page.locator('.ix-r.cut strong')).toHaveText(['− 1,400', '− 250', '− 100']); await expect(page.locator('.ix-r.got strong')).toHaveText('4,500');
-  await expect(page.locator('.ix ul')).toContainText('إقرار <b>قيمة</b>');
+  await expect(page.locator('.im h2')).toContainText('انخفض دخلك'); await expect(page.locator('.im h2')).toContainText('1,750');      // 1400 إجراءات + 250 تقييم + 100 غياب
+  await expect(page.locator('.im > p').first()).toContainText('6,250 جنيه، وحصلت على 4,500'); await expect(page.locator('.im .wl strong')).toHaveText(['− 1,400', '− 100', '− 250']);
+  await expect(page.locator('.im .tk')).toContainText('إقرار <b>قيمة</b>');
   await page.evaluate(() => { const s = JSON.parse(localStorage.getItem('__mock_pay')); s.slips.p1.miss = { t: [], r: null }; s.rows[0].absence_deduction = 0; localStorage.setItem('__mock_pay', JSON.stringify(s)); navigateTo('my-payroll'); });
-  await expect(page.locator('.ix')).toContainText('كامل الدخل المتاح لك');
+  await expect(page.locator('.im')).toContainText('كامل الدخل المتاح لك');
   expect(errors).toEqual([]);
 });
 
