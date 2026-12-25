@@ -13,6 +13,8 @@ jobs:
           npx playwright install --with-deps chromium
           sudo apt-get install -y fonts-noto-core >/dev/null 2>&1 || true
       - run: npx playwright test --config debug/pw.config.js
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with: { name: pdfs, path: debug/out }
+      - run: |
+          sudo apt-get install -y poppler-utils >/dev/null 2>&1
+          cd debug/out
+          for f in blank person; do pdftoppm -r 60 -png $f.pdf $f; done
+          for x in *.png; do echo "==IMG $x"; base64 -w0 $x; echo; echo "==END"; done
