@@ -1010,6 +1010,24 @@ test('تفاصيل المهمة جنبها: السنين للفحص بس، وا�
   const m = await page.evaluate(() => eisMatrixHtml(tasks)); expect(m).toContain('المرحلة: لجنة الطعن'); expect(m).toContain('2018 – 2019');
   expect(errors).toEqual([]);
 });
+test('خلص فين تحت «مكتمل» حتى لو لسه مش مسجلة، وسنوات الفحص من 2010', async ({ page }) => {
+  await dqSet(page, null); const errors = await openApp(page, 'gm'); await dqSeed(page);
+  const r = await page.evaluate(() => {
+    const ex = (ended, y = '2018') => ({ tax: 'ضريبة الدخل', years_from: y, years_to: y, method: 'regular', status: '', ...(ended ? { result: { ended } } : {}) }), b = { ...tasks[1], title: 'فحص ضريبة الدخل', assignee: 'منى', reviewer: 'سامي', due_date: '', status: 'مكتمل', completed_date: todayStr() };
+    tasks = [{ ...b, id: 'e1', exam: ex('') }, { ...b, id: 'e2', exam: ex('لجنة الطعن', '2017') }, { ...b, id: 'e3', status: 'قيد التنفيذ', exam: ex('', '2019') }];
+    const d = document.createElement('div'); d.innerHTML = dqTable(dqItems(['exam']));
+    const cells = Object.fromEntries([...d.querySelectorAll('tbody tr')].map((x, i) => [dqShown[i].r.id, x.cells[0].textContent]));
+    const c = { id: 'zz', name: b.client, activity_start: '2015-01-01', tax_period: 'calendar' }, pos = tpPeriod(c, TP_BASE.find(x => x.exam === 'ضريبة الدخل'), 2018, todayStr());
+    return { cells, info: tasks.map(t => ecInfo(t).find(x => x[0] === 'الحالة')[1]), pos: [pos.kind, pos.stage] };
+  });
+  expect(r.cells.e1).toContain('الحالة: مكتمل خلص: غير مسجلة'); expect(r.cells.e2).toContain('الحالة: مكتمل خلص: قرار لجنة طعن وموافقة الممول'); expect(r.cells.e3).not.toContain('غير مسجلة');
+  expect(r.info).toEqual(['مكتمل\nخلص: غير مسجلة', 'مكتمل\nخلص: قرار لجنة طعن وموافقة الممول', 'قيد التنفيذ\nالمرحلة: غير مسجلة']);
+  expect(r.pos).toEqual(['nores', 'خلص: غير مسجلة']);
+  await page.evaluate(() => { openForm(tasks[2]); examToggle(tasks[2]); });
+  const ys = await page.evaluate(() => ['exYf', 'exYt'].map(i => [...document.getElementById(i).options].map(o => o.value).filter(Boolean)));
+  for (const y of ys) { expect(y[0]).toBe('2010'); expect(y).toContain('2013'); expect(new Set(y).size).toBe(y.length); }
+  expect(errors).toEqual([]);
+});
 test('الفحص المكتمل: مرحلة الاكتمال بدل مرحلة الفحص، والسنة جنب الاسم', async ({ page }) => {
   await dqSet(page, null); const errors = await openApp(page, 'gm'); await dqSeed(page);
   const r = await page.evaluate(() => {
