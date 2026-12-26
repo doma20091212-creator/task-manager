@@ -1532,3 +1532,39 @@ test('معاينة التقرير بالإنجليزي مابتهنّجش، وا
   expect(downloads).toEqual([]);
   expect(errors).toEqual([]);
 });
+
+test('تقرير الموقف الضريبي: كل ضريبة في صفحة، سرد لكل فحص، ومفيش صفحة كلامها زايد عنها', async ({ page }) => {
+  const errors = await openApp(page, 'gm');
+  await page.evaluate(() => navigateTo('tax-position'));
+  await expect(page.locator('#reportBody select').first()).toBeVisible();
+  const run = (big) => page.evaluate(async (big) => {
+    const n = 'شركة اختبار الموقف', ex = (id, tax, a, b, status, exam) => ({ id, title: 'فحص ' + tax, client: n, assignee: 'x', status, stages: [], created_date: '2026-01-0' + (id.length), exam: { tax, years_from: String(a), years_to: String(b), ...exam } });
+    const res = years => ({ result: { ended: 'المأمورية', date: '2022-01-01', ref: '', years } }), many = {}; for (let y = 1985; y <= 2013; y++) many[y] = { principal: 1000 };
+    tasks = [ex('a', 'ضريبة الدخل', 2014, 2016, 'مكتمل', res({ 2014: { principal: 1000 }, 2015: { principal: 0 }, 2016: { principal: 500, art87: 50 } })),
+      ex('b', 'ضريبة الدخل', 2017, 2017, 'مكتمل', {}), ex('c', 'ضريبة الدخل', 2018, 2019, 'قيد التنفيذ', { status: 'docs' }),
+      ex('d', 'الدمغة', 2014, 2015, 'مكتمل', res({ 2015: { principal: 300 } })), ex('e', 'مادة ٥٦', 2016, 2016, 'مكتمل', res({ 2016: { principal: 0 } })),
+      ...(big ? [ex('f', 'ضريبة الدخل', 1985, 2013, 'مكتمل', res(many))] : [])];
+    const e = (tax, kind, period, amount) => ({ id: tax + kind + period, client_id: 'z', client_name: n, tax, kind, period, amount, item: 'principal', entry_date: '2022-02-01', note: '' });
+    tpEntries = [e('income', 'payment', 2014, 99999), e('income', 'payment', 2020, 700), e('payroll', 'other', 2016, 400), e('payroll', 'payment', 2016, 100), e('stamp', 'prescribed', 2016, 0)];
+    tpClients = [{ id: 'z', name: n, legal_entity: 'الشركات', activity_start: big ? '1985-01-01' : '2014-01-01', vat_reg_date: '', payroll_reg_date: '', tax_period: 'calendar', active: true }];
+    tpF = { client: n, asof: '2026-06-30', tax: '', central: '' }; await tpPreview();
+    const doc = document.querySelector('#rpPreview #tpfDoc'), T = tpfSums(tpClients[0], '2026-06-30');
+    return { text: doc.innerText, bal: stmM(Math.abs(T.reduce((s, t) => s + t.bal, 0))), cover: doc.querySelector('.bal .n').textContent, heads: [...doc.querySelectorAll('h2.tx')].map(h => h.firstChild.textContent),
+      pages: doc.querySelectorAll('.tpf-p').length, over: [...doc.querySelectorAll('.tpf-p')].filter(p => p.querySelector('.in').offsetHeight > p.querySelector('.bd').clientHeight).length, fixed: document.querySelectorAll('#tpfDoc').length };
+  }, big);
+  const r = await run(false);
+  expect(r.over).toBe(0); expect(r.fixed).toBe(1); expect(r.cover).toBe(r.bal);
+  expect(r.heads).toEqual(['أولًا: ضريبة الدخل', 'ثانيًا: ضريبة القيمة المضافة', 'ثالثًا: ضريبة المرتبات', 'رابعًا: ضريبة الدمغة', 'خامسًا: مادة ٥٦']);
+  expect(r.pages).toBe(6);
+  for (const s of ['وانتهى الفحص باتفاق مباشر مع المأمورية', 'رصيدًا دائنًا للممول', 'ولم تُسجل نتيجته بعد', 'ولم تصدر نتيجته بعد', 'تحت الحساب', 'أُضيفت فروق ضريبية', 'بالتقادم', 'مدرجة ضمن', 'لم يُسجل تاريخ التسجيل في القيمة المضافة', 'ولم تنتج عن الفحص فروق']) expect(r.text).toContain(s);
+  expect(r.text).not.toMatch(/undefined|NaN/);
+  const big = await run(true);      // جدول أطول من صفحة: بيكمّل في اللي بعدها
+  expect(big.over).toBe(0); expect(big.heads).toContain('تابع أولًا: ضريبة الدخل'); expect(big.text).toContain('يتبع في الصفحة التالية');
+  // إنجليزي: مفيش كلام عربي ثابت، وعلى الموبايل الصفحة بتصغر على العرض
+  await page.setViewportSize({ width: 390, height: 800 });
+  await page.evaluate(() => setRepLang('en')); const en = await run(false);
+  expect(en.over).toBe(0); expect(en.text).toContain('Examination of'); expect(en.text.replace(/شركة اختبار الموقف/g, '')).not.toMatch(/[\u0600-\u06FF]/);
+  expect(await page.evaluate(() => document.querySelector('#rpPreview .tpf-p').getBoundingClientRect().width <= innerWidth)).toBe(true);
+  await page.evaluate(() => setRepLang('ar'));
+  expect(errors).toEqual([]);
+});

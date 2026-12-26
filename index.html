@@ -5466,11 +5466,11 @@ function addPdfWatermark(pdf, wm) {
   }
 }
 // محرك الـ PDF بيرسم العربي كلمة كلمة وساعات بيلزق الكلمات في بعض. أي سطر واحد (مش ملفوف) بنحوّل مسافاته لمسافات ثابتة فيترسم السطر كله مرة واحدة صح
-function pdfFixArabic(root) {
+function pdfFixArabic(root, single) {
   // كل كلمة في صندوق لوحدها: المتصفح هو اللي بيرتّب الكلمات والأرقام (يمين لشمال) والمحرك بيرسم كل كلمة لوحدها، فما تلزقش ولا تتلخبط مع الأرقام
   // الكلام الإنجليزي المتتابع بيفضل صندوق واحد عشان ترتيبه ما يتقلبش
   const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT), nodes = [];
-  while (w.nextNode()) if (/[\u0600-\u06FF]/.test(w.currentNode.nodeValue) && /\S\s+\S/.test(w.currentNode.nodeValue)) nodes.push(w.currentNode);
+  while (w.nextNode()) if (/[\u0600-\u06FF]/.test(w.currentNode.nodeValue) && (single ? /[\s.،]/ : /\S\s+\S/).test(w.currentNode.nodeValue)) nodes.push(w.currentNode);
   nodes.forEach(n => {
     const f = document.createDocumentFragment(); let latin = null, gap = false;
     const box = t => { const s = document.createElement('span'); s.style.display = 'inline-block';
@@ -5545,12 +5545,13 @@ async function downloadPdf(html, base, btnId, opts = {}) {
   if (repEn()) { html = trHtml(html); base = trEn(base); }
   const btn = btnId && document.getElementById(btnId), label = btn ? btn.textContent : '';
   const reset = () => { if (btn) { btn.disabled = false; btn.textContent = label; } };
-  const rows = (html.match(/<tr/g) || []).length;
-  if (rows > 900) { showToast('التقرير كبير جداً — اتفتحت الطباعة بدلاً من PDF المباشر'); return 'fallback'; }
+  const rows = (html.match(/<tr/g) || []).length, sheets = (html.match(/class="tpf-p/g) || []).length;
+  if (sheets ? sheets > 150 : rows > 900) { showToast('التقرير كبير جداً — اتفتحت الطباعة بدلاً من PDF المباشر'); return 'fallback'; }
   if (btn) { btn.disabled = true; btn.textContent = 'جاري تجهيز الملف…'; }
   if (!(await ensureHtml2pdf())) { reset(); showToast('تعذر تحميل مكتبة الـ PDF — اتفتحت الطباعة بدلاً منها'); return 'fallback'; }
   const wm = opts.watermark ? await logoWatermark() : null;
   const clean = opts.watermark ? html.replace(/<img class="stmt-wm"[^>]*>/, '') : html;      // العلامة بتتحط في كل صفحة بعد التوليد
+  if (sheets) return downloadPdfSheets(clean, base, opts, reset);
   if (/data-pdf-flow/.test(clean)) return downloadPdfFlow(clean, base, opts, reset);
   const cols = (((clean.match(/<thead>[\s\S]*?<\/thead>/) || [''])[0]).match(/<th[\s>]/g) || []).length, wide = opts.wide ?? cols > 7;
   const el = document.createElement('div');
@@ -5602,6 +5603,24 @@ async function downloadPdfFlow(html, base, opts, reset) {
   } catch (e) { reset(); showToast('تعذر إنشاء الملف: ' + e.message); return 'error'; }
   finally { window.scrollTo(sx, sy); }
 }
+// تقرير متقسم صفحات A4 جاهزة (الموقف الضريبي): كل صفحة بتترسم لوحدها بعرض الورقة كله
+async function downloadPdfSheets(html, base, opts, reset) {
+  const name = base.replace(/[\\\/:*?"<>|]/g, ' ') + '.pdf', el = document.createElement('div');
+  el.innerHTML = html; el.style.cssText = 'position:absolute;left:-10000px;top:0;width:794px'; document.body.appendChild(el);
+  const sx = window.scrollX, sy = window.scrollY; window.scrollTo(0, 0);
+  try {
+    if (document.fonts) await document.fonts.ready;
+    pdfFixArabic(el, true);      // والكلمة اللي لوحدها بين رقمين («إلى») كمان، عشان المسافة ما تروحش الناحية الغلط
+    const css = el.querySelector('style').outerHTML, root = el.querySelector('#tpfDoc');
+    const parts = [...root.children].map(x => { const d = document.createElement('div'), r = root.cloneNode(false); r.appendChild(x.cloneNode(true)); d.innerHTML = css; d.appendChild(r); return d; });
+    const pic = { type: 'jpeg', quality: opts.asBlob ? 0.85 : 0.95 };
+    let w = html2pdf().set({ margin: 0, filename: name, image: pic, html2canvas: { scale: 2, useCORS: true, backgroundColor: '#ffffff', scrollX: 0, scrollY: 0 }, jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }, pagebreak: { mode: [] } }).from(parts[0]).toPdf();
+    for (const d of parts.slice(1)) w = w.get('pdf').then(pdf => { pdf.addPage(); }).from(d).toContainer().toCanvas().toPdf();
+    if (opts.asBlob) { const blob = await w.outputPdf('blob'); return { blob, name }; }
+    await w.save(); showToast('تم تحميل ملف الـ PDF ✓'); return 'ok';
+  } catch (e) { showToast('تعذر إنشاء الملف: ' + e.message); return 'error'; }
+  finally { el.remove(); reset(); window.scrollTo(sx, sy); }
+}
 // معاينة أي تقرير قبل التحميل أو الطباعة
 function openReportPreview(title, html, opts) {
   reportStash = { title, html, opts: opts || {} };
@@ -5612,6 +5631,8 @@ function openReportPreview(title, html, opts) {
     <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px;position:sticky;top:-14px;background:#e9e6de;padding:8px 0;z-index:5"><b style="flex:1">👁 معاينة — ${esc(title)}</b>
       <button class="btn-primary btn-sm" id="rpPvPdf" onclick="reportChoose('pdf','rpPvPdf')">⬇ تحميل PDF</button><button class="btn-success btn-sm" title="${esc(rcBtnTip(tg.c, 'الممول'))}" onclick="openReportExport('c')">🟢 واتساب للممول</button><button class="btn-success btn-sm" title="${esc(rcBtnTip(tg.c, 'الممول') + '\n' + rcBtnTip(tg.u, 'الموظف'))}" onclick="openReportExport('cu')">🟢 واتساب للممول والموظف</button><button class="btn-success btn-sm" title="${esc(rcBtnTip(tg.u, 'الموظف'))}" onclick="openReportExport('u')">🟢 واتساب للموظف</button><button class="btn-ghost btn-sm" onclick="openReportExport()">📤 تصدير</button><button class="btn-ghost btn-sm" onclick="reportChoose('print')">🖨 طباعة</button><button class="btn-ghost btn-sm" onclick="document.getElementById('rpPreview').remove()">إغلاق ✕</button></div>
     ${dqNote(html)}<div class="pv-paper" style="background:#fff;box-shadow:0 2px 14px rgba(0,0,0,.2);padding:22px;margin:0 auto;direction:rtl;overflow:hidden">${PDF_CSS}<div class="mrep">${html}</div></div></div></div>`);
+  const sheet = document.querySelector('#rpPreview .tpf');      // صفحات A4 بمقاس ثابت: على الموبايل بتصغر على عرض الشاشة
+  if (sheet) { const p = sheet.closest('.pv-paper'); p.style.cssText = 'direction:ltr;overflow:hidden'; p.querySelector('.mrep').style.cssText = 'padding:0;background:none'; sheet.style.zoom = Math.min(1, p.clientWidth / 794); }
 }
 
 /* ───────── تصدير التقرير على الواتساب أو الميل ─────────
@@ -14470,12 +14491,216 @@ function tpSettlePreview(cid, key) {
   openReportPreview(`التسوية الضريبية — ${c.name}${yl}`, tpPdfHead(`التسوية الضريبية — ${tax.label}${yl}`, c) + tpSettleHtml(c, tax, false));
 }
 const tpPdfHead = (title, c) => `<div class="pdf-header"><div><h1>Hamada Ahmed Ali — ${esc(title)}</h1><div class="sub">ACCOUNTING, AUDITING AND TAXATION</div></div><div class="meta">${esc(c.name)}<br>حتى: ${esc(tpF.asof || cairoToday())}</div></div>`;
-function tpPreview() {
-  const list = tpList(), c = list.find(x => x.name === tpF.client);
-  if (!c && tpF.central) return openReportPreview(`الموقف الضريبي — ${tpF.central}`, tpPdfHead('الموقف الضريبي — الحساب المركزي', { name: 'الحساب المركزي: ' + tpF.central }) + tpSummaryHtml(list)
-    + list.map(x => tpClientHtml(x, false)).join(''));   // ملخص الحساب وتحته تقارير الممولين كلهم تحت بعض
-  if (!c) return openReportPreview('الموقف الضريبي — ملخص', tpPdfHead('الموقف الضريبي — ملخص', { name: 'كل الممولين' }) + tpSummaryHtml(list));
-  openReportPreview(`الموقف الضريبي — ${c.name}`, tpPdfHead('الموقف الضريبي للممول', c) + tpClientHtml(c, false));
+/* ── التقرير الرسمي (معاينة / طباعة / PDF) ──
+   صفحات A4 جاهزة: كل حتة بتتقاس قبل ما تتحط، واللي مش هيلحق يروح الصفحة اللي بعدها، فمفيش كلام أو صف بيتقطع آخر الصفحة.
+   صفحة أولى بالملخص، وبعدها كل ضريبة في صفحة لوحدها: سرد لكل فحص، وتحته جدول سنينه. الطول 1120 بدل 1122.5 عشان الكسور ما تفتحش صفحة فاضية. */
+const TPF_CSS = `<style>
+@page tpfp{size:A4 portrait;margin:0}
+#tpfDoc{direction:rtl;font-family:'Cairo',Tahoma,Arial,sans-serif;color:#1c2636}#tpfDoc.en{direction:ltr}#tpfDoc *{box-sizing:border-box}
+#tpfDoc .tpf-p{page:tpfp;position:relative;width:794px;height:1120px;background:#fff;overflow:hidden;break-after:page;font-size:12px;line-height:1.7;text-align:start}#tpfDoc .tpf-p:last-child{break-after:auto}
+#rpPreview #tpfDoc .tpf-p{margin:0 auto 14px;box-shadow:0 2px 14px rgba(0,0,0,.2)}
+#tpfDoc .n{direction:ltr;unicode-bidi:isolate;font-variant-numeric:tabular-nums;white-space:nowrap;display:inline-block}
+#tpfDoc .hs{position:absolute;top:0;right:53px;left:53px;height:58px;display:flex;align-items:flex-end;justify-content:space-between;border-bottom:1.5px solid #14253f;padding-bottom:7px;font-size:11.5px;color:#4d5868}#tpfDoc .hs b{color:#14253f}
+#tpfDoc .bd{position:absolute;right:53px;left:53px;top:78px;bottom:74px}#tpfDoc .p1 .bd{top:250px}
+#tpfDoc .fo{position:absolute;right:53px;left:53px;bottom:26px;height:34px;border-top:1px solid #14253f;padding-top:6px;display:grid;grid-template-columns:1fr auto 1fr;font-size:10.5px;color:#4d5868}#tpfDoc .fo>:last-child{text-align:end}#tpfDoc .fo b{color:#14253f}
+#tpfDoc .cv{position:absolute;top:0;right:0;left:0;height:236px;background:#14253f;color:#fff;padding:26px 53px 0}
+#tpfDoc .cv .r{display:flex;align-items:center;gap:13px;padding-bottom:16px;border-bottom:1px solid #b08a32}#tpfDoc .cv .r img{width:40px}#tpfDoc .cv .r b{display:block;font-size:16px;line-height:1.6}#tpfDoc .cv .r span{font-size:11px;color:#c9d2df}#tpfDoc .cv .r .e{margin-right:auto;direction:ltr;text-align:left}
+#tpfDoc .cv .m{display:flex;justify-content:space-between;align-items:flex-end;gap:20px;margin-top:18px}#tpfDoc .cv h1{color:#fff;text-align:start;margin:0;font-size:25px;font-weight:800;line-height:1.6}#tpfDoc .cv .w{font-size:15px;font-weight:700;line-height:1.7}#tpfDoc .cv .s{font-size:11.5px;color:#c9d2df;line-height:1.8}
+#tpfDoc .cv .bal{text-align:end;white-space:nowrap}#tpfDoc .cv .bal span{display:block;font-size:11.5px;color:#c9d2df}#tpfDoc .cv .bal .n{font-size:31px;font-weight:800;line-height:1.35;color:#fff}
+#tpfDoc h2.tx{font-size:19px;font-weight:800;color:#14253f;margin:0 0 8px;border:0;padding:0;line-height:1.7;display:flex;justify-content:space-between;align-items:baseline}#tpfDoc h2.tx small{font-size:11.5px;font-weight:400;color:#4d5868}
+#tpfDoc h3{font-size:13.5px;font-weight:800;color:#14253f;margin:18px 0 5px;line-height:1.7;display:flex;justify-content:space-between;align-items:center}
+#tpfDoc table{width:100%!important;border-collapse:collapse!important;table-layout:fixed!important;font-size:11.5px!important;margin:0;background:#fff}
+#tpfDoc th,#tpfDoc td{position:static;border:0!important;border-bottom:1px solid #dfe3e9!important;padding:4px 7px!important;text-align:start!important;vertical-align:middle!important;line-height:1.65!important;color:#1c2636!important;background:#fff!important;white-space:normal!important}
+#tpfDoc thead th{color:#14253f!important;font-weight:700;font-size:11px;vertical-align:bottom!important;border-top:1.5px solid #14253f!important;border-bottom:1.5px solid #14253f!important}
+#tpfDoc th.a,#tpfDoc td.a{text-align:end!important;padding-inline:4px!important}#tpfDoc td small{display:block;font-size:10.5px;color:#4d5868;line-height:1.6}#tpfDoc .z{color:#8a93a1}
+#tpfDoc tr.t td{font-weight:800;border-top:1.5px solid #14253f!important;border-bottom:0!important}#tpfDoc tr.t .d{display:inline-block;border-bottom:3px double #14253f;line-height:1.75}
+#tpfDoc .st{border-inline-start:4px solid #14253f;background:#f4f5f8;padding:9px 14px;margin:6px 0 0;font-size:12.5px;line-height:1.9}#tpfDoc .st b{color:#14253f}
+#tpfDoc .lg{font-size:10.5px;font-weight:400;color:#4d5868;display:flex;gap:14px}#tpfDoc .lg i{width:10px;height:10px;display:inline-block;margin-inline-end:5px;vertical-align:-1px}#tpfDoc .c1{background:#2f5d9b}#tpfDoc .c2{background:#b3372c}
+#tpfDoc .br{display:grid;grid-template-columns:150px 1fr 88px 92px 88px;gap:10px;align-items:center;font-size:11.5px;padding:4px 0;border-bottom:1px solid #dfe3e9}#tpfDoc .br.h{font-size:10.5px;color:#4d5868;padding:0 0 2px}#tpfDoc .br b{color:#14253f}#tpfDoc .br>:nth-child(n+3){text-align:end}#tpfDoc .br .t{display:flex;gap:2px;height:14px}#tpfDoc .br .t i{display:block;height:14px}#tpfDoc .br.s{border-bottom:3px double #14253f;font-weight:800}
+#tpfDoc ul{margin:0;padding:0;padding-inline-start:16px;font-size:12px;line-height:2;list-style:none}#tpfDoc li{position:relative}#tpfDoc li:before{content:'';position:absolute;inset-inline-start:-13px;top:10px;width:4px;height:4px;border-radius:50%;background:#14253f}
+#tpfDoc .sg{display:grid;grid-template-columns:repeat(3,1fr);gap:30px;margin-top:20px}#tpfDoc .sg div{text-align:center;font-size:11.5px;color:#4d5868}#tpfDoc .sg b{display:block;color:#14253f;font-size:12.5px}#tpfDoc .sg i{display:block;border-bottom:1px solid #8d98a8;height:32px;margin:0 8px 4px}
+#tpfDoc .ex{display:flex;justify-content:space-between;align-items:baseline;gap:14px;border-bottom:1.5px solid #14253f;padding-bottom:4px;margin:0 0 10px;font-size:15px;font-weight:800;color:#14253f;line-height:1.7}#tpfDoc .ex small{font-size:12px;font-weight:700;color:#384353;white-space:nowrap}#tpfDoc .ex small.ow{color:#96271f}
+#tpfDoc .gap{height:15px}#tpfDoc .nx{text-align:end;font-size:10.5px;color:#4d5868;margin-top:5px}
+#tpfDoc p.na{margin:0 0 8px;font-size:13px;line-height:2.05;text-align:justify;color:#1c2636}#tpfDoc p.na b{color:#14253f}
+</style>`;
+const TPF_ORD = ['أولًا', 'ثانيًا', 'ثالثًا', 'رابعًا', 'خامسًا', 'سادسًا', 'سابعًا', 'ثامنًا', 'تاسعًا', 'عاشرًا'];
+const TPF_GAP = '<div class="gap"></div>';
+// النص بالعربي أو بالإنجليزي حسب لغة التقرير. الأسماء والكلمات الثابتة بتيجي من القاموس (tpfT)
+const tpfL = (ar, en) => repEn() ? en : ar;
+// اللي بيفضل عربي وسط الإنجليزي بيتكتب في صندوق اتجاهه يمين
+const tpfRaw = v => { v = String(v ?? '').trim(); return repEn() && AR_RE.test(v) ? `<bdi dir="rtl">${esc(v)}</bdi>` : esc(v); };
+const tpfT = v => { v = String(v ?? '').trim(); return tpfRaw(repEn() ? trEn(v) : v); };
+const tpfNum = v => `<span class="n">${esc(v)}</span>`;
+const tpfD = d => d ? tpfNum(String(d).slice(0, 10).split('-').reverse().join('/')) : '—';
+const tpfM = v => `<b>${tpfNum(stmM(v))}</b> ${tpfL('جنيه', 'EGP')}`;
+// عرف محاسبي: الصفر شرطة، والمخصوم أو الرصيد الدائن بين قوسين
+const tpfA = (v, neg) => { v = tpR2(v); return Math.abs(v) < 0.005 ? '<span class="z">—</span>' : tpfNum((neg ? v > 0 : v < 0) ? `(${stmM(Math.abs(v))})` : stmM(Math.abs(v))); };
+const TPF_NAMES = { vat: ['ضريبة القيمة المضافة', 'VAT'], payroll: ['ضريبة المرتبات', 'Payroll tax'], stamp: ['ضريبة الدمغة', 'Stamp duty'], 'ex:أخرى': ['ضرائب أخرى', 'Other taxes'] };
+const tpfName = tax => TPF_NAMES[tax.key] ? tpfL(...TPF_NAMES[tax.key]) : tpfT(tax.label);
+const tpfAnd = l => l.length < 2 ? l.join('') : tpfL(l.join(' و'), l.slice(0, -1).join(', ') + ' and ' + l[l.length - 1]);
+// سنين ورا بعض تتكتب «من – إلى». short للجداول، والتاني للكلام
+const tpfRuns = ps => { const g = []; ps.forEach(p => { const z = g[g.length - 1]; if (z && z[1].y + 1 === p.y) z[1] = p; else g.push([p, p]); }); return g; };
+const tpfYrs = ps => tpfRuns(ps).map(([a, b]) => tpfNum(a === b ? a.label : `${a.label} – ${b.label}`)).join(tpfL('، ', ', '));
+const tpfYears = ps => { const n = p => tpfNum(p.label), l = tpfRuns(ps).map(([a, b]) => a === b ? n(a) : b.y === a.y + 1 && ps.length === 2 ? tpfAnd([n(a), n(b)]) : tpfL(`من ${n(a)} إلى ${n(b)}`, `${n(a)} to ${n(b)}`));
+  return (ps.length > 2 ? tpfL('السنوات ', 'years ') : ps.length === 2 ? tpfL('سنتي ', 'years ') : tpfL('سنة ', 'year ')) + tpfAnd(l); };
+const tpfTitle = () => { const x = tpF.tax && tpTax(tpF.tax); return tpfL('الموقف الضريبي', 'Tax position') + (x ? ' — ' + tpfName(x) : ''); };
+
+// الورق: صفحة جديدة، وإضافة فقرة أو جدول مع الترحيل للصفحة اللي بعدها
+function tpfPaper(asof) {
+  const host = document.createElement('div'); host.style.cssText = 'position:absolute;left:-9999px;top:0;width:794px';
+  host.innerHTML = `${TPF_CSS}<div id="tpfDoc" class="tpf${repEn() ? ' en' : ''}" data-notr></div>`; document.body.appendChild(host);
+  const root = host.querySelector('#tpfDoc'); let box, bd, who = '', title = () => '', grp = [];
+  const fits = (extra = 0) => box.offsetHeight + extra <= bd.clientHeight, put = h => box.insertAdjacentHTML('beforeend', h), last = () => box.lastElementChild;
+  const page = cover => {
+    root.insertAdjacentHTML('beforeend', `<div class="tpf-p${cover ? ' p1' : ''}">${cover ? `<div class="cv">${cover}</div>` : `<div class="hs"><span><b>${tpfTitle()}</b> — ${who}</span><span>${tpfL('حتى', 'As of')} ${tpfD(asof)}</span></div>`}
+      <div class="bd"><div class="in"></div></div><div class="fo"><span>${tpfL('مكتب حمادة أحمد علي — محاسبون ومراجعون', 'Hamada Ahmed Ali — Accounting, Auditing and Taxation')}</span><b class="pn"></b><span>${tpfL('تاريخ الإصدار', 'Issued on')} ${tpfD(cairoToday())}</span></div></div>`);
+    bd = root.lastElementChild.querySelector('.bd'); box = bd.firstChild;
+  };
+  const turn = () => { while (last() && last().className === 'gap') last().remove(); put(`<div class="nx">${tpfL('يتبع في الصفحة التالية', 'Continued on the next page')}</div>`); page(); put(title(true)); };
+  return {
+    fits, put, get box() { return box; },
+    cover(name, h) { who = name; page(`<div class="r"><img src="${LOGO_URL}" alt=""><div><b>${tpfL('مكتب حمادة أحمد علي', 'Hamada Ahmed Ali')}</b><span>${tpfL('محاسبون ومراجعون', 'Accounting, Auditing and Taxation')}</span></div>${tpfL('<div class="e"><b>Hamada Ahmed Ali</b><span>Accounting, Auditing and Taxation</span></div>', '')}</div>${h}`); },
+    section(fn) { title = fn; page(); put(title(false)); },
+    contTitle(fn) { title = fn; },
+    // الفقرة ما بتتقسمش، واللي معاه keep (زي العنوان) بيفضل مع اللي بعده
+    add(h, keep, end) {
+      grp.push(h); if (keep) return;
+      const n0 = box.children.length; put(grp.join(''));
+      if (!fits(end ? 0 : 26) && n0 > 1) { while (box.children.length > n0) last().remove(); turn(); put(grp.filter((x, i) => i || x !== TPF_GAP).join('')); }
+      grp = [];
+    },
+    // جدول بيتقسم صف صف بعناوينه، وصف الإجمالي ما بيروحش الصفحة الجديدة لوحده
+    table(tbl, rows, total) {
+      let tb; const open = () => { put(tbl); tb = last().querySelector('tbody'); }, all = total ? [...rows, total] : rows;
+      open(); tb.innerHTML = all.slice(0, 2).join('');
+      if (!fits(26) && box.children.length > 2) { last().remove(); turn(); open(); }
+      tb.innerHTML = '';
+      all.forEach((r, j) => {
+        tb.insertAdjacentHTML('beforeend', r); const end = j === all.length - 1;
+        if (fits(end ? 0 : 26) || tb.rows.length < 2) return;
+        const mv = [tb.lastElementChild]; if (end && total && tb.rows.length > 2) mv.unshift(tb.rows[tb.rows.length - 2]);
+        mv.forEach(x => x.remove()); turn(); open(); mv.forEach(x => tb.appendChild(x));
+      });
+    },
+    done() {
+      const all = [...root.children]; all.forEach((d, i) => { d.querySelector('.pn').innerHTML = tpfL(`صفحة ${i + 1} من ${all.length}`, `Page ${i + 1} of ${all.length}`); });
+      const html = host.innerHTML; host.remove(); return html;
+    }
+  };
+}
+const tpfTaxes = c => tpTaxesFor(c).filter(x => !tpF.tax || x.key === tpF.tax);
+// أرقام كل ضريبة عند الممول
+function tpfSums(c, asof) {
+  return tpfTaxes(c).map(tax => {
+    const ps = tpPeriods(c, tax, asof), m = (ps || []).filter(tpHasMoney), s = k => tpR2(m.reduce((n, p) => n + p[k], 0));
+    return { tax, name: tpfName(tax), ps: ps || [], start: tpStartDate(c, tax), due: s('due'), paid: s('paid'), bal: s('bal'), none: tax.dyn ? [] : (ps || []).filter(p => p.kind === 'none'), open: (ps || []).filter(p => p.kind === 'open' || p.kind === 'nores') };
+  });
+}
+// كل فحص لوحده: فتراته ومبالغها
+function tpfExams(t) {
+  const m = new Map(); t.ps.forEach(p => { if (p.ex) m.set(p.ex.id, [...(m.get(p.ex.id) || []), p]); });
+  return [...m.values()].map(g => { const S = f => tpR2(g.reduce((n, p) => n + (f(p) || 0), 0)), p = g[0];
+    return { t, g, e: p.ex.exam, res: p.res, open: p.kind === 'open', where: p.kind === 'open' ? p.stage.replace(/\s*\(جلسة.*/, '').replace(/^لجنة داخلية$/, 'اللجنة الداخلية') || 'المأمورية' : '',
+      due: S(q => q.due), paid: S(q => q.paid), bal: S(q => q.bal), principal: S(q => q.items.principal), late: S(q => q.items.late) }; });
+}
+const tpfBal = B => `<div class="bal"><span>${B < -0.005 ? tpfL('رصيد دائن للممول (جنيه مصري)', 'Credit balance (EGP)') : tpfL('الرصيد المستحق السداد (جنيه مصري)', 'Balance due (EGP)')}</span><div class="n">${stmM(Math.abs(B))}</div></div>`;
+
+function tpfClient(doc, c, asof) {
+  const T = tpfSums(c, asof), tot = k => tpR2(T.reduce((n, t) => n + t[k], 0)), D = tot('due'), P = tot('paid'), B = tot('bal'), EX = T.flatMap(tpfExams), name = tpfT(c.name);
+  doc.cover(name, `<div class="m"><div><h1>${tpfL('تقرير الموقف الضريبي', 'Tax position report')}</h1><div class="w">${name}</div><div class="s">${[tpF.tax && T.length && T[0].name, c.legal_entity && tpfT(c.legal_entity), `${tpfL('بداية النشاط', 'Activity start')} ${tpfD(c.activity_start)}`, `${tpfL('الموقف حتى', 'As of')} ${tpfD(asof)}`].filter(Boolean).join(' — ')}</div></div>${tpfBal(B)}</div>`);
+  // أهم ما في الموقف: كله محسوب من البيانات
+  const top = [...T].sort((a, b) => b.bal - a.bal)[0], cnt = k => T.reduce((n, t) => n + t[k].length, 0), nOpen = cnt('open'), nNone = cnt('none'), old = T.map(t => [t, t.none.filter(p => p.stage)]).filter(x => x[1].length);
+  const pts = [B > 0.005 && T.length > 1 && top.bal < B - 0.005 && tpfL(`${top.name} وحدها تمثل ${Math.round(top.bal / B * 100)}% من الرصيد المستحق، بمبلغ ${tpfM(top.bal)}.`, `${top.name} alone makes up ${Math.round(top.bal / B * 100)}% of the balance due, at ${tpfM(top.bal)}.`),
+    ...EX.filter(x => x.open && (x.e.session_date || '') >= asof).slice(0, 2).map(x => tpfL(`جلسة ${tpfT(x.where)} لفحص ${x.t.name} عن ${tpfYrs(x.g)} يوم ${tpfD(x.e.session_date)}.`, `${tpfT(x.where)} session for the ${x.t.name} examination of ${tpfYrs(x.g)} is on ${tpfD(x.e.session_date)}.`)),
+    nOpen + nNone > 0 && tpfL(`الرصيد لا يشمل ما قد ينتج عن ${tpfAnd([nOpen && `الفترات التي لم تصدر نتيجة فحصها (عددها ${nOpen})`, nNone && `الفترات التي لم تُفحص بعد (عددها ${nNone})`].filter(Boolean))}.`,
+      `The balance excludes whatever may result from ${tpfAnd([nOpen && `periods whose examination has no result yet (${nOpen})`, nNone && `periods not yet examined (${nNone})`].filter(Boolean))}.`),
+    old.length && tpfL('فترات لم تُفحص ومضى عليها أكثر من 5 سنوات: ', 'Periods not examined for more than 5 years: ') + old.map(([t, l]) => `${t.name} ${tpfYrs(l)}`).join(tpfL('، ', ', ')) + '.'].filter(Boolean);
+  const mx = Math.max(...T.map(t => Math.max(t.due, t.paid)), 1), bar = (k, v) => v > 0.005 ? `<i class="${k}" style="width:${v / mx * 98}%"></i>` : '';
+  const br = (l, d, p, b, t) => `<div class="br${t ? '' : ' s'}"><b>${l}</b><div class="t">${t ? bar('c1', p) + bar('c2', b) : ''}</div><span>${tpfA(d)}</span><span>${tpfA(p, true)}</span><b>${tpfA(b)}</b></div>`;
+  const end = x => x.res ? tpfT(examEnd(x.res.ended)) : x.open ? tpfL(`<b>جارٍ</b>، منظور أمام ${tpfT(x.where)}`, `<b>In progress</b>, before: ${tpfT(x.where)}`) : tpfL('تم الفحص ولم تُسجل نتيجته', 'Examined, result not recorded');
+  const draw = k => { doc.box.innerHTML = `<div class="st"><b>${B < -0.005 ? tpfL('الرصيد الدائن بالحروف:', 'Credit balance in words:') : tpfL('الرصيد المستحق بالحروف:', 'Balance due in words:')}</b> ${esc(repEn() ? amountWordsEn(Math.abs(B)) : amountWords(Math.abs(B)))}</div>
+    <h3><span>${tpfL('الموقف حسب نوع الضريبة', 'Position by tax')}</span><span class="lg"><span><i class="c1"></i>${tpfL('المسدد', 'Paid')}</span><span><i class="c2"></i>${tpfL('الرصيد', 'Balance')}</span></span></h3>
+    <div class="br h"><span>${tpfL('الضريبة', 'Tax')}</span><span></span><span>${tpfL('المستحق', 'Due')}</span><span>${tpfL('المسدد', 'Paid')}</span><span>${tpfL('الرصيد', 'Balance')}</span></div>${T.map((t, i) => br((T.length > 1 ? tpfL((TPF_ORD[i] || i + 1) + ': ', `${i + 1}. `) : '') + t.name, t.due, t.paid, t.bal, true)).join('')}${br(tpfL('الإجمالي', 'Total'), D, P, B)}
+    <h3><span>${tpfL('بيان الفحوصات', 'Examinations')}</span></h3>${!EX.length ? `<p class="na">${tpfL('لم يُسجل أي فحص حتى تاريخه.', 'No examination has been recorded to date.')}</p>` : k ? `<table><colgroup><col style="width:5%"><col style="width:24%"><col style="width:16%"><col style="width:37%"><col style="width:18%"></colgroup><thead><tr>${tpfL(['م', 'الضريبة', 'السنوات', 'ما انتهى إليه الفحص'], ['#', 'Tax', 'Years', 'Outcome']).map(x => `<th>${x}</th>`).join('')}<th class="a">${tpfL('الرصيد', 'Balance')}</th></tr></thead><tbody>
+    ${EX.slice(0, k).map((x, i) => `<tr><td>${i + 1}</td><td><b>${x.t.name}</b></td><td>${tpfYrs(x.g)}</td><td>${end(x)}</td><td class="a"><b>${x.res || Math.abs(x.bal) > 0.005 ? tpfA(x.bal) : ''}</b></td></tr>`).join('')}</tbody></table>` : ''}${EX.length > k ? `<div class="nx">${tpfL(k ? `وباقي الفحوصات (عددها ${EX.length - k}) مفصلة في صفحاتها` : `الفحوصات (عددها ${EX.length}) مفصلة في صفحاتها`, k ? `The remaining examinations (${EX.length - k}) are detailed on their own pages` : `The examinations (${EX.length}) are detailed on their own pages`)}</div>` : ''}
+    ${pts.length ? `<h3><span>${tpfL('أهم ما في الموقف', 'Key points')}</span></h3><ul>${pts.map(x => `<li>${x}</li>`).join('')}</ul>` : ''}
+    <div class="sg">${tpfL([['إعداد', 'الاسم والتوقيع'], ['مراجعة', 'الاسم والتوقيع'], ['اعتماد المدير العام', 'التوقيع والختم']], [['Prepared by', 'Name and signature'], ['Reviewed by', 'Name and signature'], ['General manager approval', 'Signature and stamp']]).map(([a, b]) => `<div><b>${a}</b><i></i>${b}</div>`).join('')}</div>`; return doc.fits(); };
+  for (let k = Math.min(EX.length, 14); !draw(k) && k > 0; k--);
+  while (!doc.fits() && pts.length) { pts.pop(); draw(0); }
+  T.forEach((t, i) => tpfTaxPages(doc, c, t, T.length > 1 ? i : -1, asof));
+}
+function tpfTaxPages(doc, c, t, i, asof) {
+  const { tax, ps, name } = t, lr = tpLastReturn(c, tax), P = h => `<p class="na">${h}</p>`, on = d => tpfL('بتاريخ ', 'on ') + tpfD(d), head = (h, st = '', ow) => `<div class="ex"><span>${h}</span><small${ow ? ' class="ow"' : ''}>${st}</small></div>`;
+  const no = i < 0 ? '' : tpfL((TPF_ORD[i] || i + 1) + ': ', `${i + 1}. `);
+  doc.section(cont => `<h2 class="tx"><span>${cont ? tpfL('تابع ', '') : ''}${no}${name}${cont ? tpfL('', ' (continued)') : ''}</span><small>${cont ? '' : `${tpfL('بداية الخضوع', 'Subject from')} ${tpfD(t.start)}`}</small></h2>`);
+  if (!t.start) return doc.add(P(tpfL(`لم يُسجل ${tpStartName(tax)} للممول.`, 'The start date for this tax has not been recorded.')));
+  const EX = tpfExams(t);
+  EX.forEach((x, n) => {
+    const { e, g, res: r } = x, yrs = tpfYears(g), office = String((e.ws || {}).office || '').trim().replace(/^مأمورية\s+/, ''), ref = tpfRaw((r || {}).ref);
+    if (n) doc.add(TPF_GAP, true);
+    doc.add(head(tpfL(`${n + 1}) فحص ${yrs}`, `${n + 1}) Examination of ${yrs}`), x.open ? tpfL('جارٍ الفحص', 'In progress') : !r ? tpfL('لم تُسجل النتيجة', 'Result not recorded') : x.bal > 0.005 ? tpfL('انتهى وعليه رصيد مستحق', 'Closed, balance due') : x.bal < -0.005 ? tpfL('انتهى وله رصيد دائن', 'Closed, credit balance') : x.due > 0.005 ? tpfL('انتهى ومسدد بالكامل', 'Closed and fully paid') : tpfL('انتهى بدون فروق', 'Closed with no differences'), r && x.bal > 0.005), true);
+    const how = { regular: ['على أساس حسابات منتظمة', 'on the basis of regular books'], estimated: ['فحصًا تقديريًا', 'on an estimated basis'], taysir: ['وفقًا لنظام التيسيرات', 'under the tax facilitation regime'] }[e.method];
+    let s = tpfL(`${x.open ? 'يجري' : 'تم'} فحص ${name} عن ${yrs}${how ? ' ' + how[0] : ''}${office ? ` بمأمورية ${esc(office)}` : ''}${e.assess_date ? `، وصدر نموذج الربط ${on(e.assess_date)}${e.appeal_date ? ` وتم الطعن عليه ${on(e.appeal_date)}` : ''}` : ''}`,
+      `${name} for ${yrs} ${x.open ? 'is being' : 'was'} examined${how ? ' ' + how[1] : ''}${office ? ` by the tax office (${tpfRaw(office)})` : ''}${e.assess_date ? `. The assessment was issued ${on(e.assess_date)}${e.appeal_date ? ` and appealed ${on(e.appeal_date)}` : ''}` : ''}`);
+    const money = tpfL(x.paid <= 0.005 ? 'ولم يتم سداد أي مبلغ منه حتى تاريخه.' : x.bal < -0.005 ? `وتم سداد ${tpfM(x.paid)}، بزيادة ${tpfM(-x.bal)} رصيدًا دائنًا للممول.` : x.bal <= 0.005 ? 'وتم سداد المستحق بالكامل.' : `وتم سداد ${tpfM(x.paid)}، والباقي ${tpfM(x.bal)}`,
+      x.paid <= 0.005 ? 'Nothing has been paid to date.' : x.bal < -0.005 ? `${tpfM(x.paid)} was paid, leaving a credit of ${tpfM(-x.bal)} for the taxpayer.` : x.bal <= 0.005 ? 'The amount due was paid in full.' : `${tpfM(x.paid)} was paid and ${tpfM(x.bal)} remains`);
+    const owe = g.filter(z => z.bal > 0.005), rest = x.paid > 0.005 && x.bal > 0.005 ? (g.length > 1 && owe.length < g.length ? tpfL(` عن ${tpfYears(owe)}`, ` for ${tpfYears(owe)}`) : '') + '.' : '';
+    if (!r) {
+      s += x.open ? tpfL(`. والفحص منظور حاليًا أمام ${tpfT(x.where)}${e.committee_no ? ` رقم ${tpfNum(e.committee_no)}` : ''}${e.session_date ? `، و${e.session_date >= asof ? 'الجلسة القادمة' : 'آخر جلسة كانت'} يوم ${tpfD(e.session_date)}` : ''}، ولم تصدر نتيجته بعد.`,
+        `. It is currently before: ${tpfT(x.where)}${e.committee_no ? ` no. ${tpfNum(e.committee_no)}` : ''}${e.session_date ? `; the ${e.session_date >= asof ? 'next session is' : 'last session was'} on ${tpfD(e.session_date)}` : ''}. No result has been issued yet.`)
+        : tpfL('، ولم تُسجل نتيجته بعد.', '. Its result has not been recorded yet.');
+      if (x.due > 0.005) s += ' ' + tpfL(`وسُجلت عن هذه الفترة فروق بإجمالي ${tpfM(x.due)}. `, `Differences of ${tpfM(x.due)} are recorded for this period. `) + money + rest;
+      else if (x.paid > 0.005) s += ' ' + tpfL(`وسُدد تحت حسابه ${tpfM(x.paid)}.`, `${tpfM(x.paid)} was paid on account.`);
+      return doc.add(P(s));
+    }
+    s += tpfL(`، وانتهى الفحص ب${tpfT(examEnd(r.ended))}${r.date ? ' ' + on(r.date) : ''}${ref ? ` (${ref})` : ''}. `, `. It ended with: ${tpfT(examEnd(r.ended))}${r.date ? ' ' + on(r.date) : ''}${ref ? ` (${ref})` : ''}. `);
+    const oth = tpR2(x.due - x.principal - x.late), othL = tpfAnd(Object.keys(Object.assign({}, ...g.map(z => z.items))).filter(k => k !== 'principal' && k !== 'late' && g.some(z => z.items[k])).map(k => k === 'art87' ? tpfL('مادة 87 مكرر', 'Article 87 bis') : tpfT(tpItemLabel(tax, k))));
+    const zero = g.filter(z => z.due <= 0.005 && !z.groupedOn), grouped = g.filter(z => z.groupedOn && z.due <= 0.005);
+    if (x.due <= 0.005) s += tpfL('ولم تنتج عن الفحص فروق ضريبية.', 'No tax differences resulted.') + (x.paid > 0.005 ? ' ' + tpfL(`وسُدد ${tpfM(x.paid)} رصيدًا دائنًا للممول.`, `${tpfM(x.paid)} was paid and stands as a credit for the taxpayer.`) : '');
+    else s += tpfL(`وبلغت الفروق الضريبية ${tpfM(x.principal)}${x.late ? `، و${tpfT(tax.lateLabel)} ${tpfM(x.late)}` : ''}${oth > 0.005 ? `، و${othL} ${tpfM(oth)}` : ''}، بإجمالي مستحق ${tpfM(x.due)}${zero.length ? `، ولم تنتج فروق عن ${tpfYears(zero)}` : ''}. `,
+        `Tax differences amounted to ${tpfM(x.principal)}${x.late ? `, ${tpfT(tax.lateLabel).toLowerCase()} to ${tpfM(x.late)}` : ''}${oth > 0.005 ? `, ${othL} to ${tpfM(oth)}` : ''}, for a total due of ${tpfM(x.due)}${zero.length ? `, with no differences for ${tpfYears(zero)}` : ''}. `) + money + rest
+      + (grouped.length ? ' ' + tpfL(`وفروق ${tpfYears(grouped)} مدرجة ضمن ${tpfYears(g.filter(z => z.y === grouped[0].groupedOn))}.`, `Differences of ${tpfYears(grouped)} are included in ${tpfYears(g.filter(z => z.y === grouped[0].groupedOn))}.`) : '');
+    if (g.length === 1 || (x.due <= 0.005 && x.paid <= 0.005)) return doc.add(P(s));
+    const cols = [[tpfL('الأصل', 'Principal'), z => z.items.principal], ...(tax.late ? [[tpfT(tax.lateLabel), z => z.items.late]] : []), ...(oth > 0.005 ? [[tpfL('بنود أخرى', 'Other items'), z => tpR2(z.due - (z.items.principal || 0) - (z.items.late || 0))]] : []), [tpfL('الإجمالي', 'Total'), z => z.due], [tpfL('المسدد', 'Paid'), z => z.paid, true], [tpfL('الرصيد', 'Balance'), z => z.bal]];
+    const tbl = b => `<table><colgroup><col style="width:12%">${cols.map(() => `<col style="width:${88 / cols.length}%">`).join('')}</colgroup><thead><tr><th>${tpfL('السنة', 'Year')}</th>${cols.map(z => `<th class="a">${z[0]}</th>`).join('')}</tr></thead><tbody>${b}</tbody></table>`;
+    const rows = g.map(z => `<tr><td><b>${tpfNum(z.label)}</b></td>${cols.map(([, f, neg]) => `<td class="a">${tpfA(f(z), neg)}</td>`).join('')}</tr>`), total = `<tr class="t"><td>${tpfL('الإجمالي', 'Total')}</td>${cols.map(([, f, neg]) => `<td class="a"><span class="d">${tpfA(g.reduce((a, z) => a + (f(z) || 0), 0), neg)}</span></td>`).join('')}</tr>`;
+    if (rows.length <= 12) return doc.add(P(s) + tbl(rows.join('') + total));      // الجدول القصير بيفضل مع فقرته
+    doc.add(P(s)); doc.table(tbl(''), rows, total);
+  });
+  // السنين اللي مالهاش فحص، والفلوس المسجلة عليها، وآخر إقرار
+  const L = f => ps.filter(p => !p.ex && f(p)), sum = (l, k) => tpR2(l.reduce((n, p) => n + p[k], 0)), un = t.none, old = un.filter(p => p.stage), pres = L(p => p.pres), add = L(p => p.due > 0.005), acc = L(p => p.due <= 0.005 && p.paid > 0.005), fin = [];
+  if (un.length) fin.push(tpfL(`لم يتم فحص ${name} عن ${tpfYears(un)} حتى ${tpfD(asof)}${old.length ? `، ومنها ما مضى عليه أكثر من خمس سنوات: ${tpfYears(old)}` : ''}.`, `${name} has not been examined for ${tpfYears(un)} as of ${tpfD(asof)}${old.length ? `; more than five years have passed for ${tpfYears(old)}` : ''}.`));
+  if (pres.length) fin.push(tpfL(`سقط الحق في فحص ${tpfYears(pres)} بالتقادم.`, `The right to examine ${tpfYears(pres)} has lapsed by prescription.`));
+  if (add.length) { const p = sum(add, 'paid'), b = sum(add, 'bal'); fin.push(tpfL(`أُضيفت فروق ضريبية عن ${tpfYears(add)} بمبلغ ${tpfM(sum(add, 'due'))}، ${p > 0.005 ? `سُدد منها ${tpfM(p)} والباقي ${tpfM(b)}` : 'ولم يُسدد منها شيء'}.`, `Tax differences of ${tpfM(sum(add, 'due'))} were added for ${tpfYears(add)}; ${p > 0.005 ? `${tpfM(p)} was paid and ${tpfM(b)} remains` : 'nothing has been paid'}.`)); }
+  if (acc.length) fin.push(tpfL(`سُدد عن ${tpfYears(acc)} مبلغ ${tpfM(sum(acc, 'paid'))} تحت الحساب.`, `${tpfM(sum(acc, 'paid'))} was paid on account for ${tpfYears(acc)}.`));
+  if (lr) fin.push(tpfL(`آخر إقرار مقدم عن ${tpfT(lr.label)}${lr.date ? ' ' + on(lr.date) : ''}.`, `The last return filed covers ${tpfT(lr.label)}${lr.date ? ', filed ' + on(lr.date) : ''}.`));
+  if (!fin.length) { if (!EX.length) doc.add(P(tpfL(`لا توجد بيانات مسجلة عن ${name}.`, `No data is recorded for ${name}.`))); return; }
+  if (EX.length) doc.add(TPF_GAP, true);
+  const other = un.length || pres.length || add.length || acc.length;
+  doc.add(head(other ? tpfL('السنوات التي لم تُفحص والإقرارات', 'Years not examined and returns') : tpfL('الإقرارات', 'Returns')), true); doc.add(P(fin.join(' ')), false, true);
+}
+// ملخص الحساب المركزي أو كل الممولين
+function tpfSummary(doc, list, asof) {
+  const all = list.map(c => ({ c, T: tpfSums(c, asof) })), sum = (l, k) => tpR2(l.reduce((n, t) => n + t[k], 0)), flat = all.flatMap(x => x.T), taxes = tpTaxes().filter(x => flat.some(t => t.tax.key === x.key)), per = taxes.length > 1 && taxes.length < 5;
+  const who = tpF.central ? tpfL('الحساب المركزي: ', 'Central account: ') + tpfT(tpF.central) : tpfL('كل الممولين', 'All taxpayers');
+  doc.cover(who, `<div class="m"><div><h1>${tpfL('ملخص الموقف الضريبي', 'Tax position summary')}</h1><div class="w">${who}</div><div class="s">${[tpF.tax && taxes[0] && tpfName(taxes[0]), tpfL(`عدد الممولين ${list.length}`, `${list.length} taxpayers`), `${tpfL('الموقف حتى', 'As of')} ${tpfD(asof)}`].filter(Boolean).join(' — ')}</div></div>${tpfBal(sum(flat, 'bal'))}</div>`);
+  doc.contTitle(() => `<h2 class="tx"><span>${tpfL('تابع أرصدة الممولين', 'Taxpayer balances (continued)')}</span></h2>`);
+  doc.put(`<h3><span>${tpfL('أرصدة الممولين (جنيه مصري)', 'Taxpayer balances (EGP)')}</span></h3>`);
+  const cols = per ? [...taxes.map(x => [tpfName(x), T => sum(T.filter(t => t.tax.key === x.key), 'bal')]), [tpfL('إجمالي الرصيد', 'Total balance'), T => sum(T, 'bal')]] : [[tpfL('المستحق', 'Due'), T => sum(T, 'due')], [tpfL('المسدد', 'Paid'), T => sum(T, 'paid'), true], [tpfL('الرصيد', 'Balance'), T => sum(T, 'bal')]];
+  const note = T => { const n = k => T.reduce((a, t) => a + t[k].length, 0), o = n('open'), u = n('none'), m = T.filter(t => !t.start).map(t => t.name);
+    return [o && tpfL(`فترات بلا نتيجة فحص: ${o}`, `periods without a result: ${o}`), u && tpfL(`لم تُفحص: ${u}`, `not examined: ${u}`), m.length && tpfL('بدون تاريخ بداية: ', 'no start date: ') + m.join(tpfL('، ', ', '))].filter(Boolean).join(' — '); };
+  const w = per ? 14 : 18, tbl = `<table><colgroup><col style="width:5%"><col style="width:${95 - w * cols.length}%">${cols.map(() => `<col style="width:${w}%">`).join('')}</colgroup><thead><tr><th>${tpfL('م', '#')}</th><th>${tpfL('الممول', 'Taxpayer')}</th>${cols.map(x => `<th class="a">${x[0]}</th>`).join('')}</tr></thead><tbody></tbody></table>`;
+  if (!all.length) return doc.put(`<p class="na">${tpfL('لا يوجد ممولون.', 'No taxpayers.')}</p>`);
+  doc.table(tbl, all.map(({ c, T }, i) => `<tr><td>${i + 1}</td><td><b>${tpfT(c.name)}</b><small>${note(T)}</small></td>${cols.map(([, f, neg]) => `<td class="a">${tpfA(f(T), neg)}</td>`).join('')}</tr>`),
+    `<tr class="t"><td></td><td>${tpfL('الإجمالي', 'Total')}</td>${cols.map(([, f, neg]) => `<td class="a"><span class="d">${tpfA(f(flat), neg)}</span></td>`).join('')}</tr>`);
+}
+async function tpPreview() {
+  // القياس لازم يكون بخط التقرير نفسه. لو الخط ما حمّلش في 4 ثواني بنكمّل بالخط البديل
+  if (document.fonts) await Promise.race([Promise.all([400, 700, 800].map(w => document.fonts.load(`${w} 16px Cairo`, 'اAa1'))).catch(() => {}), new Promise(r => setTimeout(r, 4000))]);
+  const list = tpList(), c = list.find(x => x.name === tpF.client), asof = tpF.asof || cairoToday(), doc = tpfPaper(asof);
+  if (c) tpfClient(doc, c, asof);
+  else { tpfSummary(doc, list, asof); if (tpF.central) list.forEach(x => tpfClient(doc, x, asof)); }   // الحساب المركزي: الملخص وبعده تقرير كل ممول
+  openReportPreview(`الموقف الضريبي — ${c ? c.name : tpF.central || 'ملخص'}`, doc.done(), { wide: false });
 }
 
 /* ── تعديل البيانات ── */
