@@ -1496,3 +1496,39 @@ test('ممولين الموظف: التقارير والقوايم بتعرض م
   expect(await p2.evaluate(() => [tpTasks().some(t => t.id === 't-other'), myTp('ممول غريب'), myBC().length])).toEqual([true, true, 2]);
   expect(errors).toEqual([]); await p2.close();
 });
+
+test('معاينة التقرير بالإنجليزي مابتهنّجش، والواتساب مابيحفظش ملف على الجهاز', async ({ page }) => {
+  test.setTimeout(40000);                                                      // لو الترجمة لفّت للأبد الصفحة بتقف والاختبار يفشل
+  await page.addInitScript(() => localStorage.setItem('rep_lang', 'en'));
+  const errors = await openApp(page, 'gm'), downloads = [];
+  page.on('download', d => downloads.push(d.suggestedFilename()));
+  await page.evaluate(() => navigateTo('client-statement'));
+  await page.evaluate(() => {
+    billingClients = billingClients.map(c => ({ ...c, name_en: c.name + ' LLC' }));             // أصعب حالة: الاسم الإنجليزي جواه الاسم العربي
+    openReportPreview('كشف حساب ممول تجريبي', '<table><thead><tr><th title="كلمة مش في القاموس">الرصيد</th></tr></thead><tbody><tr><td>ممول تجريبي</td></tr></tbody></table>', {});
+  });
+  const pv = page.locator('#rpPreview');
+  await expect(pv.locator('th')).toHaveText('Balance');
+  await expect(pv.locator('td')).toHaveText('ممول تجريبي LLC');
+  await page.evaluate(() => {
+    window.__opened = []; window.open = u => { window.__opened.push(u); return null; };
+    downloadPdf = async () => ({ blob: new Blob(['%PDF-1.4']), name: 'r.pdf' });
+    window.__link = null; rsUpload = async () => { rsErr = 'تجربة'; return window.__link; };
+    return openReportExport();
+  });
+  await page.locator('#rpxPhone').fill('01012345678');
+  await page.locator('#rpxWa').click();                                        // الرفع فشل: الواتساب بيتفتح ومفيش تحميل
+  await expect(page.locator('#rpxNoLink')).toBeVisible();
+  await page.evaluate(() => { window.__link = 'https://x.test/?r=abc'; });
+  await page.locator('#rpxNoLink').getByRole('button', { name: /حاول/ }).click();
+  await expect(page.locator('#rpxNoLink')).toBeHidden();
+  await page.locator('#rpxPhone').fill('');
+  await page.locator('#rpxWa').click();                                        // من غير رقم: الواتساب يختار المحادثة
+  const urls = await page.evaluate(() => window.__opened);
+  expect(urls[0]).toContain('https://wa.me/201012345678?text=');
+  expect(urls[1]).toContain('https://wa.me/?text=');
+  expect(decodeURIComponent(urls[1])).toContain('https://x.test/?r=abc');
+  await page.waitForTimeout(300);
+  expect(downloads).toEqual([]);
+  expect(errors).toEqual([]);
+});

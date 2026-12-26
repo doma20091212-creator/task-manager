@@ -2118,7 +2118,7 @@ function trText(n) {
   n.nodeValue = t;
 }
 function trEl(el) {
-  for (const a of TR_ATTRS) { const v = el.getAttribute(a); if (v && AR_RE.test(v)) el.setAttribute(a, trEn(v)); }
+  for (const a of TR_ATTRS) { const v = el.getAttribute(a); if (!v || !AR_RE.test(v)) continue; const t = trEn(v); if (t !== v) el.setAttribute(a, t); }
 }
 function trTree(root) {
   if (root.nodeType === 3) return trText(root);
@@ -2130,7 +2130,7 @@ function trTree(root) {
 // نص HTML كامل (الـ PDF المباشر) بيتترجم قبل ما يترسم
 function trHtml(html) { const t = document.createElement('template'); t.innerHTML = html; t.content.childNodes.forEach(trTree); return t.innerHTML; }
 const inRep = n => { const e = n.nodeType === 1 ? n : n.parentElement; return !!e && !!e.closest(REP_ROOTS); };
-new MutationObserver(list => {
+const trObs = new MutationObserver(list => {
   if (!repEn()) return;
   for (const m of list) {
     if (m.type === 'childList') m.addedNodes.forEach(n => {
@@ -2140,7 +2140,9 @@ new MutationObserver(list => {
     else if (m.type === 'characterData') { if (inRep(m.target)) trText(m.target); }
     else if (inRep(m.target)) trEl(m.target);
   }
-}).observe(document.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: TR_ATTRS });
+  trObs.takeRecords();   // تعديلات الترجمة نفسها ما ترجعش تشغّل الترجمة تاني (كانت بتلف للأبد والصفحة تهنّج)
+});
+trObs.observe(document.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: TR_ATTRS });
 // Excel: الخلايا وأسماء الشيتات والملف بالإنجليزي، والشيت من الشمال لليمين
 if (typeof XLSX !== 'undefined') {
   const U = XLSX.utils, aoa = U.aoa_to_sheet, json = U.json_to_sheet, app = U.book_append_sheet, wf = XLSX.writeFile;
@@ -5562,7 +5564,7 @@ async function downloadPdf(html, base, btnId, opts = {}) {
   // لو الصفحة متحركة لتحت، محرك الصور بيزق الرسمة: فراغ فوق والجدول يتقص من تحت ومن الجنب. بنرجع لأول الصفحة وقت الرسم
   const sx = window.scrollX, sy = window.scrollY; window.scrollTo(0, 0);
   try {
-    let w = html2pdf().set({ margin: [8, 8, 10, 8], filename: base.replace(/[\\\/:*?"<>|]/g, ' ') + '.pdf', image: { type: 'jpeg', quality: 0.98 },
+    let w = html2pdf().set({ margin: [8, 8, 10, 8], filename: base.replace(/[\\\/:*?"<>|]/g, ' ') + '.pdf', image: { type: 'jpeg', quality: opts.asBlob ? 0.85 : 0.98 },
       html2canvas: { scale, useCORS: true, backgroundColor: '#ffffff', scrollX: 0, scrollY: 0 }, jsPDF: { unit: 'mm', format: 'a4', orientation: wide ? 'landscape' : 'portrait' },
       pagebreak: { mode: ['legacy'] } }).from(el);
     if (wm) w = w.toPdf().get('pdf').then(pdf => addPdfWatermark(pdf, wm));
@@ -5591,7 +5593,7 @@ async function downloadPdfFlow(html, base, opts, reset) {
   els.forEach(el => { el.remove(); el.style.cssText = ''; });
   const sx = window.scrollX, sy = window.scrollY; window.scrollTo(0, 0);
   try {
-    let w = html2pdf().set({ margin: [8, 8, 10, 8], filename: name, image: { type: 'jpeg', quality: 0.98 },
+    let w = html2pdf().set({ margin: [8, 8, 10, 8], filename: name, image: { type: 'jpeg', quality: opts.asBlob ? 0.85 : 0.98 },
       html2canvas: { scale, useCORS: true, backgroundColor: '#ffffff', scrollX: 0, scrollY: 0 }, jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' },
       pagebreak: { mode: ['legacy'] } }).from(els[0]).toPdf();
     for (const el of els.slice(1)) w = w.get('pdf').then(pdf => { pdf.addPage(); }).from(el).toContainer().toCanvas().toPdf();
@@ -5613,8 +5615,8 @@ function openReportPreview(title, html, opts) {
 }
 
 /* ───────── تصدير التقرير على الواتساب أو الميل ─────────
-   الموبايل (وويندوز/ماك الجداد): الملف نفسه بيتبعت من قايمة المشاركة بتاعة الجهاز (واتساب، جيميل، أوتلوك…)
-   باقي الأجهزة: الملف بيتحمّل ويتفتح واتساب ويب أو رسالة جيميل جاهزة، وتسحب الملف فيها */
+   التقرير بيترفع والرسالة (واتساب أو جيميل) بتتفتح وفيها رابطه. مفيش ملف بيتحفظ على الجهاز إلا بزرار التحميل
+   «📤 مشاركة…»: الملف نفسه من قايمة المشاركة بتاعة الجهاز */
 let repShare = null;
 const repShareCan = f => { try { return !!(navigator.canShare && navigator.canShare({ files: [f] })); } catch (e) { return false; } };
 // بيانات إرسال التقارير في ملف الممول (sql/report-contacts.sql) — الخانات بتظهر بس بعد تشغيل الملف
@@ -5674,6 +5676,7 @@ async function openReportExport(who) {
     ${!who && to !== undefined ? '<p class="muted" style="margin:2px 0 8px">عايز تبعته على جروب أو لحد تاني؟ امسح الرقم، والواتساب هيفتح تختار المحادثة بنفسك.</p>' : ''}
     <label id="rpxSaveRow" style="display:none;gap:6px;align-items:center;margin:2px 0 8px;font-size:13px"><input type="checkbox" id="rpxSave" checked style="width:auto"> احفظ أي تعديل في ملف الممول</label>
     <p class="muted" id="rpxStat" style="margin:6px 0 10px">⏳ جاري تجهيز ملف الـ PDF…</p>
+    <div class="actions" id="rpxNoLink" style="display:none;margin-bottom:10px"><button class="btn-ghost btn-sm" onclick="rpxUpload()">🔁 حاول ترفع تاني</button><button class="btn-ghost btn-sm" onclick="fileSave(repShare.file)">⬇ حمّل الملف</button></div>
     <div class="actions"><button class="btn-success" id="rpxWa" disabled onclick="reportShareTo('wa')">🟢 تأكيد الإرسال واتساب</button><button class="btn-primary" id="rpxEm" disabled onclick="reportShareTo('mail')">✉ تأكيد الإرسال ميل</button><button class="btn-ghost" id="rpxSys" disabled style="display:none" onclick="reportShareTo('sys')">📤 مشاركة…</button></div>`, 480);
   document.getElementById('rpExport').style.zIndex = 10000;
   if (c) rcPick(c.name);
@@ -5687,22 +5690,35 @@ async function openReportExport(who) {
   if (!res || !res.blob) { st.textContent = res === 'fallback' ? '⚠ التقرير كبير على ملف PDF مباشر — حمّله بالطباعة (حفظ كـ PDF) وابعته يدوي' : '⚠ تعذر تجهيز الملف'; return; }
   repShare.file = new File([res.blob], res.name, { type: 'application/pdf' });
   // الواتساب ويب والجيميل ما بيقبلوش ملف من الموقع: التقرير بيترفع والرسالة فيها رابطه (sql/report-share.sql)
-  st.textContent = '⏳ جاري رفع التقرير عشان يتبعت رابطه…';
-  repShare.link = await rsUpload(repShare.file, r.title);
-  if (repShare?.tok !== tok || !document.getElementById('rpExport')) return;
-  const can = repShareCan(repShare.file);
-  st.textContent = repShare.link ? '✓ التقرير جاهز — الرسالة هيكون فيها رابط التقرير، راجع البيانات وأكّد الإرسال'
-    : can ? '✓ الملف جاهز — «📤 مشاركة…» بتبعت الملف نفسه' : '⚠ رفع التقرير مش متاح لسه (sql/report-share.sql) — الملف هيتحمّل وتسحبه في الرسالة بإيدك';
-  ['rpxWa', 'rpxEm', 'rpxSys'].forEach(id => { document.getElementById(id).disabled = false; });
-  if (can) document.getElementById('rpxSys').style.display = '';
+  await rpxUpload();
 }
+// رفع الملف وتجهيز الرابط. لو الرفع فشل مفيش حاجة بتتحمّل لوحدها: زرار يعيد المحاولة وزرار تحميل لو هو عايز
+async function rpxUpload() {
+  const sh = repShare, st = document.getElementById('rpxStat'), box = document.getElementById('rpxNoLink'); if (!sh || !sh.file || !st) return;
+  const btns = ['rpxWa', 'rpxEm', 'rpxSys'].map(id => document.getElementById(id)), can = repShareCan(sh.file);
+  btns.forEach(b => { b.disabled = true; }); box.style.display = 'none';
+  st.textContent = '⏳ جاري رفع التقرير عشان يتبعت رابطه…';
+  sh.link = await rsUpload(sh.file, reportStash ? reportStash.title : sh.file.name);
+  if (repShare !== sh || !st.isConnected) return;
+  st.textContent = sh.link ? '✓ التقرير جاهز — الرسالة هيكون فيها رابط التقرير، راجع البيانات وأكّد الإرسال'
+    : `⚠ رابط التقرير ما اتعملش (${rsErr})، فالرسالة هتتفتح من غيره.${can ? ' «📤 مشاركة…» بتبعت الملف نفسه.' : ''}`;
+  if (!sh.link) box.style.display = '';
+  btns.forEach(b => { b.disabled = sh.step === 2 && b.id === 'rpxWa'; });
+  if (can) btns[2].style.display = '';
+}
+function fileSave(f) {
+  if (!f) return;
+  const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = f.name; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+}
+let rsErr = '';
 const rsBase64 = blob => new Promise((ok, no) => { const fr = new FileReader(); fr.onload = () => ok(String(fr.result).split(',')[1] || ''); fr.onerror = () => no(fr.error); fr.readAsDataURL(blob); });
 async function rsUpload(file, title) {
   try {
     const { data, error } = await db.rpc('report_share_put', { p_title: title, p_name: file.name, p_pdf: await rsBase64(file) });
-    if (error || !data) { console.warn('report share', error); return null; }
+    if (error || !data) { console.warn('report share', error); rsErr = /schema cache|could not find|does not exist/i.test(error?.message || '') ? 'شغّل ملف report-share.sql من الإعدادات ← حالة النظام' : (error?.message || 'السيرفر ما ردش'); return null; }
     return location.origin + location.pathname + '?r=' + encodeURIComponent(data);
-  } catch (e) { console.warn('report share', e); return null; }
+  } catch (e) { console.warn('report share', e); rsErr = 'مشكلة في الاتصال'; return null; }
 }
 // تعديل الرقم أو الإيميل من نافذة الإرسال بيتحفظ في ملف الممول
 async function rcSaveFromExport(phone, mail) {
@@ -5729,12 +5745,8 @@ function reportShareTo(kind) {
   }
   const link = repShare.link;
   const msg = `مرفق ${title}${link ? `\nلفتح التقرير وتحميله:\n${link}` : ''}\nHamada Ahmed Ali — Accounting, Auditing and Taxation`;
-  if (repShareCan(f) && (kind === 'sys' || !(kind === 'wa' ? phone : mail))) {   // من غير رقم/إيميل: قايمة المشاركة بتاعة الجهاز فيها الملف نفسه
+  if (kind === 'sys' && repShareCan(f)) {   // قايمة المشاركة بتاعة الجهاز فيها الملف نفسه
     return navigator.share({ files: [f], title, text: msg }).then(() => showToast('تم ✓')).catch(e => { if (e && e.name !== 'AbortError') showToast('تعذرت المشاركة: ' + e.message); });
-  }
-  if (!link && !emp) {   // من غير رابط: الملف بيتحمّل ويتسحب في الرسالة بإيدك
-    const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = f.name; document.body.appendChild(a); a.click(); a.remove();
-    setTimeout(() => URL.revokeObjectURL(a.href), 60000);
   }
   if (kind === 'wa') {
     let n = phone.replace(/^\+/, ''); if (/^0\d{10}$/.test(n)) n = '2' + n;   // رقم مصري 01xxxxxxxxx → 201xxxxxxxxx
@@ -5742,7 +5754,7 @@ function reportShareTo(kind) {
   } else {
     window.open(`https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(mail)}&su=${encodeURIComponent(title)}&body=${encodeURIComponent(msg)}`, '_blank');
   }
-  showToast(link ? 'اتفتحت الرسالة ورابط التقرير فيها — دوس إرسال ✓' : 'اتحمّل الملف — اسحبه في الرسالة 📎');
+  showToast(link ? 'اتفتحت الرسالة ورابط التقرير فيها — دوس إرسال ✓' : 'اتفتحت الرسالة من غير رابط التقرير');
 }
 
 /* ───────── مصفوفة هام وعاجل: خانة يدوية في المهمة (sql/eisenhower.sql)، والتلقائي للباقي ───────── */
@@ -12432,7 +12444,8 @@ async function rrWaList() {
     if (out && out.blob) { file = new File([out.blob], out.name, { type: 'application/pdf' }); link = await rsUpload(file, `تقرير تقييم ${r.u.name}`); }
     if (rr?.wa?.tok !== tok || !document.getElementById('rrWa')) return;
     rr.wa.files[i] = { file, link };
-    if (st) st.textContent = link ? '✓ جاهز' : file ? '⚠ الرابط مش متاح — الملف هيتحمّل وتسحبه في الرسالة' : '⚠ تعذر تجهيز الملف — هيتبعت الملخص بس';
+    if (st && !link && file) st.innerHTML = `⚠ الرابط مش متاح (${esc(rsErr)}) — هيتبعت الملخص بس <button class="btn-ghost btn-sm" onclick="fileSave(rr.wa.files[${i}].file)">⬇ حمّل الملف</button>`;
+    else if (st) st.textContent = link ? '✓ جاهز' : '⚠ تعذر تجهيز الملف — هيتبعت الملخص بس';
     const go = document.getElementById('rrWaGo' + i); if (go) go.disabled = false;
   }
 }
@@ -12443,7 +12456,6 @@ async function rrWaSend(i) {
   let num = raw.replace(/^\+/, ''); if (/^0\d{10}$/.test(num)) num = '2' + num;   // رقم مصري 01xxxxxxxxx → 201xxxxxxxxx
   const f = w.files[i] || {};
   window.open(`https://wa.me/${num}?text=${encodeURIComponent(rrWaMsg(r, w.n, w.res, f.link))}`, '_blank');
-  if (!f.link && f.file) { const a = document.createElement('a'); a.href = URL.createObjectURL(f.file); a.download = f.file.name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); }
   const st = document.getElementById('rrWaSt' + i); if (st) st.textContent = '✓ اتفتحت الرسالة — دوس إرسال في الواتساب';
   const go = document.getElementById('rrWaGo' + i); if (go) go.textContent = '🟢 ابعت تاني';
   // الرقم الجديد بيتحفظ في بيانات الموظف (نفس اللي بيتعمل من شاشة الموظفين)
