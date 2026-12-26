@@ -1568,3 +1568,52 @@ test('تقرير الموقف الضريبي: كل ضريبة في صفحة، س
   await page.evaluate(() => setRepLang('ar'));
   expect(errors).toEqual([]);
 });
+
+test('متابعة الساب: مواعيد التسليم والقفل، والتحويل، ورد الموظف، وخصم عدم المتابعة في المرتب', async ({ page }) => {
+  await page.clock.setFixedTime(new Date('2027-01-02T12:30:00Z'));      // السبت ٢:٣٠ العصر بتوقيت القاهرة: بعد الميعاد (١ الضهر) وقبل القفل (٦)
+  const errors = await openApp(page, 'gm');
+  await page.evaluate(() => navigateTo('sap-check'));
+  await expect(page.locator('#mainContent')).toContainText('مفيش ممولين مستمرين');      // التحميل الأولاني خلص، وبعده نحط بيانات الاختبار
+  const r = await page.evaluate(() => {
+    const day = cairoToday();
+    sapReady = true; sapChecks = [day]; sapDay = day; sapAllMe = true; sapMoves = []; sapTab = 'task';
+    sapItems = [{ check_date: day, file_id: 'F2', result: 'none', docs: [], done_by: 'x', done_at: new Date().toISOString() }];
+    sapFiles = [{ id: 'F1', name: 'ممول 1', accountant: 'محاسب تجريبي' }, { id: 'F2', name: 'ممول 2', accountant: 'محاسب تجريبي' }];
+    drawSap();
+    return [day, sapDl(day), sapDl('2027-01-05'), sapDl('2026-12-26'), sapLate(day), sapClosed(day), sapOpenNow(sapFiles[0], day)];
+  });
+  expect(r).toEqual(['2027-01-02', '13:00', '16:00', '19:00', true, false, true]);      // المدير العام يقدر يصحّح في أي وقت
+  await page.getByRole('button', { name: /حوّل$/ }).click();
+  await expect(page.locator('#sapMv .sap-mv-f')).toHaveCount(1);      // اللي اتعلّم عليه مابيتحوّلش
+  await page.locator('#sapMvTo').selectOption('u-w1');
+  await page.locator('#sapMv').getByRole('button', { name: 'تحويل' }).click();
+  expect(await page.evaluate(() => (window.__rpc || []).filter(x => x[0] === 'sap_move').map(x => x[1]))).toEqual([{ p_day: '2027-01-02', p_files: ['F1'], p_to: 'u-w1' }]);
+  // كشف المرتبات: الخصم بيظهر كسطر لوحده، والقيمة يوم ونص
+  const pay = await page.evaluate(() => {
+    const r = { base: 3000, allowances: 0, bonus: 0, penalty_deduction: 150, other_deductions: 150, absence_deduction: 0, net: 2850, late_deduction: 0, leave_deduction: 0, sus_deduction: 0, leave_days: 0, absence_days: 0 };
+    const x = { ev: [{ d: '2027-01-02', g: 'sap', k: 'sap', s: 'ok', x: 1.5, n: 2, m: 3, amt: 150 }], tot: {}, days: [], bon: [] };
+    const box = document.createElement('div'); box.innerHTML = payLines(r, x, true);
+    return [payPen(1.5), payEvT(x.ev[0]), box.innerText.includes('خصم عدم متابعة الساب'), box.innerText.includes('جزاء الغياب')];
+  });
+  expect(pay).toEqual(['يوم ونص', 'عدم متابعة منظومة الساب (3 ممول بعد الميعاد)', true, false]);
+  expect(errors).toEqual([]);
+});
+
+test('متابعة الساب: بعد الميعاد المحاسب مايعلّمش إلا لو اتحوّلتله، ويكتب رده على الخصم', async ({ page }) => {
+  await page.clock.setFixedTime(new Date('2027-01-02T12:30:00Z'));
+  const errors = await openApp(page, 'worker');
+  const r = await page.evaluate(() => {
+    const day = cairoToday(), box = document.createElement('div'); document.getElementById('mainContent').innerHTML = ''; document.getElementById('mainContent').appendChild(box);
+    sapEl = box; sapReady = true; sapChecks = [day]; sapDay = day; sapAllMe = false; sapTab = 'task'; sapItems = [];
+    sapFiles = [{ id: 'F1', name: 'ممول 1', accountant: 'محاسب تجريبي' }, { id: 'F9', name: 'ممول محوّل', accountant: 'محاسب تاني', mvOnly: true, mvDay: day }];
+    sapMoves = [{ check_date: day, file_id: 'F9', to_user: 'u-w1', to_name: 'محاسب تجريبي', from_name: 'محاسب تاني' }];
+    sapPens = [{ d: day, n: 1, x: 1, s: 'wait', m: 1, reply: null }];
+    drawSap();
+    return [sapOpenNow(sapFiles[0], day), sapOpenNow(sapFiles[1], day), sapOpenNow(sapFiles[1], '2027-01-05'), box.innerText.includes('🔒 لسه'), box.innerText.includes('اتحوّلت لك بعد الميعاد'), sapBanner().includes('اكتب ردك')];
+  });
+  expect(r).toEqual([false, true, false, true, true, true]);
+  await page.locator('#sapRp0').fill('كنت في مأمورية');
+  await page.getByRole('button', { name: 'إرسال الرد' }).click();
+  expect(await page.evaluate(() => (window.__rpc || []).filter(x => x[0] === 'sap_reply').map(x => x[1]))).toEqual([{ p_day: '2027-01-02', p_text: 'كنت في مأمورية' }]);
+  expect(errors).toEqual([]);
+});

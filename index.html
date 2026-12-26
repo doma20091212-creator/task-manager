@@ -8517,10 +8517,10 @@ async function punchOffice(btn) {
 /* ═══════════════════ المرتبات (sql/payroll.sql) ═══════════════════
    الخصومات بتتحسب في السيرفر وبتدخل «خصومات أخرى» في المرتب، والتفاصيل (الأيام والجزاءات والمكافآت) بتيجي من pay_month للمدير وpay_mine للموظف. */
 const PAY_STATUS = { draft: ['مسودة', 'muted'], approved: ['معتمد', 'good'], paid: ['تم التحويل', 'good'] }, PAY_START = '2027-01';
-const PAY_KIND = { late: 'تأخير', late60: 'تأخير أكتر من ساعة', early: 'انصراف مبكر', absent: 'غياب بدون إذن' }, PAY_NTH = ['', 'أول مرة', 'تاني مرة', 'تالت مرة', 'رابع مرة'];
+const PAY_KIND = { late: 'تأخير', late60: 'تأخير أكتر من ساعة', early: 'انصراف مبكر', absent: 'غياب بدون إذن', sap: 'عدم متابعة منظومة الساب' }, PAY_NTH = ['', 'أول مرة', 'تاني مرة', 'تالت مرة', 'رابع مرة'];
 const PAY_TIERS = [[90, 100, 'ممتاز'], [80, 75, 'جيد جداً'], [70, 50, 'جيد'], [60, 25, 'مقبول'], [0, 0, 'دون المستوى']], PAY_MIN_DAYS = 15;
 let payMonth = '', payRows = [], salaries = [], payTab = 'sheet', payView = '', payInfo = null, payMe = null, payMeId = '', payRt = null, payArrAt = '';
-const payPen = x => +x === 0 ? 'إنذار' : +x === 0.25 ? 'ربع يوم' : +x === 0.5 ? 'نصف يوم' : +x === 1 ? 'يوم' : 'يومين';
+const payPen = x => +x === 0 ? 'إنذار' : +x === 0.25 ? 'ربع يوم' : +x === 0.5 ? 'نصف يوم' : +x === 1 ? 'يوم' : +x === 1.5 ? 'يوم ونص' : 'يومين';
 const payMon = m => regDt(m + '-15T12:00:00Z', { month: 'long', year: 'numeric' }), payDay = d => regDt(d + 'T12:00:00Z', { day: 'numeric', month: 'long' });
 const payAdd = (m, n) => new Date(Date.UTC(+m.slice(0, 4), +m.slice(5, 7) - 1 + n, 1)).toISOString().slice(0, 7);
 const payM = n => Math.abs(+n || 0) < 0.005 ? '—' : fmtMoney(n);
@@ -8621,7 +8621,8 @@ function payLines(r, x, mine) {
   add(out, 'غياب بدون إذن', s.abs, r.absence_days ? `${pmN(+r.absence_days)}، اليوم بيوم${abD ? `<br>${abD}` : ''}` : '', !mine);
   if (pre) out.push(payLn('أيام قبل بدء العمل', payM(pre * day), `${pmN(pre)}، بدأ ${payDay(x.bal.hire)}`));
   add(out, 'إجازة بدون أجر', Math.max(0, s.leave - pre * day), un ? `${pmN(un)}، ${x && x.bal && x.bal.due && x.unpaid && x.unpaid[0] < x.bal.due ? 'قبل نزول رصيد الإجازات' : 'فوق رصيد الإجازات'}` : '');
-  add(out, 'التأخير والانصراف المبكر', s.late, T.lm ? `${T.lm} دقيقة، بالدقيقة` : pens(['late', 'early']), !mine); add(out, 'جزاء الغياب', s.pen, pens(['absent']), !mine);
+  add(out, 'التأخير والانصراف المبكر', s.late, T.lm ? `${T.lm} دقيقة، بالدقيقة` : pens(['late', 'early']), !mine); const sapA = Math.round(ev.filter(e => e.g === 'sap').reduce((a, e) => a + (+e.amt || 0), 0) * 100) / 100;      // خصم عدم متابعة الساب جوه penalty_deduction
+  add(out, 'جزاء الغياب', Math.max(0, s.pen - sapA), pens(['absent']), !mine); add(out, 'خصم عدم متابعة الساب', sapA, pens(['sap']));
   if (s.sus) out.push(payLn('أيام الإيقاف', payM(s.sus), pmN(+r.sus_days || 0)));
   add(out, 'سلف وخصومات أخرى', s.misc, '', !mine);
   return `<section class="rp-2"><div><h2 class="i">الاستحقاقات<b>${fmtMoney(s.inn)}</b></h2>${inn.join('')}</div><div><h2 class="o">الاستقطاعات<b>${fmtMoney(s.out)}</b></h2>${out.join('') || '<p class="py-note">مفيش استقطاعات في الشهر ده.</p>'}${cap ? '<p class="py-note">الجزاءات وقفت عند الحد الأقصى: أجر 5 أيام في الشهر.</p>' : ''}</div></section>${r.notes ? `<section class="rp-n"><b>ملاحظات</b><p>${esc(r.notes)}</p></section>` : ''}`;
@@ -8662,12 +8663,12 @@ function payCal(x, month) {
     return `<div class="${c}"${d === 1 ? ` style="grid-column:${(new Date(day + 'T12:00:00Z').getUTCDay() + 1) % 7 + 1}"` : ''}>${d}<small>${l}</small></div>`; };
   return `<div class="py-cal">${['سبت', 'أحد', 'اثنين', 'ثلاثاء', 'أربعاء', 'خميس', 'جمعة'].map(d => `<em>${d}</em>`).join('')}${Array.from({ length: n }, (_, i) => cell(i + 1)).join('')}</div>`;
 }
-const payEvT = e => `${PAY_KIND[e.k]}${e.m && e.k !== 'absent' ? ` ${e.m} دقيقة` : ''}`;
+const payEvT = e => e.k === 'sap' ? `${PAY_KIND.sap}${e.m ? ` (${e.m} ممول بعد الميعاد)` : ''}` : `${PAY_KIND[e.k]}${e.m && e.k !== 'absent' ? ` ${e.m} دقيقة` : ''}`;
 function payTimeline(r, x, act) {
   const day = +r.absence_days ? r.absence_deduction / r.absence_days : 0, lv = +r.leave_days ? r.leave_deduction / r.leave_days : 0, L = [], row = (d, t, s, v) => L.push([d, `<div class="py-ev"><span>${payDay(d)}</span><div>${t} <small>${s}</small></div><b>${payM(v)}</b></div>`]);
   x.days.forEach(d => {
     const ev = x.ev.filter(e => e.d === d.d), say = e => e.s === 'waive' ? `إعفاء${act ? `: ${esc(e.note)}` : ''}` : `${PAY_NTH[e.n]}: ${payPen(e.x)}${e.s !== 'wait' ? '' : r.status === 'draft' ? '، مستني قرارك' : '، ما اتخصمش'}`, undo = e => act && e.s !== 'wait' ? ` <button type="button" class="ep-l py-u" onclick="payDecide('${esc(r.employee_id)}','${e.d}','${e.g}','wait','',this)">تراجع</button>` : '';
-    if (d.s === 'absent') { const e = ev.find(q => q.g === 'absent'); row(d.d, d.b ? 'غياب، من غير تسجيل حضور' : 'غياب بدون إذن', e ? `أجر اليوم، و${say(e)}${undo(e)}` : 'أجر اليوم', day + (e ? +e.amt : 0)); return; }
+    if (d.s === 'absent') { const e = ev.find(q => q.g === 'absent'); row(d.d, d.b ? 'غياب، من غير تسجيل حضور' : 'غياب بدون إذن', e ? `أجر اليوم، و${say(e)}${undo(e)}` : 'أجر اليوم', day + (e ? +e.amt : 0)); ev.filter(q => q.g === 'sap').forEach(q => row(d.d, payEvT(q), say(q) + undo(q), q.amt)); return; }
     if (d.s === 'leave') { const un = x.unpaid.includes(d.d); row(d.d, 'إجازة بإذن', un ? 'بدون أجر' : 'من رصيد الإجازات', un ? lv : 0); return; }
     if (d.m) row(d.d, `مأمورية${d.i ? `، وصل ${outHm(d.i)}` : ''}`, 'مادة 12', 0);
     ev.forEach(e => row(d.d, payEvT(e), say(e) + undo(e), e.amt));
@@ -8683,7 +8684,8 @@ function payImpact(r, x, mine) {
   const tk = sum(T.map(t => t.a)), rt = q ? Math.max(0, sum([q.full, -s.rating])) : 0, ab = sum([s.abs, s.late, s.pen]), lost = sum([tk, rt, ab]), net = Math.max(0, s.net), all = net + lost, mon = payMon(r.month);
   if (!lost) return `<section class="im"><h2>${mine ? 'حصلت على كامل الدخل المتاح لك' : 'حصل على كامل الدخل المتاح'}</h2><p>لا إجراءات متأخرة، ولا خصومات غياب أو تأخير.</p></section>`;
   const cnt = T.length === 1 ? 'إجراء واحد توقفت مكافأته' : T.length === 2 ? 'إجراءان توقفت مكافآتهما' : `${T.length} ${T.length <= 10 ? 'إجراءات' : 'إجراءً'} توقفت مكافآتها`;
-  const why = [+r.absence_days && s.abs ? `غياب ${pmN(+r.absence_days)}` : '', s.late ? 'تأخير أو انصراف مبكر' : '', s.pen ? 'جزاء الغياب' : ''].filter(Boolean).join('، ');
+  const sapEv = ((x && x.ev) || []).some(e => e.g === 'sap' && e.s === 'ok' && +e.amt), absEv = ((x && x.ev) || []).some(e => e.g === 'absent' && e.s === 'ok' && +e.amt);
+  const why = [+r.absence_days && s.abs ? `غياب ${pmN(+r.absence_days)}` : '', s.late ? 'تأخير أو انصراف مبكر' : '', s.pen && (absEv || !sapEv) ? 'جزاء الغياب' : '', sapEv ? 'خصم عدم متابعة الساب' : ''].filter(Boolean).join('، ');
   const row = (t, sub, n) => `<li><div><b>${t}</b><small>${sub}</small></div><div class="wb"><i style="width:${(n / lost * 100).toFixed(1)}%"></i></div><strong>− ${fmtMoney(n)}</strong></li>`, li = t => `<li><span>${esc(t.t)}<small>${esc(t.c)}، موعده ${payDay(t.d)}</small></span><b>${fmtMoney(t.a)}</b></li>`;
   return `<section class="im"><h2>${mine ? 'انخفض دخلك' : 'انخفض دخله'} في ${mon} بمقدار ${fmtMoney(lost)} جنيه</h2><p>${mine ? `كان متاحًا لك ${fmtMoney(all)} جنيه، وحصلت على ${fmtMoney(net)} للأسباب التالية.` : `كان متاحًا له ${fmtMoney(all)} جنيه، وحصل على ${fmtMoney(net)} للأسباب التالية.`}</p><ul class="wl">
     ${tk ? row('إجراءات لم تُنجز في موعدها', cnt, tk) : ''}${ab ? row('غياب وتأخير بدون إذن', why, ab) : ''}${rt ? row('تقييم شهري أقل من الكامل', `التقييم ${esc(q.s)}%، والمستحق ${fmtMoney(s.rating)} من ${fmtMoney(q.full)}`, rt) : ''}</ul>
@@ -8695,7 +8697,7 @@ function payPerson(r) {
   const acts = !ed ? '' : r.status === 'draft' ? b('btn-ghost', `openPayrollForm('${id}')`, 'تعديل') + (pcan('hr-payroll', 'd') ? b('btn-ghost', `deletePayroll('${id}')`, 'حذف') : '') + b('btn-gold', `setPayroll('${id}','approved')`, 'اعتماد المرتب')
     : (isGM() ? b('btn-ghost', `setPayroll('${id}','${r.status === 'paid' ? 'approved' : 'draft'}')`, r.status === 'paid' ? 'رجوع عن التحويل' : 'رجوع لمسودة') : '') + (r.status === 'approved' ? b('btn-gold', `setPayroll('${id}','paid')`, 'تم التحويل') : '');
   return `<div class="py"><div class="py-h"><div><h1>مرتب ${esc(r.employee_name)}</h1><p>${payStage(r)[1]}، ${payStage(r)[2]}</p></div><div class="sp">${b('btn-ghost', "payView='';payDraw()", 'كل الموظفين')}${acts}</div></div>
-    ${wait.map(e => `<div class="py-ask"><div><b>جزاء مستني قرارك: ${payPen(e.x)}${+e.x ? ` (${fmtMoney(e.x * r.base / 30)} جنيه)` : ''}</b><p>${payEvT(e)} يوم ${regDay(e.d)}، ${PAY_NTH[e.n]}${e.n > 1 ? ' خلال 6 شهور' : ''}</p></div><div class="sp">${b('btn-ghost', `payAsk('${id}','${e.d}','${e.g}','waive')`, 'إعفاء بسبب')}${b('btn-gold', `payAsk('${id}','${e.d}','${e.g}','ok')`, 'موافقة على الجزاء')}</div></div>`).join('')}
+    ${wait.map(e => `<div class="py-ask"><div><b>جزاء مستني قرارك: ${payPen(e.x)}${+e.x ? ` (${fmtMoney(e.x * r.base / 30)} جنيه)` : ''}</b><p>${payEvT(e)} يوم ${regDay(e.d)}، ${PAY_NTH[e.n]}${e.n > 1 ? ' خلال 6 شهور' : ''}${e.g === 'sap' ? `<br>${e.note ? `رد الموظف: ${esc(e.note)}` : 'الموظف لسه ماكتبش رده'}` : ''}</p></div><div class="sp">${b('btn-ghost', `payAsk('${id}','${e.d}','${e.g}','waive')`, 'إعفاء بسبب')}${b('btn-gold', `payAsk('${id}','${e.d}','${e.g}','ok')`, 'موافقة على الجزاء')}</div></div>`).join('')}
     ${payStale(r) ? '<div class="py-ask"><div><b>فيه تغييرات بعد آخر حساب</b><p>دوس زرار الاحتساب من كشف الشهر عشان المرتب يتحدّث.</p></div></div>' : ''}
     ${payDoc(r, x, payFlow(r), 'gm')}${payExpHtml(r)}${x ? `<div class="py-2 py-low"><div class="py-c py-p"><h3>أيام الشهر</h3>${payCal(x, r.month)}</div><div class="py-c py-p"><h3>حركة الشهر</h3><div class="py-evs">${payTimeline(r, x, r.status === 'draft' && isGM())}</div></div></div>` : ''}</div>`;
 }
@@ -8707,15 +8709,15 @@ function payExpHtml(r) {
 function payAsk(id, d, g, what) {
   const r = payRows.find(x => x.id === id), e = r && payWait(r).find(x => x.d === d && x.g === g); if (!e) return; const ok = what === 'ok';
   openVModal('payAsk', ok ? 'موافقة على الجزاء' : 'إعفاء من الجزاء', `<p style="line-height:2;margin-bottom:12px"><b>${esc(r.employee_name)}</b>: ${payEvT(e)} يوم ${regDay(d)}، ${PAY_NTH[e.n]}. الجزاء حسب اللائحة: <b>${payPen(e.x)}</b>.</p>
-    <div class="form-group"><label for="payWhy">${ok ? 'أقوال الموظف (مادة 35: لازم يتبلّغ ويتسمع منه الأول)' : 'سبب الإعفاء'}</label><textarea id="payWhy" rows="3" maxlength="500"></textarea></div>
-    <p class="muted" style="margin-bottom:14px">${ok ? 'هتوصله رسالة بالجزاء، وحقه في التظلم خلال 7 أيام.' : 'المخالفة المعفي منها مابتتعدش في التكرار.'}</p><div class="actions"><button class="btn-primary" onclick="payDecide('${esc(r.employee_id)}','${d}','${g}','${what}',document.getElementById('payWhy').value,this)">${ok ? 'تأكيد الجزاء' : 'تأكيد الإعفاء'}</button></div>`, 500);
+    <div class="form-group"><label for="payWhy">${!ok ? 'سبب الإعفاء' : g === 'sap' ? 'رد الموظف' : 'أقوال الموظف (مادة 35: لازم يتبلّغ ويتسمع منه الأول)'}</label><textarea id="payWhy" rows="3" maxlength="500">${ok && g === 'sap' ? esc(e.note || '') : ''}</textarea></div>
+    <p class="muted" style="margin-bottom:14px">${!ok ? 'المخالفة المعفي منها مابتتعدش في التكرار.' : g === 'sap' ? 'هتوصله رسالة بـ«خصم عدم متابعة الساب».' : 'هتوصله رسالة بالجزاء، وحقه في التظلم خلال 7 أيام.'}</p><div class="actions"><button class="btn-primary" onclick="payDecide('${esc(r.employee_id)}','${d}','${g}','${what}',document.getElementById('payWhy').value,this)">${ok ? 'تأكيد الجزاء' : 'تأكيد الإعفاء'}</button></div>`, 500);
   document.getElementById('payWhy').focus();
 }
 async function payDecide(user, d, g, what, note, btn) {
   if (what === 'waive' && !String(note).trim()) return showToast('اكتب سبب الإعفاء');
   btn.disabled = true; const { error } = await db.rpc('pay_decide', { p_user: user, p_day: d, p_grp: g, p_do: what, p_note: String(note).trim() || null }); btn.disabled = false;
   if (error) return showToast(error.message);
-  document.getElementById('payAsk')?.remove(); showToast(what === 'ok' ? 'اتسجّل الجزاء، ووصل للموظف ✓' : what === 'waive' ? 'اتسجّل الإعفاء ✓' : 'اترجع القرار ✓');
+  document.getElementById('payAsk')?.remove(); showToast(what === 'ok' ? (g === 'sap' ? 'اتسجّل الخصم، ووصل للموظف ✓' : 'اتسجّل الجزاء، ووصل للموظف ✓') : what === 'waive' ? 'اتسجّل الإعفاء ✓' : 'اترجع القرار ✓');
   await payFetch(); keepScroll(payDraw);
 }
 /* ── الأساسي والبدلات ── */
@@ -10841,18 +10843,24 @@ async function saveTask(e) {
 // نموذج الربط بيفتح لوحده مهمة فحص للممول (أو بيتسجل على مهمة الفحص المفتوحة لنفس الضريبة والسنين)، والطعن جزء جواها.
 // محتاج sql/sap-check.sql.
 const SAP_TAXES = [['القيمة المضافة', 'فحص ضريبة القيمة المضافة'], ['ضريبة الدخل', 'فحص ضريبة الدخل'], ['كسب العمل (المرتبات)', 'فحص ضريبة المرتبات'], ['الدمغة', 'فحص ضريبة الدمغة']];
-const SAP_DAYS = { 6: 'السبت', 2: 'الثلاثاء' }, SAP_DEADLINE = '19:00', SAP_PROC = 'متابعة منظومة الساب';
-// المتابعة متأخرة بعد الساعة ٧ مساءً يوم المتابعة (بتوقيت القاهرة)
-const sapLate = day => day < cairoToday() || (day === cairoToday() && new Intl.DateTimeFormat('en-GB', { timeZone: 'Africa/Cairo', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(new Date()) > SAP_DEADLINE);
+const SAP_DAYS = { 6: 'السبت', 2: 'الثلاثاء' }, SAP_PROC = 'متابعة منظومة الساب', SAP_NEW = '2026-12-29', SAP_CLOSE = '18:00';
+// آخر ميعاد (بتوقيت القاهرة): السبت ١ الضهر والتلات ٤ العصر، من متابعة 29/12/2026 (وقبلها ٧ مساءً). بعده المحاسب مايعلّمش، والمدير العام بس
+// يحوّل اللي فاضل لموظف تاني أو لنفس الموظف، وكله بيتقفل الساعة ٦ مساءً. والقفل نفسه في قاعدة البيانات (sql/sap-move.sql).
+const sapDl = day => day < SAP_NEW ? '19:00' : sapDow(day) === 6 ? '13:00' : sapDow(day) === 2 ? '16:00' : '19:00';
+const sapDlTxt = day => ({ '13:00': 'الساعة ١ الضهر', '16:00': 'الساعة ٤ العصر' })[sapDl(day)] || 'الساعة ٧ مساءً';
+const sapHM = () => new Intl.DateTimeFormat('en-GB', { timeZone: 'Africa/Cairo', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(new Date());
+const sapLate = day => day < cairoToday() || (day === cairoToday() && sapHM() > sapDl(day));
+const sapClosed = day => day < cairoToday() || (day === cairoToday() && sapHM() >= SAP_CLOSE);
 let sapReady = null, sapFiles = [], sapChecks = [], sapItems = [], sapAllMe = false, sapTab = 'task', sapDay = '', sapOpen = '', sapDraft = {}, sapBusy = false, sapEl = null;
+let sapMoves = [], sapPens = [];      // التحويلات (sap_moves)، وخصومات المستخدم في المتابعة (sap_my_pens)
 let sapF = { acc: '', left: false }, sapRepF = { from: '', to: '', acc: '', client: '' };
 const sapDow = d => rD(d).getUTCDay();
 const sapDayName = d => `${SAP_DAYS[sapDow(d)] || ''} ${d.slice(8, 10)}/${d.slice(5, 7)}/${d.slice(0, 4)}`;
 function sapDue(today) { const d = rD(today); while (!SAP_DAYS[d.getUTCDay()]) d.setUTCDate(d.getUTCDate() - 1); return rS(d); }
 const sapItem = (day, fid) => sapItems.find(i => i.check_date === day && i.file_id === fid);
-const sapAccs = () => [...new Set(sapFiles.map(f => f.accountant || 'بدون محاسب'))].sort((a, b) => a.localeCompare(b, 'ar'));
+const sapAccs = () => [...new Set(sapFiles.filter(f => !f.mvOnly).map(f => f.accountant || 'بدون محاسب'))].sort((a, b) => a.localeCompare(b, 'ar'));
 // في السيرفر sap_files بترجّع المسموح بس. وهنا للي بيشتغل بصفة موظف، ولإخفاء أزرار التعديل
-const sapLvl = (f, k) => { const x = tpmX(f.name, k); return x !== null ? x : !isActing() || sapAllOf() || tpfSame(f.accountant, currentUser.name) ? 2 : 0; };
+const sapLvl = (f, k) => { if (f.mvOnly) return 2; const x = tpmX(f.name, k); return x !== null ? x : !isActing() || sapAllOf() || tpfSame(f.accountant, currentUser.name) ? 2 : 0; };
 const sapCan = f => !!f && sapLvl(f, 'sap') >= 2;
 let sapViewers = [];
 const sapAllOf = () => sapViewers.some(n => tpfSame(n, currentUser.name));
@@ -10873,18 +10881,47 @@ async function sapLoad() {
   const from = sapChecks[sapChecks.length - 1];
   const it = from ? await pageAll(() => db.from('sap_check_items').select('*').gte('check_date', from).order('check_date').order('file_id')) : { data: [] };
   sapItems = it.data || [];
+  // sql/sap-move.sql: التحويلات، والممولين اللي اتحوّلوا للمستخدم النهارده، وخصوماته. لو الملف ماتشغّلش كل ده بيفضل فاضي
+  const mv = from ? await db.from('sap_moves').select('*').gte('check_date', from) : { data: [] };
+  sapMoves = mv.error ? [] : mv.data || [];
+  if (!isActing()) {
+    const mf = await db.rpc('sap_moved_files');
+    (mf.error ? [] : mf.data || []).forEach(m => { if (!sapFiles.some(f => f.id === m.id)) sapFiles.push({ ...m, mvOnly: true, mvDay: m.check_date }); });
+    const pn = isGM() ? { data: [] } : await db.rpc('sap_my_pens');
+    sapPens = pn.error || !Array.isArray(pn.data) ? [] : pn.data;
+  }
   if (!sapDay || !sapChecks.includes(sapDay)) sapDay = sapChecks[0] || due;
 }
+const sapMv = (day, fid) => sapMoves.find(m => m.check_date === day && m.file_id === fid);
+const sapOn = (f, day) => !f.mvOnly || f.mvDay === day;      // الممول اللي اتحوّل للمستخدم بيظهر عنده في يوم التحويل بس
+// يقدر يعلّم دلوقتي؟ قبل الميعاد صاحب الممول، وبعده اللي اتحوّله الممول لحد ٦ مساءً. المدير العام في أي وقت (للتصحيح)
+function sapOpenNow(f, day) {
+  if (!f || !sapCan(f) || !sapOn(f, day)) return false;
+  if (isGM() && !isActing()) return true;
+  const m = sapMv(day, f.id);
+  if (m && String(m.to_user) !== String(currentUser.id)) return false;
+  if (sapClosed(day)) return false;
+  return !sapLate(day) || !!m;
+}
+function sapLockMsg(f, day) {
+  const m = f && sapMv(day, f.id);
+  return m && String(m.to_user) !== String(currentUser.id) ? `الممول ده اتحوّل لـ ${m.to_name || 'موظف تاني'}` : sapClosed(day) ? 'متابعة اليوم ده اتقفلت الساعة ٦ مساءً'
+    : `ميعاد المتابعة خلص ${sapDlTxt(day)}، والمدير العام بس يقدر يحوّل اللي فاضل`;
+}
 // كام ممول لسه ما اتعملوش في يوم معيّن (من الممولين اللي المستخدم شايفهم)
-function sapLeft(day, list = sapFiles.filter(sapCan)) { return list.filter(f => !sapItem(day, f.id)).length; }
+function sapLeft(day, list = sapFiles.filter(sapCan)) { return list.filter(f => sapOn(f, day) && !sapItem(day, f.id)).length; }
 // شريط المهمة فوق صفحات المهام: بيظهر لو فيه يوم متابعة لسه ما خلصش
 function sapBanner() {
-  if (sapReady !== true || !sapFiles.length || !sapChecks.length) return '';
-  const day = sapChecks[0], mine = sapFiles.filter(sapCan);           // اللي المستخدم يتابعهم ويعلّم عليهم
-  const left = sapLeft(day, mine), done = mine.length - left; if (!left) return '';
-  const late = sapLate(day);
-  return `<div class="panel" style="border-right:4px solid ${late ? 'var(--red)' : 'var(--gold)'};display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:12px 16px">
-    <b>🔁 متابعة منظومة الساب – ${sapDayName(day)}</b><span class="muted">اتعمل ${done} من ${mine.length} · التسليم الساعة ٧ مساءً${late ? ' · <b style="color:var(--red)">متأخرة</b>' : ''}</span>
+  const pend = isGM() ? [] : sapPens.filter(e => e.s === 'wait' && !e.reply);      // خصم مستني رد الموظف
+  const pb = pend.length ? `<div class="panel" style="border-right:4px solid var(--red);display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:12px 16px">
+    <b>⚠ خصم عدم متابعة الساب</b><span class="muted">${pend.map(e => esc(sapDayName(e.d))).join('، ')} · اكتب ردك قبل قرار المدير العام</span>
+    <button class="btn-primary btn-sm" style="margin-right:auto" onclick="sapTab='task';navigateTo('sap-check')">اكتب ردك</button></div>` : '';
+  if (sapReady !== true || !sapFiles.length || !sapChecks.length) return pb;
+  const day = sapChecks[0], mine = sapFiles.filter(f => sapCan(f) && sapOn(f, day));           // اللي المستخدم يتابعهم ويعلّم عليهم
+  const left = sapLeft(day, mine), done = mine.length - left; if (!left || sapClosed(day)) return pb;
+  const late = sapLate(day), can = mine.some(f => !sapItem(day, f.id) && sapOpenNow(f, day));
+  return pb + `<div class="panel" style="border-right:4px solid ${late ? 'var(--red)' : 'var(--gold)'};display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:12px 16px">
+    <b>🔁 متابعة منظومة الساب – ${sapDayName(day)}</b><span class="muted">اتعمل ${done} من ${mine.length} · التسليم ${sapDlTxt(day)}${late ? ` · <b style="color:var(--red)">${can ? 'متأخرة' : 'الميعاد خلص، والمدير العام بس يحوّل اللي فاضل'}</b>` : ''}</span>
     <button class="btn-primary btn-sm" style="margin-right:auto" onclick="sapTab='task';sapDay='${day}';navigateTo('sap-check')">افتح المهمة</button></div>`;
 }
 function renderSapCheck(el) {
@@ -10896,35 +10933,35 @@ function renderSapCheck(el) {
 function drawSap() {
   const el = sapEl; if (!el) return;
   const tabs = `<div class="report-tabs"><button class="${sapTab === 'task' ? 'active' : ''}" onclick="sapTab='task';drawSap()">🔁 المهمة</button><button class="${sapTab === 'report' ? 'active' : ''}" onclick="sapTab='report';drawSap()">📋 تقرير متابعة منظومة الساب</button></div>${sapFiles.length ? sapIssueBar() : ''}`;
-  el.innerHTML = `<div class="section-title"><span class="accent">🔁</span> متابعة منظومة الساب <span class="muted" style="font-size:13px;font-weight:600">صفحة «مستنداتي» كل سبت وثلاثاء</span></div>${tabs}<div id="sapBody"></div>`;
+  el.innerHTML = `<div class="section-title"><span class="accent">🔁</span> متابعة منظومة الساب <span class="muted" style="font-size:13px;font-weight:600">صفحة «مستنداتي» كل سبت وثلاثاء</span></div>${tabs}${sapPensHtml()}<div id="sapBody"></div>`;
   const b = document.getElementById('sapBody');
   if (!sapFiles.length) { b.innerHTML = '<div class="empty">مفيش ممولين مستمرين انت المحاسب المسؤول عنهم في دليل الحسابات.</div>'; return; }
   b.innerHTML = sapTab === 'report' ? sapReportHtml() : sapTaskHtml();
 }
 function sapTaskHtml() {
-  const day = sapDay, list = sapFiles.filter(f => (!sapF.acc || (f.accountant || 'بدون محاسب') === sapF.acc) && (!sapF.left || !sapItem(day, f.id) || sapOpen === f.id));
-  const all = sapFiles.filter(f => !sapF.acc || (f.accountant || 'بدون محاسب') === sapF.acc);
+  const day = sapDay, list = sapFiles.filter(f => sapOn(f, day) && (!sapF.acc || (f.accountant || 'بدون محاسب') === sapF.acc) && (!sapF.left || !sapItem(day, f.id) || sapOpen === f.id));
+  const all = sapFiles.filter(f => sapOn(f, day) && (!sapF.acc || (f.accountant || 'بدون محاسب') === sapF.acc));
   const done = all.length - sapLeft(day, all), docs = all.filter(f => (sapItem(day, f.id) || {}).result === 'docs').length, pct = all.length ? Math.round(done * 100 / all.length) : 0;
   const late = sapLate(day) && done < all.length;
   const sec = (f, k, l) => sapLvl(f, 'sapw') < 1 ? '' : f[k] ? `${l}<code style="background:#f3f1ec;border-radius:6px;padding:1px 6px;margin:0 4px;color:var(--navy)">${k === 'sap_pass' ? '••••••' : esc(f[k])}</code><button class="btn-ghost btn-sm" style="padding:1px 7px;font-size:11px" onclick="sapCopy('${esc(f.id)}','${k}')">نسخ</button>` : `<span class="muted">${l} —</span>`;
   const rows = list.map((f, i) => {
-    const it = sapItem(day, f.id), r = it ? it.result : '', open = sapOpen === f.id;
+    const it = sapItem(day, f.id), r = it ? it.result : '', open = sapOpen === f.id, mv = sapMv(day, f.id), can = sapOpenNow(f, day);
     const chip = (k, l, on) => `<button class="btn-sm" style="border:1.5px solid ${on ? (k === 'none' ? '#1e8c56' : '#2A5C99') : 'var(--line)'};background:${on ? (k === 'none' ? '#E5F4EC' : '#E8F0FB') : '#fff'};color:${on ? (k === 'none' ? '#187A4C' : '#2A5C99') : 'var(--muted)'};border-radius:99px;font-weight:700;white-space:nowrap" onclick="${k === 'none' ? `sapNone('${esc(f.id)}')` : `sapOpenBox('${esc(f.id)}')`}">${l}</button>`;
     const sum = it && it.result === 'docs' ? (it.docs || []).map(d => `<div class="muted" style="font-size:11.5px;margin-top:3px">${d.kind === 'assessment' ? `⚖️ نموذج ربط ${esc(d.tax)} ${esc(d.years_from)}${d.years_to && d.years_to !== d.years_from ? '–' + esc(d.years_to) : ''} · آخر مهلة للطعن <b style="color:var(--red)">${esc(d.deadline)}</b>${d.exam_task_id ? ` · <a href="#" onclick="editTask('${esc(d.exam_task_id)}');return false">مهمة الفحص</a>` : ''}` : sapNot(d) ? `${d.kind === 'docreq' ? '📂' : '📨'} ${esc(sapDocTxt(d))}` : `📄 ${esc(d.note || 'مستند آخر')}`}</div>`).join('') : '';
-    return `<tr style="${open ? 'background:#fbfaf6' : ''}"><td>${i + 1}</td><td style="text-align:right"><b>${esc(f.name)}</b><div class="muted" style="font-size:11.5px">${esc(f.code || '')}${sapAllMe ? ' · ' + esc(f.accountant || 'بدون محاسب') : ''}</div></td>
+    return `<tr style="${open ? 'background:#fbfaf6' : ''}"><td>${i + 1}</td><td style="text-align:right"><b>${esc(f.name)}</b><div class="muted" style="font-size:11.5px">${esc(f.code || '')}${sapAllMe || f.mvOnly ? ' · ' + esc(f.accountant || 'بدون محاسب') : ''}</div>${mv ? `<div style="font-size:11.5px;color:#8A6D1D;font-weight:700">🔁 ${f.mvOnly ? 'اتحوّلت لك بعد الميعاد' : mv.to_name && mv.to_name === mv.from_name ? 'اترجعت لنفس المحاسب بعد الميعاد' : `اتحوّلت لـ ${esc(mv.to_name || 'موظف تاني')}`}${isGM() && !isActing() && !it && !sapClosed(day) ? ` <button class="btn-ghost btn-sm" style="padding:0 7px;font-size:11px" onclick="sapUnmove('${esc(f.id)}')">رجوع عن التحويل</button>` : ''}</div>` : ''}</td>
       <td style="white-space:nowrap;font-size:12px">${sec(f, 'sap_user', 'يوزر')} ${sec(f, 'sap_pass', 'باسورد')}</td>
-      <td>${sapCan(f) ? `<div style="display:flex;gap:6px;justify-content:center">${chip('none', '✅ لا يوجد جديد', r === 'none')}${chip('docs', '📄 يوجد مستندات', r === 'docs' || open)}</div>` : r ? (r === 'none' ? '✅ لا يوجد جديد' : '📄 يوجد مستندات') : '<span class="muted">لسه</span>'}${open ? '' : sum}</td>
+      <td>${can ? `<div style="display:flex;gap:6px;justify-content:center">${chip('none', '✅ لا يوجد جديد', r === 'none')}${chip('docs', '📄 يوجد مستندات', r === 'docs' || open)}</div>` : r ? (r === 'none' ? '✅ لا يوجد جديد' : '📄 يوجد مستندات') : `<span class="muted">${sapCan(f) && sapLate(day) ? '🔒 ' : ''}لسه</span>`}${open ? '' : sum}</td>
       <td class="muted" style="font-size:11.5px">${it ? `${esc(it.done_by || '')} · ${new Date(it.done_at).toLocaleString('ar-EG', { timeZone: 'Africa/Cairo', day: 'numeric', month: 'numeric', hour: 'numeric', minute: '2-digit' })}` : '—'}</td></tr>
       ${open ? `<tr><td colspan="5" style="background:#fbfaf6;padding:0 10px 12px">${sapBoxHtml(f)}</td></tr>` : ''}`;
   }).join('');
-  return `<div class="panel"><div class="formgrid">
+  return `${sapMovePanel(day)}<div class="panel"><div class="formgrid">
       <div class="form-group"><label>يوم المتابعة</label><select onchange="sapDay=this.value;sapOpen='';drawSap()">${sapChecks.map(d => `<option value="${d}" ${d === day ? 'selected' : ''}>${sapDayName(d)}${sapLeft(d) ? '' : ' ✓'}</option>`).join('')}</select></div>
       ${sapAllMe ? `<div class="form-group"><label>المحاسب</label><select onchange="sapF.acc=this.value;drawSap()"><option value="">كل المحاسبين</option>${sapAccs().map(a => `<option ${a === sapF.acc ? 'selected' : ''}>${esc(a)}</option>`).join('')}</select></div>` : ''}
       <div class="form-group"><label>عرض</label><select onchange="sapF.left=this.value==='1';drawSap()"><option value="">كل الممولين</option><option value="1" ${sapF.left ? 'selected' : ''}>اللي لسه بس</option></select></div></div>
     <div style="display:flex;align-items:center;gap:12px;background:#f7f9fc;border:1px solid var(--line);border-radius:12px;padding:10px 14px;margin-top:10px">
       <b>اتعمل ${done} من ${all.length}</b><div style="flex:1;height:10px;background:#e8edf5;border-radius:99px;overflow:hidden"><i style="display:block;height:100%;width:${pct}%;background:linear-gradient(90deg,#1e8c56,#2fb070)"></i></div>
       ${docs ? `<span style="color:#2A5C99;font-weight:700">📄 فيه مستندات عند ${docs}</span>` : ''}${late ? '<b style="color:var(--red)">متأخرة</b>' : done === all.length && all.length ? '<b style="color:var(--green)">✓ المهمة خلصت</b>' : ''}</div>
-    <p class="muted" style="font-size:12px;margin-top:8px">${sapAllMe ? 'انت شايف كل الممولين المستمرين.' : 'انت شايف الممولين اللي انت المحاسب المسؤول عنهم بس.'} افتح منظومة الساب ← «مستنداتي» لكل ممول، وعلّم النتيجة. <b>التسليم الساعة ٧ مساءً</b>، والمتابعة بتدخل في التقييم اليومي كإجراء وزنه ٢.</p></div>
+    <p class="muted" style="font-size:12px;margin-top:8px">${sapAllMe ? 'انت شايف كل الممولين المستمرين.' : 'انت شايف الممولين اللي انت المحاسب المسؤول عنهم بس.'} افتح منظومة الساب ← «مستنداتي» لكل ممول، وعلّم النتيجة. <b>التسليم ${sapDlTxt(day)}</b>، وبعده المدير العام بس يحوّل اللي فاضل لموظف تاني أو لنفس الموظف، وكله بيتقفل الساعة ٦ مساءً. والمتابعة بتدخل في التقييم اليومي كإجراء وزنه ٢.</p></div>
     <div class="tablewrap"><table><thead><tr><th style="width:34px">م</th><th style="text-align:right">الممول</th><th>يوزر / باسورد منظومة الساب</th><th>نتيجة المتابعة</th><th>اتعلّم بواسطة</th></tr></thead>
     <tbody>${rows || '<tr><td colspan="5" class="empty">كل الممولين اتعلّم عليهم ✓</td></tr>'}</tbody></table></div>`;
 }
@@ -10979,8 +11016,63 @@ function sapSessionFields(d, set, opts, yrs) {
         <div class="form-group"><label>إلى سنة *</label><select ${set('years_to')} ${off}>${opts(yrs, d.years_to, 'إلى سنة')}</select></div>`;
 }
 const sapNewDoc = () => ({ kind: 'assessment', tax: '', years_from: '', years_to: '', form_date: '', note: '' });
+// المدير العام: بعد الميعاد ولحد ٦ مساءً، كل محاسب لسه عنده ممولين وزرار التحويل (لموظف تاني أو لنفس الموظف)
+let sapMvAccs = [];
+function sapMovePanel(day) {
+  if (!isGM() || isActing() || day !== cairoToday() || !sapFiles.length) return '';
+  if (!sapLate(day)) return `<div class="panel muted" style="padding:10px 16px;font-size:12.5px">🔁 تحويل اللي فاضل بيظهر هنا بعد ميعاد التسليم (${sapDlTxt(day)})، ولحد الساعة ٦ مساءً.</div>`;
+  if (sapClosed(day)) return '';
+  const by = {}; sapFiles.filter(f => !f.mvOnly && !sapItem(day, f.id)).forEach(f => { const a = f.accountant || 'بدون محاسب'; (by[a] = by[a] || []).push(f); });
+  sapMvAccs = Object.keys(by).sort((a, b) => a.localeCompare(b, 'ar'));
+  if (!sapMvAccs.length) return '';
+  return `<div class="panel" style="border-right:4px solid var(--red)"><h2>🔁 بعد الميعاد: تحويل اللي فاضل</h2>
+    <p class="muted" style="font-size:12.5px;margin-bottom:8px">الميعاد خلص ${sapDlTxt(day)}. حوّل اللي فاضل لموظف تاني أو لنفس الموظف، وكله بيتقفل الساعة ٦ مساءً.${day >= PAY_START + '-01' ? ' «خصم عدم متابعة الساب» بيتسجل لوحده على المحاسب اللي فضل عنده ممولين، وبيستنى ردّه وقرارك في كشف المرتبات.' : ' الخصم بيبدأ من ١/١/٢٠٢٧.'}</p>
+    <div style="display:flex;flex-direction:column;gap:6px">${sapMvAccs.map((a, i) => { const n = by[a].length, m = by[a].filter(f => sapMv(day, f.id)).length;
+      return `<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;border:1px solid var(--line);border-radius:10px;padding:8px 12px"><b>${esc(a)}</b><span class="muted">فاضل ${n} ممول${m ? ` · ${m} منهم اتحوّلوا` : ''}</span><button class="btn-gold btn-sm" style="margin-right:auto" onclick="sapMoveOpen(${i})">🔁 حوّل</button></div>`; }).join('')}</div></div>`;
+}
+function sapMoveOpen(i) {
+  const a = sapMvAccs[i], day = sapDay; if (!a) return;
+  const files = sapFiles.filter(f => !f.mvOnly && !sapItem(day, f.id) && (f.accountant || 'بدون محاسب') === a);
+  const ppl = users.filter(u => u.status === 'approved').sort((x, y) => String(x.name).localeCompare(String(y.name), 'ar'));
+  openVModal('sapMv', `تحويل متابعة الساب: ${esc(a)}`, `<p class="muted" style="margin-bottom:10px">${esc(sapDayName(day))} · الميعاد خلص ${sapDlTxt(day)}، واللي هيستلم يخلّص قبل الساعة ٦ مساءً.</p>
+    <div class="form-group"><label for="sapMvTo">يتحوّل لـ</label><select id="sapMvTo"><option value="">اختار الموظف</option>${ppl.map(u => `<option value="${esc(u.id)}">${esc(u.name)}${tpfSame(u.name, a) ? ' (نفس الموظف)' : ''}</option>`).join('')}</select></div>
+    <div class="form-group"><label>الممولين (${files.length})</label><div style="max-height:260px;overflow:auto;border:1px solid var(--line);border-radius:10px;padding:6px 10px">${files.map(f => { const m = sapMv(day, f.id);
+      return `<label style="display:flex;gap:8px;align-items:center;padding:4px 0"><input type="checkbox" class="sap-mv-f" value="${esc(f.id)}" checked> ${esc(f.name)}${m ? ` <span class="muted" style="font-size:11.5px">(متحوّل لـ ${esc(m.to_name || '')})</span>` : ''}</label>`; }).join('')}</div></div>
+    <div class="actions"><button class="btn-primary" onclick="sapMoveSave(this)">تحويل</button></div>`, 520);
+}
+async function sapMoveSave(btn) {
+  const to = document.getElementById('sapMvTo').value, ids = [...document.querySelectorAll('.sap-mv-f:checked')].map(x => x.value);
+  if (!to) return showToast('اختار الموظف'); if (!ids.length) return showToast('اختار الممولين');
+  btn.disabled = true; const { data, error } = await db.rpc('sap_move', { p_day: sapDay, p_files: ids, p_to: to }); btn.disabled = false;
+  if (error) return showToast(sqlMissing(error) ? 'شغّل ملف sql/sap-move.sql في Supabase الأول' : error.message);
+  document.getElementById('sapMv')?.remove(); showToast(`اتحوّل ${(data && data.n) || ids.length} ممول، ووصل إشعار للموظف ✓`);
+  await sapLoad(); drawSap();
+}
+async function sapUnmove(fid) {
+  if (!confirm('ترجع عن تحويل الممول ده؟')) return;
+  const { error } = await db.rpc('sap_unmove', { p_day: sapDay, p_file: fid });
+  if (error) return showToast(error.message);
+  showToast('اترجع التحويل ✓'); await sapLoad(); drawSap();
+}
+// الموظف: «خصم عدم متابعة الساب» (من 1/1/2027)، ويكتب ردّه قبل قرار المدير العام في كشف المرتبات
+function sapPensHtml() {
+  if (isGM() || !sapPens.length) return '';
+  const st = e => e.s === 'ok' ? '<b style="color:var(--red)">اتخصم</b>' : e.s === 'waive' ? '<b style="color:var(--green)">اتعفى منه</b>' : '<b style="color:#8A6D1D">مستني قرار المدير العام</b>';
+  return `<div class="panel" style="border-right:4px solid var(--red)"><h2>⚠ خصم عدم متابعة الساب</h2>${sapPens.map((e, i) => `<div style="${i ? 'border-top:1px dashed var(--line);' : ''}padding:10px 0">
+    <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center"><b>${esc(sapDayName(e.d))}</b><span class="muted">فضل ${+e.m || 0} ممول بعد الميعاد · ${PAY_NTH[e.n] || ''}: ${payPen(e.x)}</span>${st(e)}</div>
+    ${e.s === 'wait' ? `<div class="form-group" style="margin-top:8px"><label for="sapRp${i}">ردك (بيوصل للمدير العام قبل ما يقرر)</label><textarea id="sapRp${i}" rows="2" maxlength="500">${esc(e.reply || '')}</textarea></div><button class="btn-primary btn-sm" onclick="sapReplySend(${i},this)">${e.reply ? 'تعديل الرد' : 'إرسال الرد'}</button>`
+      : e.reply ? `<p class="muted" style="margin-top:6px">ردك: ${esc(e.reply)}</p>` : ''}</div>`).join('')}</div>`;
+}
+async function sapReplySend(i, btn) {
+  const e = sapPens[i], v = (document.getElementById('sapRp' + i).value || '').trim(); if (!e) return; if (!v) return showToast('اكتب ردك');
+  btn.disabled = true; const { error } = await db.rpc('sap_reply', { p_day: e.d, p_text: v }); btn.disabled = false;
+  if (error) return showToast(error.message);
+  e.reply = v; showToast('ردك وصل للمدير العام ✓'); drawSap();
+}
 function sapOpenBox(fid) {
-  if (!sapCan(sapFiles.find(f => f.id === fid))) return denied();
+  const f = sapFiles.find(x => x.id === fid);
+  if (!sapCan(f)) return denied();
+  if (!sapOpenNow(f, sapDay)) return showToast(sapLockMsg(f, sapDay));
   const it = sapItem(sapDay, fid);
   sapDraft[fid] = it && it.result === 'docs' && (it.docs || []).length ? JSON.parse(JSON.stringify(it.docs)) : [sapNewDoc()];
   sapOpen = fid; drawSap();
@@ -10994,7 +11086,9 @@ function sapAdd(fid) { (sapDraft[fid] = sapDraft[fid] || []).push(sapNewDoc()); 
 function sapDel(fid, i) { sapDraft[fid].splice(i, 1); drawSap(); }
 async function sapCopy(fid, k) { const f = sapFiles.find(x => x.id === fid); logSecret(fid, k, 'copy'); try { await navigator.clipboard.writeText((f && f[k]) || ''); showToast('اتنسخ ✓'); } catch { showToast('تعذر النسخ'); } }
 async function sapPut(fid, result, docs) {
-  if (!sapCan(sapFiles.find(f => f.id === fid))) { denied(); return false; }
+  const f = sapFiles.find(x => x.id === fid);
+  if (!sapCan(f)) { denied(); return false; }
+  if (!sapOpenNow(f, sapDay)) { showToast(sapLockMsg(f, sapDay)); return false; }
   const row = { check_date: sapDay, file_id: fid, result, docs, done_by: currentUser.name, done_at: new Date().toISOString() };
   const { error } = await db.from('sap_check_items').upsert(row, { onConflict: 'check_date,file_id' });
   if (error) { showToast('خطأ: ' + error.message); return false; }
@@ -11066,6 +11160,7 @@ async function sapSave(fid) {
   if (sapBusy) return;
   const f = sapFiles.find(x => x.id === fid), docs = (sapDraft[fid] || []).map(d => ({ ...d, note: String(d.note || '').trim() }));
   if (!f || !docs.length) return showToast('ضيف مستند واحد على الأقل');
+  if (!sapOpenNow(f, sapDay)) return showToast(sapLockMsg(f, sapDay));
   for (const d of docs) {
     if (d.kind === 'assessment') {
       if (!d.tax) return showToast('اختر نوع الضريبة');
@@ -11116,7 +11211,7 @@ function sapAfterSave() { if (!sapLeft(sapDay)) showToast('✓ مهمة متاب
 /* ── تقرير متابعة منظومة الساب ── */
 function sapRepData(f = sapRepF) {
   const days = sapChecks.filter(d => (!f.from || d >= f.from) && (!f.to || d <= f.to)).slice().reverse();
-  const files = sapFiles.filter(x => (!f.acc || (x.accountant || 'بدون محاسب') === f.acc) && (!f.client || x.id === f.client));
+  const files = sapFiles.filter(x => !x.mvOnly && (!f.acc || (x.accountant || 'بدون محاسب') === f.acc) && (!f.client || x.id === f.client));
   const cell = (d, x) => { const it = sapItem(d, x.id); return it ? (it.result === 'none' ? 'none' : 'docs') : d < cairoToday() ? 'miss' : 'wait'; };
   const forms = [];
   sapItems.forEach(it => (it.docs || []).forEach(d => { const x = files.find(y => y.id === it.file_id); if (x && d.kind === 'assessment') forms.push({ x, d, day: it.check_date, t: d.exam_task_id ? tasks.find(t => t.id === d.exam_task_id) : null }); }));
@@ -11188,7 +11283,7 @@ function sapPdfHtml(r, f, title, per) {
   const formsT = forms.length ? h3('نماذج ربط من أيام سابقة لسه مفتوحة') + vTable(['الممول', 'المحاسب', 'الضريبة', 'فترة النموذج', 'تاريخ النموذج', 'آخر مهلة للطعن', 'الباقي', 'مهمة الفحص', 'الطعن'],
     forms.map(o => `<tr><td ${right}><b>${esc(o.x.name)}</b></td><td>${esc(o.x.accountant || '—')}</td><td>${esc(o.d.tax)}</td><td>${esc(sapYears(o.d))}</td><td>${esc(o.d.form_date)}</td><td><b>${esc(o.d.deadline)}</b></td><td>${openForms.includes(o) ? examLeft(o.d.deadline) : '—'}</td><td>${o.t ? `${esc(getProcedureNo(o.t))}${taskMore(o.t.id)}` : '—'}</td><td>${esc(sapAppealTxt(o))}</td></tr>`), '') : '';
   const grid = one ? vTable(['م', 'الممول', 'المحاسب', 'النتيجة', 'المستندات', 'اتعملت بواسطة'], r.files.map((x, i) => { const c = r.cell(days[0], x), it = sapItem(days[0], x.id);
-      return `<tr><td>${i + 1}</td><td ${right}>${esc(x.name)}</td><td>${esc(x.accountant || 'بدون محاسب')}</td><td>${pill(SAP_CELL[c][2], SAP_CELL[c][1])}</td><td ${right}>${c === 'docs' ? (it.docs || []).map(d => esc(sapDocTxt(d))).join('<br>') : '—'}</td><td>${it ? esc(it.done_by || '—') : '—'}</td></tr>`; }), '')
+      return `<tr><td>${i + 1}</td><td ${right}>${esc(x.name)}</td><td>${esc(x.accountant || 'بدون محاسب')}</td><td>${pill(SAP_CELL[c][2], SAP_CELL[c][1])}</td><td ${right}>${c === 'docs' ? (it.docs || []).map(d => esc(sapDocTxt(d))).join('<br>') : '—'}</td><td>${it ? esc(it.done_by || '—') : '—'}${sapMv(days[0], x.id) ? `<br><small>اتحوّلت لـ ${esc(sapMv(days[0], x.id).to_name || '')}</small>` : ''}</td></tr>`; }), '')
     : vTable(['م', 'الممول', 'المحاسب', ...days.map(d => sapDayName(d).replace(/\/\d{4}$/, '').replace(' ', '<br>')), 'الإنجاز'], r.files.map((x, i) => { const done = r.days.filter(d => sapItem(d, x.id)).length;
       return `<tr><td>${i + 1}</td><td ${right}>${esc(x.name)}</td><td>${esc(x.accountant || 'بدون محاسب')}</td>${days.map(d => { const c = r.cell(d, x); return `<td>${pill(c === 'docs' ? '📄 ' + (sapItem(d, x.id).docs || []).length : SAP_CELL[c][0], SAP_CELL[c][1])}</td>`; }).join('')}<td><b>${sapPct(done, r.days.length)}%</b></td></tr>`; }), '')
       .replace('<table>', `<table style="table-layout:fixed"><colgroup><col style="width:34px"><col><col style="width:110px">${days.map(() => '<col style="width:58px">').join('')}<col style="width:62px"></colgroup>`);   // عرض ثابت: اسم الممول ياخد الباقي، والتقسيم على الصفحات يطلع مظبوط
@@ -12294,11 +12389,13 @@ async function rtFetch(from, to) {
   const [r] = await Promise.all([db.rpc('rating_data', { p_from: from, p_to: to }), reg ? fetchWorkHours().catch(() => {}) : null, pmLoadDays(from, to).catch(() => {})]);
   if (r.error) { if (sqlMissing(r.error) || /rating_data/.test(r.error.message || '')) rtReady = false; else showToast('خطأ: ' + r.error.message); return null; }
   rtReady = true;
-  // متابعة منظومة الساب بتدخل في الإنجاز كإجراء وزنه ٢ لكل يوم متابعة: بتتحسب يوم ما المحاسب يخلّص كل ممولينه، ومتأخرة لو بعد الساعة ٧
-  const sp = await db.rpc('sap_rating', { p_from: from, p_to: to });
+  // متابعة منظومة الساب بتدخل في الإنجاز كإجراء وزنه ٢ لكل يوم متابعة: بتتحسب يوم ما المحاسب يخلّص كل ممولينه، ومتأخرة لو بعد الميعاد.
+  // sap_rating2 (sql/sap-move.sql): الممول اللي اتحوّل لحد تاني مابيتحسبش للمحاسب الأصلي، وبيتحسب للي استلمه (k = mv، وميعاده ٦ مساءً)
+  let sp = await db.rpc('sap_rating2', { p_from: from, p_to: to });
+  if (sp.error || !Array.isArray(sp.data)) sp = await db.rpc('sap_rating', { p_from: from, p_to: to });
   if (!sp.error && Array.isArray(sp.data)) r.data.tasks = [...(r.data.tasks || []), ...sp.data.map(x => {
     const full = +x.done >= +x.n && +x.n > 0, last = String(x.last || '');
-    return { id: `SAP-${x.d}-${x.who}`, title: SAP_PROC, who: x.who, created: x.d, due: x.d, done: full ? last.slice(0, 10) : null, sap: true, late: full && last > `${x.d}T${SAP_DEADLINE}` };
+    return { id: `SAP-${x.d}-${x.who}${x.k ? '-' + x.k : ''}`, title: SAP_PROC, who: x.who, created: x.d, due: x.d, done: full ? last.slice(0, 10) : null, sap: true, late: full && last > `${x.d}T${x.dl || sapDl(x.d)}` };
   })];
   return r.data;
 }
@@ -12909,6 +13006,7 @@ const SQL_CHECKS = [
   ['service-offers.sql', 'عروض الخدمات', ['tbl:service_offers']],
   ['service-plan.sql', 'خطة الخدمات', ['col:service_offers.plan_year', 'col:billing_service_types.description']],
   ['sap-check.sql', 'متابعة الساب', ['tbl:sap_checks', 'tbl:sap_check_items', 'fn:sap_files']],
+  ['sap-move.sql', 'مواعيد متابعة الساب والتحويل وخصم عدم المتابعة', ['tbl:sap_moves', 'tbl:sap_replies', 'col:sap_check_items.first_at', 'fn:sap_move', 'fn:sap_pen_days', 'fn:sap_rating2', 'trg:sap_item_guard']],
   ['taxpayer-files.sql', 'ملفات الممولين', ['tbl:taxpayer_files', 'tbl:taxpayer_secrets', 'trg:tps_guard']],
   ['status.sql', 'شاشة حالة النظام', ['fn:app_schema_status', 'fn:app_schema_dump']],
   ['secret-log.sql', 'سجل إظهار ونسخ الباسوردات', ['tbl:secret_views', 'fn:log_secret_view']],
