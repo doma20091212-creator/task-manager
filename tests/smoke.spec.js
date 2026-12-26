@@ -1376,11 +1376,41 @@ test('توزيع المسؤولية: الشاشة والمهمة الجديدة 
   await page.evaluate(() => openForm()); await page.waitForTimeout(200);
   await page.locator('#client').evaluate(s => { s.value = 'ممول تجريبي'; s.dispatchEvent(new Event('change')); });
   await expect(page.locator('#assignee')).toHaveValue('محاسب تجريبي'); await expect(page.locator('#reviewer')).toHaveValue('المدير العام');
-  await page.evaluate(() => { closeForm(); epOpen('ex-1'); });
+  // التنبيه لما المحاسب يتغيّر: يرجّع المسؤول، أو يكمّل باختياره من غير ما يظهر تاني. وفي الالتزامات المقارنة بمسؤولها
+  const warn = page.locator('#respWarn'); await expect(warn).toBeHidden();
+  await page.locator('#assignee').selectOption('المدير العام'); await expect(warn).toContainText('المحاسب المسؤول عن ممول تجريبي هو «محاسب تجريبي»');
+  await warn.getByRole('button', { name: 'رجّع' }).click(); await expect(page.locator('#assignee')).toHaveValue('محاسب تجريبي'); await expect(warn).toBeHidden();
+  await page.locator('#assignee').selectOption('المدير العام'); await page.evaluate(() => saveTask({ preventDefault() {} })); await expect(warn).toBeVisible();
+  await warn.getByRole('button', { name: 'كمّل' }).click(); await expect(warn).toBeHidden(); await expect(page.locator('#assignee')).toHaveValue('المدير العام');
+  await page.evaluate(() => { const a = document.getElementById('assignee'); a.value = 'محاسب تجريبي'; respHand(a); const c = document.getElementById('category'); c.value = 'الالتزامات الضريبية'; categoryChange(); });
+  await expect(warn).toContainText('مسؤول الالتزامات الضريبية عن ممول تجريبي هو «المدير العام»');
+  // ملف الممول: الخانة بتتعدّل فيه، وتعديل الملف بيعرض الاسم بس
+  await page.evaluate(() => { closeForm(); chartSel = 'c:1'; navigateTo('chart-accounts'); });
+  await expect(page.locator('#chartDetail .rf [data-k="acc"]')).toHaveValue('محاسب تجريبي');
+  const box = page.locator('#chartDetail .rf'); await expect(box.getByRole('button', { name: 'حفظ' })).toBeDisabled();
+  await box.locator('[data-k="rev"]').selectOption('محاسب تجريبي'); await box.getByRole('button', { name: 'حفظ' }).click();
+  await expect(page.locator('#toast, .toast').first()).toContainText('المراجع لازم يكون شخص تاني'); await box.getByRole('button', { name: 'تراجع' }).click();
+  await box.locator('[data-k="edata"]').selectOption('u-gm'); await box.getByRole('button', { name: 'حفظ' }).click();
+  await expect.poll(() => page.evaluate(() => localStorage.getItem('__mock_resp_sent'))).toBe(JSON.stringify({ office: {}, rows: [{ id: '1', edata: 'u-gm' }] }));
+  await page.evaluate(() => openTpfForm('TPF-1')); await expect(page.locator('#tpf_accountant')).toHaveCount(0); await expect(page.locator('#tpfForm [data-resp="acc"]')).toBeDisabled();
+  await page.locator('#tpfForm').getByRole('button', { name: 'تعديل من خانة المسؤولين' }).click(); await expect(page.locator('#respModal')).toContainText('المسؤولين عن ممول تجريبي');
+  await page.evaluate(() => { ['respModal', 'tpfForm'].forEach(i => document.getElementById(i).remove()); epOpen('ex-1'); });
   await expect(page.locator('#epForm')).toContainText('المرحلة الحالية');
   await page.locator('#ep_a_comm').selectOption('المدير العام'); await page.locator('#epForm').getByRole('button', { name: 'حفظ' }).click();
   await expect(page.locator('#toast, .toast').first()).toContainText('المراجع لازم يكون شخص تاني');      // نفس الشخص محاسب ومراجع
   expect(await page.evaluate(() => ecKeep({ exam: { people: { main: ['a', 'b'] } } }, {}).people.main[0])).toBe('a');      // التوزيع مايضيعش لما المهمة تتعدّل
+  expect(errors).toEqual([]);
+});
+test('تقرير المسؤولين عن الممولين: العدد لكل موظف والفلتر والمعاينة، وللمدير العام بس', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('__mock_resp', JSON.stringify({ roles: [{ id: '*', role: 'edata', user: 'u-w1' }, { id: '*', role: 'rev', user: 'u-gm' }], pw: 0, people: [{ id: '1', acc: 'محاسب تجريبي', rev: 'المدير العام' }] })));
+  const errors = await openApp(page, 'gm');
+  await page.evaluate(() => navigateTo('resp-report'));
+  expect(await page.evaluate(() => [rqSum(rqAll()).map(e => [e.n, ...e.c]), rqMiss(rqAll())])).toEqual([[['محاسب تجريبي', 1, 1, 0, 0], ['المدير العام', 0, 0, 0, 1]], [0, 0, 1, 0]]);
+  const list = page.locator('#rqList'); await expect(list).toContainText('ممول تجريبي'); await expect(list).toContainText('لم يتحدد');
+  await page.getByLabel('الموظف').selectOption('المدير العام'); await expect(list.locator('tbody tr')).toHaveCount(1);
+  await page.getByLabel('الدور').selectOption('acc'); await expect(list).toContainText('مفيش ممولين');
+  await page.getByLabel('الدور').selectOption(''); await page.getByRole('button', { name: 'معاينة' }).click(); await expect(page.locator('#rpPreview')).toContainText('المسؤولين عن الممولين — المدير العام');
+  expect(await page.evaluate(() => { currentUser = { ...currentUser, is_gm: false, role: 'worker' }; return routeAllowed('resp-report'); })).toBe(false);
   expect(errors).toEqual([]);
 });
 
