@@ -9,6 +9,7 @@
 --   • التأخير بيتحسب بعد خصم مدة دخول المكتب وفتح الجهاز (⚙ المواعيد). في ديسمبر 2026 بيتخصم بالدقيقة، ومن 1/1/2027 حسب جدول اللائحة.
 --   • بعد الاعتماد: الموظف يسجّل «تم الاطلاع»، وبعدها التحويل، وبعدها يأكد «تم الاستلام». كل خطوة بتتسجّل بوقتها.
 --   • «انخفض دخلك»: الإجراءات المتأخرة ومكافآتها، والباقي من مكافأة التقييم. للعرض بس، ومش داخل في الصافي.
+--   • «خصم عدم متابعة الساب» (sql/sap-move.sql): بيظهر هنا مع الجزاءات لو الملف ده اتشغّل، ويدخل جوه حد الـ5 أيام.
 -- لو اتشغّل regulation.sql تاني بعد كده، شغّل الملف ده بعده.
 
 do $$ begin
@@ -20,8 +21,8 @@ create table if not exists public.pay_people (user_id text primary key, hire_dat
 create table if not exists public.pay_penalties (
   user_id text not null,
   day     date not null,
-  grp     text not null check (grp in ('late', 'early', 'absent')),
-  kind    text not null check (kind in ('late', 'late60', 'early', 'absent')),
+  grp     text not null check (grp in ('late', 'early', 'absent', 'sap')),
+  kind    text not null check (kind in ('late', 'late60', 'early', 'absent', 'sap')),
   mins    int  not null default 0,
   step    int  not null,
   days    numeric(4,2) not null,          -- الجزاء بالأيام، وصفر = إنذار
@@ -164,19 +165,24 @@ end $$;
 create or replace function public.pay_events(p_user text, p_from date, p_to date)
 returns table (day date, grp text, kind text, mins int, step int, days numeric, status text, note text, by_name text, at timestamptz)
 language plpgsql stable security definer set search_path = public as $$
-declare r record; c pay_penalties; last jsonb := '{}'::jsonb; n int;
-  tbl constant jsonb := '{"late":[0,0.25,0.5,1],"late60":[0.25,0.5,1,2],"early":[0,0.25,0.5,1],"absent":[0,0.5,1,2]}'::jsonb;
+declare r record; c pay_penalties; last jsonb := '{}'::jsonb; n int; q text;
+  tbl constant jsonb := '{"late":[0,0.25,0.5,1],"late60":[0.25,0.5,1,2],"early":[0,0.25,0.5,1],"absent":[0,0.5,1,2],"sap":[1,1.5,2,2]}'::jsonb;
 begin
   if p_to < pay_start() then return; end if;
-  for r in select x.d, x.g, x.k, x.m from pay_days(p_user, pay_start(), p_to) z
-             cross join lateral (values (z.day, 'absent', 'absent', 0, z.st = 'absent' and extract(dow from z.day) <> 5),
-                                        (z.day, 'late', case when z.late > 60 then 'late60' else 'late' end, z.late, z.late > 0),
-                                        (z.day, 'early', 'early', z.early, z.early > 0)) x(d, g, k, m, ok) where x.ok order by x.d, x.g desc loop
+  q := 'select x.d, x.g, x.k, x.m, null::text rp from pay_days($1, pay_start(), $2) z
+          cross join lateral (values (z.day, ''absent'', ''absent'', 0, z.st = ''absent'' and extract(dow from z.day) <> 5),
+                                     (z.day, ''late'', case when z.late > 60 then ''late60'' else ''late'' end, z.late, z.late > 0),
+                                     (z.day, ''early'', ''early'', z.early, z.early > 0)) x(d, g, k, m, ok) where x.ok';
+  -- خصم عدم متابعة الساب (sql/sap-move.sql): m = عدد الممولين اللي فضلوا بعد الميعاد، وrp = رد الموظف
+  if to_regprocedure('public.sap_pen_days(text,date,date)') is not null then
+    q := q || ' union all select s.day, ''sap'', ''sap'', s.files, s.reply from sap_pen_days($1, pay_start(), $2) s';
+  end if;
+  for r in execute q || ' order by 1, 2 desc' using p_user, p_to loop
     select * into c from pay_penalties q where q.user_id = p_user and q.day = r.d and q.grp = r.g and q.kind = r.k;   -- لو الحضور اتعدّل والنوع اتغيّر، القرار القديم مايمشيش
     n := case when (last->r.k->>'d')::date + interval '6 months' >= r.d then least(4, (last->r.k->>'n')::int + 1) else 1 end;
     n := least(n, coalesce(c.step, n));      -- اللي الموظف اتبلّغ بيه مايزيدش، ويقل لو مخالفة قبله اتعفى منها
     day := r.d; grp := r.g; kind := r.k; mins := r.m; step := n; days := (tbl->r.k->>(n - 1))::numeric;
-    status := coalesce(c.status, 'wait'); note := c.note; at := c.at; by_name := (select u.name from app_users u where u.id::text = c.by_user);
+    status := coalesce(c.status, 'wait'); note := coalesce(c.note, r.rp); at := c.at; by_name := (select u.name from app_users u where u.id::text = c.by_user);
     if status <> 'waive' then last := last || jsonb_build_object(r.k, jsonb_build_object('d', r.d, 'n', n)); end if;
     if r.d >= p_from then return next; end if;
   end loop;
@@ -209,11 +215,12 @@ language sql stable security definer set search_path = public as $$
 create or replace function public.pay_data(p_user text, p_month text, p_base numeric, p_slip text, p_fix int) returns jsonb
 language plpgsql stable security definer set search_path = public as $$
 declare a date := (p_month || '-01')::date; b date := least((a + interval '1 month - 1 day')::date, reg_day()); v numeric := coalesce(p_base, 0) / 30.0; used numeric := 0; x numeric;
-  mi int := 0; mr numeric := 0; h date := pay_hire(p_user); pre int := 0; r record; ev jsonb := '[]'::jsonb; lt numeric := 0; pn numeric := 0; un jsonb; ln int; dd jsonb;
+  mi int := 0; mr numeric := 0; h date := pay_hire(p_user); pre int := 0; r record; ev jsonb := '[]'::jsonb; lt numeric := 0; pn numeric := 0; sp numeric := 0; un jsonb; ln int; dd jsonb;
 begin
   for r in select * from pay_events(p_user, a, b) loop
     x := case when r.status = 'ok' then least(r.days, 5 - used) else 0 end; used := used + x;
-    if r.grp = 'absent' then pn := pn + round(x * v, 2); else lt := lt + round(x * v, 2); end if;
+    if r.grp in ('absent', 'sap') then pn := pn + round(x * v, 2); else lt := lt + round(x * v, 2); end if;      -- خصم الساب بيدخل مع الجزاءات (penalty_deduction)
+    if r.grp = 'sap' then sp := sp + round(x * v, 2); end if;
     ev := ev || jsonb_build_object('d', r.day, 'g', r.grp, 'k', r.kind, 'm', r.mins, 'n', r.step, 'x', r.days, 's', r.status, 'note', r.note, 'by', r.by_name, 'at', r.at, 'amt', round(x * v, 2), 'cap', r.status = 'ok' and x < r.days);
   end loop;
   -- قبل 1/1/2027 مفيش جزاءات: التأخير بالدقيقة بس
@@ -228,7 +235,7 @@ begin
   select coalesce(jsonb_agg(z.day order by z.day), '[]'::jsonb) into un from pay_days(p_user, a, b) z where z.st = 'leave' and pay_unpaid(p_user, z.day);
   ln := coalesce(p_fix, jsonb_array_length(un));
   return jsonb_build_object('days', dd, 'ev', ev, 'unpaid', un, 'miss', pay_missed(p_user, p_month), 'bal', pay_leave_json(p_user, b),
-    'tot', jsonb_build_object('late', lt, 'pen', pn, 'ln', ln, 'leave', round((ln + pre) * v, 2), 'pre', pre, 'lm', mi, 'lr', mr),
+    'tot', jsonb_build_object('late', lt, 'pen', pn, 'sap', sp, 'ln', ln, 'leave', round((ln + pre) * v, 2), 'pre', pre, 'lm', mi, 'lr', mr),
     'bon', (select coalesce(jsonb_agg(jsonb_build_object('k', case when j->>'base_amount' is not null then 'proc' else coalesce(j->>'pay_kind', 'other') end, 'r', j->>'reason', 'n', j->>'notes', 'a', (j->>'amount')::numeric)), '[]'::jsonb)
               from (select to_jsonb(q) j from achievement_bonuses q where q.employee_id::text = p_user) q
              where j->>'status' in ('approved', 'paid') and (j->>'payroll_id' = p_slip or (coalesce(j->>'payroll_id', '') = '' and left(j->>'award_date', 7) = p_month))));
@@ -379,10 +386,12 @@ begin
   if p_do <> 'wait' then
     insert into pay_penalties(user_id, day, grp, kind, mins, step, days, status, note, by_user) values (p_user, p_day, p_grp, e.kind, e.mins, e.step, e.days, p_do, r, me);
   end if;
-  w := case e.kind when 'absent' then 'غياب بدون إذن' when 'early' then 'انصراف مبكر ' || e.mins || ' دقيقة بدون إذن' else 'تأخير ' || e.mins || ' دقيقة بدون إذن' end || ' يوم ' || p_day;
+  w := case e.kind when 'absent' then 'غياب بدون إذن' when 'early' then 'انصراف مبكر ' || e.mins || ' دقيقة بدون إذن'
+         when 'sap' then 'عدم إنجاز متابعة منظومة الساب في موعدها (' || e.mins || ' ممول)' else 'تأخير ' || e.mins || ' دقيقة بدون إذن' end || ' يوم ' || p_day;
   if p_do = 'ok' and old.status is distinct from 'ok' then
-    perform reg_tell(me, p_user, w || ': ' || case e.days when 0 then 'إنذار' when 0.25 then 'خصم أجر ربع يوم' when 0.5 then 'خصم أجر نصف يوم' when 1 then 'خصم أجر يوم' else 'خصم أجر يومين' end
-      || ' حسب جدول الجزاءات في اللائحة. لك أن تتظلم إلى المدير العام خلال 7 أيام.');
+    perform reg_tell(me, p_user, w || ': ' || case when e.kind = 'sap' then 'خصم عدم متابعة الساب، ' else '' end
+      || case e.days when 0 then 'إنذار' when 0.25 then 'خصم أجر ربع يوم' when 0.5 then 'خصم أجر نصف يوم' when 1 then 'خصم أجر يوم' when 1.5 then 'خصم أجر يوم ونصف' else 'خصم أجر يومين' end
+      || case when e.kind = 'sap' then ' حسب جدول الجزاءات في اللائحة.' else ' حسب جدول الجزاءات في اللائحة. لك أن تتظلم إلى المدير العام خلال 7 أيام.' end);
   elsif p_do <> 'ok' and old.status = 'ok' then perform reg_tell(me, p_user, w || ': اتلغى الجزاء.');
   end if;
   update hr_payslips set pay_calc = -1 where employee_id::text = p_user and month::text = mo and status::text = 'draft';
