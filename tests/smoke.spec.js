@@ -1688,3 +1688,69 @@ test('الرسائل: التنبيه بيفضل، والصوت مرة واحدة
   await expect(page.locator('#msTools')).toContainText('الصوت مقفول');
   expect(errors).toEqual([]);
 });
+
+/* ── تقرير الساعات: أثر الشغل والوقت المهدر ── */
+const WD = '2026-12-22', wAt = t => `${WD}T${t}:00+02:00`;      // يوم تلات، دوام من 10 لـ 6
+const hoursSet = (page, trail) => page.addInitScript(([d, tr, n]) => {
+  localStorage.setItem('__mock_tables', JSON.stringify({ notifications: n,
+    hr_attendance_log: [{ id: 'A1', employee_id: 'u-w1', work_date: d, status: 'present', check_in: '10:00', check_out: '18:00' }],
+    daily_work_logs: [{ id: 'D1', employee_id: 'u-w1', employee_name: 'محاسب تجريبي', work_date: d, work_type: 'اتصالات', time_from: '13:00', time_to: '14:00', minutes: 60 }] }));
+  localStorage.setItem('__mock_hw', JSON.stringify({ mode: 'office', from: '2026-01-01', day: '2026-12-27', window: 10, a: 600, b: 660, sec: 620 * 60, open: false, next: 650, required: true, logged: false }));
+  if (tr) localStorage.setItem('__mock_trail', JSON.stringify(tr));
+}, [WD, trail, [
+  { id: 'N1', action_type: 'user', title: 'تعديل بيانات ممول', details: 'ممول تجريبي — الخانات: النشاط', actor_id: 'u-w1', actor_name: 'محاسب تجريبي', created_at: wAt('11:10') },
+  { id: 'N2', action_type: 'add', title: 'مهام دورية جديدة', details: 'نزلت 3 مهمة', actor_id: 'u-w1', actor_name: 'محاسب تجريبي', created_at: wAt('15:30') },
+  { id: 'N3', action_type: 'edit', title: 'تعديل إجراء', details: 'x', actor_id: 'u-w1', actor_name: 'محاسب تجريبي (بواسطة المدير العام)', created_at: wAt('16:30') }]]);
+const TRAIL = (from = WD) => ({ from, rows: [
+  { u: 'u-w1', at: wAt('10:10'), s: 600, k: 'open', t: 'فتح مهمة', d: '1 — ممول تجريبي | إقرار', id: 't-1' },
+  { u: 'u-w1', at: wAt('10:20'), s: 600, k: 'open', t: 'فتح مهمة', d: '1 — ممول تجريبي | إقرار', id: 't-1' },
+  { u: 'u-w1', at: wAt('11:20'), s: 0, k: 'save', t: 'متابعة الساب', d: 'أ', id: null }, { u: 'u-w1', at: wAt('11:25'), s: 0, k: 'save', t: 'متابعة الساب', d: 'ب', id: null }] });
+const hoursOf = page => page.evaluate(async d => { hrsF = { from: d, to: d, emp: '' }; navigateTo('rep-hours'); await hrsLoad(); const x = hrsDay(users.find(u => u.id === 'u-w1'), d); return { w: x.waste, reg: x.slots.filter(s => s.reg).map(s => s.h / 60), waste: x.slots.map(s => s.waste.reduce((t, y) => t + y[1] - y[0], 0)), texts: x.ev.map(e => e.text) }; }, WD);
+
+test('تقرير الساعات: الوقت المهدر في الساعة واليوم، وأي حفظ بيحسب الساعة', async ({ page }) => {
+  await hoursSet(page, TRAIL()); const errors = await openApp(page, 'gm'), x = await hoursOf(page);
+  expect(x.w.list).toEqual([[620, 670], [685, 720], [730, 780], [840, 900], [910, 1020], [1030, 1080]]);      // 10:20–11:10، 11:25–1، 2–6 ناقص 10 دقايق الساعة 12 و3 و5
+  expect(x.w).toMatchObject({ min: 355, span: 450, hand: 60 });
+  expect(x.waste).toEqual([40, 45, 50, 0, 60, 50, 60, 50]);
+  expect(x.reg).toEqual([10, 11, 13]);                                  // 10 = 20 دقيقة شغل على مهمة مفتوحة. مش تسجيل: والمهام اللي نزلت لوحدها، وشغل المدير بحساب الموظف
+  expect(x.texts).toContain('فتح مهمة: 1 — ممول تجريبي | إقرار (20 د)');
+  expect(x.texts).toContain('متابعة الساب: 2 ممولين — أ، ب');
+  await expect(page.locator('#mainContent')).toContainText('الوقت المهدر');
+  await expect(page.locator('#mainContent')).toContainText('79%');
+  expect(await page.evaluate(() => [hrsNoPray(715, 735), hrsNoPray(722, 728), hrsNoPray(600, 660)])).toEqual([[[715, 720], [730, 735]], [], [[600, 660]]]);
+  await page.evaluate(t => localStorage.setItem('__mock_trail', t), JSON.stringify({ from: WD, rows: [{ ...TRAIL().rows[0], s: 120 }] }));
+  expect((await hoursOf(page)).reg).toEqual([11, 13]);                  // فتح دقيقتين بس مش تسجيل
+  expect(errors).toEqual([]);
+});
+test('تقرير الساعات: من غير ملف SQL أو قبل يوم البداية مفيش وقت مهدر بالغلط', async ({ page }) => {
+  await hoursSet(page, null); const errors = await openApp(page, 'gm');
+  expect((await hoursOf(page)).w).toBeNull(); await expect(page.locator('#mainContent')).toContainText('work-trail.sql');
+  await page.evaluate(t => localStorage.setItem('__mock_trail', t), JSON.stringify(TRAIL('2026-12-23')));
+  expect((await hoursOf(page)).w).toBeNull(); await expect(page.locator('#mainContent')).toContainText('بيتحسب من يوم');
+  expect(errors).toEqual([]);
+});
+test('أثر الشغل: فتح المهمة بيتسجل بمدته، والتوقف عن الشغل مش محسوب', async ({ page }) => {
+  await page.clock.install(); const errors = await openApp(page, 'worker'), log = () => page.evaluate(() => JSON.parse(localStorage.getItem('__mock_work') || '[]').filter(x => x.p_kind === 'open'));
+  await page.evaluate(() => openStagesModal('t-1')); await expect(page.locator('#stagesModal')).toBeVisible();
+  await page.clock.runFor(60000); await page.locator('#newStageNotes').fill('x');      // دقيقة شغل، وبعدها ساب الجهاز 20 دقيقة
+  await page.clock.runFor(1200000);
+  let l = await log(); expect(l.length).toBe(1); expect(l[0]).toMatchObject({ p_title: 'فتح مهمة', p_task: 't-1' });
+  expect(l[0].p_secs).toBeGreaterThanOrEqual(59); expect(l[0].p_secs).toBeLessThan(90); expect(l[0].p_ago).toBeGreaterThan(290);
+  await page.locator('#newStageNotes').fill('y'); await page.clock.runFor(30000); await page.evaluate(() => closeStagesModal()); await page.clock.runFor(10000);
+  l = await log(); expect(l.length).toBe(2); expect(l[1].p_secs).toBeLessThan(45);
+  expect(errors).toEqual([]);
+});
+test('أثر الشغل: المدير العام مش بيتسجل عليه حاجة', async ({ page }) => {
+  await openApp(page, 'gm'); await page.evaluate(async () => { openStagesModal('t-1'); await logWork('x', 'y'); wtNow && (wtNow.start -= 60000); closeStagesModal(); wtTick(); });
+  expect(await page.evaluate(() => localStorage.getItem('__mock_work'))).toBeNull();
+});
+test('أثر الشغل: استكمال البيانات بيتسجل بأسماء الخانات، وبيحسب الساعة في الشريط', async ({ page }) => {
+  await jobsSet(page, [{ id: 1, kind: 'client', rec_id: '1', title: 'ممول تجريبي', must: ['activity_start'], opt: ['email'], user_id: 'u-w1', user_name: 'محاسب تجريبي', due: '2027-01-10', note: '', status: 'open' }]);
+  await page.addInitScript(() => { const day = new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Cairo' }).format(new Date()); localStorage.setItem('__mock_hw', JSON.stringify({ mode: 'office', from: '2026-01-01', day, window: 10, a: 600, b: 660, sec: 652 * 60, open: true, next: 660, required: true, logged: false })); });
+  const errors = await openApp(page, 'worker'); await expect(page.locator('#hwBar')).toContainText('سجّل شغل الساعة');
+  await page.evaluate(() => { const j = dqMyJobs()[0]; return dqJobOpen(+j.id); });
+  await page.locator('#dqJobM [data-f="activity_start"]').fill('2020-01-01'); await page.locator('#dqJobGo').click();
+  await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('__mock_work') || '[]').find(x => x.p_kind === 'save'))).toMatchObject({ p_title: 'استكمال بيانات' });
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('__mock_work')).find(x => x.p_kind === 'save').p_details)).toMatch(/^ممول تجريبي — الخانات: [^،]+$/);
+  await expect(page.locator('#hwBar')).toContainText('اتسجّل شغل الساعة'); expect(errors).toEqual([]);
+});
