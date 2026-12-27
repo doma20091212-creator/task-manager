@@ -1441,7 +1441,7 @@ test('متابعة الاستكمال: المتبقي هو نفس عدد الو�
 test('متابعة الاستكمال: من غير ملف SQL العدد بيظهر ومعاه زرار نسخ الكود، والموظف مابيشوفهاش', async ({ page, browser }) => {
   await cardSet(page, { activity: 'تجارة' });
   let errors = await openApp(page, 'gm'); await page.evaluate(() => { tcdMode = 'fill'; navigateTo('taxpayer-card'); });
-  await expect(page.locator('#cfBox')).toContainText('تسجيل التواريخ لسه مش متفعّل'); await expect(page.locator('#cfBox').getByRole('button', { name: /نسخ الكود/ })).toBeVisible(); expect(errors).toEqual([]);
+  await expect(page.locator('#cfBox')).toContainText('تسجيل التواريخ لسه مش متفعّل'); await expect(page.locator('#cfBox').getByRole('button', { name: /نسخ الكود/ })).toHaveCount(2); expect(errors).toEqual([]);
   const p2 = await browser.newPage(); await cardSet(p2, { activity: 'تجارة' }); errors = await openApp(p2, 'worker');
   expect(await p2.evaluate(() => [routeAllowed('rep-fill'), routeAllowed('taxpayer-card')])).toEqual([false, true]);
   await p2.evaluate(() => { tcdMode = 'fill'; navigateTo('taxpayer-card'); }); await expect(p2.locator('.tcdoc')).toBeVisible();
@@ -1468,7 +1468,7 @@ test('الجمعة عطلة: ملخص كل ساعة والتقرير اليوم�
 });
 
 /* ── الموظف بيشوف ممولينه بس في كل تقرير ── */
-test('ممولين الموظف: التقارير والقوايم بتعرض ممولينه بس، والمدير العام وصلاحية «يشوف كل الممولين» بيشوفوا الكل', async ({ page, browser }) => {
+test('ممولين الموظف: التقارير والقوايم بتعرض ممولينه بس، والمدير العام ومسؤول الأرشيف بيشوفوا الكل', async ({ page, browser }) => {
   const seed = () => {
     currentUser.acts = { ...defaultActs(currentUser), 'tasks-all': 'v', dashboard: 'v', 'tasks-today': 'v', completed: 'v', reports: 'v', 'clients-data': 'v' };
     const t0 = tasks[0], mk = (id, client, who) => ({ ...t0, id, client, assignee: who, reviewer: '', status: 'قيد التنفيذ' });
@@ -1487,8 +1487,8 @@ test('ممولين الموظف: التقارير والقوايم بتعرض م
   // المراجع في ملف الممول بيشوفه برضه
   await page.evaluate(() => { tpfFiles = tpfFiles.map(f => f.id === 'TPF-2' ? { ...f, reviewer: 'محاسب تجريبي' } : f); });
   expect(await page.evaluate(() => myTp('ممول غريب'))).toBe(true);
-  // صلاحية «يشوف كل الممولين»
-  await page.evaluate(() => { tpfFiles = tpfFiles.map(f => f.id === 'TPF-2' ? { ...f, reviewer: '' } : f); currentUser.acts = { ...currentUser.acts, 'all-clients': 'v' }; });
+  // مسؤول الأرشيف وبيانات الممول الإلكترونية (صلاحية «يشوف كل الممولين» القديمة اتلغت)
+  await page.evaluate(() => { tpfFiles = tpfFiles.map(f => f.id === 'TPF-2' ? { ...f, reviewer: '' } : f); resp = { ready: true, roles: [{ id: '*', role: 'edata', user: String(currentUser.id) }], people: [], pw: 0 }; });
   r = await peek(); expect(r.all).toContain('t-other'); expect(r.other).toBe(true); expect(r.clients.length).toBe(2);
   expect(errors).toEqual([]);
   // المدير العام بيشوف الكل
@@ -1615,5 +1615,47 @@ test('متابعة الساب: بعد الميعاد المحاسب مايعلّ
   await page.locator('#sapRp0').fill('كنت في مأمورية');
   await page.getByRole('button', { name: 'إرسال الرد' }).click();
   expect(await page.evaluate(() => (window.__rpc || []).filter(x => x[0] === 'sap_reply').map(x => x[1]))).toEqual([{ p_day: '2027-01-02', p_text: 'كنت في مأمورية' }]);
+  expect(errors).toEqual([]);
+});
+
+test('مواعيد الاستكمال: الموظف في الميعاد بس، والمدير يغيّر الميعاد ويفتحله ساعة', async ({ page }) => {
+  const seed = (from, to, always = '') => page.addInitScript(([w]) => { localStorage.setItem('__mock_card', '{"activity":"تجارة"}'); if (!localStorage.getItem('__mock_win')) localStorage.setItem('__mock_win', w); }, [JSON.stringify({ from, to, always, open: {} })]);
+  await page.clock.setFixedTime(new Date('2027-01-03T11:20:00Z'));      // الأحد 1:20 الضهر بتوقيت القاهرة
+  await seed('15:00', '16:00');
+  const errors = await openApp(page, 'worker'), go = async t => { await page.clock.setFixedTime(new Date(t)); await page.evaluate(() => navigateTo('taxpayer-card')); };
+  await go('2027-01-03T11:20:00Z');
+  await expect(page.locator('.cw-b')).toContainText('بيفتح النهارده من 3:00 م لحد 4:00 م');
+  await expect(page.locator('.tcd-sheet .miss[data-f]').first()).toHaveText('ناقص');
+  expect(await page.evaluate(() => { tcdForm('1'); exForm('1'); return document.querySelectorAll('#tcdForm, #exForm').length; })).toBe(0);
+  await go('2027-01-03T13:25:00Z');
+  await expect(page.locator('.cw-b.on')).toContainText('باقي 35 دقيقة');
+  await expect(page.locator('.tcd-sheet .miss[data-f]').first()).toHaveText('استكمال');
+  expect(await page.evaluate(() => { tcdForm('1'); const n = document.querySelectorAll('#tcdForm').length; document.getElementById('tcdForm').remove(); return n; })).toBe(1);
+  await go('2027-01-03T14:00:00Z'); await expect(page.locator('.cw-b')).toContainText('ميعاد النهارده خلص');
+  await go('2027-01-08T13:25:00Z'); await expect(page.locator('.cw-b')).toContainText('الجمعة');
+  // مسؤول الأرشيف: دايمًا، ومن غير شريط
+  await page.evaluate(() => { cw.always = 'u-w1'; navigateTo('taxpayer-card'); }); await expect(page.locator('.tcd-sheet')).toBeVisible(); await expect(page.locator('.cw-b')).toHaveCount(0);
+  // المدير العام
+  await page.evaluate(() => { localStorage.setItem('haa_session_v3', JSON.stringify({ id: 'u-gm', token: 'test' })); });
+  await page.addInitScript(() => { localStorage.setItem('haa_session_v3', JSON.stringify({ id: 'u-gm', token: 'test' })); localStorage.setItem('__mock_role', 'gm'); });
+  await page.clock.setFixedTime(new Date('2027-01-03T11:20:00Z')); await page.reload(); await expect(page.locator('#appShell')).toHaveClass(/active/);
+  await page.evaluate(() => { tcdMode = 'fill'; navigateTo('taxpayer-card'); });
+  await page.getByRole('button', { name: 'افتحله ساعة' }).click();
+  await expect(page.locator('.cw-p')).toContainText('فتحتله لحد 2:20 م');
+  await page.locator('#cwFrom').fill('11:00'); await page.locator('#cwTo').fill('12:00'); await page.getByRole('button', { name: 'حفظ الميعاد' }).click();
+  await expect(page.locator('.cw-p')).toContainText('11:00 ص لحد 12:00 م');
+  expect(errors).toEqual([]);
+});
+
+test('كل موظف بممولينه: مهمة عند ممول زميله مابتفتحش بيانات الممول، ومسؤول الأرشيف بيشوف الكل', async ({ page }) => {
+  const errors = await openApp(page, 'worker');
+  const r = await page.evaluate(() => {
+    const mk = (id, n) => ({ id, name: n }); tpClients = [mk('1', 'بتاعي'), mk('2', 'بتاع زميلي')]; billingClients = tpClients; currentUser.acts = { 'all-clients': 'v', reports: 'v' };
+    tpfFiles = [{ id: 'A', client_id: '1', accountant: currentUser.name }, { id: 'B', client_id: '2', accountant: 'زميل' }];
+    tasks = ['بتاعي', 'بتاع زميلي'].map((c, i) => ({ id: 'x' + i, client: c, assignee: currentUser.name, status: 'جديد' }));
+    const see = () => [rxRel().map(c => c.id).join(), tpMine().map(c => c.id).join(), myBC().map(c => c.id).join(), tpTasks().length];
+    const a = see(); resp = { ready: true, roles: [{ id: '*', role: 'edata', user: String(currentUser.id) }], people: [], pw: 0 }; return [a, see()];
+  });
+  expect(r).toEqual([['1', '1', '1', 2], ['1,2', '1,2', '1,2', 2]]);
   expect(errors).toEqual([]);
 });

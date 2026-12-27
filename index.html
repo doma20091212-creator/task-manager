@@ -1465,6 +1465,9 @@ td,.stat .num{font-variant-numeric:tabular-nums}
 @media print{.rv{border:0;padding:0}.rv .tw{overflow:visible}.rv .rt{min-width:0}.rv .lh,.rv .ft{grid-template-columns:1fr auto 1fr}.rv .ft{grid-template-columns:1fr 360px}}
 :is(.mrep,#pdfPrintArea) .rv{border:0;font-size:13px;line-height:1.5}:is(.mrep,#pdfPrintArea) .rv .lh{padding-bottom:9px}:is(.mrep,#pdfPrintArea) .rv dl{gap:0 14px}:is(.mrep,#pdfPrintArea) .rv .tw{margin-top:8px;overflow:visible}:is(.mrep,#pdfPrintArea) .rv .rt td{height:41px}:is(.mrep,#pdfPrintArea) .rv .rt .tt td{height:36px}:is(.mrep,#pdfPrintArea) .rv .rt th{padding-block:4px!important}:is(.mrep,#pdfPrintArea) .rv .rt small{line-height:1.35}:is(.mrep,#pdfPrintArea) .rv .wd{margin-top:8px}:is(.mrep,#pdfPrintArea) .rv .ft{margin-top:10px}:is(.mrep,#pdfPrintArea) .rv .ap{padding:9px 16px}:is(.mrep,#pdfPrintArea) .rv.tight .rt td{height:34px}:is(.mrep,#pdfPrintArea) .rv.tight .rt b{font-size:12px;line-height:1.25}:is(.mrep,#pdfPrintArea) .rv.tight .rt small{font-size:10.5px;line-height:1.2}.mrep .rv{padding:2px 6px}
 /* وثيقة بيانات الممول */
+.cw-b{display:flex;gap:8px 16px;align-items:center;justify-content:space-between;flex-wrap:wrap;border-radius:12px;padding:12px 18px;margin-bottom:14px;line-height:1.7;background:#fbf0d9;border:1px solid #ecd4a0;color:#5e3a08}.cw-b.on{background:#e8f5ec;border-color:#b5dcc2;color:#124d2c}
+.cw-shut .miss[data-f]{color:#626b7a;background:none;text-decoration:none;cursor:default}
+.cw-p h2{margin-bottom:12px}.cw-r{display:flex;gap:10px 14px;align-items:center;flex-wrap:wrap;margin-bottom:12px}.cw-r label{margin:0;font-weight:400}.cw-r .sp{flex:1}.cw-r input{width:150px;margin:0}.cw-p th,.cw-p td{text-align:right}
 .tcd{display:grid;gap:14px;line-height:1.7;margin-bottom:16px}.tcd>*{min-width:0;margin:0}.tcd [hidden]{display:none!important}.tcd .mu{color:var(--muted);font-size:13px}.tcd .sp{flex:1}.tcd .miss{color:var(--red);font-weight:700}.tcd .miss[data-f]{cursor:pointer;text-decoration:underline;text-underline-offset:3px}.tcd-amb{color:var(--amber);font-weight:700}.tcd-ok{color:var(--green);font-weight:700}
 .tcd-c{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px}.tcd-c h3,#tcdForm h3{font-size:15.5px;margin:0 0 8px;font-weight:700;color:var(--strong)}.tcd-g{display:grid;grid-template-columns:1fr 1fr;gap:14px;align-items:start}
 .tcd-c dl{display:grid;grid-template-columns:138px minmax(0,1fr);margin:0;font-size:13.5px}.tcd-c dt,.tcd-c dd{margin:0;padding:7px 0;border-top:1px solid var(--line)}.tcd-c dt:first-of-type,.tcd-c dt:first-of-type+dd{border-top:0}.tcd-c dt{color:var(--muted)}.tcd-c dd{font-weight:600;overflow-wrap:anywhere}.tcd-c .need{color:var(--red);font-weight:600}
@@ -2228,7 +2231,7 @@ async function fetchTasks() {
 }
 
 async function fetchAll() {
-  await Promise.all([fetchUsers(), fetchTasks(), fetchNotifications(), fetchGuides(), fetchTaxMeta(), fetchObligations(), fetchCustomProcs(), fetchEisSet(), fetchTaxpayerFiles(), fetchResp()]);
+  await Promise.all([fetchUsers(), fetchTasks(), fetchNotifications(), fetchGuides(), fetchTaxMeta(), fetchObligations(), fetchCustomProcs(), fetchEisSet(), fetchTaxpayerFiles(), fetchResp(), cwLoad()]);
 }
 
 /* ═══════════════════ NOTIFICATION CENTER ═══════════════════ */
@@ -4386,7 +4389,7 @@ function tpfCard(f, c) {
   if (mayS && isGM()) setTimeout(() => showSecretLog(f.id), 0);
   const secRows = TPF_SECRETS.filter(([k]) => tpfSees(f, k)).map(([k, l]) => `<tr><td style="text-align:right">${l}</td><td style="direction:ltr;font-family:monospace">${tpfTrim(sec[k]) ? (tpfReveal ? esc(sec[k]) : '••••••••') : '<span class="muted">—</span>'}</td>
     <td>${tpfTrim(sec[k]) ? `<button class="btn-ghost btn-sm" title="نسخ" onclick="copyTpfSecret('${esc(f.id)}','${k}')">📋 نسخ</button>` : ''}</td></tr>`).join('');
-  const exc = f.client_id && { id: f.client_id }, exb = !x && exc && exCan(exc) ? `<button class="btn-gold btn-sm" onclick="exForm('${esc(exc.id)}')">⚖️ بيانات الفحص الضريبي</button>` : '';
+  const exc = f.client_id && { id: f.client_id }, exb = !x && exc && exCan(exc) && !cwShut() ? `<button class="btn-gold btn-sm" onclick="exForm('${esc(exc.id)}')">⚖️ بيانات الفحص الضريبي</button>` : '';
   return `${!seeF ? '' : `${x ? tcdPanel(x) : ''}<div class="panel" style="border-right:4px solid var(--gold)"><h2><span class="icon">📇</span> ملف الممول <span class="pill" style="direction:ltr;margin-right:8px">${esc(f.code || tpfCode(f))}</span></h2>
     <div class="grid2" style="gap:6px 18px;font-size:13px">${cells.map(([l, v]) => `<div><span class="muted">${l}:</span> <b>${v}</b></div>`).join('')}</div>
     ${isGM() ? `<div class="actions" style="justify-content:flex-start;margin-top:10px"><button class="btn-ghost btn-sm" onclick="openTpfForm('${esc(f.id)}')">✏️ تعديل الملف</button><button class="btn-danger btn-sm" onclick="deleteTpf('${esc(f.id)}')">حذف الملف</button>${exb}</div>` : exb ? `<div class="actions" style="justify-content:flex-start;margin-top:10px">${exb}</div>` : ''}</div>`}
@@ -6356,8 +6359,7 @@ const HR_CATALOG = [
     ['tasks-today', 'متابعة اليوم (كل الموظفين)', 'v', 'v', ''],
     ['completed', 'سجل المنجزات (كل الموظفين)', 'v', 'v', ''],
     ['exam-sessions', 'مواعيد جلسات لجان ومحاكم', 'v', 'v', 'v'],
-    ['reports', 'التقارير', 'v', 'v', ''],
-    ['all-clients', 'يشوف كل الممولين', 'v', '', '', 'من غيرها الموظف بيشوف في التقارير والقوايم ممولينه بس: اللي هو المحاسب المسؤول أو المراجع في ملفهم، أو اتفتحتله صلاحيتهم من تبويب «الممولين»، ومعاهم مهامه هو']]],
+    ['reports', 'التقارير', 'v', 'v', '']]],
   ['المالية', [
     ['custody', 'العهدة (كل الموظفين)', 've', 've', '', 'التعديل = إيداع وصرف عهدة'],
     ['financial', 'الإدارة المالية', 'v', 'v', ''],
@@ -6882,9 +6884,10 @@ const tpmTask = (t, was = true) => { if (isGM() || t.assignee === currentUser.na
 const tpmPay = c => tpmOk(c.id, 'pos', 2) || tpmOk(c.id, 'settle', 2);
 /* ── ممولين الموظف: كل تقرير وكل قايمة ممولين عند الموظف بتعرض ممولينه هو بس ──
    ممولينه = اللي هو «المحاسب المسؤول» أو «المراجع» في ملفه في دليل الحسابات، أو اللي المدير العام فتحله عليه صلاحية لوحده في «صلاحيات الممولين».
-   المهام اللي هو منفذها أو مراجعها بتفضل ظاهرة دايماً. المدير العام، واللي معاه صلاحية «يشوف كل الممولين»، بيشوفوا كل حاجة زي الأول.
-   الممول اللي ملفه من غير محاسب (أو اسم المحاسب مكتوب مختلف) بيظهر للمدير العام بس. الفلتر في الشاشات، وقفل قاعدة البيانات زي ما هو. */
-const myAllTp = () => !currentUser || isGM() || pcan('all-clients');
+   المهام اللي هو منفذها أو مراجعها بتفضل ظاهرة دايماً. المدير العام، ومسؤول «الأرشيف وبيانات الممول الإلكترونية» الأساسي، بيشوفوا كل الممولين.
+   الممول اللي ملفه من غير محاسب (أو اسم المحاسب مكتوب مختلف) مش بيظهر للموظفين. نفس الفلتر في قاعدة البيانات: sql/taxpayer-window.sql */
+const ownFull = u => !!u && resp.ready === true && respSet('*', 'edata') === String(u.id);      // مسؤول الأرشيف وبيانات الممول الإلكترونية بس
+const myAllTp = () => !currentUser || isGM() || ownFull(currentUser);
 let myTpRef = [], myTpS = new Set();
 function myTpSet() {
   const ref = [currentUser, currentUser && currentUser.name, tpfFiles, tpmD, tpmReady, taxClients, billingClients, tpClients];
@@ -10236,7 +10239,7 @@ async function dqJobsSync() {
 }
 function dqJobsHtml() {
   const mine = dqMyJobs(), gm = isGM(), st = j => `<b style="color:${dqLate(j) ? 'var(--red)' : 'inherit'}">${esc(dqDue(j.due))}</b><div class="muted">${susDay(j.due)}</div>`;
-  let h = mine.length ? `<div class="panel dq-mine"><h2>مطلوب منك تكمّلها (${mine.length})</h2>${vTable(['السجل', 'المطلوب', 'الديدلاين', ''], mine.map(j => `<tr><td style="text-align:right"><b>${esc(j.title)}</b>${dqJobInfo(j)}${j.note ? `<div class="muted">${esc(j.note)}</div>` : ''}</td><td><div class="dq-fs">${[...j.must, ...j.opt].map(f => dqChip(j, f)).join('')}</div></td><td>${st(j)}</td><td><button class="btn-primary btn-sm" type="button" onclick="dqJobOpen(${+j.id})">كمّل</button></td></tr>`), '')}</div>` : '';
+  let h = mine.length ? `${cwBar()}<div class="panel dq-mine"><h2>مطلوب منك تكمّلها (${mine.length})</h2>${vTable(['السجل', 'المطلوب', 'الديدلاين', ''], mine.map(j => `<tr><td style="text-align:right"><b>${esc(j.title)}</b>${dqJobInfo(j)}${j.note ? `<div class="muted">${esc(j.note)}</div>` : ''}</td><td><div class="dq-fs">${[...j.must, ...j.opt].map(f => dqChip(j, f)).join('')}</div></td><td>${st(j)}</td><td><button class="btn-primary btn-sm" type="button" onclick="dqJobOpen(${+j.id})">كمّل</button></td></tr>`), '')}</div>` : '';
   if (!gm) return h;
   if (!dqJ) return h + `<div class="panel" style="border-right:4px solid var(--gold)"><b>التحويل للموظفين لسه مش متفعّل.</b><p class="muted" style="margin:6px 0 10px">شغّل ملف data-jobs.sql مرة واحدة في Supabase.</p><button class="btn-gold btn-sm" type="button" onclick="copySqlFile('data-jobs.sql')">📋 نسخ الكود</button></div>`;
   const open = dqOpenJobs(), done = dqJ.filter(j => j.status === 'done'), by = {};
@@ -10251,7 +10254,7 @@ const dqFld = (j, f) => DQ[j.kind].f.find(x => x[0] === f) || [f, f, 0], dqChip 
 /* الموظف: فورم بالخانات المطلوبة بس */
 let dqJobNow = null;
 async function dqJobOpen(id) {
-  const j = dqMyJobs().find(x => +x.id === id); if (!j) return; dqJobNow = j;
+  const j = dqMyJobs().find(x => +x.id === id); if (!j || cwNo()) return; dqJobNow = j;
   if (['task', 'exam', 'client'].includes(j.kind) && !billingClients.length) { const r = await db.from('billing_clients').select('*').order('name'); if (!r.error && !billingClients.length) billingClients = r.data || []; }
   const people = users.filter(u => u.status === 'approved').map(u => u.name), sel = (n, list, first = 'اختار') => `<select data-f="${n}"><option value="">${first}</option>${list.map(x => Array.isArray(x) ? x : [x, x]).map(([v, l]) => `<option value="${esc(v)}">${esc(l)}</option>`).join('')}</select>`;
   const inp = (n, t = 'text', x = '') => `<input data-f="${n}" type="${t}" ${x}>`, g = (l, h, req) => `<div class="form-group"><label>${l}${req ? ' *' : ' (اختياري)'}</label>${h}</div>`, yrs = Array.from({ length: +cairoToday().slice(0, 4) - 2004 }, (_, i) => String(+cairoToday().slice(0, 4) - i));
@@ -13033,7 +13036,8 @@ const SQL_CHECKS = [
   ['responsibility.sql', 'توزيع المسؤولية ومراحل الفحص', ['tbl:resp_roles', 'fn:resp_list', 'fn:resp_save', 'fn:resp_fill', 'trg:resp_fill', 'trg:exam_people_move']],
   ['exam-old.sql', 'قفل الفحوصات القديمة وتكملة ورقها بعدين', ['fn:exam_old_ok']],
   ['taxpayer-card.sql', 'وثيقة بيانات الممول', ['col:taxpayer_files.card', 'col:taxpayer_files.reviewer', 'fn:tpf_card_save', 'fn:tpf_card_ids', 'fn:tpf_card_v2']],
-  ['card-fill.sql', 'متابعة استكمال خانات الممولين بالتاريخ', ['tbl:card_fill_log', 'tbl:card_fill_state', 'fn:card_fill_list', 'trg:z_card_fill']]];
+  ['card-fill.sql', 'متابعة استكمال خانات الممولين بالتاريخ', ['tbl:card_fill_log', 'tbl:card_fill_state', 'fn:card_fill_list', 'trg:z_card_fill']],
+  ['taxpayer-window.sql', 'كل موظف بممولينه، ومواعيد استكمال البيانات', ['tbl:fill_window', 'tbl:fill_open', 'fn:fill_state', 'fn:fill_set', 'fn:own_seen', 'trg:a_fill_guard']]];
 const SQL_RAW = 'https://raw.githubusercontent.com/doma20091212-creator/task-manager/main/sql/';
 let sysStatusCache = null;
 
@@ -14412,7 +14416,7 @@ function tpLastReturn(c, tax) {
 }
 
 /* ── التقرير ── */
-const tpMine = () => { if (isGM()) return tpClients; const old = pcan('reports') || !tpmAny('pos'); return tpClients.filter(c => { const x = tpmX(c.id, 'pos'); return x !== null ? x >= 1 : old && tasks.some(t => t.client === c.name && (t.assignee === currentUser.name || t.reviewer === currentUser.name)); }); };
+const tpMine = () => { if (isGM()) return tpClients; const old = pcan('reports') || !tpmAny('pos'); return tpClients.filter(c => { const x = tpmX(c.id, 'pos'); return myTpC(c) && (x !== null ? x >= 1 : old && tasks.some(t => t.client === c.name && (t.assignee === currentUser.name || t.reviewer === currentUser.name))); }); };
 // الحساب المركزي للممول: من الموقف نفسه، ولو ملف SQL الجديد لسه متشغلش بناخده من بيانات الممولين المحمّلة
 const tpCen = c => String(c.central_account ?? ((billingClients.find(x => x.id === c.id) || taxClients.find(x => x.id === c.id) || {}).central_account) ?? '').trim();
 const tpCentrals = () => { const m = {}; tpMine().forEach(c => { const z = tpCen(c); if (z) m[z] = (m[z] || 0) + 1; }); return Object.entries(m).sort((a, b) => a[0].localeCompare(b[0], 'ar')); };
@@ -15801,7 +15805,8 @@ const rxAcc = c => tpfTrim((tpfByClient(c.id) || {}).accountant) || (!isGM() && 
 const rxMine = () => rxRel().filter(c => tpmOk(c.id, 'req'));
 const rxRel = () => tpClients.filter(c => {
   const f = tpfByClient(c.id); if (f && f.file_status && f.file_status !== 'مستمر') return false;
-  return isGM() || tpfSame(rxAcc(c), currentUser.name) || tasks.some(t => t.client === c.name && (t.assignee === currentUser.name || t.reviewer === currentUser.name));
+  if (!myTpC(c)) return false;                 // عليه مهمة عند ممول زميله: المهمة بس، من غير بيانات الممول
+  return isGM() || ownFull(currentUser) || tpfSame(rxAcc(c), currentUser.name) || tasks.some(t => t.client === c.name && (t.assignee === currentUser.name || t.reviewer === currentUser.name));
 });
 async function rxLoad() {
   await tpLoad(); if (tpReady !== true) { rxReady = false; return; }
@@ -15986,7 +15991,7 @@ const exList = () => rxRel().filter(exCan).sort((a, b) => a.name.localeCompare(b
 const exLeft = () => exList().filter(c => exMissing(c).length);
 function exBar() {                              // العداد فوق تقرير الفحوصات المطلوبة
   if (!exHas()) return ''; const n = exList().length, left = exLeft().length; if (!n) return '';
-  return `<div class="panel" style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:12px 16px"><b>⚖️ بيانات الفحص كاملة عند ${n - left} من ${n} ممول</b>${left ? '<button class="btn-gold btn-sm" style="margin-right:auto" onclick="exNext()">كمّل الناقص</button>' : '<b style="color:var(--green);margin-right:auto">✓ كله كامل</b>'}</div>`;
+  return cwBar() + `<div class="panel" style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:12px 16px"><b>⚖️ بيانات الفحص كاملة عند ${n - left} من ${n} ممول</b>${left ? cwShut() ? '' : '<button class="btn-gold btn-sm" style="margin-right:auto" onclick="exNext()">كمّل الناقص</button>' : '<b style="color:var(--green);margin-right:auto">✓ كله كامل</b>'}</div>`;
 }
 async function exInit(c, mode) {
   const d = exD = { mode, id: c.id || '', c: null };
@@ -16050,6 +16055,7 @@ async function exSaveLast(cid) {                // من صفحة الممول: �
   const { error } = await db.rpc('exam_data_save', { p_client_id: cid, p_row: { last } }); return error ? error.message : '';
 }
 async function exForm(cid) {
+  if (cwNo()) return;
   if (tpReady !== true || rxReady !== true) await rxLoad();
   if (!exHas()) return showToast('شغّل ملف sql/exam-data.sql في Supabase الأول');
   const c = tpClients.find(x => x.id === cid); if (!c) return showToast('الممول مش موجود — حدّث الصفحة'); if (!exCan(c)) return denied();
@@ -16068,6 +16074,7 @@ async function exSave(next = false) {
   } finally { exBusy = false; }
 }
 async function exNext(after = '') {             // أول ممول ناقص بعد ده بالترتيب الأبجدي، وبعد الآخر بيلف من الأول
+  if (cwNo()) return;
   if (after) await rxLoad();
   const all = exList(), i = all.findIndex(c => c.id === after), nx = [...all.slice(i + 1), ...all.slice(0, Math.max(i, 0))].find(c => exMissing(c).length);
   if (!nx) return showToast('✓ بيانات الفحص كاملة لكل الممولين'); await exForm(nx.id);
@@ -16163,13 +16170,13 @@ function tcdData(x) {
   return { v, secs, taxes, end, miss: [...new Set(keys)] };
 }
 const TCD_TH = ['نوع الضريبة', 'الموقف', 'تاريخ التسجيل', 'دورية الإقرار', 'آخر إقرار', 'آخر سنة فحص', 'المطلوب فحصه'];
-const tcdVal = (i, note) => i.t ? (i.ltr ? `<bdi>${esc(i.t)}</bdi>` : i.wrap ? `<span dir="ltr" style="overflow-wrap:anywhere">${esc(i.t)}</span>` : esc(i.t)) + (i.note && (note || i.n < 0) ? ` <span class="${i.n < 0 ? 'miss' : 'tcd-amb'}">${esc(i.note)}</span>` : '') : `<span class="miss" data-f="${esc(i.k)}">استكمال</span>`;
+const tcdVal = (i, note) => i.t ? (i.ltr ? `<bdi>${esc(i.t)}</bdi>` : i.wrap ? `<span dir="ltr" style="overflow-wrap:anywhere">${esc(i.t)}</span>` : esc(i.t)) + (i.note && (note || i.n < 0) ? ` <span class="${i.n < 0 ? 'miss' : 'tcd-amb'}">${esc(i.note)}</span>` : '') : `<span class="miss" data-f="${esc(i.k)}">${cwShut() ? 'ناقص' : 'استكمال'}</span>`;
 const tcdMissTxt = n => n === 0 ? 'البيانات كاملة' : n === 1 ? 'ناقص بيان واحد' : n === 2 ? 'ناقص بيانين' : n <= 10 ? `ناقص ${n} بيانات` : `ناقص ${n} بيان`;
 
 /* ── في دليل الحسابات: البيانات للقراءة، والتعديل من زرار واحد ── */
 function tcdPanel(x) {
   const d = tcdData(x), can = tcdEdits(x);
-  return `<div class="tcd" onclick="tcdFix(event,'${esc(x.id)}')"><div class="tcd-c tcd-bar"><span class="mu">${tcdMissTxt(d.miss.length)}</span><span class="sp"></span>${can ? `<button class="btn-ghost btn-sm" onclick="tcdForm('${esc(x.id)}')">تعديل البيانات</button>` : ''}<button class="btn-primary btn-sm" onclick="tcdShow('${esc(x.id)}')">وثيقة بيانات الممول</button></div>
+  return `<div class="tcd${cwShut() ? ' cw-shut' : ''}" onclick="tcdFix(event,'${esc(x.id)}')">${cwBar()}<div class="tcd-c tcd-bar"><span class="mu">${tcdMissTxt(d.miss.length)}</span><span class="sp"></span>${can && !cwShut() ? `<button class="btn-ghost btn-sm" onclick="tcdForm('${esc(x.id)}')">تعديل البيانات</button>` : ''}<button class="btn-primary btn-sm" onclick="tcdShow('${esc(x.id)}')">وثيقة بيانات الممول</button></div>
     <div class="tcd-g">${d.secs.map(([t, l]) => `<div class="tcd-c"><h3>${t}</h3><dl>${l.map(i => `<dt>${esc(i.l)}</dt><dd>${tcdVal(i, true)}</dd>`).join('')}</dl></div>`).join('')}</div>
     <div class="tcd-c"><h3>موقف كل ضريبة</h3><div class="tablewrap"><table><thead><tr>${TCD_TH.map(h => `<th>${h}</th>`).join('')}</tr></thead><tbody>${d.taxes.map(t => `<tr><td><b>${esc(t.name)}</b></td>${t.cells.map(i => `<td${i.need ? ' class="need"' : ''}>${tcdVal(i)}</td>`).join('')}</tr>`).join('')}</tbody></table></div></div></div>`;
 }
@@ -16177,6 +16184,7 @@ function tcdShow(id) { tcdSel = id; tcdMode = 'one'; navigateTo('taxpayer-card')
 // الضغط على «استكمال» بيفتح الخانة نفسها في دليل الحسابات
 function tcdFix(e, id) {
   const m = e.target.closest('.miss[data-f]'); if (!m) return; const k = m.dataset.f, x = tcdRow(id); if (!x) return;
+  if (cwNo()) return;
   if (k === 'ret') return showToast('آخر إقرار بييجي لوحده من مهام الإقرارات لما يتسجل عليها تاريخ التقديم');
   if (!tcdEdits(x)) return showToast(tcdReady() || !isGM() ? 'التعديل مش مفتوح لك على الممول ده' : 'شغّل ملف taxpayer-card.sql الأول من الإعدادات ← حالة النظام');
   if (!isGM() && TCD_GM.includes(k)) return showToast('البيان ده بيحدده المدير العام');
@@ -16187,6 +16195,7 @@ function tcdFix(e, id) {
 
 /* ── التعديل ── */
 function tcdForm(id, focus = '') {
+  if (cwNo()) return;
   const x = tcdRow(id); if (!x || !tcdEdits(x)) return denied(); if (!x.f) return openTpfForm('', id);
   const d = tcdData(x), v = d.v, gm = isGM(), raw = x.f.card || {}, por = tcdExp[id] || {}; tcdOld = { id, v: { ...v, act_kind: raw.act_kind || '', trade: raw.trade || '', vat_freq: raw.vat_freq || '', payroll_freq: raw.payroll_freq || '' } };
   const bad = k => d.miss.includes(k), box = (k, l, h, hint = '') => `<div class="form-group" data-w="${k}"><label for="tcd_${k}">${l}</label>${h}${hint ? `<small class="mu">${hint}</small>` : ''}</div>`;
@@ -16361,10 +16370,10 @@ function tcdDraw() {
   if (!all.some(x => x.id === tcdSel)) tcdSel = all[0].id; if (tcdMode === 'fill' && !isGM()) tcdMode = 'one';
   const x = tcdRow(tcdSel), n = tcdMode === 'one' ? tcdData(x).miss.length : 0, opt = (v, l, cur) => `<option value="${esc(v)}" ${v === cur ? 'selected' : ''}>${esc(l)}</option>`;
   const seg = `<div class="tcd-seg" role="group">${[['one', 'ممول ممول'], ['all', 'كل الممولين'], ...(isGM() ? [['fill', 'متابعة الاستكمال']] : [])].map(([k, l]) => `<button type="button" class="${tcdMode === k ? 'on' : ''}" aria-pressed="${tcdMode === k}" onclick="tcdMode='${k}';tcdDraw()">${l}</button>`).join('')}</div>`;
-  box.innerHTML = `<div class="tcd-hd"><h1>وثيقة بيانات الممول</h1>${seg}</div>${tcdNotice()}${tcdMode === 'fill' ? '<div id="cfBox" class="tcd"></div>' : tcdWrongBar()}` + (tcdMode === 'fill' ? '' : tcdMode === 'one'
-    ? `<div class="tcd-c tcd-bar"><select aria-label="الممول" onchange="tcdSel=this.value;tcdDraw()">${all.map(a => opt(a.id, a.c.name, tcdSel)).join('')}</select><span class="mu">${tcdMissTxt(n)}${n && tcdEdits(x) ? '. اضغط على «استكمال» عشان تكمّلها في دليل الحسابات' : ''}</span><span class="sp"></span>
+  box.innerHTML = `<div class="tcd-hd"><h1>وثيقة بيانات الممول</h1>${seg}</div>${cwBar()}${tcdNotice()}${tcdMode === 'fill' ? '<div id="cfBox" class="tcd"></div>' : tcdWrongBar()}` + (tcdMode === 'fill' ? '' : tcdMode === 'one'
+    ? `<div class="tcd-c tcd-bar"><select aria-label="الممول" onchange="tcdSel=this.value;tcdDraw()">${all.map(a => opt(a.id, a.c.name, tcdSel)).join('')}</select><span class="mu">${tcdMissTxt(n)}${n && tcdEdits(x) && !cwShut() ? '. اضغط على «استكمال» عشان تكمّلها في دليل الحسابات' : ''}</span><span class="sp"></span>
         <button class="btn-ghost" onclick="tcdOut('wa')">إرسال واتساب</button><button class="btn-ghost" id="tcdPdf" onclick="tcdOut('pdf')">تحميل PDF</button><button class="btn-primary" onclick="tcdOut('print')">طباعة</button></div>
-      <div class="tcd-sheet" onclick="tcdFix(event,'${esc(tcdSel)}')"><div>${tcdDoc(x)}</div></div>`
+      <div class="tcd-sheet${cwShut() ? ' cw-shut' : ''}" onclick="tcdFix(event,'${esc(tcdSel)}')"><div>${tcdDoc(x)}</div></div>`
     : `<div class="tcd-flt"><input type="search" placeholder="ابحث بالاسم أو الكود أو رقم التسجيل" value="${esc(tcdF.q)}" oninput="tcdF.q=this.value;tcdRows()">
         <select aria-label="القانون" onchange="tcdF.law=this.value;tcdRows()">${opt('', 'كل القوانين', tcdF.law) + opt('91', 'قانون 91', tcdF.law) + opt('6', 'التيسيرات', tcdF.law) + opt('-', 'القانون ناقص', tcdF.law)}</select>
         <select aria-label="حالة الملف" onchange="tcdF.st=this.value;tcdRows()">${opt('', 'كل حالات الملف', tcdF.st)}${tpfList('status').map(s => opt(s.value, s.value, tcdF.st)).join('')}</select>
@@ -16374,7 +16383,7 @@ function tcdDraw() {
   if (tcdMode === 'all') tcdRows(); else if (tcdMode === 'fill') cfDraw();
 }
 function tcdRows() {
-  const hits = tcdHits(), by = (d, k) => d.secs.flatMap(s => s[1]).find(i => i.k === k), M = '<span class="miss">استكمال</span>';
+  const hits = tcdHits(), by = (d, k) => d.secs.flatMap(s => s[1]).find(i => i.k === k), M = `<span class="miss">${cwShut() ? 'ناقص' : 'استكمال'}</span>`;
   document.getElementById('tcdBody').innerHTML = hits.map(({ x, d }) => { const e = by(d, 'tax_card_exp'), end = d.end && by(d, 'end_date'), vat = d.taxes.find(t => t.k === 'vat').cells[0].t;
     return `<tr><td><input type="checkbox" aria-label="اختيار ${esc(x.c.name)}" ${tcdPick.has(x.id) ? 'checked' : ''} onchange="tcdPick[this.checked?'add':'delete']('${esc(x.id)}');tcdPickTxt()"></td><td><b>${esc(x.c.name)}</b>${d.end ? `<small class="mu">${esc(d.v.file_status)}${end.t ? ` من <bdi>${esc(end.t)}</bdi>` : ''}</small>` : ''}</td><td>${esc(d.v.activity || '') || M}</td><td>${d.v.tax_no ? `<bdi>${esc(d.v.tax_no)}</bdi>` : M}</td><td>${d.v.cr_no ? `<bdi>${esc(d.v.cr_no)}</bdi>` : TCD_KIND[d.v.kind].nocr && !d.v.cr_exp ? TCD_NOCR : M}</td><td>${esc(vat) || M}</td><td>${{ 91: 'قانون 91', 6: 'التيسيرات' }[d.v.law] || M}</td>
       <td>${!e.t ? M : e.n == null ? esc(e.t) : e.note ? `<span class="${e.n < 0 ? 'miss' : 'tcd-amb'}">${esc(e.note)}</span>` : '<span class="tcd-ok">سارية</span>'}</td><td>${d.miss.length ? d.miss.length : '<span class="tcd-ok">كاملة</span>'}</td><td><button class="btn-ghost btn-sm" onclick="tcdSel='${esc(x.id)}';tcdMode='one';tcdDraw()">فتح</button></td></tr>`; }).join('') || '<tr><td colspan="10" class="empty">مفيش ممولين بالاختيار ده</td></tr>';
@@ -16460,7 +16469,7 @@ function cfDraw() {
   const box = document.getElementById('cfBox'); if (!box) return;
   if (rxReady !== true) { box.innerHTML = '<div class="panel empty">بيانات الفحوصات مش متاحة دلوقتي، فالعدد مش هيطلع مظبوط. حدّث الصفحة.</div>'; return; }
   const rows = cfRows(), co = cfCo && rows.find(r => r.x.id === cfCo); if (cfCo && !co) cfCo = '';
-  box.innerHTML = cfNotice() + (co ? cfCoHtml(co) : cfAllHtml(rows));
+  box.innerHTML = (co ? '' : cwPanel()) + cfNotice() + (co ? cfCoHtml(co) : cfAllHtml(rows));
 }
 function cfAllHtml(rows) {
   const emps = cfEmps(rows), names = emps.map(e => e.n); if (cfW && !names.includes(cfW)) cfW = '';
@@ -16483,6 +16492,66 @@ function cfCoHtml(r) {
     ${r.left ? `<div class="tcd-c"><h2 style="margin-bottom:10px">لسه محتاج استكمال</h2>${cfChips(r.miss, 1)}</div>` : ''}
     ${cfLog.ready === true ? `<div class="tcd-c cf-l"><div class="tablewrap"><table><thead><tr>${['التاريخ', 'اللي ملاها', 'اللي اتعمل', 'المتبقي بعدها'].map(h => `<th>${h}</th>`).join('')}</tr></thead><tbody>${[...r.g].reverse().map(q => `<tr><td><b>${cfWd(q.day)} ${cfDate(q.day)}</b>${q.at.length > 10 ? `<br><span class="mu">${new Date(q.at).toLocaleTimeString('ar-EG-u-nu-latn', { timeZone: 'Africa/Cairo', hour: 'numeric', minute: '2-digit' })}</span>` : ''}</td><td>${cfBy(q)}</td><td>${cfChips(q.f)}</td><td>${cfLeft(q.left)}</td></tr>`).join('')}<tr><td><b>${cfWd(cfLog.from)} ${cfDate(cfLog.from)}</b></td><td colspan="2" class="mu">بداية المتابعة</td><td>${cfLeft(r.was)}</td></tr></tbody></table></div></div>` : ''}`;
 }
+
+/* ── مواعيد استكمال البيانات (sql/taxpayer-window.sql) ──
+   المدير العام ومسؤول الأرشيف في أي وقت، والباقي في الميعاد اليومي أو لو المدير العام فتحله ساعة. السيرفر كمان بيرفض الحفظ بره الميعاد. */
+let cw = { ready: null }, cwAt = 0, cwWas = null, cwBusy = false;
+function cwPut(d) { cw = { ready: true, ...d, off: Date.parse(d.now) - Date.now() }; }      // off: فرق ساعة الجهاز عن السيرفر
+async function cwLoad() {
+  if (!currentUser) return; cwAt = Date.now();
+  const { data, error } = await db.rpc('fill_state');
+  if (data && data.from) cwPut(data); else if (!error || sqlMissing(error)) cw = { ready: false };
+}
+const cwNow = () => Date.now() + (cw.off || 0);
+const cwHm = () => new Intl.DateTimeFormat('en-GB', { timeZone: 'Africa/Cairo', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(cwNow());
+const cwT = ts => outHm(new Intl.DateTimeFormat('en-GB', { timeZone: 'Africa/Cairo', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(Date.parse(ts)));
+// {open, till: مفتوح لحد امتى, left: باقي كام دقيقة, extra: المدير العام فتحه}
+function cwOf(u) {
+  if (cw.ready !== true || !u || u.is_gm || String(u.id) === cw.always) return { open: true, all: true };
+  const now = cwHm(), ex = Date.parse((cw.open || {})[u.id] || 0), inW = !isFriday(cfDay(cwNow())) && now >= cw.from && now < cw.to;
+  const exL = ex > cwNow() ? Math.ceil((ex - cwNow()) / 6e4) : 0, wL = inW ? toMin(cw.to) - toMin(now) : 0;
+  return exL > wL ? { open: true, till: cwT(cw.open[u.id]), left: exL, extra: true } : inW ? { open: true, till: outHm(cw.to), left: wL } : { open: false };
+}
+const cwShut = () => !!currentUser && !cwOf(currentUser).open;
+const cwWhy = () => { const past = cwHm() >= cw.to, fri = isFriday(cfDay(cwNow())); return `${fri ? 'النهارده الجمعة. بيفتح في أيام الشغل من' : past ? 'ميعاد النهارده خلص. بيفتح يوم الشغل الجاي من' : 'بيفتح النهارده من'} ${outHm(cw.from)} لحد ${outHm(cw.to)}`; };
+const cwNo = () => cwShut() && (showToast('الاستكمال مقفول دلوقتي. ' + cwWhy()), true);
+const cwMin = n => n === 1 ? 'دقيقة' : n === 2 ? 'دقيقتين' : n <= 10 ? `${n} دقايق` : `${n} دقيقة`;
+function cwBar() {
+  const o = cwOf(currentUser); if (o.all || !currentUser) return '';
+  return o.open ? `<div class="cw-b on"><span><b>الاستكمال مفتوح لحد ${o.till}.</b> كمّل بيانات ممولينك.</span><b data-cw>باقي ${cwMin(o.left)}</b></div>`
+    : `<div class="cw-b"><span><b>الاستكمال مقفول دلوقتي.</b> ${cwWhy()}. تقدر تشوف البيانات وتطبعها عادي.</span></div>`;
+}
+const CW_VIEWS = ['taxpayer-card', 'chart-accounts', 'data-check', 'required-exams'];
+setInterval(async () => {
+  if (!currentUser || cw.ready !== true || cwBusy || document.visibilityState !== 'visible') return;
+  const o = cwOf(currentUser); if (o.all) return;
+  document.querySelectorAll('[data-cw]').forEach(e => { if (o.open) e.textContent = 'باقي ' + cwMin(o.left); });
+  if (CW_VIEWS.includes(currentView) && Date.now() - cwAt > 6e4) { cwBusy = true; try { await cwLoad(); } finally { cwBusy = false; } }      // المدير العام ممكن يكون فتحله
+  const now = currentUser ? cwOf(currentUser).open : null, was = cwWas; cwWas = now;
+  if (was === null || was === now || !currentUser) return;
+  const form = document.querySelector('#tcdForm, #exForm, #dqJobM'); if (!CW_VIEWS.includes(currentView)) return;
+  if (form && !now) return showToast('ميعاد الاستكمال خلص. احفظ اللي كتبته خلال 5 دقايق');
+  if (!form) navigateTo(currentView);
+}, 10000);
+// عند المدير العام: الميعاد وحالة كل موظف
+function cwPanel() {
+  if (!isGM()) return '';
+  if (cw.ready !== true) return cw.ready === null ? '' : `<div class="panel" style="border-right:4px solid var(--red)"><b>مواعيد الاستكمال لسه مش متفعّلة.</b><p class="muted" style="margin:6px 0">الموظفين بيستكملوا في أي وقت لحد ما تشغّل كود <code>taxpayer-window.sql</code> مرة واحدة في Supabase.</p><button class="btn-gold btn-sm" onclick="copySqlFile('taxpayer-window.sql')">📋 نسخ الكود</button></div>`;
+  const ppl = users.filter(u => u.status === 'approved' && !u.is_gm).map(u => ({ u, o: cwOf(u), n: tpfFiles.filter(f => tpfSame(f.accountant, u.name) && !tcdEndName(f.file_status)).length })).sort((a, b) => (b.o.all ? 1 : 0) - (a.o.all ? 1 : 0) || b.n - a.n || a.u.name.localeCompare(b.u.name, 'ar'));
+  return `<div class="tcd-c cw-p"><h2>مواعيد استكمال البيانات</h2><div class="cw-r"><label for="cwFrom">الموظفين يستكملوا من</label><input type="time" id="cwFrom" value="${esc(cw.from)}"><label for="cwTo">لحد</label><input type="time" id="cwTo" value="${esc(cw.to)}"><span class="mu">كل يوم شغل، والجمعة مقفول</span><span class="sp"></span><button class="btn-primary btn-sm" onclick="cwSave()">حفظ الميعاد</button></div>
+    ${ppl.some(p => p.o.all) ? '' : '<p class="miss" style="margin:10px 0 0">مفيش حد متحدد يستكمل دايمًا. اختار مسؤول «الأرشيف وبيانات الممول الإلكترونية» من توزيع المسؤولية.</p>'}
+    <div class="tablewrap"><table><thead><tr>${['الموظف', 'يستكمل بيانات', 'الميعاد', `دلوقتي (${outHm(cwHm())})`, ''].map(h => `<th>${h}</th>`).join('')}</tr></thead><tbody>${ppl.map(({ u, o, n }) => `<tr><td><b>${esc(u.name)}</b></td><td>${o.all ? 'كل الممولين' : n ? `ممولينه بس (${n})` : '<span class="mu">مش مسؤول عن ممولين</span>'}</td><td>${o.all ? 'دايمًا' : `${outHm(cw.from)} لحد ${outHm(cw.to)}`}</td><td>${o.extra ? `<span class="tcd-ok">فتحتله لحد ${o.till}</span>` : o.open ? '<span class="tcd-ok">مفتوح</span>' : '<span class="tcd-amb">مقفول</span>'}</td><td>${o.all || (!n && !o.extra) ? '' : o.extra ? `<button class="btn-ghost btn-sm" onclick="cwOpen('${esc(u.id)}',false)">اقفل</button>` : `<button class="btn-ghost btn-sm" onclick="cwOpen('${esc(u.id)}',true)">افتحله ساعة</button>`}</td></tr>`).join('')}</tbody></table></div></div>`;
+}
+async function cwDo(fn, args, msg) {
+  if (!isGM() || cwBusy) return; cwBusy = true;
+  try { const { data, error } = await db.rpc(fn, args); if (error) return showToast('خطأ: ' + error.message); if (data) cwPut(data); showToast(msg); cfDraw(); } finally { cwBusy = false; }
+}
+function cwSave() {
+  const a = document.getElementById('cwFrom').value, b = document.getElementById('cwTo').value;
+  if (!a || !b || b <= a) return showToast('ساعة النهاية لازم تكون بعد البداية');
+  return cwDo('fill_set', { p_from: a, p_to: b }, `الميعاد بقى من ${outHm(a)} لحد ${outHm(b)} ✓`);
+}
+const cwOpen = (id, on) => cwDo('fill_open_set', { p_user: id, p_on: on }, on ? 'اتفتحله ساعة من دلوقتي ✓' : 'اتقفل ✓');
 
 /* ── شريط الرئيسية (المدير العام) ── */
 async function cfHome() {
