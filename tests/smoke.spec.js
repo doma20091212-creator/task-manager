@@ -1897,3 +1897,31 @@ test('المدير العام: تحديد المسؤول والمراجع الم
   await page.locator('#claimView').getByRole('button', { name: /رجّعها/ }).click(); await page.locator('#cbNote').fill('زوّد بند'); await page.locator('#cbGo').click();
   await expect.poll(async () => (await finSent(page)).at(-1)).toEqual(['fin_claim_act', { p_id: 'c1', p_act: 'back', p_note: 'زوّد بند' }]); expect(errors).toEqual([]);
 });
+
+test('دليل الإجراءات: المستندات إلزامي وتكميلي', async ({ page }) => {
+  await page.addInitScript(t => { localStorage.setItem('__mock_tables', JSON.stringify(t)); }, {
+    procedure_guides: [{ title: 'إقرار', category: 'ضرائب', kind: 'both', docs: ['كشف المبيعات', 'كشف البنك (تكميلي)', 'صورة البطاقة'], steps: ['مراجعة'], closing: [] }],
+    tasks: [{ id: 'g1', title: 'إقرار', name: 'إقرار', client: 'ممول تجريبي', assignee: 'محاسب تجريبي', reviewer: 'المدير العام', status: 'قيد التنفيذ', category: 'ضرائب', stages: [],
+      guide: { docs: [{ t: 'كشف المبيعات', d: true }, { t: 'كشف البنك', d: true }, { t: 'صورة البطاقة', d: false }, { t: 'مستند خاص', d: false, x: true, o: true }], steps: [{ t: 'مراجعة', d: false }], closing: [], note: '' } }] });
+  const errors = await openApp(page, 'gm');
+  await page.evaluate(async () => { await fetchGuides(); const from = db.from.bind(db); window.__up = []; db.from = n => { const b = from(n); return n !== 'procedure_guides' ? b : new Proxy(b, { get: (o, k) => k === 'upsert' ? row => { window.__up.push(row); return Promise.resolve({ error: null }); } : o[k] }); }; });
+  // المهمة: التصنيف جاي من الدليل حتى لو نسختها قديمة، والمضاف ليها بيفضل بتصنيفه، والعلامة بتتحفظ على البند الصح
+  await page.evaluate(() => { document.getElementById('rpPreview')?.remove(); openGuide('g1'); });
+  await expect(page.locator('#guideForm h3')).toContainText(['المستندات الإلزامية (1/2)', 'المستندات التكميلية (1/2)', 'خطوات التنفيذ']);
+  await page.getByLabel('مستند خاص').check();
+  expect(await page.evaluate(() => readGuideChecks(tasks.find(t => t.id === 'g1')).docs)).toEqual([{ t: 'كشف المبيعات', d: true }, { t: 'كشف البنك', d: true, o: true }, { t: 'صورة البطاقة', d: false }, { t: 'مستند خاص', d: true, x: true, o: true }]);
+  // المحرر: الاسم من غير العلامة، والترتيب بيشيل النوع معاه، والحفظ بيكتب التكميلي
+  await page.evaluate(() => { document.getElementById('guideForm').remove(); openGuideEditor('إقرار', 'ضرائب'); });
+  await expect(page.locator('#guideEdit [data-ge="docs"]').nth(1)).toHaveValue('كشف البنك');
+  await page.getByLabel('نوع المستند 3').selectOption('1'); await page.evaluate(() => geMove('docs', 1, -1));
+  await expect(page.getByLabel('نوع المستند 1')).toHaveValue('1'); await expect(page.getByLabel('نوع المستند 2')).toHaveValue('');
+  await page.locator('#geSave').click();
+  await expect.poll(() => page.evaluate(() => (window.__up[0] || {}).docs)).toEqual(['كشف البنك (تكميلي)', 'كشف المبيعات', 'صورة البطاقة (تكميلي)']);
+  // تغيير نوع الدليل من الجدول ما بيضيعش التصنيف
+  await page.evaluate(() => { guideNames = ['إقرار']; return setGuideKind(0, 'both', 'ضرائب'); });
+  expect(await page.evaluate(() => window.__up[1].docs)).toEqual(['كشف المبيعات', 'كشف البنك (تكميلي)', 'صورة البطاقة']);
+  // قايمة تجهيز الفحص وملف الطباعة بيقروا نفس التصنيف
+  expect(await page.evaluate(() => ecPrepDocs('إقرار', '', [{ t: 'كشف البنك', d: true }]).map(x => [x.t, !!x.d, !!x.o]))).toEqual([['كشف المبيعات', false, false], ['كشف البنك', true, true], ['صورة البطاقة', false, false]]);
+  expect(await page.evaluate(() => guideBlock('إقرار', guides['إقرار'], false))).toMatch(/المستندات الإلزامية.*كشف المبيعات.*المستندات التكميلية.*كشف البنك/s);
+  expect(errors).toEqual([]);
+});
