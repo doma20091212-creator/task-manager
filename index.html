@@ -1525,7 +1525,9 @@ td,.stat .num{font-variant-numeric:tabular-nums}
 .ms-ib.go{background:var(--accent);color:var(--on-accent);border:0}.ms-ib:disabled{opacity:.5}
 .ms-pk{position:absolute;bottom:76px;right:14px;width:min(430px,calc(100% - 28px));max-height:min(420px,calc(100% - 90px));display:flex;flex-direction:column;background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:var(--sh-lg);padding:14px;z-index:5}
 .ms-pk h3{margin:0 0 9px;font-size:15.5px;color:var(--strong);display:flex;justify-content:space-between;align-items:center}.ms-pk input{width:100%;margin-bottom:8px}.ms-pk>div{overflow:auto;min-height:0}
-#msPop{position:fixed;left:28px;bottom:28px;width:min(350px,calc(100vw - 24px));background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:var(--sh-lg);padding:14px 16px;z-index:95}
+#msPop{position:fixed;left:28px;bottom:28px;width:min(350px,calc(100vw - 24px));background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:var(--sh-lg);padding:0 16px 14px;z-index:95;overflow:hidden}
+#msPop .h{display:flex;align-items:center;gap:8px;margin:0 -16px 12px;padding:8px 16px;background:var(--accent);color:var(--on-accent)}#msPop .h{cursor:pointer}#msPop .h b{color:inherit;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#msPop .h i{display:none;font-style:normal}#msPop.min{padding-bottom:0;width:min(320px,calc(100vw - 24px))}#msPop.min .h{margin-bottom:0}#msPop.min .h i{display:inline}#msPop.min>:not(.h){display:none}body:has(#msPop) .main:not(:has(>.ms)){padding-bottom:120px}#msPop .h button{border:0;background:none;color:inherit;font-size:15px;cursor:pointer;padding:4px 6px}
+.ms-tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 16px 10px;font-size:12.5px}
 #msPop .t{display:flex;gap:11px;align-items:center;cursor:pointer}#msPop .t>div{min-width:0;flex:1}#msPop b{font-size:14.5px;color:var(--strong);display:block;line-height:1.6}#msPop p{margin:0;font-size:13.5px;line-height:1.7;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #msPop .a{display:flex;gap:8px;margin-top:11px}#msPop input{flex:1;min-width:0}
 body:has(#hwBar) #msPop{bottom:110px}
@@ -2610,7 +2612,7 @@ async function enterApp() {
   await Promise.all([dqLoad(), dqJobsLoad()]).catch(e => console.error('data check:', e));
   hrTab = ''; gmAlerts = { drafts: 0, quality: 0 };
   buildSidebar();
-  setupRealtime(); msStart();
+  setupRealtime(); msStart(); msAlert();
   navigateTo(homeView());
   refreshGmAlerts(true);
   if (!attLocked() && !regLocked() && !susFull() && !outLocked()) { ensureTaxTasks(); ensureRecurTasks(); ensureObTasks(); }
@@ -6577,8 +6579,8 @@ const attLockBox = () => !attLocked() ? '' : `<div class="panel" style="border-r
 const MS_ALL = '*', MS_MAX = 5 * 1024 * 1024;
 const msSvg = (d, s = 20) => `<svg viewBox="0 0 24 24" width="${s}" height="${s}" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
 const MS_IC = { msg: 'M21 11.5a8.4 8.4 0 0 1-12.2 7.500L3 21l2-5.600A8.400 8.400 0 1 1 21 11.500z', send: 'M20 4 3 11l7 3 3 7z', clip: 'm20 11-8.500 8.500a5 5 0 0 1-7-7L13 4a3.300 3.300 0 0 1 4.700 4.700l-8.500 8.500a1.700 1.700 0 0 1-2.400-2.400L14.500 7.100', task: 'M9 4H7a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-2M9 3h6v3H9zM9 11h6M9 15h4', file: 'M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8zM14 3v5h5', lock: 'M7 11h10a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2zM8 11V8a4 4 0 0 1 8 0v3', back: 'm9 5 7 7-7 7' };
-let msReady = null, msUid = null, msData = null, msAt = 0, msBusy = false, msTop = 0;   // msTop = آخر رسالة شوفناها، عشان التنبيه
-let msWith = null, msRows = [], msMore = false, msPick = false, msFound = null, msFindT = 0, msPopT = 0, msCh = null;
+let msReady = null, msUid = null, msData = null, msAt = 0, msBusy = false, msTop = null;   // msTop = آخر رسالة اتنبّه عليها
+let msWith = null, msRows = [], msMore = false, msPick = false, msFound = null, msFindT = 0, msPopT = 0, msPingT = 0, msCh = null;
 const msDrafts = {};        // المكتوب ولسه ما اتبعتش، لكل محادثة: {text, task, file, noTask}
 const msMe = () => realUser || currentUser;
 const msOn = () => !!currentUser && !isActing() && !attLocked() && !susFull() && msReady === true;
@@ -6599,16 +6601,68 @@ const msUnread = () => !msOn() || !msData ? 0 : msData.office.unread + msData.ch
 
 async function msLoad() {
   const me = msMe(); if (!me) return;
-  if (msUid !== me.id) { msUid = me.id; msReady = null; msData = null; msWith = null; msRows = []; msTop = 0; msFound = null; Object.keys(msDrafts).forEach(k => delete msDrafts[k]); }
+  if (msUid !== me.id) { msUid = me.id; msReady = null; msData = null; msWith = null; msRows = []; msTop = null; msFound = null; Object.keys(msDrafts).forEach(k => delete msDrafts[k]); }
   msAt = Date.now();
   const { data, error } = await db.rpc('msg_list');
   if (!msMe() || msMe().id !== me.id) return;
   if (error) { if (sqlMissing(error)) msReady = false; return; }
-  const first = !msData, lasts = !data ? [] : [data.office.last, ...data.chats.map(c => c.last)].filter(Boolean);
   msReady = !!data; msData = data;
-  const top = Math.max(0, ...lasts.map(m => m.id)), fresh = lasts.filter(m => m.id > msTop && m.from !== me.id).sort((a, b) => b.id - a.id)[0];
-  msTop = Math.max(msTop, top);
-  if (!first && fresh && msOn() && !(currentView === 'messages' && msWith === msKey(fresh))) msPopShow(fresh);
+}
+// التنبيه: إشعار على الشاشة + صوت الرسائل + إشعار الجهاز لو البرنامج مش قدامه. أول ما يدخل بينبّهه باللي وصله وهو مش موجود
+function msAlert() {
+  if (!msOn() || !msData) return;
+  const all = [{ k: MS_ALL, ...msData.office }, ...msData.chats.map(c => ({ k: c.uid, ...c }))].filter(c => c.last), pop = document.getElementById('msPop');
+  if (pop && !pop.querySelector('input').value.trim() && !all.some(c => c.k === pop.dataset.k && c.unread)) msPopHide();   // اتقرت من مكان تاني
+  const fresh = all.filter(c => c.unread && c.last.id > (msTop || 0) && c.last.from !== msMe().id).sort((a, b) => b.last.id - a.last.id)[0];
+  msTop = Math.max(msTop || 0, ...all.map(c => c.last.id));
+  if (!fresh) return;
+  const m = fresh.last, here = document.visibilityState === 'visible' && document.hasFocus();
+  if (here && currentView === 'messages' && msWith === fresh.k) return;      // قدامه المحادثة نفسها
+  msPopShow(m, fresh.unread);
+  // لو البرنامج مفتوح في كذا تبويب، واحد بس اللي يرن
+  const rk = 'ms_rung_' + msMe().id; if (+localStorage.getItem(rk) >= m.id) return;
+  try { localStorage.setItem(rk, m.id); } catch (e) { /* الرنة أهم */ }
+  const rang = msRing();
+  if (here) return;
+  try {
+    if ('Notification' in window && Notification.permission === 'granted') {
+      const n = new Notification(fresh.k === MS_ALL ? 'رسالة في «المكتب كله»' : `رسالة من ${msName(fresh.k)}`, { body: msBrief(m), dir: 'rtl', lang: 'ar', tag: 'ms-' + fresh.k, renotify: true, silent: rang });
+      n.onclick = () => { window.focus(); n.close(); if (msOn()) { msWith = fresh.k; msPopHide(); navigateTo('messages'); } };
+    }
+  } catch (e) { /* الموبايل مش بيدعمها */ }
+}
+/* صوت الرسائل: 3 نغمات قصيرة طالعة. المتصفح مابيسمحش بصوت قبل أول ضغطة في الصفحة */
+let msCtx = null, msRingWait = false;
+const msMuted = () => localStorage.getItem('ms_mute') === '1';
+function msTone(c) {
+  [[880, 0], [1174.66, .14], [1567.98, .28]].forEach(([f, at]) => [[1, .32], [3, .05]].forEach(([x, v]) => {
+    const o = c.createOscillator(), g = c.createGain(), t = c.currentTime + .02 + at;
+    o.type = 'sine'; o.frequency.value = f * x; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + .008); g.gain.exponentialRampToValueAtTime(.0001, t + .55);
+    o.connect(g).connect(c.destination); o.start(t); o.stop(t + .6);
+  }));
+}
+function msRing() {        // بيرجّع true لو الصوت اشتغل فعلاً
+  if (msMuted()) return true;
+  if (!msCtx || msCtx.state !== 'running') { msRingWait = true; return false; }
+  msTone(msCtx); return true;
+}
+function msUnlock() {
+  try { msCtx = msCtx || new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return; }
+  if (msCtx.state === 'running') return;
+  msCtx.resume().then(() => { if (msRingWait && document.getElementById('msPop')) msRing(); msRingWait = false; }).catch(() => {});
+}
+['pointerdown', 'keydown'].forEach(e => document.addEventListener(e, msUnlock, true));
+function msMuteSet() {
+  localStorage.setItem('ms_mute', msMuted() ? '0' : '1'); msTools();
+  if (!msMuted()) msRing();
+  showToast(msMuted() ? 'صوت الرسائل اتقفل على الجهاز ده' : 'صوت الرسائل شغال ✓');
+}
+const msAskDev = () => Notification.requestPermission().then(() => { msTools(); document.querySelector('#msPop [data-ask]')?.remove(); });
+function msTools() {
+  const el = document.getElementById('msTools'); if (!el) return;
+  const p = 'Notification' in window ? Notification.permission : '';
+  el.innerHTML = `<button type="button" class="btn-ghost btn-sm" onclick="msMuteSet()" aria-pressed="${!msMuted()}">${msMuted() ? '🔕 الصوت مقفول' : '🔔 الصوت شغال'}</button>`
+    + (p === 'default' ? '<button type="button" class="btn-ghost btn-sm" onclick="msAskDev()">فعّل إشعار الجهاز</button>' : p === 'denied' ? '<span class="muted">إشعار الجهاز مقفول من إعدادات المتصفح</span>' : '');
 }
 async function msPoll() {
   if (msBusy || !currentUser) return;
@@ -6617,6 +6671,7 @@ async function msPoll() {
     const n = msUnread(), was = msReady;
     await msLoad();
     if (!currentUser) return;
+    msAlert();
     if (currentView === 'messages' && msOn() && msWith && document.getElementById('msBody')) await msSync();
     if (was !== msReady || n !== msUnread()) buildSidebar();
     msList();
@@ -6625,12 +6680,13 @@ async function msPoll() {
 // الرسالة نفسها مش بتعدّي من القناة دي، دي مجرد «فيه جديد» من غير أي بيانات، وكل واحد بيسأل السيرفر عن رسايله
 function msStart() {
   if (msCh || msReady !== true) return;
-  try { msCh = db.channel('msg-ping').on('broadcast', { event: 'new' }, () => { if (msOn() && document.visibilityState === 'visible' && Date.now() - msAt > 1500) msPoll().catch(() => {}); }); msCh.subscribe(); } catch (e) { msCh = null; }
+  try { msCh = db.channel('msg-ping').on('broadcast', { event: 'new' }, () => { if (!msPingT) msPingT = setTimeout(() => { msPingT = 0; if (msOn()) msPoll().catch(() => {}); }, Math.max(0, msAt + 1500 - Date.now())); }); msCh.subscribe(); } catch (e) { msCh = null; }
 }
 const msPing = () => { try { msCh && msCh.send && Promise.resolve(msCh.send({ type: 'broadcast', event: 'new', payload: {} })).catch(() => {}); } catch (e) { /* السؤال الدوري بيغطّي */ } };
 setInterval(() => {
-  if (currentUser && !isActing() && !attLocked() && !susFull() && msReady !== false && document.visibilityState === 'visible' && Date.now() - msAt > (currentView === 'messages' ? 6e3 : 20e3)) msPoll().catch(() => {});
+  if (currentUser && !isActing() && !attLocked() && !susFull() && msReady !== false && Date.now() - msAt > (currentView === 'messages' && document.visibilityState === 'visible' ? 6e3 : 20e3)) msPoll().catch(() => {});      // حتى والتبويب مش قدامه، عشان الإشعار والصوت
 }, 2000);
+document.addEventListener('visibilitychange', () => { if (msOn() && document.visibilityState === 'visible') msPoll().catch(() => {}); });
 
 /* الصفحة */
 async function renderMessages(el) {
@@ -6638,9 +6694,10 @@ async function renderMessages(el) {
   if (msReady !== true) { el.innerHTML = msReady === false ? '<div class="notice">شغّل ملف <b>sql/messages.sql</b> في Supabase الأول، وبعدها حدّث الصفحة.</div>' : '<div class="empty">تعذّر تحميل الرسائل، جرّب تاني بعد شوية</div>'; return; }
   buildSidebar(); msStart(); phLoad().catch(() => {});
   el.innerHTML = `<div class="ms" id="msBox"><div class="ms-list"><div class="ms-lh"><h2>الرسائل</h2><button class="btn-primary btn-sm" type="button" onclick="msNew()">＋ رسالة جديدة</button></div>
+    <div class="ms-tools" id="msTools"></div>
     <div class="ms-s"><input id="msQ" type="search" placeholder="دوّر باسم زميل أو كلمة في الرسايل" aria-label="بحث في الرسايل" oninput="msSearch()"></div><div class="ms-rows" id="msRows"></div></div>
     <div class="ms-chat" id="msChat"></div></div>`;
-  msFound = null; msList();
+  msPopHide(); msTools(); msFound = null; msList();
   if (msWith) await msOpen(msWith); else msChatDraw();
 }
 function msRow(id, m, unread, hit) {
@@ -6824,17 +6881,19 @@ function msTalk(id) {
 }
 /* تنبيه رسالة جديدة + رد سريع */
 const msPopHide = () => { clearTimeout(msPopT); document.getElementById('msPop')?.remove(); };
-function msPopShow(m) {
+function msPopShow(m, n = 1) {
   const old = document.querySelector('#msPop input'); if (old && old.value.trim()) return;   // بيكتب رد، مانقطعهوش
   msPopHide();
-  const id = msKey(m), el = document.createElement('div'); el.id = 'msPop'; el.setAttribute('role', 'status');
-  el.innerHTML = `<div class="t">${msAv(id)}<div><b>${esc(id === MS_ALL ? 'المكتب كله' : msName(id))}</b><p>${esc(msBrief(m))}</p>${m.task ? `<p class="muted">بخصوص: ${esc(msTaskT(m.task))}</p>` : ''}</div><button type="button" class="btn-ghost btn-sm" data-x>✕</button></div>
-    <form class="a"><input placeholder="رد سريع…" maxlength="4000" aria-label="رد سريع"><button class="btn-primary btn-sm">إرسال</button></form>`;
+  const id = msKey(m), el = document.createElement('div'); el.id = 'msPop'; el.className = 'no-print'; el.dataset.k = id; el.setAttribute('role', 'status');
+  const ask = 'Notification' in window && Notification.permission === 'default';
+  el.innerHTML = `<div class="h">${msSvg(MS_IC.msg, 18)}<b>${n > 1 ? `${n} رسايل جديدة` : 'رسالة جديدة'}<i> من ${esc(id === MS_ALL ? 'المكتب كله' : msName(id))}</i></b><button type="button" data-x aria-label="إغلاق">✕</button></div><div class="t">${msAv(id)}<div><b>${esc(id === MS_ALL ? 'المكتب كله' : msName(id))}</b><p>${esc(msBrief(m))}</p>${m.task ? `<p class="muted">بخصوص: ${esc(msTaskT(m.task))}</p>` : ''}</div></div>
+    <form class="a"><input placeholder="رد سريع…" maxlength="4000" aria-label="رد سريع"><button class="btn-primary btn-sm">إرسال</button></form>
+    <div class="a"><button type="button" class="btn-ghost btn-sm" data-open>افتح المحادثة</button>${ask ? '<button type="button" class="btn-ghost btn-sm" data-ask onclick="msAskDev()">فعّل إشعار الجهاز</button>' : ''}</div>`;
   document.body.appendChild(el);
   el.querySelector('[data-x]').onclick = e => { e.stopPropagation(); msPopHide(); };
-  el.querySelector('.t').onclick = () => { msWith = id; msPopHide(); navigateTo('messages'); };
-  const input = el.querySelector('input'), later = () => { clearTimeout(msPopT); msPopT = setTimeout(() => { if (input.value.trim() || document.activeElement === input) later(); else el.remove(); }, 12e3); };
-  later();
+  el.querySelector('.h').onclick = el.querySelector('.t').onclick = el.querySelector('[data-open]').onclick = () => { msWith = id; msPopHide(); navigateTo('messages'); };
+  const input = el.querySelector('input'), later = () => { clearTimeout(msPopT); msPopT = setTimeout(() => { if (input.value.trim() || document.activeElement === input) later(); else if (currentView === 'messages') el.remove(); else el.classList.add('min'); }, 12e3); };
+  later();      // بعد 12 ثانية بيصغر لشريط عشان مايغطيش الصفحة، وبيفضل لحد ما يفتحه أو يقفله. في صفحة الرسائل بيختفي
   el.querySelector('form').onsubmit = async e => {
     e.preventDefault(); const b = el.querySelector('form button'), text = input.value.trim(); if (!text || b.disabled) return;
     b.disabled = true;

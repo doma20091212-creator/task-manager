@@ -1660,6 +1660,35 @@ test('كل موظف بممولينه: مهمة عند ممول زميله ماب
   expect(errors).toEqual([]);
 });
 
+test('الرسائل: التنبيه بيفضل، والصوت مرة واحدة لكل رسالة، وإشعار الجهاز والبرنامج مش قدامه', async ({ page }) => {
+  await page.addInitScript(() => {
+    window.__n = []; window.Notification = function (t, o) { window.__n.push([t, o.body]); this.close = () => {}; }; window.Notification.permission = 'granted';
+    document.hasFocus = () => !window.__away;
+  });
+  const errors = await openApp(page, 'worker');
+  await expect(page.locator('#msPop')).toContainText('وصلت لفين؟');          // وصلته وهو مش موجود
+  await expect(page.locator('#msPop')).toHaveClass(/min/, { timeout: 15000 });     // بيصغر ومايغطيش الصفحة، بس بيفضل موجود
+  await expect(page.locator('#msPop')).toContainText('رسالة جديدة من المدير العام');
+  await page.locator('#msPop [data-x]').click();
+  await expect(page.locator('#msPop')).toHaveCount(0);
+  await page.waitForFunction(() => msCtx && msCtx.state === 'running');
+  await page.evaluate(() => {
+    window.__tones = 0; const was = msTone; msTone = c => { window.__tones++; was(c); }; window.__away = true;
+    window.__msgs.push({ id: 60, from: 'u-gm', to: 'u-w1', body: 'رسالة وهو بعيد', task: null, file: null, at: new Date().toISOString(), read: 0 });
+    return msPoll().then(msPoll);
+  });
+  await expect(page.locator('#msPop')).toContainText('2 رسايل جديدة');
+  expect(await page.evaluate(() => [window.__tones, window.__n])).toEqual([1, [['رسالة من المدير العام', 'رسالة وهو بعيد']]]);
+  await page.evaluate(() => { localStorage.setItem('ms_mute', '1'); window.__away = false; window.__msgs.push({ id: 61, from: 'u-gm', to: 'u-w1', body: 'من غير صوت', task: null, file: null, at: new Date().toISOString(), read: 0 }); return msPoll(); });
+  await expect(page.locator('#msPop')).toContainText('من غير صوت');
+  expect(await page.evaluate(() => [window.__tones, window.__n.length])).toEqual([1, 1]);
+  await page.locator('#msPop [data-open]').click();
+  await expect(page.locator('#msBody')).toContainText('من غير صوت');
+  await expect(page.locator('#msPop')).toHaveCount(0);
+  await expect(page.locator('#msTools')).toContainText('الصوت مقفول');
+  expect(errors).toEqual([]);
+});
+
 /* ── تقرير الساعات: أثر الشغل والوقت المهدر ── */
 const WD = '2026-12-22', wAt = t => `${WD}T${t}:00+02:00`;      // يوم تلات، دوام من 10 لـ 6
 const hoursSet = (page, trail) => page.addInitScript(([d, tr, n]) => {
