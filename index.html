@@ -2287,7 +2287,7 @@ async function logActivity(actionType, title, details = '', taskId = null) {
   if (hasNotificationsTable !== false) {
     const { error } = await db.from('notifications').insert(entry);
     if (!error) {
-      hasNotificationsTable = true;
+      hasNotificationsTable = true; hwAuto(title);
       await fetchNotifications();
       return;
     }
@@ -9273,6 +9273,47 @@ function exportDailyActivity() {
   exportRowsExcel('تقرير_إنجازات_الموظفين', ['الموظف', 'النوع', 'التاريخ', 'الممول', 'الإجراء / نوع العمل', 'من', 'إلى', 'المدة', 'التفاصيل'], rows);
 }
 
+/* ═══════════════════ 👣 أثر الشغل (sql/work-trail.sql): بيغذّي تقرير الساعات والوقت المهدر ═══════════════════ */
+// بيسجّل الموظف فتح أنهي مهمة واشتغل عليها قد إيه، والحفظ اللي مالوش أثر في مكان تاني. من غير مبالغ. لو ملف SQL لسه ماتشغّلش مابيعملش حاجة.
+const WT_IDLE = 300, WT_CHUNK = 600;       // ثواني: وقف لمس الجهاز كام عشان الشغل يتقفل، وكل قد إيه بيتبعت الجزء اللي خلص
+let wtNow = null, wtOff = false;
+async function wtSend(kind, title, details = '', task = null, secs = 0, ago = 0) {
+  if (wtOff || !currentUser || isActing() || isGM()) return false;
+  try {
+    const { error } = await db.rpc('work_add', { p_kind: kind, p_title: title, p_details: details, p_task: task ? String(task) : null, p_secs: Math.round(secs), p_ago: Math.round(ago) });
+    if (error) { if (sqlMissing(error)) wtOff = true; return false; } return true;
+  } catch (e) { return false; }
+}
+async function logWork(title, details = '', task = null) { if (await wtSend('save', title, details, task)) hwAuto(title); }
+const wtTask = t => `${getProcedureNo(t)} — ${t.client || ''} | ${tName(t)}`;
+// بيبعت اللي اتعمل لحد آخر لمسة، والنافذة لو لسه مفتوحة بتكمّل من أول لمسة جديدة
+function wtFlush(end) {
+  const w = wtNow; if (!w || !w.start) return;
+  const e = Math.max(w.start, end), secs = (e - w.start) / 1000; w.start = 0;
+  if (secs >= 5) wtSend('open', w.title, w.details, w.task, secs, (Date.now() - e) / 1000);
+}
+function wtOpen(title, details, task = null) {
+  const key = title + '|' + (task || details), now = Date.now();
+  if (wtNow && wtNow.key === key) { if (!wtNow.start) wtNow.start = now; wtNow.last = now; return; }
+  wtFlush(now); wtNow = { key, title, details, task, start: now, last: now };
+}
+const wtShown = () => !!document.querySelector('.modal.show');
+function wtTouch() { const w = wtNow; if (!w || !wtShown()) return; const now = Date.now(); if (w.start && now - w.last > WT_IDLE * 1000) wtFlush(w.last); if (!w.start) w.start = now; w.last = now; }
+function wtTick() {
+  const w = wtNow; if (!w) return; const now = Date.now();
+  if (!currentUser) { wtNow = null; return; }
+  if (!wtShown()) { wtFlush(now - w.last > WT_IDLE * 1000 ? w.last : now); wtNow = null; return; }
+  if (!w.start) return;
+  if (now - w.last > WT_IDLE * 1000) wtFlush(w.last);
+  else if (now - w.start >= WT_CHUNK * 1000) { wtFlush(now); w.start = now; }
+}
+['pointerdown', 'keydown', 'wheel', 'scroll', 'input', 'touchmove'].forEach(n => document.addEventListener(n, wtTouch, { capture: true, passive: true }));
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && wtNow) wtFlush(Date.now() - wtNow.last > WT_IDLE * 1000 ? wtNow.last : Date.now()); });
+setInterval(wtTick, 5000);
+function wtHook(names, info) {
+  names.forEach(n => { const f = window[n]; if (typeof f !== 'function') return; window[n] = (...a) => { const out = f(...a), go = () => { try { const i = wtShown() && currentUser && info(...a); if (i) wtOpen(...i); } catch (e) { console.warn('work trail', e); } }; out && out.then ? out.then(go, () => {}) : go(); return out; }; });
+}
+
 /* ═══════════════════ 🕐 تسجيل الشغل كل ساعة داخل المكتب (sql/hourly-log.sql) ═══════════════════ */
 // السيرفر هو اللي بيقرر التسجيل مفتوح ولا لأ وبساعته هو؛ هنا العرض والتنبيه بس. لو ملف SQL لسه ماتشغّلش كل حاجة شغالة زي الأول.
 let hwS = null, hwAt = 0, hwBusy = false, hwSeen = '', hwSaved = new Set();
@@ -9282,6 +9323,13 @@ const hwSec = () => hwS.sec + (Date.now() - hwAt) / 1000;
 const hwKey = () => `${hwS.day} ${hwS.a}`;
 const hwRange = () => `${hrsH12(hwS.a)} – ${hrsH12(hwS.b)}`;
 const hwLeft = () => { const s = Math.max(0, Math.ceil(hwS.next * 60 - hwSec())); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
+// أي حفظ حقيقي على التاسك أو استكمال البيانات بيحسب الساعة لوحده. المهام اللي بتنزل لوحدها، والمراحل (ليها حسابها)، مش محسوبين هنا
+const HRS_AUTO = ['مهام دورية جديدة', 'مهام التزامات جديدة'], hrsSaved = title => !HRS_AUTO.includes(title) && title !== 'تحديث مراحل الإجراء';
+const hwAutoKey = () => 'haa_hw_auto_' + (currentUser ? currentUser.id : '');
+function hwAuto(title) {
+  if (!hwOn() || hwS.mode !== 'office' || !hrsSaved(title)) return; const m = hwSec() / 60; if (m < hwS.a || m >= hwS.b) return;
+  try { localStorage.setItem(hwAutoKey(), hwKey()); } catch (e) { /* التنبيه بس اللي بيتأثر */ } hwPaint();
+}
 async function hwLoad() {
   if (hwBusy || !currentUser) return; hwBusy = true;
   try { const r = await db.rpc('hw_state'); if (!r.error) { hwS = r.data || null; hwAt = Date.now(); } else if (sqlMissing(r.error)) hwS = null; }
@@ -9290,7 +9338,7 @@ async function hwLoad() {
 }
 // الساعة دي اتسجّل فيها حاجة؟
 function hwDone() {
-  return hwS.logged || hwSaved.has(hwKey()) || tasks.some(t => getTaskStages(t).some(s => s.tf && s.by === currentUser.name && s.date === hwS.day && toMin(s.tf) === hwS.a));
+  return hwS.logged || hwSaved.has(hwKey()) || localStorage.getItem(hwAutoKey()) === hwKey() || tasks.some(t => getTaskStages(t).some(s => s.tf && s.by === currentUser.name && s.date === hwS.day && toMin(s.tf) === hwS.a));
 }
 function hwMsg() {
   if (hwS.mode === 'none') return '🔒 سجّل حضورك الأول من صفحة «حضوري وانصرافي» عشان تقدر تسجّل الشغل.';
@@ -9314,7 +9362,7 @@ function hwPaint() {
   const done = hwDone(), ask = 'Notification' in window && Notification.permission === 'default', k = `${hwKey()}|${done}|${ask}`;
   if (bar.dataset.k !== k) {
     bar.dataset.k = k; bar.classList.toggle('done', done);
-    bar.innerHTML = `<div><b>${done ? '✓ اتسجّل شغل الساعة' : '🕐 سجّل شغل الساعة'} ${hwRange()}</b><span>التسجيل بيقفل بعد <b id="hwLeft"></b> · شغل البوابة بيتحسب لوحده</span></div>
+    bar.innerHTML = `<div><b>${done ? '✓ اتسجّل شغل الساعة' : '🕐 سجّل شغل الساعة'} ${hwRange()}</b><span>التسجيل بيقفل بعد <b id="hwLeft"></b> · الحفظ على التاسك والبوابة بيتحسب لوحده</span></div>
       ${ask ? '<button class="btn-ghost btn-sm" onclick="Notification.requestPermission().then(hwPaint)">🔔 فعّل التنبيه</button>' : ''}<button class="${done ? 'btn-ghost' : 'btn-gold'} btn-sm" onclick="hwQuick()">${done ? '＋ شغل تاني' : 'سجّل دلوقتي'}</button>`;
   }
   document.getElementById('hwLeft').textContent = hwLeft();
@@ -9404,12 +9452,24 @@ async function hwQuickSave(btn) {
   const f = window[n]; window[n] = (id, ...a) => outLocked() ? outTry(id) : f(id, ...a);
 });
 { const f = window.openForm; window.openForm = t => outLocked() ? outTry(t && t.id) : f(t); }
+// أثر الشغل: المهمة اللي اتفتحت، ونوافذ بيانات الممولين. دالة جديدة بتفتح شغل؟ ضيفها هنا
+{
+  const task = x => { const t = x && typeof x === 'object' ? x : tasks.find(y => String(y.id) === String(x)); return t && t.id && !outLocked() ? ['فتح مهمة', wtTask(t), t.id] : null; };
+  wtHook(['openStagesModal', 'openTaxData', 'openGuide', 'openExamAppeal', 'openExamResult', 'openReview', 'openClaimForm', 'ecDocs', 'ecWs', 'ecRep', 'ecOpen', 'taskView'], task);
+  wtHook(['openForm'], t => t ? task(t) : ['مهمة جديدة', '']);
+  const client = id => { const c = billingClients.find(x => String(x.id) === String(id)) || tpClients.find(x => String(x.id) === String(id)); return c ? ['بيانات ممول', c.name] : null; };
+  wtHook(['tcdForm', 'exForm'], client);
+  wtHook(['dqJobOpen'], () => dqJobNow ? ['استكمال بيانات', dqJobNow.title] : null);
+}
 
 /* ═══════════════════ ⏱️ تقرير الساعات: كل موظف اشتغل على إيه في كل ساعة (التاسك + البوابة) ═══════════════════ */
 // بيقرا بس ومابيغيرش أي حاجة: الحضور، أعمالي اليومية، مراحل المهام (اللي ليها ساعة)، سجل المراجعة، سجل النشاط، ونشاط البوابة.
 let hrsF = { from: '', to: '', emp: '' }, hrsData = null;
-const HRS_TAG = { att: ['حضور المكتب', 'tm'], mis: ['مأمورية', 'tm'], out: ['خارج المهام', 'tg'], stage: ['مرحلة مهمة', 'tb'], rev: ['مراجعة', 'ta'], act: ['نشاط التاسك', 'ta'], pup: ['البوابة: رفع', 'tp'], pact: ['البوابة', 'tp'] };
+const HRS_TAG = { att: ['حضور المكتب', 'tm'], mis: ['مأمورية', 'tm'], out: ['خارج المهام', 'tg'], stage: ['مرحلة مهمة', 'tb'], rev: ['مراجعة', 'ta'], act: ['نشاط التاسك', 'ta'], open: ['فتح وشغل', 'tb'], fill: ['استكمال البيانات', 'tg'], pup: ['البوابة: رفع', 'tp'], pact: ['البوابة', 'tp'] };
 const hrsCairo = v => { try { const p = new Intl.DateTimeFormat('en-GB', { timeZone: 'Africa/Cairo', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(new Date(v)), g = k => (p.find(x => x.type === k) || {}).value || ''; return { day: `${g('year')}-${g('month')}-${g('day')}`, time: `${g('hour')}:${g('minute')}` }; } catch (e) { return { day: '', time: '' }; } };
+const HRS_FILL = ['تعديل بيانات ممول', 'بيانات الفحص الضريبي', 'استكمال بيانات', 'بيانات ممول'];
+const HRS_GAP = 15;                      // دقايق: أي فترة قدها أو أكتر جوه الدوام من غير أي أثر شغل = وقت مهدر
+const hrsPortalSave = e => hrsPortalWork(e) && !/^(فتح|تنزيل) مستند/.test(e.text);      // الفتح والتنزيل شغل ظاهر، بس مش تسجيل للساعة
 const hrsPortalWork = e => e.k === 'pup' || (e.k === 'pact' && !/(دخول|نشاط) على البوابة/.test(e.text));   // شغل فعلي على البوابة، مش مجرد دخول
 const hrsNowHM = () => hrsCairo(new Date()).time;
 const hrsHM = m => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
@@ -9427,12 +9487,12 @@ async function hrsLoad(f = hrsF, keep = true) {
       return r.ok ? await r.json() : { error: 'http_' + r.status };
     } catch (e) { return { error: 'offline' }; }
   })();
-  const [att, notes, p] = await Promise.all([
+  const [att, notes, p, tr] = await Promise.all([
     db.from('hr_attendance_log').select('*').gte('work_date', f.from).lte('work_date', f.to),
     pageAll(() => db.from('notifications').select('*').gte('created_at', new Date(startIso).toISOString()).lte('created_at', new Date(endIso).toISOString()).order('created_at').order('id')),
-    portal, fetchDailyLogs(), fetchWorkHours().catch(() => {}), hwLoad().catch(() => {})
+    portal, db.rpc('work_list', { p_from: f.from, p_to: f.to }).then(x => x, () => ({ error: {} })), fetchDailyLogs(), fetchWorkHours().catch(() => {}), hwLoad().catch(() => {})
   ]);
-  const data = { att: att.error ? null : (att.data || []), notes: notes.error ? [] : (notes.data || []), portal: p };
+  const data = { att: att.error ? null : (att.data || []), notes: notes.error ? [] : (notes.data || []), portal: p, trail: !tr.error && tr.data && Array.isArray(tr.data.rows) ? tr.data : null, trailOff: sqlMissing(tr.error) };
   if (keep) hrsData = data;
   return data;
 }
@@ -9484,13 +9544,17 @@ function hrsEvents(u, day) {
   const revTitles = new Set(Object.values(REVIEW_ACTS).map(x => x[1]));
   tasks.forEach(t => reviewLog(t).forEach(x => {
     if (!x.at || x.by !== u.name) return; const c = hrsCairo(x.at); if (c.day !== day) return;
-    add('rev', toMin(c.time), null, `${(REVIEW_ACTS[x.action] || [x.action])[0]}: ${taskTxt(t, 3)} · ${t.client || ''}${x.note ? ` — «${x.note}»` : ''}`);
+    add('rev', toMin(c.time), null, `${(REVIEW_ACTS[x.action] || [x.action])[0]}: ${taskTxt(t, 3)} · ${t.client || ''}${x.note ? ` — «${x.note}»` : ''}`); ev[ev.length - 1].ok = true;
   }));
   (hrsData.notes || []).forEach(n => {
-    if (n.actor_id !== u.id || revTitles.has(n.title)) return; const c = hrsCairo(n.created_at); if (c.day !== day) return;
+    if (n.actor_id !== u.id || revTitles.has(n.title) || HRS_AUTO.includes(n.title)) return; const c = hrsCairo(n.created_at); if (c.day !== day) return;
     if (n.title === 'تحديث مراحل الإجراء' && n.task_id && stageTasks.has(n.task_id)) return;
-    add('act', toMin(c.time), null, `${n.title}${n.details ? ': ' + n.details : ''}`);
+    // «بواسطة» = المدير العام كان فاتح بحساب الموظف: بيظهر، بس مش شغل الموظف
+    const by = / \(بواسطة .*\)$/.test(n.actor_name || '');
+    add(HRS_FILL.includes(n.title) ? 'fill' : 'act', toMin(c.time), null, `${n.title}${n.details ? ': ' + n.details : ''}${by ? ' (المدير العام بحساب الموظف)' : ''}`);
+    Object.assign(ev[ev.length - 1], { ok: !by && hrsSaved(n.title), by });
   });
+  hrsTrail(u, day).forEach(e => ev.push(e));
   const P = hrsData.portal || {}, ids = new Set((hrsLinks(P).map[u.id] || []).map(x => x.id)), own = x => ids.has(x.staff_id) && x.day === day;
   if (ids.size) {
     (P.uploads || []).filter(own).forEach(x => { const a = toMin(x.time), m = Math.round((+x.sec || 0) / 60); add('pup', m > 0 ? Math.max(0, a - m) : a, m > 0 ? a : null, `${x.what} «${x.name}»${x.client ? ' · ' + x.client : ''}${m > 0 ? ` (${m} د)` : ''}`); });
@@ -9502,6 +9566,37 @@ function hrsEvents(u, day) {
   return { A, ev };
 }
 
+// أثر الشغل: فتح المهمة الواحدة ورا بعضه بيتجمع في سطر، ومتابعة الساب بتتجمع سطر لكل ساعة
+function hrsTrail(u, day) {
+  const T = hrsData.trail; if (!T) return []; if (!T.by) { T.by = {}; T.rows.forEach(x => { const c = hrsCairo(x.at), k = x.u + '|' + c.day; (T.by[k] = T.by[k] || []).push({ ...x, m: toMin(c.time) }); }); }
+  const out = [], open = {}, sap = {};
+  (T.by[u.id + '|' + day] || []).forEach(x => {
+    const text = `${x.t}${x.d ? ': ' + x.d : ''}`, k = HRS_FILL.includes(x.t) ? 'fill' : x.k === 'open' ? 'open' : 'act';
+    if (x.k === 'open') {
+      const a = Math.max(0, x.m - Math.round(x.s / 60)), o = open[text];
+      if (o && a - o.b <= 2) { o.b = Math.max(o.b, x.m); o.s += x.s; } else out.push(open[text] = { k, a, b: x.m, text, s: x.s });
+    } else if (x.t === 'متابعة الساب') { const h = Math.floor(x.m / 60), o = sap[h] || (out.push(sap[h] = { k, a: x.m, b: null, ok: true, names: [], at: [] }), sap[h]); o.names.push(x.d); o.at.push(x.m); }
+    else out.push({ k, a: x.m, b: null, text, ok: true });
+  });
+  Object.values(sap).forEach(o => { o.text = `متابعة الساب: ${o.names.length > 1 ? o.names.length + ' ممولين — ' : ''}${o.names.slice(0, 6).join('، ')}${o.names.length > 6 ? ` (+${o.names.length - 6})` : ''}`; });
+  Object.values(out).forEach(o => { if (o.s) o.text += ` (${o.s < 60 ? 'أقل من دقيقة' : Math.round(o.s / 60) + ' د'})`; });
+  return out;
+}
+// الوقت المهدر جوه الدوام: فترات من غير أي أثر ولا تسجيل. بيرجّع null لو مش محسوب (قبل التشغيل، الجمعة، أو البوابة مش بترد)
+function hrsWaste(day, A, timed, ci, co) {
+  const T = hrsData.trail; if (!T || !T.from || day < T.from || (hrsData.portal || {}).error || isFriday(day) || ci === null || co === null) return null;
+  const ws = Math.max(ci, toMin(workHours.start) ?? 0), we = Math.min(co, toMin(workHours.end) ?? 1440); if (we - ws < 1) return null;
+  const oi = A.is_mission ? toMin(A.office_in) : null, mis = A.is_mission ? [[ci, oi === null ? 1440 : Math.floor(oi / 60) * 60 + 60]] : [];      // أول ساعة بعد المأمورية مش محسوبة
+  const hand = e => e.k === 'out' || e.hw, gaps = list => {
+    const out = []; let cur = ws;
+    [...mis, ...list.flatMap(e => e.at ? e.at.map(m => [m, m]) : [[e.a, Math.max(e.a, e.b ?? e.a)]])].sort((x, y) => x[0] - y[0]).forEach(([x, y]) => { const z = Math.min(x, we); if (z - cur >= HRS_GAP) out.push([cur, z]); cur = Math.max(cur, y); });
+    if (we - cur >= HRS_GAP) out.push([cur, we]); return out;
+  };
+  const real = timed.filter(e => !['att', 'mis'].includes(e.k) && !e.by && (e.k !== 'pact' || hrsPortalWork(e))), sum = l => l.reduce((t, x) => t + x[1] - x[0], 0), list = gaps(real), min = sum(list);
+  return { list, min, span: we - ws, hand: Math.max(0, sum(gaps(real.filter(e => !hand(e)))) - min) };
+}
+const hrsWTxt = l => l.map(([a, b]) => `<span style="white-space:nowrap">${hrsH12(a)} – ${hrsH12(b)}</span>`).join('، ');
+
 // تقسيم اليوم لساعات: من الحضور للانصراف (وأي حاجة حصلت قبله أو بعده)
 function hrsDay(u, day) {
   const { A, ev } = hrsEvents(u, day), timed = ev.filter(e => e.a !== null);
@@ -9510,11 +9605,12 @@ function hrsDay(u, day) {
   const noOut = present && co === null && day < cairoToday();
   if (noOut && ci !== null) co = Math.max(ci, toMin(workHours.end) ?? ci);   // نسي الانصراف: بنحسب لحد آخر مواعيد العمل
   if (present && co === null && ci !== null && day === cairoToday()) co = Math.max(ci, toMin(hrsNowHM()));
-  if (!timed.length && ci === null) return { A, ev, slots: [], cov: 0, work: 0, empty: 0, total: 0 };
+  if (!timed.length && ci === null) return { A, ev, slots: [], cov: 0, work: 0, empty: 0, total: 0, waste: null };
   const pts = timed.flatMap(e => [e.a, e.b ?? e.a]);
   const s0 = Math.min(...[ci, ...pts].filter(x => x !== null)), s1 = Math.max(...[co, ci, ...pts].filter(x => x !== null));
   const inAtt = (a, b) => ci !== null && co !== null && b > ci && a < co;
   const ranges = timed.filter(e => e.b !== null && e.b > e.a);
+  const waste = present ? hrsWaste(day, A, timed, ci, co) : null;
   const slots = [], hwFrom = hwS && hwS.from, now = toMin(hrsNowHM()), os = !present ? null : A.is_mission ? toMin(A.office_in) : ci;
   const last = Math.max(s1, s0 + 1);
   for (let h = Math.floor(s0 / 60) * 60; h < last && h < 1440; h += 60) {
@@ -9522,19 +9618,21 @@ function hrsDay(u, day) {
     const items = timed.filter(e => (e.b !== null && e.b > e.a) ? (e.b > h && e.a < h + 60) : (e.a >= h && e.a < h + 60)).sort((x, y) => x.a - y.a);
     let iv = ranges.map(e => [Math.max(e.a, a), Math.min(e.b, b)]).filter(x => x[1] > x[0]).sort((x, y) => x[0] - y[0]), cov = 0, end = -1;
     iv.forEach(([x, y]) => { if (y <= end) return; cov += y - Math.max(x, end); end = y; });
-    const mission = items.some(e => e.k === 'mis' && e.b !== null), work = items.some(e => e.k !== 'att' && (e.k !== 'pact' || hrsPortalWork(e)));
+    const mission = items.some(e => e.k === 'mis' && e.b !== null), work = items.some(e => e.k !== 'att' && !e.by && (e.k !== 'pact' || hrsPortalWork(e)));
     const att = inAtt(a, b), need = Math.min(45, Math.round(len * 0.75));
     const st = !att ? 'o' : mission ? 'm' : cov >= need ? 'g' : (cov > 0 || work) ? 'a' : 'r';
     // التسجيل بالساعة: مطلوب لو قعد في المكتب ربع ساعة أو أكتر من الساعة دي، والساعة قفلت
     // جوه مواعيد العمل بس، وأول ساعة بعد المأمورية مش محسوبة
     const oa = Math.max(h, os ?? 1440, toMin(workHours.start) ?? 0), ob = Math.min(h + 60, co ?? 0, toMin(workHours.end) ?? 1440), first = A && A.is_mission && os >= h && os < h + 60, over = day < cairoToday() || now >= (A && A.check_out ? Math.min(h + 60, co) + 10 : h + 60);
     const req = hwFrom && day >= hwFrom && att && !first && ob - oa >= 15 && over;
-    // شغل البوابة في الساعة بيتحسب تسجيل في ميعاده لوحده، من غير تسجيل يدوي
-    const reg = items.some(e => hrsPortalWork(e) || (e.hw || e.k === 'out') && Math.min(e.b ?? e.a, ob) > Math.max(e.a, oa));
-    slots.push({ h, a, b, len, cov, st, items, att, req, reg });
+    // أي حفظ على البوابة أو التاسك أو استكمال البيانات في الساعة بيتحسب تسجيل في ميعاده لوحده، من غير تسجيل يدوي
+    // ومعاهم ربع ساعة شغل فعلي على مهمة مفتوحة، حتى من غير حفظ. الفتح لوحده لأ
+    const worked = items.filter(e => e.s).reduce((t, e) => t + Math.min(e.b, h + 60) - Math.max(e.a, h), 0);
+    const reg = worked >= HRS_GAP || items.some(e => hrsPortalSave(e) || e.ok || (e.hw || e.k === 'out') && Math.min(e.b ?? e.a, ob) > Math.max(e.a, oa));
+    slots.push({ h, a, b, len, cov, st, items, att, req, reg, waste: waste ? waste.list.map(([x, y]) => [Math.max(x, h), Math.min(y, h + 60)]).filter(x => x[1] > x[0]) : [] });
   }
   const attSlots = slots.filter(s => s.att);
-  return { A, ev, slots, cov: slots.reduce((t, s) => t + s.cov, 0), work: attSlots.filter(s => s.st !== 'r').length, empty: attSlots.filter(s => s.st === 'r').length, total: attSlots.length, ci, co, noOut, req: slots.filter(s => s.req).length, reg: slots.filter(s => s.req && s.reg).length };
+  return { A, ev, slots, cov: slots.reduce((t, s) => t + s.cov, 0), work: attSlots.filter(s => s.st !== 'r').length, empty: attSlots.filter(s => s.st === 'r').length, total: attSlots.length, ci, co, noOut, waste, req: slots.filter(s => s.req).length, reg: slots.filter(s => s.req && s.reg).length };
 }
 
 function hrsEmployees() {
@@ -9544,13 +9642,13 @@ function hrsEmployees() {
   return mine.filter(u => !hrsF.emp || u.id === hrsF.emp).sort((a, b) => a.name.localeCompare(b.name, 'ar'));
 }
 
-const HRS_CSS = `<style>.hrs-ov{border:1px solid var(--border,#e3e7eb);border-radius:12px;overflow:hidden;margin:8px 0}.hrs-row{display:grid;grid-template-columns:150px minmax(0,1fr) 70px;align-items:center;border-top:1px solid #e3e7eb}.hrs-row:first-child{border-top:0}.hrs-row.h{background:#f6f8fa;font-size:12px;color:#5d6670}.hrs-row .n{padding:6px 10px;font-weight:700;cursor:pointer}.hrs-cells{display:grid;gap:3px;padding:6px}.hrs-c{height:28px;border-radius:5px;display:grid;place-items:center;font-size:11px;font-weight:700}.hrs-c.g{background:#1f9d55;color:#fff}.hrs-c.a{background:#ffd84a;color:#101418}.hrs-c.m{background:#1d5fa8;color:#fff}.hrs-c.r{background:#fbe3e0;color:#c0392b;border:1px dashed #c0392b}.hrs-c.o{background:#eef1f4;color:#8a939c}.hrs-c.x{background:transparent}.hrs-p{text-align:center;font-weight:800}
+const HRS_CSS = `<style>.hrs-ov{border:1px solid var(--border,#e3e7eb);border-radius:12px;overflow:hidden;margin:8px 0}.hrs-row{display:grid;grid-template-columns:150px minmax(0,1fr) 60px 90px;align-items:center;border-top:1px solid #e3e7eb}.hrs-row:first-child{border-top:0}.hrs-row.h{background:#f6f8fa;font-size:12px;color:#5d6670}.hrs-row .n{padding:6px 10px;font-weight:700;cursor:pointer}.hrs-cells{display:grid;gap:3px;padding:6px}.hrs-c{height:28px;border-radius:5px;display:grid;place-items:center;font-size:11px;font-weight:700}.hrs-c.g{background:#1f9d55;color:#fff}.hrs-c.a{background:#ffd84a;color:#101418}.hrs-c.m{background:#1d5fa8;color:#fff}.hrs-c.r{background:#fbe3e0;color:#c0392b;border:1px dashed #c0392b}.hrs-c.o{background:#eef1f4;color:#8a939c}.hrs-c.x{background:transparent}.hrs-p{text-align:center;font-weight:800}
 .hrs-legend{display:flex;flex-wrap:wrap;gap:12px;font-size:12px;color:#5d6670;margin:6px 2px}.hrs-legend i{width:14px;height:14px;border-radius:3px;display:inline-block;vertical-align:middle;margin-left:4px}
 .hrs-sum{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;margin:8px 0 12px}.hrs-k{border:1px solid #e3e7eb;border-radius:10px;padding:8px 10px}.hrs-k b{display:block;font-size:20px;line-height:1.3}.hrs-k span{font-size:12px;color:#5d6670}.hrs-k.hl{background:#ffd84a;border-color:#ffd84a}
 .hrs-h{display:grid;grid-template-columns:120px minmax(0,1fr) 80px;border:1px solid #e3e7eb;border-radius:10px;margin-bottom:6px;overflow:hidden;break-inside:avoid}.hrs-h .t{padding:8px 10px;font-weight:800;border-left:4px solid #1f9d55}.hrs-h.a .t{border-left-color:#e0b400}.hrs-h.r{background:#fdf0ee}.hrs-h.r .t{border-left-color:#c0392b}.hrs-h.m .t{border-left-color:#1d5fa8}.hrs-h.o .t{border-left-color:#cfd5db;color:#8a939c}
 .hrs-h ul{list-style:none;margin:0;padding:6px 10px}.hrs-h li{padding:2px 0;line-height:1.7}.hrs-h .min{padding:8px;text-align:center;font-weight:800}.hrs-h .min small{display:block;font-weight:400;color:#5d6670;font-size:11px}
 .hrs-tag{display:inline-block;font-size:11px;font-weight:700;border-radius:20px;padding:0 8px;margin-left:6px}.hrs-tag.tg{background:#dff4e7;color:#1f7a45}.hrs-tag.tb{background:#e3eefa;color:#1d5fa8}.hrs-tag.ta{background:#fdf1d8;color:#8a5a12}.hrs-tag.tp{background:#efe6fb;color:#6b3fa0}.hrs-tag.tm{background:#e3eefa;color:#1d5fa8}.hrs-tag.tr{background:#fbe3e0;color:#c0392b}
-@media(max-width:640px){.hrs-row{grid-template-columns:90px minmax(0,1fr) 48px}.hrs-c{height:22px;font-size:9px}.hrs-h{grid-template-columns:84px minmax(0,1fr)}.hrs-h .min{grid-column:1/-1;border-top:1px solid #e3e7eb;text-align:right;padding:4px 10px}.hrs-h .min small{display:inline;margin-right:6px}}</style>`;
+@media(max-width:640px){.hrs-row{grid-template-columns:80px minmax(0,1fr) 40px 56px}.hrs-p{font-size:12px}.hrs-c{height:22px;font-size:9px}.hrs-h{grid-template-columns:84px minmax(0,1fr)}.hrs-h .min{grid-column:1/-1;border-top:1px solid #e3e7eb;text-align:right;padding:4px 10px}.hrs-h .min small{display:inline;margin-right:6px}}</style>`;
 
 function hrsOverview(day, rows) {
   const used = rows.filter(r => r.d.slots.length);
@@ -9558,8 +9656,8 @@ function hrsOverview(day, rows) {
   const h0 = Math.min(...used.map(r => r.d.slots[0].h)), h1 = Math.max(...used.map(r => r.d.slots[r.d.slots.length - 1].h)), hs = [];
   for (let h = h0; h <= h1; h += 60) hs.push(h);
   const cols = `grid-template-columns:repeat(${hs.length},minmax(0,1fr))`, lbl = { g: '✓', a: '½', m: '🚗', r: '—', o: '·' };
-  return `<div class="hrs-ov"><div class="hrs-row h"><div class="n">الموظف</div><div class="hrs-cells" style="${cols}">${hs.map(h => `<div class="hrs-c x">${Math.floor(h / 60) % 12 || 12}</div>`).join('')}</div><div class="hrs-p">الشغل</div></div>
-  ${rows.map(r => `<div class="hrs-row"><div class="n" onclick="hrsPick('${esc(r.u.id)}')">${esc(r.u.name)}</div><div class="hrs-cells" style="${cols}">${hs.map(h => { const s = r.d.slots.find(x => x.h === h); return s ? `<div class="hrs-c ${s.st}" title="${hrsH12(s.a)} – ${hrsH12(s.b)}">${lbl[s.st]}</div>` : '<div class="hrs-c x"></div>'; }).join('')}</div><div class="hrs-p">${r.d.total ? Math.round(r.d.work * 100 / r.d.total) + '%' : (r.d.A && r.d.A.status !== 'present' ? esc(ATT_STATUS[r.d.A.status] || '') : '—')}</div></div>`).join('')}</div>
+  return `<div class="hrs-ov"><div class="hrs-row h"><div class="n">الموظف</div><div class="hrs-cells" style="${cols}">${hs.map(h => `<div class="hrs-c x">${Math.floor(h / 60) % 12 || 12}</div>`).join('')}</div><div class="hrs-p">الشغل</div><div class="hrs-p">المهدر</div></div>
+  ${rows.map(r => `<div class="hrs-row"><div class="n" onclick="hrsPick('${esc(r.u.id)}')">${esc(r.u.name)}</div><div class="hrs-cells" style="${cols}">${hs.map(h => { const s = r.d.slots.find(x => x.h === h); return s ? `<div class="hrs-c ${s.st}" title="${hrsH12(s.a)} – ${hrsH12(s.b)}">${lbl[s.st]}</div>` : '<div class="hrs-c x"></div>'; }).join('')}</div><div class="hrs-p">${r.d.total ? Math.round(r.d.work * 100 / r.d.total) + '%' : (r.d.A && r.d.A.status !== 'present' ? esc(ATT_STATUS[r.d.A.status] || '') : '—')}</div><div class="hrs-p"${r.d.waste && r.d.waste.min ? ' style="color:#c0392b"' : ''}>${r.d.waste ? r.d.waste.min ? dwFmt(r.d.waste.min) : '✓' : '—'}</div></div>`).join('')}</div>
   <div class="hrs-legend"><span><i style="background:#1f9d55"></i>شغل مسجل 45 دقيقة أو أكتر</span><span><i style="background:#ffd84a"></i>شغل جزئي</span><span><i style="background:#1d5fa8"></i>مأمورية</span><span><i style="background:#fbe3e0;border:1px dashed #c0392b"></i>ساعة حضور مفيهاش شغل مسجل</span><span><i style="background:#eef1f4"></i>برّه مواعيد الحضور</span></div>`;
 }
 
@@ -9569,9 +9667,9 @@ function hrsDetail(u, day, d) {
   const status = A ? (A.status === 'present' ? '' : `<p class="muted">الحالة في سجل الحضور: <b>${esc(ATT_STATUS[A.status] || A.status)}</b></p>`) : '<p class="muted">مفيش تسجيل حضور في اليوم ده.</p>';
   const nt = d.ev.filter(e => e.nt), upl = d.ev.filter(e => e.k === 'pup').length, mis = d.ev.find(e => e.k === 'mis' && e.b !== null);
   const sum = `<div class="hrs-sum"><div class="hrs-k"><b>${d.ci !== null && d.ci !== undefined ? hrsH12(d.ci) : '—'}</b><span>${A && A.is_mission ? 'أول حضور (مأمورية)' : 'حضور المكتب'}</span></div><div class="hrs-k"><b>${A && A.check_out ? hrsH12(toMin(A.check_out)) : '—'}</b><span>الانصراف${d.noOut ? ' (ما سجّلش)' : ''}</span></div>
-    <div class="hrs-k"><b>${d.ci !== null && d.co !== null && d.co > d.ci ? dwFmt(d.co - d.ci) : '—'}</b><span>مدة الحضور</span></div><div class="hrs-k hl"><b>${d.work} من ${d.total}</b><span>ساعات فيها شغل</span></div>
+    <div class="hrs-k"><b>${d.ci !== null && d.co !== null && d.co > d.ci ? dwFmt(d.co - d.ci) : '—'}</b><span>مدة الحضور</span></div><div class="hrs-k hl"><b>${d.work} من ${d.total}</b><span>ساعات فيها شغل</span></div>${d.waste ? `<div class="hrs-k" style="${d.waste.min ? 'background:#fbe3e0;border-color:#c0392b;color:#c0392b' : ''}"><b>${d.waste.min ? dwFmt(d.waste.min) : '✓ مفيش'}</b><span>وقت مهدر (${Math.round(d.waste.min * 100 / d.waste.span)}% من الدوام)</span></div>` : ''}
     ${d.req ? `<div class="hrs-k"><b>${d.reg} من ${d.req}</b><span>ساعات اتسجلت في ميعادها</span></div>` : ''}<div class="hrs-k"><b>${d.empty}</b><span>ساعات فاضية</span></div><div class="hrs-k"><b>${dwFmt(d.cov)}</b><span>دقايق مسجلة</span></div>${upl ? `<div class="hrs-k"><b>${upl}</b><span>مستندات على البوابة</span></div>` : ''}${mis ? `<div class="hrs-k"><b>${dwFmt(mis.b - mis.a)}</b><span>مأمورية</span></div>` : ''}</div>`;
-  const slots = d.slots.map(s => `<div class="hrs-h ${s.st}"><div class="t">${hrsH12(s.a)} – ${hrsH12(s.b)}${s.att ? '' : '<div style="font-size:11px;font-weight:400">برّه مواعيد الحضور</div>'}${s.req && !s.reg ? '<div style="font-size:11px;font-weight:700;color:#c0392b">فاتت من غير تسجيل</div>' : ''}</div><ul>${s.items.length ? s.items.map(e => `<li>${tag(e.k)}${when(e)} ${esc(e.text)}</li>`).join('') : `<li>${'<span class="hrs-tag tr">مفيش شغل مسجل</span>'}الساعة دي مفيهاش أي عمل أو مرحلة أو نشاط في التاسك أو البوابة</li>`}</ul><div class="min">${s.cov ? dwFmt(s.cov) : '0 د'}<small>دقايق مسجلة</small></div></div>`).join('');
+  const slots = d.slots.map(s => `<div class="hrs-h ${s.st}"><div class="t">${hrsH12(s.a)} – ${hrsH12(s.b)}${s.att ? '' : '<div style="font-size:11px;font-weight:400">برّه مواعيد الحضور</div>'}${s.req && !s.reg ? '<div style="font-size:11px;font-weight:700;color:#c0392b">فاتت من غير تسجيل</div>' : ''}${s.waste.length ? `<div style="font-size:11px;font-weight:700;color:#c0392b">مهدر ${dwFmt(s.waste.reduce((t, x) => t + x[1] - x[0], 0))}<br>${hrsWTxt(s.waste)}</div>` : ''}</div><ul>${s.items.length ? s.items.map(e => `<li>${tag(e.k)}${when(e)} ${esc(e.text)}</li>`).join('') : `<li>${'<span class="hrs-tag tr">مفيش شغل مسجل</span>'}الساعة دي مفيهاش أي عمل أو مرحلة أو نشاط في التاسك أو البوابة</li>`}</ul><div class="min">${s.cov ? dwFmt(s.cov) : '0 د'}<small>دقايق مسجلة</small></div></div>`).join('');
   const ntH = nt.length ? `<div class="hrs-h o"><div class="t">من غير ساعة</div><ul>${nt.map(e => `<li>${tag('stage')}${esc(e.text)}</li>`).join('')}</ul><div class="min">—</div></div>` : '';
   return `${status}${d.slots.length ? sum : ''}${slots}${ntH}${!d.slots.length && !nt.length ? '<div class="empty">مفيش شغل مسجل</div>' : ''}`;
 }
@@ -9613,13 +9711,32 @@ function hrsCommit(emps, forPrint) {
   const tbl = `<h2 style="margin:0 0 6px">الالتزام بالتسجيل كل ساعة</h2>${vTable(['الموظف', 'ساعات مطلوبة', 'اتسجلت في ميعادها', 'فاتت', 'الالتزام', 'الساعات اللي فاتت'],
     rows.map(r => `<tr><td><b>${esc(r.u.name)}</b></td><td>${r.req}</td><td>${r.reg}</td><td>${r.req - r.reg}</td><td><b style="color:${col(r.pct)}">${r.pct}%</b></td><td>${missTxt(r)}</td></tr>`)
       .concat(rows.length > 1 ? `<tr class="stages-total"><td>الإجمالي</td><td>${T.req}</td><td>${T.reg}</td><td>${T.req - T.reg}</td><td>${Math.round(T.reg * 100 / T.req)}%</td><td></td></tr>` : []), '')}
-    <p class="muted" style="margin:6px 0 0;font-size:12px">كل ساعة في المكتب من ${hrsH12(toMin(workHours.start))} لـ ${hrsH12(toMin(workHours.end))} مطلوب تسجيلها في آخر ${esc(hwS.window || 10)} دقايق منها، والساعة اللي فيها شغل على البوابة (رفع مستندات أو أي عملية، مش مجرد الدخول) بتتحسب لوحدها. وقت المأمورية وأول ساعة بعدها، والساعة اللي قعد فيها أقل من ربع ساعة، مش محسوبين.</p>`;
+    <p class="muted" style="margin:6px 0 0;font-size:12px">كل ساعة في المكتب من ${hrsH12(toMin(workHours.start))} لـ ${hrsH12(toMin(workHours.end))} مطلوب تسجيلها في آخر ${esc(hwS.window || 10)} دقايق منها، والساعة اللي فيها شغل على البوابة (رفع مستندات أو أي عملية، مش مجرد الدخول أو الفتح)، أو أي حفظ على التاسك أو استكمال البيانات، أو ${HRS_GAP} دقيقة شغل على مهمة مفتوحة، بتتحسب لوحدها. وقت المأمورية وأول ساعة بعدها، والساعة اللي قعد فيها أقل من ربع ساعة، مش محسوبين.</p>`;
   return forPrint ? `<div>${tbl}</div>` : `<div class="panel" style="margin-top:14px">${tbl}</div>`;
+}
+
+// الوقت المهدر لكل موظف في الفترة: اليوم الواحد بالفترات، والمدة الأطول بمجموع كل يوم
+function hrsWasteTable(emps, forPrint) {
+  const box = h => forPrint ? `<div>${h}</div>` : `<div class="panel" style="margin-top:14px">${h}</div>`, head = '<h2 style="margin:0 0 6px">الوقت المهدر</h2>', T = hrsData.trail;
+  if (!T) return hrsData.trailOff && isGM() && !forPrint ? box(`${head}<p style="margin:0">عشان الوقت المهدر يتحسب شغّل ملف <b>work-trail.sql</b> مرة واحدة: الإعدادات ← حالة النظام (ملفات SQL) ← 📋 نسخ الكود. الحساب بيبدأ من اليوم اللي بعده.</p>`) : '';
+  if ((hrsData.portal || {}).error) return box(`${head}<p style="margin:0">مش محسوب دلوقتي عشان البوابة مش بترد، وشغلها كان هيطلع مهدر بالغلط. حدّث التقرير بعد دقيقة.</p>`);
+  const one = hrsF.from === hrsF.to, rows = emps.map(u => {
+    const o = { u, span: 0, min: 0, hand: 0, days: [] };
+    hrsDays(hrsF.from, hrsF.to).forEach(day => { const w = hrsDay(u, day).waste; if (!w) return; o.span += w.span; o.min += w.min; o.hand += w.hand; o.days.push({ day, w }); });
+    return o;
+  }).filter(o => o.days.length).sort((a, b) => b.min / b.span - a.min / a.span || a.u.name.localeCompare(b.u.name, 'ar'));
+  if (!rows.length) return hrsF.to < T.from ? box(`${head}<p style="margin:0">بيتحسب من يوم ${esc(gmDayName(T.from))}.</p>`) : '';
+  const pct = o => Math.round(o.min * 100 / o.span), z = n => n ? dwFmt(n) : '—', S = rows.reduce((t, o) => ({ span: t.span + o.span, min: t.min + o.min, hand: t.hand + o.hand }), { span: 0, min: 0, hand: 0 });
+  const cells = o => `<td style="white-space:nowrap">${dwFmt(o.span)}</td><td>${z(o.span - o.min - o.hand)}</td><td>${z(o.hand)}</td><td style="white-space:nowrap"><b style="color:${o.min ? '#c0392b' : '#1f7a45'}">${o.min ? dwFmt(o.min) : '✓ مفيش'}</b></td><td><b>${pct(o)}%</b></td>`;
+  return box(`${head}${vTable(['الموظف', 'مدة الدوام', 'شغل ظاهر أو مأمورية', 'متسجل بإيده بس', 'الوقت المهدر', 'النسبة', one ? 'الفترات المهدرة' : 'المهدر كل يوم'],
+    rows.map(o => `<tr><td><b>${esc(o.u.name)}</b></td>${cells(o)}<td>${one ? hrsWTxt(o.days[0].w.list) || '—' : o.days.filter(d => d.w.min).map(d => `<span style="white-space:nowrap"><b>${esc(d.day.slice(8) + '/' + d.day.slice(5, 7))}:</b> ${dwFmt(d.w.min)}</span>`).join('، ') || '—'}</td></tr>`)
+      .concat(rows.length > 1 ? `<tr class="stages-total"><td>الإجمالي</td>${cells(S)}<td></td></tr>` : []), '')}
+    <p class="muted" style="margin:6px 0 0;font-size:12px">الوقت المهدر = أي ${HRS_GAP} دقيقة أو أكتر ورا بعض جوه الدوام (${hrsH12(toMin(workHours.start))} – ${hrsH12(toMin(workHours.end))}) من غير أي شغل ظاهر على التاسك أو البوابة، ومن غير تسجيل بإيده. «متسجل بإيده بس» = كتب إنه اشتغل ومفيش أثر على البرنامج في الوقت ده. المأمورية وأول ساعة بعدها مش مهدرين.</p>`);
 }
 
 function hrsSections(forPrint) {
   const emps = hrsEmployees();
-  return hrsCommit(emps, forPrint) + hrsDays(hrsF.from, hrsF.to).map((day, di) => {
+  return hrsWasteTable(emps, forPrint) + hrsCommit(emps, forPrint) + hrsDays(hrsF.from, hrsF.to).map((day, di) => {
     const rows = emps.map(u => ({ u, d: hrsDay(u, day) }));
     const any = rows.filter(r => r.d.slots.length || r.d.ev.length || r.d.A);
     const ov = emps.length > 1 ? `<h3 style="margin:6px 0">نظرة سريعة</h3>${hrsOverview(day, rows)}` : '';
@@ -9641,7 +9758,7 @@ async function renderHoursReport(el) {
   ${hrsPortalNote()}${hrsData.att === null ? '<div class="panel" style="border-right:4px solid #e0b400;padding:10px 14px;margin-bottom:10px">سجل الحضور مش متاح لحسابك، فالساعات طالعة من الشغل المسجل بس.</div>' : ''}
   <div class="panel"><div class="filters"><div class="form-group"><label>من يوم</label><input type="date" value="${esc(hrsF.from)}" max="${cairoToday()}" onchange="hrsSet('from',this.value)"></div><div class="form-group"><label>إلى يوم</label><input type="date" value="${esc(hrsF.to)}" max="${cairoToday()}" onchange="hrsSet('to',this.value)"></div>
   ${hrsAll() ? `<div class="form-group"><label>الموظف</label><select onchange="hrsSet('emp',this.value)"><option value="">كل الموظفين</option>${emps.map(u => `<option value="${esc(u.id)}" ${hrsF.emp === u.id ? 'selected' : ''}>${esc(u.name)}</option>`).join('')}</select></div>` : ''}</div>
-  <p class="muted" style="margin:4px 0 0;font-size:12px">الساعة بتتملي من: سجل الحضور والمأموريات، أعمالي اليومية (من ساعة لساعة)، مراحل المهام اللي ليها ساعة، المراجعة والاعتماد، سجل نشاط التاسك، ورفع المستندات والرسائل ونشاط الموظف على البوابة.</p></div>
+  <p class="muted" style="margin:4px 0 0;font-size:12px">الساعة بتتملي من: سجل الحضور والمأموريات، أعمالي اليومية (من ساعة لساعة)، مراحل المهام اللي ليها ساعة، المراجعة والاعتماد، سجل نشاط التاسك، المهام اللي اتفتحت ومدة الشغل عليها، استكمال البيانات، ورفع وفتح المستندات والرسائل ونشاط الموظف على البوابة.</p></div>
   ${hrsSections(false)}`;
 }
 function hrsSet(k, v) {
@@ -9659,18 +9776,19 @@ function printHours() {
 }
 function exportHours() {
   if (!hrsData) return;
+  const wm = s => s.waste.reduce((t, x) => t + x[1] - x[0], 0) || '';      // مرة واحدة لكل ساعة عشان الجمع يطلع صح
   const rows = [], st = { g: 'شغل مسجل', a: 'شغل جزئي', m: 'مأمورية', r: 'مفيش شغل مسجل', o: 'برّه مواعيد الحضور' };
   hrsDays(hrsF.from, hrsF.to).forEach(day => hrsEmployees().forEach(u => {
     const d = hrsDay(u, day);
     d.slots.forEach(s => {
       const slot = `${hrsH12(s.a)} – ${hrsH12(s.b)}`;
       const rg = !s.req ? '' : s.reg ? 'اتسجلت في ميعادها' : 'فاتت';
-      if (!s.items.length) rows.push([day, u.name, slot, st[s.st], rg, s.cov, '', '', '']);
-      s.items.forEach(x => rows.push([day, u.name, slot, st[s.st], rg, s.cov, HRS_TAG[x.k][0], x.b !== null && x.b > x.a ? `${hrsH12(x.a)} – ${hrsH12(x.b)}` : hrsH12(x.a), x.text]));
+      if (!s.items.length) rows.push([day, u.name, slot, st[s.st], rg, s.cov, wm(s), '', '', '']);
+      s.items.forEach((x, i) => rows.push([day, u.name, slot, st[s.st], rg, s.cov, i ? '' : wm(s), HRS_TAG[x.k][0], x.b !== null && x.b > x.a ? `${hrsH12(x.a)} – ${hrsH12(x.b)}` : hrsH12(x.a), x.text]));
     });
-    d.ev.filter(x => x.nt).forEach(x => rows.push([day, u.name, 'من غير ساعة', '', '', '', HRS_TAG[x.k][0], '', x.text]));
+    d.ev.filter(x => x.nt).forEach(x => rows.push([day, u.name, 'من غير ساعة', '', '', '', '', HRS_TAG[x.k][0], '', x.text]));
   }));
-  exportRowsExcel('تقرير_الساعات', ['اليوم', 'الموظف', 'الساعة', 'حالة الساعة', 'التسجيل كل ساعة', 'دقايق مسجلة في الساعة', 'المصدر', 'الوقت', 'اللي اتعمل'], rows);
+  exportRowsExcel('تقرير_الساعات', ['اليوم', 'الموظف', 'الساعة', 'حالة الساعة', 'التسجيل كل ساعة', 'دقايق مسجلة في الساعة', 'دقايق مهدرة في الساعة', 'المصدر', 'الوقت', 'اللي اتعمل'], rows);
 }
 
 /* ═══════════════════ 🔔 ملخص كل ساعة للمدير العام (من تقرير الساعات، بيقرا بس) ═══════════════════ */
@@ -9703,8 +9821,9 @@ function hdRow(u, day, h, d) {
   else if (!s || !s.att) st = 'out';
   else if (s.st === 'm') st = 'mis';
   else st = (s.req ? s.reg : (s.st === 'g' || s.st === 'a')) ? 'ok' : 'miss';
+  const lost = s ? s.waste.reduce((t, x) => t + x[1] - x[0], 0) : 0;
   const note = st === 'abs' ? (A && ATT_STATUS[A.status] ? ATT_STATUS[A.status] : 'مفيش تسجيل حضور') : st === 'out' ? (A && A.check_in && toMin(A.check_in) >= h + 60 ? `حضر ${hrsH12(toMin(A.check_in))}` : A && A.check_out ? `انصرف ${hrsH12(toMin(A.check_out))}` : '—')
-    : st === 'mis' ? (A.mission_entity ? 'مأمورية في ' + A.mission_entity : 'مأمورية') : (sum || (st === 'miss' ? 'مفيش أي شغل متسجل في الساعة' : '—'));
+    : st === 'mis' ? (A.mission_entity ? 'مأمورية في ' + A.mission_entity : 'مأمورية') : (lost ? `مهدر ${dwFmt(lost)} · ` : '') + (sum || (st === 'miss' ? 'مفيش أي شغل متسجل في الساعة' : '—'));
   return { u, st, note };
 }
 function hdBuild(day, hs, data) {
@@ -10293,6 +10412,8 @@ async function dqJobSave() {
   if (miss.length) { err.textContent = 'كمّل: ' + miss.map(f => dqFld(dqJobNow, f)[1]).join('، '); return; }
   err.textContent = ''; btn.disabled = true; let error = null, ok = 0; for (const p of dqJobNow.parts) { ({ error } = await db.rpc('data_job_fill', { p_id: p.id, p_values: v })); if (error) break; ok++; } btn.disabled = false;
   if (error) { err.textContent = error.message; dqJobNow = { ...dqJobNow, parts: dqJobNow.parts.slice(ok) }; dqJobNow.must = dqJobNow.parts.flatMap(p => p.must); return; }
+  const got = [...new Set([...dqJobNow.must, ...dqJobNow.opt])].filter(f => f === 'years' ? v.years_from || v.years_to : f === 'amount' && m.querySelector('[data-a]') ? Object.keys(amt).length : v[f]).map(f => dqFld(dqJobNow, f)[1]);
+  logWork('استكمال بيانات', `${dqJobNow.title}${got.length ? ' — الخانات: ' + got.join('، ') : ''}`);
   m.remove(); showToast('اتحفظت ✓'); await Promise.all([dqJobsLoad(), fetchTasks()]); navigateTo(currentView);
 }
 async function dqJobReply() { const v = document.getElementById('dqJobR').value.trim(); if (v.length < 3) return showToast('اكتب السبب'); for (const p of dqJobNow.parts) { const { error } = await db.rpc('data_job_reply', { p_id: p.id, p_text: v }); if (error) return showToast('خطأ: ' + error.message); } document.getElementById('dqJobM')?.remove(); showToast('وصلت للمدير ✓'); dqJobsLoad().catch(() => {}); }
@@ -10827,7 +10948,9 @@ async function saveTask(e) {
   const procNo = savedTask?.procedure_no || getProcedureNo(existingTask || { id });
   const procLabel = savedTask?.procedure_no ? ` (${savedTask.procedure_no})` : '';
   showToast(isEdit ? 'تم تحديث المهمة ✓' : `تم إضافة المهمة${procLabel} ✓`);
-  await logActivity(
+  // حفظ من غير أي تغيير مش شغل، فمابيتسجلش
+  const untouched = isEdit && existingTask && !isGM() && bonusNow === (_taskBonusWas ?? bonusNow) && Object.keys(obj).every(k => ['updated_date', 'created_by'].includes(k) || JSON.stringify(obj[k] || null) === JSON.stringify(existingTask[k] || null));
+  if (!untouched) await logActivity(
     isEdit ? 'edit' : 'add',
     isEdit ? 'تعديل إجراء' : 'إضافة إجراء جديد',
     `${procNo} — ${obj.client} | ${obj.title} (${obj.status})`,
@@ -11095,7 +11218,7 @@ async function sapPut(fid, result, docs) {
   const row = { check_date: sapDay, file_id: fid, result, docs, done_by: currentUser.name, done_at: new Date().toISOString() };
   const { error } = await db.from('sap_check_items').upsert(row, { onConflict: 'check_date,file_id' });
   if (error) { showToast('خطأ: ' + error.message); return false; }
-  sapItems = sapItems.filter(x => !(x.check_date === sapDay && x.file_id === fid)); sapItems.push(row); return true;
+  sapItems = sapItems.filter(x => !(x.check_date === sapDay && x.file_id === fid)); sapItems.push(row); logWork('متابعة الساب', `${f.task_name || f.name} (${result === 'none' ? 'لا يوجد جديد' : docs.length === 1 ? 'مستند' : docs.length + ' مستندات'})`); return true;
 }
 async function sapNone(fid) {
   const it = sapItem(sapDay, fid);
@@ -11525,6 +11648,7 @@ async function saveTaxData(id, finish) {
   if (finish && !d.sent_date) return showToast('اكتب تاريخ إرسال الإقرار');
   const { error } = await db.from('tasks').update({ tax_data: d, updated_date: todayStr() }).eq('id', id);
   if (error) return showToast('خطأ: ' + error.message);
+  if (JSON.stringify(d) !== JSON.stringify({ ...d, ...(t.tax_data || {}) }) || !t.tax_data) logWork('بيانات الإقرار', wtTask(t), t.id);
   document.getElementById('taxForm')?.remove(); showToast('تم حفظ بيانات الإقرار ✓');
   await fetchTasks(); if (!document.getElementById('reviewForm')) navigateTo(currentView);
   if (finish) await completeTask(id);
@@ -12049,9 +12173,10 @@ function readGuideChecks(t) {
 }
 async function saveTaskGuide(id, finish) {
   const t = tasks.find(x => x.id === id); if (!canEditTask(t)) return denied();
-  const g = readGuideChecks(t); if (finish && g.closing.length && !g.note) return showToast('اكتب بيانات مستند الإنهاء');
+  const was = JSON.stringify(guideOf(t)), g = readGuideChecks(t); if (finish && g.closing.length && !g.note) return showToast('اكتب بيانات مستند الإنهاء');
   const { error } = await db.from('tasks').update({ guide: g, updated_date: todayStr() }).eq('id', id);
   if (error) return showToast('خطأ: ' + error.message);
+  if (JSON.stringify(g) !== was) logWork('دليل الإجراء', wtTask(t), t.id);
   document.getElementById('guideForm')?.remove(); showToast('تم حفظ الدليل ✓');
   await fetchTasks(); if (!document.getElementById('reviewForm')) navigateTo(currentView);
   if (finish) await completeTask(id);
@@ -12094,6 +12219,7 @@ async function saveGuideAdd(id) {
   }
   b.disabled = false;
   if (error) return showToast('خطأ: ' + error.message);
+  logWork('إضافة لدليل الإجراء', `${wtTask(t)}: ${text}`, t.id);
   document.getElementById('gAddBox')?.remove(); document.getElementById('guideForm')?.remove();
   showToast(scope === 'all' ? 'اتضاف للدليل الأساسي ولكل المهام المفتوحة من نفس النوع ✓' : 'اتضاف للمهمة دي ✓');
   await fetchGuides(); await fetchTasks(); if (!document.getElementById('reviewForm')) navigateTo(currentView); openGuide(id);
@@ -13037,7 +13163,8 @@ const SQL_CHECKS = [
   ['exam-old.sql', 'قفل الفحوصات القديمة وتكملة ورقها بعدين', ['fn:exam_old_ok']],
   ['taxpayer-card.sql', 'وثيقة بيانات الممول', ['col:taxpayer_files.card', 'col:taxpayer_files.reviewer', 'fn:tpf_card_save', 'fn:tpf_card_ids', 'fn:tpf_card_v2']],
   ['card-fill.sql', 'متابعة استكمال خانات الممولين بالتاريخ', ['tbl:card_fill_log', 'tbl:card_fill_state', 'fn:card_fill_list', 'trg:z_card_fill']],
-  ['taxpayer-window.sql', 'كل موظف بممولينه، ومواعيد استكمال البيانات', ['tbl:fill_window', 'tbl:fill_open', 'fn:fill_state', 'fn:fill_set', 'fn:own_seen', 'trg:a_fill_guard']]];
+  ['taxpayer-window.sql', 'كل موظف بممولينه، ومواعيد استكمال البيانات', ['tbl:fill_window', 'tbl:fill_open', 'fn:fill_state', 'fn:fill_set', 'fn:own_seen', 'trg:a_fill_guard']],
+  ['work-trail.sql', 'أثر الشغل والوقت المهدر في تقرير الساعات', ['tbl:work_trail', 'fn:work_add', 'fn:work_list']]];
 const SQL_RAW = 'https://raw.githubusercontent.com/doma20091212-creator/task-manager/main/sql/';
 let sysStatusCache = null;
 
@@ -14837,6 +14964,7 @@ async function tpSavePay(cid, key, id) {
   const row = { period: +v('tpPP'), ...(id ? {} : { item: 'principal' }), amount, entry_date: v('tpPD'), doc_type: v('tpPT'), doc_no: v('tpPN'), note: v('tpPNote') };
   if (id) { const { error } = await db.from('tax_position_entries').update(row).eq('id', id); if (error) return showToast('خطأ: ' + error.message); }
   else if (!(await tpAdd([{ client_id: c.id, client_name: c.name, tax: key, kind: 'payment', ...row }]))) return;
+  logWork('الموقف الضريبي', `${c.name} — ${id ? 'تعديل سداد' : 'تسجيل سداد'} ${(tpTax(key) || {}).label || ''}`);
   document.getElementById('tpPayFormM')?.remove(); showToast(id ? 'اتعدل السداد ✓' : 'تم تسجيل السداد ✓'); tpRefresh(cid, key);
 }
 // فروق ضريبية جديدة: أي مبلغ مستحق على الفترة غير نتيجة الفحص (فروق إقرار، مطالبة من المأمورية…)، على البند اللي تختاره.
@@ -14861,6 +14989,7 @@ async function tpSaveOther(cid, key) {
   if (!c) return; if (!v('tpOP')) return showToast('اختار الفترة'); if (!(amount > 0)) return showToast('اكتب المبلغ'); if (!v('tpON')) return showToast('اكتب البيان');
   const { error } = await db.from('tax_position_entries').insert([{ id: genId('TPE'), created_by: currentUser.name, client_id: c.id, client_name: c.name, tax: tk, period: +v('tpOP'), kind: 'other', item: v('tpOI') || 'other', amount, entry_date: v('tpOD') || null, doc_no: v('tpONo'), note: v('tpON') }]);
   if (error) return showToast(/kind_check|check constraint/i.test(error.message) ? 'شغّل ملف sql/tax-other-diffs.sql في Supabase الأول' : 'خطأ: ' + error.message);
+  logWork('الموقف الضريبي', `${c.name} — فروق ضريبية ${(tpTax(tk) || {}).label || ''}`);
   document.getElementById('tpOtherFormM')?.remove(); showToast('اتسجلت الفروق الضريبية ✓'); tpRefresh(cid, tk);
 }
 function tpDelOther(id, cid, key) {
@@ -14880,12 +15009,12 @@ function tpDelEntry(id, cid, key) {
 }
 async function tpDelEntryGo(id, cid, key) {
   const { error } = await db.from('tax_position_entries').delete().eq('id', id);
-  if (error) return showToast('خطأ: ' + error.message); showToast('اتمسح ✓'); tpRefresh(cid, key);
+  if (error) return showToast('خطأ: ' + error.message); logWork('الموقف الضريبي', `${(tpClients.find(x => x.id === cid) || {}).name || ''} — مسح حركة ${(tpTax(key) || {}).label || ''}`); showToast('اتمسح ✓'); tpRefresh(cid, key);
 }
 async function tpPrescribe(cid, key, a, b) {
   const c = tpClients.find(x => x.id === cid); if (!c) return;
   const rows = []; for (let y = a; y <= b; y++) if (!tpEnt(c, tpTax(key), y, 'prescribed').length) rows.push({ client_id: c.id, client_name: c.name, tax: key, period: y, kind: 'prescribed', entry_date: cairoToday(), note: '' });
-  if (rows.length && await tpAdd(rows)) { showToast('اتسجلت سقطت بالتقادم ✓'); tpRefresh(); }
+  if (rows.length && await tpAdd(rows)) { logWork('الموقف الضريبي', `${c.name} — سقطت بالتقادم ${(tpTax(key) || {}).label || ''}`); showToast('اتسجلت سقطت بالتقادم ✓'); tpRefresh(); }
 }
 function tpUnprescribe(cid, key, a, b) { tpConfirm('هتلغي «سقطت بالتقادم» للفترات دي. متأكد؟', () => tpUnprescribeGo(cid, key, a, b)); }
 async function tpUnprescribeGo(cid, key, a, b) {
@@ -16048,6 +16177,11 @@ function exRead() {
   if ([out.activity_start, out.vat_reg_date, out.payroll_reg_date].some(x => x && (x > cairoToday() || x < '1950-01-01'))) { showToast('راجع التواريخ: فيه تاريخ في المستقبل أو قديم جداً'); return false; }
   return { ...out, ...(hasNameEn() && (d.mode === 'bc' || isGM()) ? { name_en: c.name_en || '' } : {}) };
 }
+// أسماء بيانات الفحص اللي اتغيّرت عن المتسجل. c = الممول قبل التعديل
+function exDiff(c, v) {
+  const n = { activity_start: 'تاريخ بداية النشاط', vat_reg_date: 'تاريخ تسجيل القيمة المضافة', payroll_reg_date: 'تاريخ تسجيل المرتبات', name_en: 'الاسم بالإنجليزي' }, per = o => (o.tax_period === 'fiscal' ? [o.period_start, o.period_end] : []).join();
+  return [...Object.keys(n).filter(k => k in v && String(v[k] || '') !== String(c[k] || '')).map(k => n[k]), ...(per(v) !== per(c) ? ['الفترة الضريبية'] : []), ...Object.keys(exChanged()).map(k => 'آخر سنة فحص ' + ((tpTax(k) || {}).label || k))];
+}
 const exChanged = () => Object.fromEntries(Object.entries(exD.last).filter(([k, v]) => v !== exD.old[k]));
 async function exSaveLast(cid) {                // من صفحة الممول: التواريخ اتحفظت معاها، وده آخر سنة فحص. بيرجّع نص الخطأ أو ''
   if (!document.getElementById('exBox') || !exD || !exD.c || !exCan({ ...exD.c, id: cid })) return '';
@@ -16063,12 +16197,12 @@ async function exForm(cid) {
 }
 async function exSave(next = false) {
   const d = exD; if (!d || !d.c || exBusy) return; const v = exRead(); if (!v) return;
-  const { name_en, ...row } = v; exBusy = true;
+  const { name_en, ...row } = v, got = exDiff(tpClients.find(x => x.id === d.id) || {}, v); exBusy = true;
   try {
     const { error } = await db.rpc('exam_data_save', { p_client_id: d.id, p_row: { ...row, last: exChanged() } }); if (error) return showToast('خطأ: ' + error.message);
     if (isGM()) { const u = await db.from('billing_clients').update({ legal_entity: d.c.legal_entity, ...(name_en === undefined ? {} : { name_en }) }).eq('id', d.id); if (u.error) return showToast('خطأ: ' + u.error.message); }
     document.getElementById('exForm')?.remove(); showToast('اتحفظ ✓');
-    await logActivity('exam', 'بيانات الفحص الضريبي', d.c.name);
+    if (got.length || isGM()) await logActivity('exam', 'بيانات الفحص الضريبي', `${d.c.name}${got.length ? ' — الخانات: ' + got.join('، ') : ''}`);
     await rxLoad(); if (currentView === 'required-exams') rxDraw(); else if (currentView === 'tax-position' && document.getElementById('reportBody')) await renderTaxPosition(document.getElementById('reportBody'));
     if (next) await exNext(d.id);
   } finally { exBusy = false; }
@@ -16260,13 +16394,15 @@ async function tcdSave(next = false) {
   }
   if (at('law').value === '6' && at('turnover').value === TCD_TURN[5] && !confirm('قانون التيسيرات لحد 20 مليون جنيه في السنة، وانت مختار «أكثر من 20 مليون». تكمّل الحفظ؟')) return;
   const ex = exD && exD.mode === 'card' && exD.id === o.id && document.querySelector('#tcdForm #exBox table') ? exRead() : null; if (ex === false) return;
+  // الخانات اللي اتغيّرت: بتتكتب بأسمائها في السجل (من غير القيم)، ولو مفيش تغيير مابيتسجلش حاجة
+  const lb = cfLabels(x, tcdData(x)), got = Object.keys({ ...row, ...up }).map(k => tpfTrim((document.querySelector(`#tcdForm [data-w="${k}"] label`) || {}).textContent || '') || lb[k] || '').filter(Boolean).concat(ex ? exDiff(x.c, ex) : []);
   tcdBusy = true;
   try {
     if (Object.keys(row).length) { const r = await db.rpc('tpf_card_save', { p_client_id: o.id, p_row: row }); if (r.error) return showToast(/خانة مش معروفة/.test(r.error.message) && isGM() ? 'شغّل آخر نسخة من taxpayer-card.sql من الإعدادات ← حالة النظام' : 'خطأ: ' + r.error.message); }
     if (ex) { const { name_en, ...e } = ex, r = await db.rpc('exam_data_save', { p_client_id: o.id, p_row: { ...e, last: exChanged() } }); if (r.error) return showToast('خطأ: ' + r.error.message);
       if (gm && name_en !== undefined) { const u = await db.from('billing_clients').update({ name_en }).eq('id', o.id); if (u.error) return showToast('خطأ: ' + u.error.message); } }
     if (Object.keys(up).length) { const r = await db.from('taxpayer_files').update({ ...up, code: tpfCode({ ...x.f, ...up }), updated_by: currentUser.name, updated_at: new Date().toISOString() }).eq('id', x.f.id); if (r.error) return showToast('خطأ: ' + r.error.message); portalSync(); }
-    await logActivity('user', 'تعديل بيانات ممول', x.c.name);
+    if (got.length) await logActivity('user', 'تعديل بيانات ممول', `${x.c.name} — الخانات: ${[...new Set(got)].join('، ')}`);
     document.getElementById('tcdForm')?.remove(); showToast('اتحفظ ✓');
     await Promise.all([fetchTaxpayerFiles(), rxLoad()]);
     if (currentView === 'chart-accounts') { renderChartList(); renderChartDetail(); }
