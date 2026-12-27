@@ -1581,7 +1581,26 @@ body:has(.ms) #hwBar{bottom:auto;top:78px}
   .group-tabs:not([hidden]){display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;background:var(--card);padding:10px 14px;border-bottom:1px solid var(--line);flex:none}.group-tabs button{flex:none;font:inherit;font-size:14px;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:5px;padding:8px 13px}.group-tabs button.active{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
   .g-h{margin:-16px -14px 14px;padding:16px}
 }
-@media(max-width:640px){.g-h{display:block}.g-h .sp{margin-top:12px;display:grid;grid-template-columns:1fr 1fr}.g-h .sp>*,.g-menu summary{width:100%;justify-content:center;padding:0 8px}.g-menu>div{inset-inline:0}.g-k{grid-template-columns:1fr 1fr 1fr}.g-k>div{padding:12px 10px}.g-k>div:first-child{grid-column:1/-1;padding:16px 20px}.g-k>div:nth-child(2){border-inline-start:0}.g-k b{font-size:18px}.g-k span{font-size:13px}.g-k small{font-size:12px}.g-r,.g-r.e{gap:14px;margin-bottom:14px}.g-p{padding:16px}.g .hm{display:none}.g .sm{display:block}#invList td,#invList th{font-size:13px}#invList :is(th+th,td+td){padding-inline-start:8px}#invList th{white-space:normal}.g-rm>div{inset-inline:auto 0}.g .g-rm summary{width:auto}.g-f input[type=text]{flex:1 1 100%;max-width:none}.g-f :is(input,select){flex:1;min-width:0}.g-sg{width:100%}.g-sg button{flex:1;padding:0 8px}.g-h .sp>input[type=date]{min-width:0}.g[data-p="bal"] .g-f select{flex:1 1 40%}#accTabs{overflow-x:auto}#accTabs button{flex:1 0 auto;padding:0 10px;font-size:13px;white-space:nowrap}#accBody .g-f #stmtMode{flex:1 1 100%}.acc-d{flex:1;min-width:0}#stmtSel{flex:1 1 100%;max-width:none}}
+@media(max-width:640px){.g-h{display:block}.g-h .sp{margin-top:12px;display:grid;grid-template-columns:1fr 1fr}.g-h .sp>*,.g-menu summary{width:100%;justify-content:center;padding:0 8px}.g-menu>div{inset-inline:0}.g-k{grid-template-columns:1fr 1fr 1fr}.g-k>div{padding:12px 10px}.g-k>div:first-child{grid-column:1/-1;padding:16px 20px}.g-k>div:nth-child(2){border-inline-start:0}.g-k b{font-size:18px}.g-k span{font-size:13px}.g-k small{font-size:12px}.g-r,.g-r.e{gap:14px;margin-bottom:14px}.g-p{padding:16px}.g .hm{display:none}.g .sm{display:block}.g-rm>div{inset-inline:auto 0}.g .g-rm summary{width:auto}.g-f input[type=text]{flex:1 1 100%;max-width:none}.g-f :is(input,select){flex:1;min-width:0}.g-sg{width:100%}.g-sg button{flex:1;padding:0 8px}.g-h .sp>input[type=date]{min-width:0}.g[data-p="bal"] .g-f select{flex:1 1 40%}#accTabs{overflow-x:auto}#accTabs button{flex:1 0 auto;padding:0 10px;font-size:13px;white-space:nowrap}#accBody .g-f #stmtMode{flex:1 1 100%}.acc-d{flex:1;min-width:0}#stmtSel{flex:1 1 100%;max-width:none}}
+/* الفواتير والتوريدات: تبويبات بالعدد، وتجميع باليوم، والعناوين ثابتة مع النزول */
+#mainContent:has(>.nv){overflow:visible;min-width:0}.nv .g-k{grid-template-columns:1.25fr 1fr 1fr 1.25fr}.nv .g-k i{display:block;height:6px;border-radius:3px;background:var(--line);margin:9px 0 7px;overflow:hidden}.nv .g-k u{display:block;height:6px;background:var(--good)}
+.nv-m{display:inline-flex;align-items:center;border:1px solid var(--line);border-radius:5px;height:42px;background:var(--card)}.nv-m button{border:0;background:none;width:38px;height:40px;font-size:18px;color:var(--muted);cursor:pointer;padding:0;flex:none}.nv-m button:hover{color:var(--strong)}.nv-m button:disabled{opacity:.3;cursor:default}.nv-m label{position:relative;flex:1;min-width:112px;text-align:center;margin:0}.nv-m b{font-size:14.5px;font-weight:600;color:var(--strong)}.g-h .nv-m input{position:absolute;inset:-9px 0;width:100%;height:40px;opacity:0;padding:0;cursor:pointer}.nv-m label:focus-within{outline:2px solid var(--accent);border-radius:4px}
+.nv section.g-p{padding:0}.nv-top{position:sticky;top:var(--nvt,64px);z-index:6;background:var(--card);border-radius:6px 6px 0 0}
+.nv-t{display:flex;align-items:center;gap:16px;padding:0 24px;border-bottom:1px solid var(--line)}#invTabs{display:flex;gap:4px;flex:1;min-width:0;overflow-x:auto;scrollbar-width:none;margin:0 -13px -1px 0}#invTabs button{border:0;border-bottom:2px solid transparent;border-radius:0;background:none;font:inherit;font-size:14.5px;color:var(--muted);height:56px;padding:0 13px;cursor:pointer;white-space:nowrap;flex:none}#invTabs button.on{color:var(--strong);font-weight:600;border-bottom-color:var(--accent)}#invTabs em{font-style:normal;font-size:12.5px;font-weight:500;background:var(--raised);color:var(--muted);border-radius:10px;padding:2px 8px;margin-inline-start:6px}#invTabs button.on em{background:var(--accent);color:var(--on-accent)}
+.nv-t input{flex:0 1 270px;min-width:150px;width:auto;margin:0;height:38px;font:inherit;font-size:14px;border:1px solid var(--line);border-radius:5px;padding:0 12px;background:var(--card);color:var(--ink)}
+.nv-r{display:grid;grid-template-columns:minmax(0,1fr) 105px 105px 105px 150px 112px 34px;gap:0 18px;align-items:center;padding:0 24px}.nv-h{font-size:13px;color:var(--muted);height:38px;border-bottom:1px solid var(--line)}
+.nv-d{display:flex;justify-content:space-between;align-items:center;gap:12px;background:var(--raised);padding:0 24px;height:38px;font-size:13.5px;color:var(--muted);border-bottom:1px solid var(--line)}.nv-d b{font-weight:600;color:var(--strong);font-size:14px}
+.nv-i{min-height:66px;padding-block:6px;border-bottom:1px solid var(--line-soft)}.nv-i:hover{background:color-mix(in srgb,var(--raised) 55%,var(--card))}.nv-i .w{min-width:0}.nv-i .w b{display:block;font-size:15px;font-weight:600;color:var(--strong);line-height:1.7}.nv-i small{display:block;font-size:13px;color:var(--muted);line-height:1.6}.nv-i .w small button{font-size:13px;padding:0}
+.nv .a{font-size:15px}.nv-i .s{font-weight:600;color:var(--strong)}.nv-i .z{color:var(--muted);opacity:.55}.nv-i .p{color:var(--good);font-weight:600}.nv-i.x :is(.a,.w b){text-decoration:line-through;opacity:.6}.nv-i.x .z{text-decoration:none}
+.nv-c{display:inline-block;font-size:13px;font-weight:500;line-height:1.5;padding:4px 11px;border-radius:5px;white-space:nowrap;background:color-mix(in srgb,var(--c) 11%,var(--card));color:color-mix(in srgb,var(--c) 80%,var(--strong))}
+.nv-q{font:inherit;font-size:13.5px;font-weight:500;height:34px;border:1px solid var(--line);border-radius:5px;background:var(--card);color:var(--strong);cursor:pointer;white-space:nowrap;padding:0 11px;width:100%}.nv-q:hover,.nv-i:hover .nv-q{border-color:var(--accent)}
+.nv-i .g-menu>div{z-index:30}.nv-f{min-height:54px;font-weight:600;color:var(--strong);border-top:1px solid var(--muted)}.nv .mo{display:none}.nv .g-e{padding:18px 24px}
+@media(max-width:1350px){.nv-r{grid-template-columns:minmax(0,1fr) 84px 84px 84px 122px 106px 34px;gap:0 12px}}
+@media(max-width:1200px){.nv-t{flex-wrap:wrap;padding:12px 16px 0;gap:4px}.nv-t input{order:-1;flex:1 1 100%;height:42px}#invTabs{flex:1 1 100%;margin:0 -10px -1px 0}#invTabs button{height:48px;padding:0 10px}.nv .nv-h{display:none}.nv-d{padding:0 16px}.nv .mo{display:block}
+.nv-i{grid-template-columns:minmax(0,1fr) auto auto;gap:8px;padding:12px 16px}.nv-i .a{display:none}.nv-i .a:is(.v,.p):not(.v~.p){display:block;grid-column:2/-1;text-align:left;font-weight:600;font-size:15.5px}.nv-i .st{grid-column:1}.nv-i .qq{grid-column:2}.nv-i .o{grid-column:3}.nv-q{height:38px}
+.nv-f{grid-template-columns:repeat(3,1fr);padding:12px 16px;gap:6px 12px}.nv-f>div:first-child{grid-column:1/-1}.nv-f small{font-size:12.5px;font-weight:400;color:var(--muted)}}
+@media(max-width:900px){.nv-top{position:static}}
+@media(max-width:640px){.nv .g-k{grid-template-columns:1fr 1fr}.nv .g-k>div:nth-child(4){grid-column:1/-1;border-top:1px solid var(--line);border-inline-start:0}.nv-m label{min-width:0}.nv-i .g-menu>div{inset-inline:auto 0}}
 </style>
 </head>
 <body>
@@ -3480,7 +3499,7 @@ function parseBillingSheet(rows) {
 }
 
 let billingClients = [], billingServices = [], invoicesList = [], billingReady = null;
-let invFilter = { kind: '', q: '', status: '', month: null }, invDraft = null, pendingBillingImport = null;
+let invFilter = { tab: 'all', q: '', month: null }, invDraft = null, pendingBillingImport = null;
 const FREQ_LABEL = { monthly: 'شهري', quarterly: 'ربع سنوي', annual: 'سنوي', none: '—' };
 const INV_STATUS = { issued: ['صادرة', 'p-work'], paid: ['مدفوعة', 'p-done'], cancelled: ['ملغاة', 'p-wait'] };
 const AR_MONTHS = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
@@ -3524,24 +3543,25 @@ async function fetchBilling() {
 }
 
 /* ── الفواتير والتوريدات في صفحة واحدة. حالة التحصيل من التوريدات (نفس حساب «غير المحصّلة»)، مش من حالة الفاتورة ── */
-const INV_KIND = { '': 'الكل', inv: 'الفواتير', rec: 'التوريدات' }, INV_COLL = { none: 'غير محصّلة', part: 'محصّلة جزئيًا', full: 'محصّلة بالكامل', paid: 'معلّمة «مدفوعة»', cancelled: 'ملغاة' };
+// كل تبويب وشرطه. «ملغاة» في تبويبها بس، و«معلّمة مدفوعة» بتظهر لو فيه فواتير متعلّمة من غير توريد كامل
+const INV_TABS = [['all', 'الكل', x => x.st !== 'cancelled'], ['none', 'غير محصّلة', x => x.st === 'none'], ['part', 'محصّلة جزئيًا', x => x.st === 'part'], ['full', 'محصّلة', x => x.st === 'full'], ['paid', 'معلّمة «مدفوعة»', x => invMarked(x)], ['rec', 'التوريدات', x => !!x.r], ['off', 'ملغاة', x => x.st === 'cancelled']];
+const invMarked = x => !!x.i && x.i.status === 'paid' && x.st !== 'full';
 async function renderInvoices(el) {
   if (!can('revenue')) return;
   if (invFilter.month === null) invFilter.month = cairoToday().slice(0, 7);
   if (!el.querySelector('#invList')) el.innerHTML = '<div class="empty">جاري التحميل…</div>';
   await fetchVoucherData();
   if (currentView !== 'invoices') return;
-  const f = invFilter;
-  el.innerHTML = `<div class="g" data-p="inv">${gHead('الفواتير والتوريدات', '<span id="invSub"></span>', `<button class="g-b" onclick="openGenerateInvoices()">تجهيز مسودات الشهر</button><button class="g-b" onclick="exportInvoices()">تصدير</button><button class="g-b" onclick="openReceiptVoucher()">إذن توريد</button><button class="g-b p" onclick="openInvoiceBuilder()">إصدار فاتورة</button>`)}
+  const tabs = document.getElementById('sectionTabs'), top = tabs ? (parseFloat(getComputedStyle(tabs).top) || 0) + tabs.offsetHeight : 64;
+  el.innerHTML = `<div class="g nv" data-p="inv" style="--nvt:${top}px">${gHead('الفواتير والتوريدات', 'المبالغ بالجنيه المصري', `<div class="nv-m"><button type="button" id="invPrev" aria-label="الشهر السابق" onclick="invGo(gPrev(invFilter.month,1))">›</button><label><b id="invMonLbl"></b><input type="month" id="invMon" aria-label="الشهر" onclick="try{this.showPicker()}catch(e){}" onchange="if(this.value)invGo(this.value)"></label><button type="button" id="invNext" aria-label="الشهر التالي" onclick="invGo(gPrev(invFilter.month,-1))">‹</button></div>
+      <details class="g-menu"><summary class="g-b">المزيد ⌄</summary><div onclick="this.parentNode.open=false"><button type="button" id="invAll" onclick="invGo(invFilter.month?'':cairoToday().slice(0,7))"></button><button type="button" onclick="exportInvoices()">تصدير</button><button type="button" onclick="openGenerateInvoices()">تجهيز مسودات الشهر</button></div></details><button class="g-b" onclick="openReceiptVoucher()">إذن توريد</button><button class="g-b p" onclick="openInvoiceBuilder()">إصدار فاتورة</button>`)}
     ${billingReady === false ? `<div class="panel" style="border-right:4px solid var(--red);margin-bottom:14px"><b>جداول الفواتير غير موجودة.</b><p class="muted" style="margin-top:6px">شغّل ملف <code>sql/billing.sql</code> في Supabase → SQL Editor ثم أعد تحميل الصفحة.</p></div>` : ''}${voucherNotice()}
     <div id="invKpi"></div><div id="invoicesBody"></div>
-    <section class="g-p"><div class="g-f"><div class="g-sg" role="group" aria-label="نوع المستند">${Object.entries(INV_KIND).map(([k, l]) => `<button type="button" data-k="${k}" onclick="invFilter.kind='${k}';renderInvoicesTab()">${l}</button>`).join('')}</div>
-      <input type="text" aria-label="بحث" placeholder="بحث بالممول أو رقم المستند" value="${esc(f.q)}" oninput="invFilter.q=this.value;renderInvoicesTab()">
-      <input type="month" id="invMonth" aria-label="الشهر" value="${esc(f.month)}" onchange="invFilter.month=this.value;renderInvoicesTab()">
-      <select id="invStatus" aria-label="حالة الفاتورة" onchange="invFilter.status=this.value;renderInvoicesTab()"><option value="">كل الحالات</option>${Object.entries(INV_COLL).map(([k, l]) => `<option value="${k}" ${f.status === k ? 'selected' : ''}>${l}</option>`).join('')}</select>
-      <button type="button" class="g-b" id="invAll" onclick="invFilter.month=invFilter.month?'':cairoToday().slice(0,7);document.getElementById('invMonth').value=invFilter.month;renderInvoicesTab()"></button></div><div id="invList"></div></section></div>`;
+    <section class="g-p" role="table" aria-label="الفواتير والتوريدات"><div class="nv-top"><div class="nv-t"><div id="invTabs" role="group" aria-label="حالة المستند"></div><input type="text" aria-label="بحث" placeholder="بحث بالممول أو رقم المستند" value="${esc(invFilter.q)}" oninput="invFilter.q=this.value;renderInvoicesTab()"></div>
+      <div class="nv-r nv-h" role="row">${['الممول والبيان', 'القيمة', 'المحصّل', 'المتبقي', 'الحالة', '', ''].map(h => `<div role="columnheader">${h}</div>`).join('')}</div></div><div id="invList"></div></section></div>`;
   renderInvoicesTab();
 }
+function invGo(m) { invFilter.month = m; renderInvoicesTab(); }
 
 function invRows() {
   const f = invFilter, q = f.q.trim().toLowerCase(), rem = Object.fromEntries(uncAlloc('9999-12-31').map(x => [x.i.id, Math.round((x.total - x.proc - x.acc) * 100) / 100]));
@@ -3549,26 +3569,45 @@ function invRows() {
   const coll = i => i.status === 'cancelled' ? 'cancelled' : rem[i.id] <= 0.005 ? 'full' : rem[i.id] < Number(i.total) - 0.005 ? 'part' : 'none';
   const inv = invoicesList.filter(i => inM(i.issue_date)).map(i => ({ i, d: i.issue_date || '', no: i.invoice_no, name: i.client_name, text: i.period_label || ((i.items || [])[0] || {}).description || '', amt: Number(i.total) || 0, rem: rem[i.id] || 0, st: coll(i) }));
   const rec = cashReceipts.filter(r => inM(r.receipt_date)).map(r => ({ r, d: r.receipt_date || '', no: r.receipt_no, name: r.client_name, text: r.mode === 'procedure' ? 'مقابل إجراء ' + (r.procedure_no || '') : 'تحت الحساب', amt: Number(r.amount) || 0 }));
-  const shown = [...(f.kind === 'rec' ? [] : inv.filter(x => f.status ? (f.status === 'paid' ? x.i.status === 'paid' : x.st === f.status) : !(x.st === 'cancelled' && /^مسودة/.test(x.no)))), ...(f.kind === 'inv' || (f.status && f.kind !== 'rec') ? [] : rec)]
-    .filter(x => hit(x.name, x.no)).sort((a, b) => b.d.localeCompare(a.d) || String(b.no).localeCompare(String(a.no), undefined, { numeric: true }));
-  return { inv: inv.filter(x => x.st !== 'cancelled'), rec, shown, owed: Object.values(rem).reduce((a, v) => a + v, 0) };
+  const all = [...inv, ...rec].filter(x => hit(x.name, x.no)).sort((a, b) => b.d.localeCompare(a.d) || String(b.no).localeCompare(String(a.no), undefined, { numeric: true }));
+  const tabs = INV_TABS.map(([k, l, ok]) => ({ k, l, rows: all.filter(ok) })).filter(t => t.k !== 'paid' || t.rows.length || f.tab === 'paid');
+  return { inv: inv.filter(x => x.st !== 'cancelled'), rec, tabs, shown: (tabs.find(t => t.k === f.tab) || tabs[0]).rows, owed: Object.values(rem).reduce((a, v) => a + v, 0) };
 }
-const invStat = x => x.r ? ['muted', 'مورَّد'] : x.st === 'cancelled' ? ['muted', 'ملغاة'] : x.st === 'full' ? ['accent', 'محصّلة'] : x.st === 'part' ? ['second', `باقي ${fmtMoney(x.rem)}`] : ['bad', 'غير محصّلة'];
+const invStat = x => x.r ? ['accent', 'توريد'] : x.st === 'cancelled' ? ['muted', 'ملغاة'] : x.st === 'full' ? ['good', 'محصّلة بالكامل'] : x.st === 'part' ? ['second', 'محصّلة جزئيًا'] : ['bad', 'غير محصّلة'];
+const invDay = d => d ? (d === cairoToday() ? 'النهارده، ' : '') + new Date(d + 'T12:00:00Z').toLocaleDateString('ar-EG-u-nu-latn', { weekday: 'long', day: 'numeric', month: 'long', ...(d.slice(0, 4) === cairoToday().slice(0, 4) ? {} : { year: 'numeric' }), timeZone: 'UTC' }).replace('،', '') : 'من غير تاريخ';
+function invMenu(x) {
+  const id = esc((x.i || x.r).id), b = (t, js) => `<button type="button" onclick="${js}">${t}</button>`;
+  return `<details class="g-menu g-rm" name="invRow"><summary aria-label="إجراءات ${esc(x.no)}">⋯</summary><div onclick="this.parentNode.open=false">${x.i ? b('عرض', `viewInvoice('${id}')`) + b('طباعة / PDF', `printInvoice('${id}')`) + Object.entries({ paid: 'تعليم كمدفوعة', issued: 'إرجاع إلى صادرة', cancelled: 'إلغاء الفاتورة' }).filter(([k]) => k !== x.i.status).map(([k, l]) => b(l, `${k === 'cancelled' ? `confirm('إلغاء الفاتورة ${esc(x.no)}؟')&&` : ''}setInvoiceStatus('${id}','${k}')`)).join('')
+    : b('عرض', `viewReceiptVoucher('${id}')`) + b('طباعة', `printReceiptVoucher('${id}')`) + b('تعديل', `openReceiptVoucher('','${id}')`) + b('حذف', `deleteReceiptVoucher('${id}')`)}</div></details>`;
+}
+function invRow(x) {
+  const live = x.i && x.st !== 'cancelled', paid = live ? x.amt - x.rem : 0, open = live && x.rem > 0.005, [c, st] = invStat(x), cell = (cls, v) => `<div role="cell" class="a ${v ? cls : 'z'}">${v ? fmtMoney(v) : '—'}</div>`;
+  // إذن التوريد بيعرض الممولين النشطين بس: لو الممول مش منهم الزرار كان هيفتح على ممول تاني
+  const canPay = open && billingClients.some(k => k.active && String(k.id) === String(x.i.client_id));
+  return `<div role="row" class="nv-r nv-i${x.st === 'cancelled' ? ' x' : ''}"><div role="cell" class="w"><b>${esc(x.name)}</b><small>${gLink(`<bdi>${esc(x.no)}</bdi>`, `${x.i ? 'viewInvoice' : 'viewReceiptVoucher'}('${esc((x.i || x.r).id)}')`)}${x.text ? ` &nbsp;·&nbsp; ${esc(x.text)}` : ''}</small></div>
+    ${cell('v', x.i ? x.amt : 0)}${cell('p', x.r ? x.amt : paid)}${cell('s', open ? x.rem : 0)}
+    <div role="cell" class="st"><span class="nv-c" style="--c:var(--${c})">${st}</span>${x.st === 'part' ? `<small class="mo">باقي ${fmtMoney(x.rem)}</small>` : ''}${invMarked(x) ? '<small>معلّمة «مدفوعة»</small>' : ''}</div>
+    <div role="cell" class="qq">${canPay ? `<button type="button" class="nv-q" aria-label="تسجيل توريد من ${esc(x.name)}" onclick="openReceiptVoucher('${esc(x.i.client_id)}')">تسجيل توريد</button>` : ''}</div><div role="cell" class="o">${invMenu(x)}</div></div>`;
+}
 function renderInvoicesTab() {
   const box = document.getElementById('invList'); if (!box) return;
-  const f = invFilter, d = invRows(), mo = f.month ? gMonth(f.month) : '', sum = a => a.reduce((n, x) => n + x.amt, 0), list = d.shown.slice(0, 300), I = d.shown.filter(x => x.i && x.st !== 'cancelled'), V = d.shown.filter(x => x.r), full = d.inv.filter(x => x.st === 'full').length;
-  document.getElementById('invSub').textContent = `${f.month ? `حركة ${obMonthName(f.month)}` : 'كل الشهور'}. المبالغ بالجنيه المصري`;
+  const f = invFilter, d = invRows(), mo = f.month ? gMonth(f.month) : '', sum = (a, v = x => x.amt) => a.reduce((n, x) => n + v(x), 0), list = d.shown.slice(0, 300);
+  const got = x => x.st === 'cancelled' ? 0 : x.amt - x.rem, tot = sum(d.inv), paid = sum(d.inv, got), pct = tot ? Math.floor(paid / tot * 100 + 1e-9) : 0;
+  document.getElementById('invMonLbl').textContent = f.month ? `${mo} ${f.month.slice(0, 4)}` : 'كل الشهور';
+  document.getElementById('invMon').value = f.month;
+  document.getElementById('invPrev').disabled = document.getElementById('invNext').disabled = !f.month;
   document.getElementById('invAll').textContent = f.month ? 'كل الشهور' : 'الشهر الحالي';
-  document.getElementById('invStatus').disabled = f.kind === 'rec';
-  document.querySelectorAll('.g-sg [data-k]').forEach(b => { b.classList.toggle('on', b.dataset.k === f.kind); b.setAttribute('aria-pressed', b.dataset.k === f.kind); });
-  document.getElementById('invKpi').innerHTML = gK4([['المتبقي على الممولين', fmtMoney(d.owed), 'من كل الفواتير حتى اليوم'], [mo ? `فواتير ${mo}` : 'إجمالي الفواتير', fmtMoney(sum(d.inv)), `عدد الفواتير: ${d.inv.length}`], [mo ? `توريدات ${mo}` : 'إجمالي التوريدات', fmtMoney(sum(d.rec)), `عدد الأذون: ${d.rec.length}`], ['فواتير محصّلة بالكامل', full, mo ? `من فواتير ${mo}: ${d.inv.length}` : `من ${d.inv.length}`]]);
+  document.getElementById('invTabs').innerHTML = d.tabs.map(t => `<button type="button" data-k="${t.k}" class="${t.k === f.tab ? 'on' : ''}" aria-pressed="${t.k === f.tab}" onclick="invFilter.tab='${t.k}';renderInvoicesTab()">${t.l}<em>${t.rows.length}</em></button>`).join('');
+  document.getElementById('invKpi').innerHTML = gK4([['المتبقي على الممولين', fmtMoney(d.owed), 'من كل الفواتير حتى اليوم'], [mo ? `فواتير ${mo}` : 'إجمالي الفواتير', fmtMoney(tot), `عدد الفواتير: ${d.inv.length}`], [mo ? `توريدات ${mo}` : 'إجمالي التوريدات', fmtMoney(sum(d.rec)), `عدد الأذون: ${d.rec.length}`], [mo ? `المحصّل من فواتير ${mo}` : 'المحصّل من كل الفواتير', `${pct}%`, `<i><u style="width:${pct}%"></u></i>${fmtMoney(paid)} من ${fmtMoney(tot)}`]]);
   document.getElementById('invoicesBody').innerHTML = draftsPanel();
-  const menu = x => { const id = esc((x.i || x.r).id), b = (t, js) => `<button type="button" onclick="${js}">${t}</button>`;
-    return `<details class="g-menu g-rm" name="invRow"><summary aria-label="إجراءات ${esc(x.no)}">⋯</summary><div onclick="this.parentNode.open=false">${x.i ? b('عرض', `viewInvoice('${id}')`) + b('طباعة / PDF', `printInvoice('${id}')`) + Object.entries({ paid: 'تعليم كمدفوعة', issued: 'إرجاع إلى صادرة', cancelled: 'إلغاء الفاتورة' }).filter(([k]) => k !== x.i.status).map(([k, l]) => b(l, `${k === 'cancelled' ? `confirm('إلغاء الفاتورة ${esc(x.no)}؟')&&` : ''}setInvoiceStatus('${id}','${k}')`)).join('')
-      : b('عرض', `viewReceiptVoucher('${id}')`) + b('طباعة', `printReceiptVoucher('${id}')`) + b('تعديل', `openReceiptVoucher('','${id}')`) + b('حذف', `deleteReceiptVoucher('${id}')`)}</div></details>`; };
-  box.innerHTML = gTable([['التاريخ', 'hm'], ['المستند', 'hm'], ['الرقم', 'hm'], ['الممول'], ['البيان', 'hm'], ['قيمة الفاتورة', 'c'], ['المورَّد', 'c'], ['الحالة', 'n'], ['', 'n']], list.map(x => `<tr${x.st === 'cancelled' ? ' class="off"' : ''}><td class="m hm">${gDay(x.d)}</td><td class="hm"><b>${x.i ? 'فاتورة' : 'إذن توريد'}</b></td><td class="hm">${gLink(esc(x.no), `${x.i ? 'viewInvoice' : 'viewReceiptVoucher'}('${esc((x.i || x.r).id)}')`)}</td><td>${esc(x.name)}<small class="sm">${x.i ? 'فاتورة' : 'إذن توريد'} <bdi style="white-space:nowrap">${esc(x.no)}</bdi><br>${gDay(x.d)}</small></td><td class="m hm">${esc(x.text || '—')}</td><td class="c">${x.i ? fmtMoney(x.amt) : '—'}</td><td class="c">${x.r ? fmtMoney(x.amt) : '—'}</td><td class="n">${gDot(...invStat(x))}${x.i && x.i.status === 'paid' && x.st !== 'full' ? '<small>معلّمة «مدفوعة» من غير توريد كامل</small>' : ''}</td><td class="n">${menu(x)}</td></tr>`)
-    .concat(d.shown.length ? `<tr class="t"><td class="hm">الإجمالي</td><td class="hm"></td><td class="hm"></td><td><span class="sm">الإجمالي</span></td><td class="hm"></td><td class="c">${I.length ? fmtMoney(sum(I)) : '—'}</td><td class="c">${V.length ? fmtMoney(sum(V)) : '—'}</td><td></td><td></td></tr>` : []), f.month ? `لا توجد حركة مطابقة في ${obMonthName(f.month)}` : 'لا توجد حركة مطابقة')
-    + (d.shown.length > list.length ? `<p class="muted" style="margin-top:8px">معروض أول ${list.length} من ${d.shown.length}. استخدم البحث أو الشهر للتضييق.</p>` : '');
+  let day = null;
+  const I = d.shown.filter(x => x.i), V = d.shown.filter(x => x.r), cnt = {}; d.shown.forEach(x => { const c = cnt[x.d] = cnt[x.d] || [0, 0]; c[x.i ? 0 : 1]++; });
+  const head = x => { if (x.d === day) return ''; day = x.d; const [i, r] = cnt[day]; return `<div class="nv-d" role="row"><b role="cell">${invDay(day)}</b><span role="cell">${[i && `فواتير: ${i}`, r && `توريدات: ${r}`].filter(Boolean).join('، ')}</span></div>`; };
+  // «الكل» فيه الفاتورة وتوريدها مع بعض، فالإجمالي بتاع الفواتير بس عشان المبلغ مايتحسبش مرتين
+  const T = I.length ? [f.tab === 'all' && V.length ? 'إجمالي الفواتير' : 'الإجمالي', sum(I), sum(I, got), sum(I, x => x.st === 'cancelled' ? 0 : x.rem)] : ['الإجمالي', 0, sum(V), 0];
+  box.innerHTML = !list.length ? `<div class="g-e">${f.month ? `لا توجد حركة مطابقة في ${obMonthName(f.month)}` : 'لا توجد حركة مطابقة'}</div>` : list.map(x => head(x) + invRow(x)).join('')
+    + `<div class="nv-r nv-f" role="row"><div role="cell">${T[0]}</div>${T.slice(1).map((v, n) => `<div role="cell" class="a"><small class="mo">${['القيمة', 'المحصّل', 'المتبقي'][n]}</small>${v ? fmtMoney(v) : '—'}</div>`).join('')}</div>`
+    + (d.shown.length > list.length ? `<p class="muted" style="padding:0 24px 14px">معروض أول ${list.length} من ${d.shown.length}. استخدم البحث أو الشهر للتضييق.</p>` : '');
 }
 function exportInvoices() {
   const rows = invRows().shown; if (!rows.length) return showToast('لا توجد حركة للتصدير');
