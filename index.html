@@ -349,6 +349,7 @@ textarea{min-height:72px;resize:vertical}
 .rec-nav{display:flex;gap:6px;align-items:center;justify-content:center;flex-wrap:wrap;margin-bottom:12px}
 .rec-pos{font-weight:700;font-size:13px;padding:0 8px}
 .stm-screen,.pv-paper{position:relative}
+.stm-screen [data-open]{cursor:pointer;text-decoration:underline;text-underline-offset:3px;font-weight:700}
 .stm-screen .stmt-wm,.pv-paper .stmt-wm{position:absolute!important;top:340px!important;left:50%!important;transform:translateX(-50%)!important}
 
 /* ═══════════════════ الشكل الجديد 2026 — على نفس تصميم البورتال (تنسيق فقط، من غير ما يغيّر أي وظيفة) ═══════════════════ */
@@ -1563,6 +1564,7 @@ body:has(.ms) #hwBar{bottom:auto;top:78px}
 .g-s{display:inline-flex;align-items:center;gap:7px;font-size:14px}.g-s:before{content:'';width:8px;height:8px;border-radius:50%;background:var(--c)}
 .g-a{padding:9px 0}.g-a div{display:flex;justify-content:space-between;font-size:14.5px}.g-a b{font-weight:600;color:var(--strong)}.g-a i{display:block;height:8px;background:var(--raised);margin-top:7px}.g-a u{display:block;height:8px;background:var(--accent);border-radius:4px 0 0 4px}
 .g-lg{display:flex;gap:6px 20px;font-size:13.5px;color:var(--muted);font-weight:400;flex-wrap:wrap}.g-lg i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-inline-end:7px}
+.acc-d{font-size:14px;color:var(--muted);display:inline-flex;align-items:center;gap:7px;margin:0}#stmtSel{max-width:300px}
 .g-o{display:flex;gap:2px;height:8px;width:170px;margin-inline-start:auto}.g-e{color:var(--muted);font-size:14.5px;padding:14px 0 18px}
 /* شريط الفلاتر واختيار النوع جوه الصفحة */
 .g-f{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:10px}.g-f :is(input:not([type=checkbox]),select){font:inherit;font-size:14px;height:40px;padding:0 12px;border:1px solid var(--line);border-radius:5px;background-color:var(--card);color:var(--ink);width:auto;margin:0}.g-f input[type=text]{flex:1;min-width:200px;max-width:340px}.g-f .g-b{height:40px}
@@ -1574,7 +1576,7 @@ body:has(.ms) #hwBar{bottom:auto;top:78px}
   .group-tabs:not([hidden]){display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;background:var(--card);padding:10px 14px;border-bottom:1px solid var(--line);flex:none}.group-tabs button{flex:none;font:inherit;font-size:14px;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:5px;padding:8px 13px}.group-tabs button.active{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
   .g-h{margin:-16px -14px 14px;padding:16px}
 }
-@media(max-width:640px){.g-h{display:block}.g-h .sp{margin-top:12px;display:grid;grid-template-columns:1fr 1fr}.g-h .sp>*,.g-menu summary{width:100%;justify-content:center;padding:0 8px}.g-menu>div{inset-inline:0}.g-k{grid-template-columns:1fr 1fr 1fr}.g-k>div{padding:12px 10px}.g-k>div:first-child{grid-column:1/-1;padding:16px 20px}.g-k>div:nth-child(2){border-inline-start:0}.g-k b{font-size:18px}.g-k span{font-size:13px}.g-k small{font-size:12px}.g-r,.g-r.e{gap:14px;margin-bottom:14px}.g-p{padding:16px}.g .hm{display:none}.g .sm{display:block}#invList td,#invList th{font-size:13px}#invList :is(th+th,td+td){padding-inline-start:8px}#invList th{white-space:normal}.g-rm>div{inset-inline:auto 0}.g .g-rm summary{width:auto}.g-f input[type=text]{flex:1 1 100%;max-width:none}.g-f :is(input,select){flex:1;min-width:0}.g-sg{width:100%}.g-sg button{flex:1;padding:0 8px}.g-h .sp>input[type=date]{min-width:0}}
+@media(max-width:640px){.g-h{display:block}.g-h .sp{margin-top:12px;display:grid;grid-template-columns:1fr 1fr}.g-h .sp>*,.g-menu summary{width:100%;justify-content:center;padding:0 8px}.g-menu>div{inset-inline:0}.g-k{grid-template-columns:1fr 1fr 1fr}.g-k>div{padding:12px 10px}.g-k>div:first-child{grid-column:1/-1;padding:16px 20px}.g-k>div:nth-child(2){border-inline-start:0}.g-k b{font-size:18px}.g-k span{font-size:13px}.g-k small{font-size:12px}.g-r,.g-r.e{gap:14px;margin-bottom:14px}.g-p{padding:16px}.g .hm{display:none}.g .sm{display:block}#invList td,#invList th{font-size:13px}#invList :is(th+th,td+td){padding-inline-start:8px}#invList th{white-space:normal}.g-rm>div{inset-inline:auto 0}.g .g-rm summary{width:auto}.g-f input[type=text]{flex:1 1 100%;max-width:none}.g-f :is(input,select){flex:1;min-width:0}.g-sg{width:100%}.g-sg button{flex:1;padding:0 8px}.g-h .sp>input[type=date]{min-width:0}#accTabs{overflow-x:auto}#accTabs button{flex:1 0 auto;padding:0 10px;font-size:13px;white-space:nowrap}#accBody .g-f #stmtMode{flex:1 1 100%}.acc-d{flex:1;min-width:0}#stmtSel{flex:1 1 100%;max-width:none}}
 </style>
 </head>
 <body>
@@ -1983,6 +1985,7 @@ const EN = {
   'اعتماد': 'Approved by', 'المدير المسئول': 'Manager in charge', 'ختم': 'Stamp', 'المكتب': 'Office', 'هذا الكشف سري ومُعد خصيصاً للسادة المذكورين أعلاه، ولا يجوز استخدامه لأي غرض آخر': 'This statement is confidential and prepared solely for the addressee named above; it may not be used for any other purpose',
   'الرسوم والمصروفات المرحّلة داخلة في الكشف فوق': 'Posted fees and expenses are included in the statement above',
   'الجدول التالي فيه كل مصروفات الإجراءات، ومنه تضيف أي مصروف لحساب الممول أو تعدّل المبلغ المرحّل': 'The table below lists all procedure expenses; from here you can post an expense to the taxpayer account or edit the posted amount',
+  'كل الأرصدة': 'All balances', 'الرسوم والمصروفات': 'Fees & expenses', 'حتى اليوم': 'to date', 'المحمّلة على الحساب': 'charged to the account', 'بنود الحساب': 'Account items', 'حساب الممول': 'Taxpayer account',
   'الأتعاب المهنية': 'Professional fees', 'كشف حساب الممولين': 'Taxpayer statements', 'معاينة': 'Preview', 'الحساب': 'Account', 'كشف حساب ممول': 'Taxpayer statement', 'كشف الحساب المركزي': 'Central account statement',
   'كشف لكل ممول': 'Statement per taxpayer', 'ممول': 'taxpayer', 'من تاريخ': 'From date', 'إلى تاريخ': 'To date', 'رسمي': 'Official', 'ببيانات المكتب واللوجو والختم': 'with office details, logo and stamp',
   'غير رسمي': 'Unofficial', 'من غير أي بيانات للمكتب': 'without office details', 'توريدات': 'Receipts', 'رصيد سابق': 'Previous balance', 'الرصيد قبل بداية الفترة': 'Balance before the start of the period',
@@ -2646,7 +2649,7 @@ const SECTIONS = [
   { key: 'cl-resp', group: 'cl', icon: '👥', label: 'توزيع المسؤولية', pages: [['resp', 'توزيع المسؤولية'], ['resp-report', 'تقرير المسؤولين']] },
   { key: 'fin-home', group: 'fin', icon: '💰', label: 'نظرة عامة', pages: [['fin-home', 'نظرة عامة']] },
   { key: 'fin-inv', group: 'fin', icon: '🧾', label: 'الفواتير والتوريدات', pages: [['invoices', 'الفواتير والتوريدات'], ['claims', 'المطالبات'], ['uncollected', 'غير المحصّلة']] },
-  { key: 'fin-stmt', group: 'fin', icon: '📄', label: 'كشف حساب الممولين', pages: [['client-statement', 'كشف الحساب'], ['accounts-summary', 'إجمالي الحسابات']] },
+  { key: 'fin-stmt', group: 'fin', icon: '📄', label: 'أرصدة مستحقة على الممولين', pages: [['accounts-summary', 'أرصدة مستحقة على الممولين'], ['client-statement', 'كشف حساب ممول', '', '', 'in']] },
   { key: 'fin-cash', group: 'fin', icon: '💰', label: 'العهد والمصروفات', pages: [['custody', 'العهد', 'العهدة', '💰'], ['cash-vouchers', 'أذون الصرف', 'إذن صرف نقدية', '💵'], ['office-expenses', 'مصروفات المكتب', 'مصروفات المكتب', '🧮'], ['financial', 'مصروفات الإجراءات', 'مصروفات الإجراءات', '📒']] },
   { key: 'fin-plan', group: 'fin', icon: '📈', label: 'الخطة والدليل', pages: [['revenue-plan', 'خطة الإيراد'], ['service-offers', 'عروض الخدمات'], ['chart-accounts', 'دليل الحسابات', 'دليل الحسابات', '📚']] },
   { key: 'hr-home', group: 'hr', icon: '🏢', label: 'نظرة عامة', pages: [['hr-home', 'نظرة عامة']] },
@@ -2806,7 +2809,7 @@ function markNav() {
   gt.innerHTML = grp.length < 2 ? '' : grp.map(x => `<button type="button" ${x === sec || x.key === sec.key ? 'class="active" aria-current="true"' : ''} onclick="navigateTo('${x.pages[0][0]}')">${x.label}</button>`).join('');
   const gOn = gt.querySelector('.active'); if (gOn) gt.scrollLeft += gOn.getBoundingClientRect().left + gOn.offsetWidth / 2 - gt.getBoundingClientRect().left - gt.clientWidth / 2;
   document.getElementById('mainContent').classList.toggle('fx', !!sec && !!sec.group);
-  const pages = sec && sec.pages.length > 1 ? sec.pages : [];
+  const pages = sec && sec.pages.filter(p => !p[4]).length > 1 ? sec.pages : [];      // p[4]: صفحة بتتفتح من جوه القسم ومالهاش تبويب
   bar.hidden = !pages.length;
   const page = sec && sec.pages.find(p => p[0] === here);
   document.getElementById('tbCrumbSec').textContent = sec ? (sec.group ? NAV_GROUPS[sec.group].label : sec.label) : '';
@@ -3644,7 +3647,7 @@ async function saveInvoice(print) {
   if (error) return showToast('خطأ: ' + error.message);
   await logActivity('user', 'إصدار فاتورة', `${data.invoice_no} — ${c.name}`);
   showToast('تم إصدار الفاتورة ✓');
-  await renderInvoices(document.getElementById('mainContent'));
+  if (currentView === 'invoices') await renderInvoices(document.getElementById('mainContent')); else { await fetchVoucherData(); navigateTo(currentView); }      // من حساب الممول أو الأرصدة: بنفضل في نفس الصفحة
   if (print) printInvoice(data.id);
 }
 
@@ -4645,10 +4648,10 @@ function stmtDataFor(sc) {
   const lines = stageFinancialLines().filter(x => sc.names.has(x.client) && inR(x.date));
   const prof = professionalFees.filter(x => (sc.names.has(x.client_name) || taskIds.has(x.procedure_id)) && inR(x.fee_date));
   const ledger = [
-    ...invs.map(i => ({ date: i.issue_date, client: i.client_name, kind: 'فاتورة', ref: i.invoice_no, text: `${INVOICE_TITLE}${i.period_label ? ' — ' + i.period_label : ''} (${(INV_STATUS[i.status] || [''])[0]})`, debit: Number(i.total) || 0, credit: 0 })),
-    ...fees.filter(x => x.kind !== BILLED_KIND).map(x => ({ date: x.date, client: x.client, kind: 'رسوم', ref: x.procedure, text: `رسوم — ${x.description}${x.service ? ' (' + x.service + ')' : ''}`, debit: Number(x.amount) || 0, credit: 0 })),
-    ...billedMonthly(fees.filter(x => x.kind === BILLED_KIND)).map(o => ({ date: o.date, client: o.client, kind: 'مصروفات', ref: 'مصروفات ' + o.ym, text: `مصروفات إجراءات — ${o.type} — شهر ${o.ym.slice(5, 7)}-${o.ym.slice(0, 4)}${o.n > 1 ? ` (${o.n} مرات)` : ''}`, debit: o.amount, credit: 0 })),
-    ...recs.map(r => ({ date: r.receipt_date, client: r.client_name, kind: 'توريد', ref: r.receipt_no, text: r.mode === 'procedure' ? `إذن توريد نقدية — مقابل إجراء ${r.procedure_no}` : 'إذن توريد نقدية — تحت الحساب', debit: 0, credit: Number(r.amount) || 0 }))
+    ...invs.map(i => ({ date: i.issue_date, client: i.client_name, kind: 'فاتورة', ref: i.invoice_no, open: 'i:' + i.id, text: `${INVOICE_TITLE}${i.period_label ? ' — ' + i.period_label : ''} (${(INV_STATUS[i.status] || [''])[0]})`, debit: Number(i.total) || 0, credit: 0 })),
+    ...fees.filter(x => x.kind !== BILLED_KIND).map(x => ({ date: x.date, client: x.client, kind: 'رسوم', ref: x.procedure, open: 'f:', text: `رسوم — ${x.description}${x.service ? ' (' + x.service + ')' : ''}`, debit: Number(x.amount) || 0, credit: 0 })),
+    ...billedMonthly(fees.filter(x => x.kind === BILLED_KIND)).map(o => ({ date: o.date, client: o.client, kind: 'مصروفات', ref: 'مصروفات ' + o.ym, open: 'f:', text: `مصروفات إجراءات — ${o.type} — شهر ${o.ym.slice(5, 7)}-${o.ym.slice(0, 4)}${o.n > 1 ? ` (${o.n} مرات)` : ''}`, debit: o.amount, credit: 0 })),
+    ...recs.map(r => ({ date: r.receipt_date, client: r.client_name, kind: 'توريد', ref: r.receipt_no, open: 'r:' + r.id, text: r.mode === 'procedure' ? `إذن توريد نقدية — مقابل إجراء ${r.procedure_no}` : 'إذن توريد نقدية — تحت الحساب', debit: 0, credit: Number(r.amount) || 0 }))
   ].sort((a, b) => (a.date || '') < (b.date || '') ? -1 : (a.date || '') > (b.date || '') ? 1 : a.kind === b.kind ? 0 : a.kind === 'توريد' ? 1 : b.kind === 'توريد' ? -1 : a.kind === 'فاتورة' ? -1 : 1);
   let bal = opening; ledger.forEach(l => { bal = Math.round((bal + l.debit - l.credit) * 100) / 100; l.balance = bal; });
   return { sc, ledger, lines, prof, opening, billed: stmtSum(ledger, 'debit'), received: stmtSum(ledger, 'credit'), balance: bal };
@@ -4834,7 +4837,7 @@ function stmLedgerTable(d) {
   if (!d.ledger.length && !stmtFrom) return '<div class="empty-mv">لا توجد حركة في هذه الفترة</div>';
   const rows = [];
   if (stmtFrom) rows.push(`<tr class="op"><td></td><td class="num">${stmDate(stmtFrom)}</td><td></td><td class="r">رصيد أول المدة</td><td class="a"></td><td class="a"></td><td class="a">${stmAmt(d.opening)}</td></tr>`);
-  d.ledger.forEach((l, n) => rows.push(`<tr><td class="m">${n + 1}</td><td class="num">${stmDate(l.date)}</td><td><bdi>${esc(l.ref || '')}</bdi></td><td class="r">${esc(l.text)}<small>${esc(STM_KIND[l.kind] || l.kind)}</small></td><td class="a">${l.debit ? stmM(l.debit) : ''}</td><td class="a">${l.credit ? stmM(l.credit) : ''}</td><td class="a bal">${stmAmt(l.balance)}</td></tr>`));
+  d.ledger.forEach((l, n) => rows.push(`<tr><td class="m">${n + 1}</td><td class="num">${stmDate(l.date)}</td><td><bdi${l.open ? ` data-open="${esc(l.open)}"` : ''}>${esc(l.ref || '')}</bdi></td><td class="r">${esc(l.text)}<small>${esc(STM_KIND[l.kind] || l.kind)}</small></td><td class="a">${l.debit ? stmM(l.debit) : ''}</td><td class="a">${l.credit ? stmM(l.credit) : ''}</td><td class="a bal">${stmAmt(l.balance)}</td></tr>`));
   return `<table><colgroup><col style="width:5%"><col style="width:12%"><col style="width:14%"><col style="width:33%"><col style="width:12%"><col style="width:12%"><col style="width:12%"></colgroup>
     <thead><tr><th>م</th><th>التاريخ</th><th>المرجع</th><th class="r">البيان</th><th class="a">مدين</th><th class="a">دائن</th><th class="a">الرصيد</th></tr></thead>
     <tbody>${rows.join('')}<tr class="tot"><td></td><td></td><td></td><td class="r">إجمالي حركة الفترة</td><td class="a">${stmM(d.billed)}</td><td class="a">${stmM(d.received)}</td><td class="a">${stmAmt(d.balance)}</td></tr></tbody></table>`;
@@ -4892,33 +4895,63 @@ async function renderClientStatement(el) {
   await Promise.all([fetchVoucherData(), fetchFinancialData()]);
   drawStatement(el);
 }
+/* حساب الممول: بيتفتح من «أرصدة مستحقة على الممولين». كشف الحساب وكل بنوده (فواتير، توريدات، رسوم ومصروفات) بنفس الفترة */
+const ACC_TABS = { stmt: 'كشف الحساب', inv: 'الفواتير', rec: 'التوريدات', fee: 'الرسوم والمصروفات' };
+let accTab = 'stmt';
+const accRem = () => Object.fromEntries(uncAlloc('9999-12-31').map(x => [x.i.id, Math.round((x.total - x.proc - x.acc) * 100) / 100]));
+function accLists(sc) {
+  const inR = d => inRange(d || '', stmtFrom, stmtTo), rem = accRem();
+  return { inv: invoicesList.filter(i => sc.names.has(i.client_name) && inR(i.issue_date) && !(i.status === 'cancelled' && /^مسودة/.test(i.invoice_no))).sort((a, b) => byDate('issue_date', 'invoice_no')(b, a))
+      .map(i => { const st = i.status === 'cancelled' ? 'cancelled' : rem[i.id] <= 0.005 ? 'full' : rem[i.id] < Number(i.total) - 0.005 ? 'part' : 'none'; return { i, st, amt: Number(i.total) || 0, rem: st === 'cancelled' ? 0 : rem[i.id] || 0 }; }),
+    rec: cashReceipts.filter(r => sc.names.has(r.client_name) && inR(r.receipt_date)).sort((a, b) => byDate('receipt_date', 'receipt_no')(b, a)) };
+}
+function accInvTable(L, c) {
+  const live = L.inv.filter(x => x.st !== 'cancelled');
+  return gTable([['التاريخ', 'hm'], ['رقم الفاتورة'], ...(c ? [['الممول']] : []), ['البيان', 'hm'], ['القيمة', 'c'], ['المتبقي', 'c'], ['الحالة', 'n']], L.inv.map(x => `<tr${x.st === 'cancelled' ? ' class="off"' : ''}><td class="m hm">${gDay(x.i.issue_date)}</td><td>${gLink(esc(x.i.invoice_no), `viewInvoice('${esc(x.i.id)}')`)}<small class="sm">${gDay(x.i.issue_date)}</small></td>${c ? `<td>${esc(x.i.client_name)}</td>` : ''}<td class="m hm">${esc(x.i.period_label || ((x.i.items || [])[0] || {}).description || '—')}</td><td class="c">${fmtMoney(x.amt)}</td><td class="c">${x.rem ? fmtMoney(x.rem) : '—'}</td><td class="n">${gDot(...invStat(x))}</td></tr>`)
+    .concat(live.length ? `<tr class="t"><td class="hm">الإجمالي</td><td><span class="sm">الإجمالي</span></td>${c ? '<td></td>' : ''}<td class="hm"></td><td class="c">${fmtMoney(stmtSum(live, 'amt'))}</td><td class="c">${fmtMoney(stmtSum(live, 'rem'))}</td><td></td></tr>` : []), 'لا توجد فواتير في هذه الفترة');
+}
+function accRecTable(L, c) {
+  return gTable([['التاريخ', 'hm'], ['رقم الإذن'], ...(c ? [['الممول']] : []), ['البيان', 'hm'], ['طريقة الاستلام', 'hm'], ['المستلم', 'hm'], ['المبلغ', 'c'], ['', 'n']], L.rec.map(r => { const m = PAY_METHODS.find(x => x.id === r.method), id = esc(r.id);
+    return `<tr><td class="m hm">${gDay(r.receipt_date)}</td><td>${gLink(esc(r.receipt_no), `viewReceiptVoucher('${id}')`)}<small class="sm">${gDay(r.receipt_date)}</small></td>${c ? `<td>${esc(r.client_name)}</td>` : ''}<td class="m hm">${r.mode === 'procedure' ? 'مقابل إجراء ' + esc(r.procedure_no || '') : 'تحت الحساب'}</td><td class="m hm">${esc((m ? m.label : r.method) || '—')}</td><td class="m hm">${esc(r.received_by_name || '—')}</td><td class="c">${fmtMoney(r.amount)}</td><td class="n">${gLink('تعديل', `openReceiptVoucher('','${id}')`)}</td></tr>`; })
+    .concat(L.rec.length ? `<tr class="t"><td class="hm">الإجمالي</td><td><span class="sm">الإجمالي</span></td>${c ? '<td></td>' : ''}<td class="hm"></td><td class="hm"></td><td class="hm"></td><td class="c">${fmtMoney(stmtSum(L.rec, 'amount'))}</td><td></td></tr>` : []), 'لا توجد توريدات في هذه الفترة');
+}
+function accFeeTables(parts, c) {
+  const lines = parts.flatMap(p => p.lines), prof = parts.flatMap(p => p.prof), T = (t, r, bill) => statementTable(t, c ? r.map(x => ({ ...x, service: [x.client, x.service].filter(Boolean).join(' — ') })) : r, bill);
+  return `<p class="muted" style="margin:0 4px 10px">الرسوم داخلة في الحساب لوحدها. المصروفات بتدخل لما تضيفها من العمود الأخير، ومنه تعدّل المبلغ المرحّل.</p>`
+    + T('الرسوم المحمّلة على الحساب', lines.filter(x => x.kind !== 'مصروفات الإجراءات')) + T('مصروفات الإجراءات', lines.filter(x => x.kind === 'مصروفات الإجراءات'), true)
+    + (prof.length ? T('الأتعاب المهنية (مش داخلة في الرصيد)', prof.map(x => ({ date: x.fee_date, procedure: x.procedure_no || '—', client: x.client_name, description: x.description, amount: x.amount, service: x.service_description || '' }))) : '');
+}
 function drawStatement(el) {
   stmtEl = el || stmtEl || document.getElementById('mainContent');
-  const { sc, parts } = stmtParts(), c = sc.central, { names, centrals } = stmtOptions();
+  const { sc, parts } = stmtParts(), c = sc.central, { names, centrals } = stmtOptions(), T = stmtTotals(parts), L = accLists(sc);
   const opt = (v, t) => `<option value="${esc(v)}" ${sc.sel === v ? 'selected' : ''}>${esc(t)}</option>`;
-  let extra = '';
-  if (!c && parts[0]) {
-    const d = parts[0], exp = d.lines.filter(x => x.kind === 'مصروفات الإجراءات');
-    const prof = d.prof.map(x => ({ date: x.fee_date, procedure: x.procedure_no || '—', client: x.client_name, description: x.description, amount: x.amount, service: x.service_description || '' }));
-    extra = `<p class="muted" style="margin:14px 4px 0">الرسوم والمصروفات المرحّلة داخلة في الكشف فوق. الجدول التالي فيه كل مصروفات الإجراءات، ومنه تضيف أي مصروف لحساب الممول أو تعدّل المبلغ المرحّل.</p>${statementTable('مصروفات الإجراءات', exp, true)}${statementTable('الأتعاب المهنية', prof)}`;
-  }
-  stmtEl.innerHTML = `<div class="section-title"><span class="accent">🧾</span> كشف حساب الممولين ${repLangBtn()}
-      <span style="margin-right:auto;display:flex;gap:6px;flex-wrap:wrap"><button class="btn-gold btn-sm" onclick="exportClientStatement()">📊 Excel</button><button class="btn-ghost btn-sm" onclick="previewClientStatement()">👁 معاينة</button><button class="btn-primary btn-sm" onclick="printClientStatement()">📄 PDF / طباعة</button></span></div>
+  const name = sc.sel.slice(2), bc = c ? null : billingClients.find(x => x.name === name), z = bc ? (bc.central_account || '').trim() : '';
+  const led = parts.flatMap(p => p.ledger), of = f => stmtSum(led.filter(f), 'debit'), inv = of(l => l.kind === 'فاتورة'), fee = of(l => l.kind !== 'فاتورة'), live = L.inv.filter(x => x.st !== 'cancelled').length, bal = balState(T.balance);
+  const body = accTab === 'inv' ? `<section class="g-p">${accInvTable(L, c)}</section>` : accTab === 'rec' ? `<section class="g-p">${accRecTable(L, c)}</section>` : accTab === 'fee' ? accFeeTables(parts, c)
+    : `<div class="g-f"><select id="stmtMode" aria-label="نوع الكشف" onchange="stmtChange()"><option value="official" ${stmtMode !== 'informal' ? 'selected' : ''}>رسمي — ببيانات المكتب واللوجو والختم</option><option value="informal" ${stmtMode === 'informal' ? 'selected' : ''}>غير رسمي — من غير أي بيانات للمكتب</option></select>${repLangBtn()}
+        <button class="g-b" style="margin-inline-start:auto" onclick="exportClientStatement()">Excel</button><button class="g-b" onclick="previewClientStatement()">معاينة</button><button class="g-b p" onclick="printClientStatement()">PDF / طباعة</button></div>
+      <div class="stm-screen" style="background:#fff;border:1px solid var(--line);border-radius:6px;padding:14px;overflow:hidden">${stmtDocHtml()}</div>`;
+  stmtEl.innerHTML = `<div class="g" data-p="acc">${gHead(esc(name || 'كشف حساب ممول'), c ? `حساب مركزي، عدد الممولين: ${sc.names.size}` : z ? `الحساب المركزي: <button type="button" class="g-l" data-s="z:${esc(z)}" onclick="openStatementFor(this.dataset.s,accTab)">${esc(z)}</button>` : 'حساب الممول',
+      `${routeAllowed('accounts-summary') ? `<button class="g-b" onclick="navigateTo('accounts-summary')">كل الأرصدة</button>` : ''}${bc ? `<button class="g-b" onclick="openInvoiceFor('${esc(bc.id)}')">إصدار فاتورة</button><button class="g-b p" onclick="openReceiptVoucher('${esc(bc.id)}')">إذن توريد</button>` : ''}`)}
     ${financialSchemaNotice()}${voucherNotice()}
-    <div class="panel"><div class="formgrid">
-      <div class="form-group full"><label>الحساب</label><select id="stmtSel" onchange="stmtChange()">
-        <optgroup label="كشف حساب ممول">${names.map(n => opt('c:' + n, n)).join('')}</optgroup>
-        <optgroup label="كشف الحساب المركزي (كشف لكل ممول + إجمالي)">${Object.entries(centrals).sort((a, b) => a[0].localeCompare(b[0], 'ar')).map(([z, a]) => opt('z:' + z, `${z} (${a.length} ممول)`)).join('')}</optgroup></select></div>
-      <div class="form-group"><label>من تاريخ</label><input type="date" id="stmtFrom" value="${esc(stmtFrom)}" onchange="stmtChange()"></div>
-      <div class="form-group"><label>إلى تاريخ</label><input type="date" id="stmtTo" value="${esc(stmtTo)}" onchange="stmtChange()"></div>
-      <div class="form-group"><label>نوع الكشف</label><select id="stmtMode" onchange="stmtChange()"><option value="official" ${stmtMode !== 'informal' ? 'selected' : ''}>رسمي — ببيانات المكتب واللوجو والختم</option><option value="informal" ${stmtMode === 'informal' ? 'selected' : ''}>غير رسمي — من غير أي بيانات للمكتب</option></select></div></div></div>
-    <div class="stm-screen" style="background:#fff;border:1px solid var(--line);border-radius:10px;padding:14px;overflow:hidden">${stmtDocHtml()}</div>${extra}`;
+    <div class="g-k">${gKpi(bal[0], fmtMoney(Math.abs(T.balance)), stmtTo ? `حتى ${gDay(stmtTo)}` : 'حتى اليوم')}${gKpi('الفواتير', fmtMoney(inv), `عدد الفواتير: ${live}`)}${gKpi('الرسوم والمصروفات', fmtMoney(fee), 'المحمّلة على الحساب')}${gKpi('التوريدات', fmtMoney(T.received), `عدد الأذون: ${L.rec.length}`)}</div>
+    <div class="g-f"><div class="g-sg" id="accTabs" role="group" aria-label="بنود الحساب">${Object.entries(ACC_TABS).map(([k, l]) => `<button type="button" class="${k === accTab ? 'on' : ''}" aria-pressed="${k === accTab}" onclick="accTab='${k}';drawStatement()">${l}</button>`).join('')}</div>
+      <select id="stmtSel" aria-label="الحساب" onchange="stmtChange()"><optgroup label="ممول">${names.map(n => opt('c:' + n, n)).join('')}</optgroup>
+        <optgroup label="حساب مركزي">${Object.entries(centrals).sort((a, b) => a[0].localeCompare(b[0], 'ar')).map(([k, a]) => opt('z:' + k, `${k} (${a.length} ممول)`)).join('')}</optgroup></select>
+      <label class="acc-d">من <input type="date" id="stmtFrom" value="${esc(stmtFrom)}" onchange="stmtChange()"></label><label class="acc-d">إلى <input type="date" id="stmtTo" value="${esc(stmtTo)}" onchange="stmtChange()"></label></div>
+    <div id="accBody">${body}</div></div>`;
 }
 function stmtChange() {
-  stmtSel = document.getElementById('stmtSel').value; stmtFrom = document.getElementById('stmtFrom').value; stmtTo = document.getElementById('stmtTo').value; stmtMode = document.getElementById('stmtMode').value;
+  stmtSel = document.getElementById('stmtSel').value; stmtFrom = document.getElementById('stmtFrom').value; stmtTo = document.getElementById('stmtTo').value; stmtMode = (document.getElementById('stmtMode') || { value: stmtMode }).value;
   drawStatement(stmtEl);
 }
-function openStatementFor(sel) { stmtSel = sel; navigateTo('client-statement'); }
+function openStatementFor(sel, tab = 'stmt') { stmtSel = sel; accTab = tab; stmtFrom = stmtTo = ''; navigateTo('client-statement'); }
+// رقم المستند جوه الكشف على الشاشة بيفتح الفاتورة أو الإذن أو بنود الرسوم والمصروفات
+document.addEventListener('click', e => {
+  const o = e.target.closest && e.target.closest('.stm-screen [data-open]'); if (!o) return;
+  const [k, id] = [o.dataset.open[0], o.dataset.open.slice(2)];
+  if (k === 'i') viewInvoice(id); else if (k === 'r') viewReceiptVoucher(id); else { accTab = 'fee'; drawStatement(); }
+});
 function previewClientStatement() { const h = stmtDocHtml(); openReportPreview(h.match(/data-report-title="([^"]*)"/)[1], h, { watermark: stmtMode !== 'informal' }); }
 function printClientStatement() { printDocument(stmtDocHtml()); }
 function exportClientStatement() {
@@ -4952,7 +4985,7 @@ function navBar(ids, id, fn) {          // الترتيب من الأقدم لل
 }
 function viewInvoice(id) {
   const inv = invoicesList.find(x => x.id === id); if (!inv) return;
-  let ids = currentView === 'invoices' ? invRows().shown.filter(x => x.i).map(x => x.i).sort(byDate('issue_date', 'invoice_no')).map(x => x.id) : [];
+  let ids = currentView === 'client-statement' ? accLists(stmtScope()).inv.map(x => x.i).sort(byDate('issue_date', 'invoice_no')).map(x => x.id) : currentView === 'invoices' ? invRows().shown.filter(x => x.i).map(x => x.i).sort(byDate('issue_date', 'invoice_no')).map(x => x.id) : [];
   if (!ids.includes(id)) ids = invoicesList.slice().sort(byDate('issue_date', 'invoice_no')).map(x => x.id);
   const rows = (inv.items || []).map((it, n) => `<tr><td>${n + 1}</td><td style="text-align:right">${esc(it.description)}</td><td>${fmtMoney(it.amount)}</td></tr>`);
   rows.push(`<tr class="stages-total"><td colspan="2">الإجمالي</td><td>${fmtMoney(inv.total)}</td></tr>`);
@@ -4973,7 +5006,7 @@ function viewDisbursementVoucher(id) {
 function viewReceiptVoucher(id) {
   if (!can('revenue')) return showToast('غير مصرّح لك بهذا الإجراء');
   const r = cashReceipts.find(x => x.id === id); if (!r) return;
-  const ids = cashReceipts.slice().sort(byDate('receipt_date', 'receipt_no')).map(x => x.id), m = PAY_METHODS.find(x => x.id === r.method);
+  const mine = currentView === 'client-statement' ? accLists(stmtScope()).rec : [], ids = (mine.includes(r) ? mine : cashReceipts).slice().sort(byDate('receipt_date', 'receipt_no')).map(x => x.id), m = PAY_METHODS.find(x => x.id === r.method);
   openVModal('rcView', '＋ إذن توريد نقدية', `${navBar(ids, id, 'viewReceiptVoucher')}
     ${voucherMeta([['رقم الإذن', r.receipt_no], ['التاريخ', r.receipt_date], ['الممول', r.client_name], ['المبلغ', fmtMoney(r.amount) + ' ج.م'], ['النوع', r.mode === 'procedure' ? `مقابل إجراء ${r.procedure_no} — ${taskRef(r.task_id, r.procedure_no, r.procedure_title, '\n')}` : 'تحت الحساب'], ['طريقة الاستلام', (m ? m.label : r.method) + (r.reference ? ' (' + r.reference + ')' : '')], ['المستلم', r.received_by_name], ['ملاحظات', r.notes]])}
     <div class="actions"><button class="btn-primary btn-sm" onclick="printReceiptVoucher('${id}')">🖨 طباعة</button><button class="btn-ghost btn-sm" onclick="openReceiptVoucher('', '${id}')">✏️ تعديل</button><button class="btn-danger btn-sm" onclick="deleteReceiptVoucher('${id}')">🗑 حذف</button></div>`);
@@ -5178,7 +5211,7 @@ async function saveNewAccount() {
   document.getElementById('naForm').remove(); navigateTo('chart-accounts');
 }
 
-/* ───────── تقرير إجمالي حسابات الممولين + إجمالي المصروفات والإيرادات ───────── */
+/* ───────── أرصدة مستحقة على الممولين: سطر لكل ممول، ومنه كشف حسابه وفواتيره وتوريداته ───────── */
 async function renderAccountsSummary(el) {
   if (!can('revenue')) return;
   await Promise.all([fetchVoucherData(), fetchFinancialData()]);
@@ -5190,8 +5223,8 @@ function accountsSummaryData() {
   const central = Object.fromEntries(billingClients.map(c => [c.name, (c.central_account || '').trim()]));
   const feeL = stageFeeLines();
   const names = [...new Set([...billingClients.map(c => c.name), ...live.map(i => i.client_name), ...cashReceipts.map(r => r.client_name), ...feeL.map(x => x.client).filter(Boolean)])];
-  const rows = names.map(n => { const billed = stmtSum(live.filter(i => i.client_name === n), 'total') + stmtSum(feeL.filter(x => x.client === n), 'amount'), received = stmtSum(cashReceipts.filter(r => r.client_name === n), 'amount');
-    return { name: n, central: central[n] || '', billed, received, balance: billed - received }; }).filter(r => r.billed || r.received).sort((a, b) => b.balance - a.balance);
+  const rows = names.map(n => { const inv = stmtSum(live.filter(i => i.client_name === n), 'total'), fees = stmtSum(feeL.filter(x => x.client === n), 'amount'), billed = inv + fees, mine = cashReceipts.filter(r => r.client_name === n), received = stmtSum(mine, 'amount');
+    return { name: n, central: central[n] || '', inv, fees, billed, received, balance: Math.round((billed - received) * 100) / 100, last: mine.reduce((m, r) => (r.receipt_date || '') > m ? r.receipt_date : m, '') }; }).filter(r => r.billed || r.received).sort((a, b) => b.balance - a.balance);
   const revBy = {}; revenueItems().forEach(x => { revBy[x.name] = (revBy[x.name] || 0) + x.amount; });
   const revenue = stmtSum(live, 'total'), other = revenue - Object.values(revBy).reduce((s, v) => s + v, 0);
   if (other > 0.005) revBy['غير مصنّف'] = other;
@@ -5201,42 +5234,48 @@ function accountsSummaryData() {
     debt: rows.reduce((s, r) => s + Math.max(r.balance, 0), 0), advance: rows.reduce((s, r) => s - Math.min(r.balance, 0), 0),
     billed: stmtSum(rows, 'billed'), received: stmtSum(rows, 'received') };
 }
-function summaryTables(d) {
-  const clients = vTable(['الحساب المركزي', 'الممول', 'الفواتير والرسوم والمصروفات', 'التوريدات', 'المديونية'],
-    d.rows.map(r => `<tr><td>${esc(r.central || '—')}</td><td style="text-align:right">${esc(r.name)}</td><td>${fmtMoney(r.billed)}</td><td>${fmtMoney(r.received)}</td><td style="color:${r.balance > 0 ? 'var(--red)' : 'var(--green)'}"><b>${fmtMoney(r.balance)}</b></td></tr>`)
-      .concat(`<tr class="stages-total"><td colspan="2">الإجمالي</td><td>${fmtMoney(d.billed)}</td><td>${fmtMoney(d.received)}</td><td>${fmtMoney(d.billed - d.received)}</td></tr>`), 'لا توجد فواتير أو توريدات بعد');
-  const by = (o, tot) => vTable(['البند', 'الإجمالي'], Object.entries(o).sort((a, b) => b[1] - a[1]).map(([k, v]) => `<tr><td style="text-align:right">${esc(k)}</td><td>${fmtMoney(v)}</td></tr>`).concat(`<tr class="stages-total"><td>الإجمالي</td><td>${fmtMoney(tot)}</td></tr>`), 'لا توجد بيانات');
-  return { clients, rev: by(d.revBy, d.revenue), exp: by(d.expBy, d.expenses) };
+let balF = { q: '', central: '', st: 'owe' };
+const BAL_ST = { owe: 'عليهم رصيد', adv: 'لهم رصيد', zero: 'مسددين', '': 'الكل' };
+const balIs = r => r.balance > 0.005 ? 'owe' : r.balance < -0.005 ? 'adv' : 'zero';
+function balRows(d) {
+  const f = balF, q = tbNorm(f.q);
+  return d.rows.filter(r => (!f.st || balIs(r) === f.st) && (!f.central || r.central === f.central) && (!q || tbNorm(r.name + ' ' + r.central).includes(q))).sort((a, b) => f.st === 'adv' ? a.balance - b.balance : b.balance - a.balance);
 }
 function drawAccountsSummary(el) {
   sumEl = el || sumEl || document.getElementById('mainContent');
-  const d = accountsSummaryData(), t = summaryTables(d);
-  sumEl.innerHTML = `<div class="section-title"><span class="accent">📊</span> إجمالي حسابات الممولين
-      <span style="margin-right:auto;display:flex;gap:6px"><button class="btn-gold btn-sm" onclick="exportAccountsSummary()">📊 Excel</button><button class="btn-primary btn-sm" onclick="printAccountsSummary()">📄 PDF</button></span></div>
+  const d = accountsSummaryData(), n = k => d.rows.filter(r => balIs(r) === k).length, centrals = [...new Set(d.rows.map(r => r.central).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'ar'));
+  if (balF.central && !centrals.includes(balF.central)) balF.central = '';
+  sumEl.innerHTML = `<div class="g" data-p="bal">${gHead('أرصدة مستحقة على الممولين', `الأرصدة حتى ${gDay(todayStr())}. المبالغ بالجنيه المصري`, `<button class="g-b" onclick="exportAccountsSummary()">Excel</button><button class="g-b" onclick="printAccountsSummary()">PDF</button><button class="g-b" onclick="openInvoiceBuilder()">إصدار فاتورة</button><button class="g-b p" onclick="openReceiptVoucher()">إذن توريد</button>`)}
     ${financialSchemaNotice()}${voucherNotice()}
-    <div class="stats"><div class="stat"><small>إجمالي المديونية على الممولين</small><div class="num" style="color:var(--red)">${fmtMoney(d.debt)}</div></div>
-      <div class="stat"><small>أرصدة دائنة للممولين (مقدّمات)</small><div class="num" style="color:var(--green)">${fmtMoney(d.advance)}</div></div>
-      <div class="stat"><small>إجمالي الإيرادات (الفواتير)</small><div class="num" style="color:var(--green)">${fmtMoney(d.revenue)}</div></div>
-      <div class="stat"><small>إجمالي المصروفات (مكتب)</small><div class="num" style="color:var(--red)">${fmtMoney(d.expenses)}</div></div>
-      <div class="stat"><small>الصافي (إيرادات − مصروفات)</small><div class="num">${fmtMoney(d.net)}</div></div></div>
-    <p class="muted" style="margin:0 4px 10px">المديونية = الفواتير غير الملغاة − إذون التوريد · المصروفات = مصروفات المكتب شاملة أذون الصرف الموجّهة للمكتب.</p>
-    <div class="panel"><h2>حسابات الممولين</h2>${t.clients}</div>
-    <div class="panel"><h2>الإيرادات حسب الحساب</h2>${t.rev}</div>
-    <div class="panel"><h2>المصروفات حسب البند</h2>${t.exp}</div>`;
+    <div class="g-k">${gKpi('إجمالي المستحق على الممولين', fmtMoney(d.debt), `عدد الممولين: ${n('owe')}`)}${gKpi('الفواتير والرسوم والمصروفات', fmtMoney(d.billed), 'من غير الفواتير الملغاة')}${gKpi('التوريدات', fmtMoney(d.received), 'كل أذون التوريد')}${gKpi('أرصدة دائنة للممولين', fmtMoney(d.advance), `مقدّمات، عدد الممولين: ${n('adv')}`)}</div>
+    <section class="g-p"><div class="g-f"><div class="g-sg" id="balSt" role="group" aria-label="حالة الرصيد">${Object.entries(BAL_ST).map(([k, l]) => `<button type="button" data-st="${k}" onclick="balF.st='${k}';drawBalances()">${l}</button>`).join('')}</div>
+      <input type="text" aria-label="بحث" placeholder="بحث بالممول أو الحساب المركزي" value="${esc(balF.q)}" oninput="balF.q=this.value;drawBalances()">
+      <select aria-label="الحساب المركزي" onchange="balF.central=this.value;drawBalances()"><option value="">كل الحسابات المركزية</option>${centrals.map(z => `<option ${balF.central === z ? 'selected' : ''}>${esc(z)}</option>`).join('')}</select></div><div id="balList"></div></section></div>`;
+  drawBalances();
+}
+function drawBalances() {
+  const box = document.getElementById('balList'); if (!box) return;
+  const rows = balRows(accountsSummaryData()), ids = Object.fromEntries(billingClients.map(c => [c.name, c.id]));
+  document.querySelectorAll('#balSt button').forEach(b => { const on = b.dataset.st === balF.st; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
+  const go = (r, tab, t, cls = 'g-l') => `<button type="button" class="${cls}" data-s="c:${esc(r.name)}" onclick="openStatementFor(this.dataset.s,'${tab}')">${t}</button>`, amt = (r, tab, v) => v ? go(r, tab, fmtMoney(v)) : '<span class="m">—</span>';
+  const menu = r => `<details class="g-menu g-rm" name="balRow"><summary aria-label="إجراءات ${esc(r.name)}">⋯</summary><div onclick="this.parentNode.open=false">${go(r, 'stmt', 'كشف الحساب', '')}${go(r, 'inv', 'مراجعة الفواتير', '')}${go(r, 'rec', 'مراجعة التوريدات', '')}${go(r, 'fee', 'مراجعة الرسوم والمصروفات', '')}${r.central ? `<button type="button" data-s="z:${esc(r.central)}" onclick="openStatementFor(this.dataset.s)">كشف الحساب المركزي</button>` : ''}${ids[r.name] ? `<button type="button" onclick="openReceiptVoucher('${esc(ids[r.name])}')">تسجيل إذن توريد</button><button type="button" onclick="openInvoiceFor('${esc(ids[r.name])}')">إصدار فاتورة</button>` : ''}</div></details>`;
+  box.innerHTML = gTable([['الممول'], ['الفواتير', 'c hm'], ['الرسوم والمصروفات', 'c hm'], ['التوريدات', 'c hm'], ['الرصيد', 'c'], ['آخر توريد', 'hm'], ['', 'n hm'], ['', 'n']], rows.map(r => `<tr><td>${go(r, 'stmt', `<b>${esc(r.name)}</b>`)}${r.central ? `<small>${esc(r.central)}</small>` : ''}</td><td class="c hm">${amt(r, 'inv', r.inv)}</td><td class="c hm">${amt(r, 'fee', r.fees)}</td><td class="c hm">${amt(r, 'rec', r.received)}</td><td class="c"><b${r.balance > 0.005 ? ' class="neg"' : ''}>${fmtMoney(Math.abs(r.balance))}</b>${r.balance < -0.005 ? '<small>له</small>' : ''}</td><td class="m hm">${gDay(r.last)}</td><td class="n hm">${go(r, 'stmt', 'كشف الحساب')}</td><td class="n">${menu(r)}</td></tr>`)
+    .concat(rows.length ? `<tr class="t"><td>الإجمالي (${rows.length})</td><td class="c hm">${fmtMoney(stmtSum(rows, 'inv'))}</td><td class="c hm">${fmtMoney(stmtSum(rows, 'fees'))}</td><td class="c hm">${fmtMoney(stmtSum(rows, 'received'))}</td><td class="c">${fmtMoney(Math.abs(stmtSum(rows, 'balance')))}${stmtSum(rows, 'balance') < -0.005 ? '<small>لهم</small>' : ''}</td><td class="hm"></td><td class="hm"></td><td></td></tr>` : []), 'لا توجد أرصدة مطابقة');
+}
+const BAL_HEAD = ['الحساب المركزي', 'الممول', 'الفواتير', 'الرسوم والمصروفات', 'التوريدات', 'الرصيد', 'آخر توريد'];
+function balExport() {          // نفس المعروض في الصفحة بفلاتره
+  const rows = balRows(accountsSummaryData());
+  return { rows: rows.map(r => [r.central, r.name, r.inv, r.fees, r.received, r.balance, r.last]), total: ['الإجمالي', '', ...['inv', 'fees', 'received', 'balance'].map(k => stmtSum(rows, k)), ''],
+    scope: [BAL_ST[balF.st], balF.central, balF.q].filter(Boolean).join(' — ') };
 }
 function exportAccountsSummary() {
-  const d = accountsSummaryData(), head = ['الحساب المركزي', 'الممول', 'الفواتير', 'التوريدات', 'المديونية'];
-  const rows = d.rows.map(r => [r.central, r.name, r.billed, r.received, r.balance]);
-  rows.push(['الإجمالي', '', d.billed, d.received, d.billed - d.received], [], ['إجمالي المديونية', '', '', '', d.debt], ['إجمالي الإيرادات', '', '', '', d.revenue], ['إجمالي المصروفات', '', '', '', d.expenses], ['الصافي', '', '', '', d.net], [], ['الإيرادات حسب الحساب']);
-  Object.entries(d.revBy).forEach(([k, v]) => rows.push([k, '', '', '', v]));
-  rows.push([], ['المصروفات حسب البند']);
-  Object.entries(d.expBy).forEach(([k, v]) => rows.push([k, '', '', '', v]));
-  exportRowsExcel('إجمالي_حسابات_الممولين', head, rows);
+  const x = balExport(); if (!x.rows.length) return showToast('لا توجد أرصدة للتصدير');
+  exportRowsExcel('أرصدة_مستحقة_على_الممولين', BAL_HEAD, [...x.rows, x.total]);
 }
 function printAccountsSummary() {
-  const d = accountsSummaryData(), t = summaryTables(d);
-  printFinancial('إجمالي حسابات الممولين', voucherMeta([['إجمالي المديونية', fmtMoney(d.debt) + ' ج.م'], ['أرصدة دائنة', fmtMoney(d.advance) + ' ج.م'], ['إجمالي الإيرادات', fmtMoney(d.revenue) + ' ج.م'], ['إجمالي المصروفات', fmtMoney(d.expenses) + ' ج.م'], ['الصافي', fmtMoney(d.net) + ' ج.م']])
-    + `<h3 style="margin:14px 0 6px">حسابات الممولين</h3>${t.clients}<h3 style="margin:14px 0 6px">الإيرادات حسب الحساب</h3>${t.rev}<h3 style="margin:14px 0 6px">المصروفات حسب البند</h3>${t.exp}`);
+  const x = balExport(), cell = (v, i) => `<td${i === 1 ? ' style="text-align:right"' : ''}>${typeof v === 'number' ? fmtMoney(v) : esc(v || (i === 1 ? '' : '—'))}</td>`;
+  printFinancial('أرصدة مستحقة على الممولين', voucherMeta([['المعروض', x.scope], ['عدد الممولين', String(x.rows.length)], ['إجمالي الرصيد', fmtMoney(x.total[5]) + ' ج.م']])
+    + vTable(BAL_HEAD, x.rows.map(r => `<tr>${r.map(cell).join('')}</tr>`).concat(x.rows.length ? `<tr class="stages-total">${x.total.map((v, i) => i === 1 || i === 6 ? '<td></td>' : cell(v, i)).join('')}</tr>` : []), 'لا توجد أرصدة مطابقة'));
 }
 
 /* ───────── الفواتير غير المحصلة + أعمار الدين (المدير العام) ─────────
@@ -6384,7 +6423,7 @@ const HR_CATALOG = [
     ['export', 'تصدير نسخة من المهام', 'v', 'v', ''],
     ['act-as', 'العمل بصفة موظف', 'v', 'v', '', 'على الموظفين فقط']]]];
 const HR_PAGES = Object.fromEntries(HR_CATALOG.flatMap(g => g[1]).map(p => [p[0], p]));
-const GM_PAGES = { 'hr-payroll': 'كشف المرتبات', invoices: 'الفواتير', 'client-statement': 'كشف حساب الممولين', 'accounts-summary': 'إجمالي حسابات الممولين', 'revenue-plan': 'خطة الإيراد', receipts: 'أذون التوريد', 'client-fees': 'أتعاب الممولين', claims: 'المطالبات المالية', uncollected: 'الفواتير غير المحصلة', 'service-offers': 'عروض الخدمات' };
+const GM_PAGES = { 'hr-payroll': 'كشف المرتبات', invoices: 'الفواتير', 'client-statement': 'كشف حساب الممولين', 'accounts-summary': 'أرصدة مستحقة على الممولين', 'revenue-plan': 'خطة الإيراد', receipts: 'أذون التوريد', 'client-fees': 'أتعاب الممولين', claims: 'المطالبات المالية', uncollected: 'الفواتير غير المحصلة', 'service-offers': 'عروض الخدمات' };
 const HR_TABS = [['hr-home', 'نظرة عامة'], ['hr-employees', '👤 الموظفون'], ['hr-docs', '📂 مسوغات التعيين'], ['hr-reg', '📘 اللائحة والإقرارات'], ['hr-permits', '📨 طلبات الإذن'], ['hr-approvals', '📨 طلبات التسجيل'], ['hr-perms', '🔐 الصلاحيات'], ['hr-attendance', '🕘 الحضور والانصراف'], ['hr-payroll', '💵 المرتبات'], ['hr-bonuses', '🏆 مكافآت الإنجاز الفعال']];
 const AUTO_INVOICE_START = '2027-01';
 let hrReady = null, hrTab = '', gmAlerts = { drafts: 0, quality: 0 };
@@ -15800,6 +15839,7 @@ function finData() {
   return { m, S, hist, exp: sum(inM(exp, 'date', m)), prevExp: sum(inM(exp, 'date', gPrev(m, 1))), open, ages, openSum: open.reduce((n, x) => n + x.rem, 0), cus, cusSum: cus.reduce((n, x) => n + x.b, 0), moves,
     drafts: draftInvoices.filter(i => isClaimInvoice(i) || (i.period_key || '') >= AUTO_INVOICE_START).length };
 }
+const finBy = o => gTable([['البند'], ['الإجمالي', 'n']], Object.entries(o).sort((a, b) => b[1] - a[1]).map(([k, v]) => `<tr><td>${esc(k)}</td><td class="n">${fmtMoney(v)}</td></tr>`), 'لا توجد بيانات');
 function finChart(hist) {
   const sm = innerWidth < 640, W = sm ? 340 : 640, H = sm ? 220 : 250, L = sm ? 58 : 76, top = 20, bot = 28, max = Math.max(...hist.map(x => Math.max(x.inv, x.rec)), 1), p = 10 ** Math.floor(Math.log10(max)), step = [1, 2, 2.5, 5, 10].map(k => k * p / 2).find(s => s * 4 >= max) || p * 5;
   const n = Math.ceil(max / step), y = v => H - bot - (H - top - bot) * v / (n * step), sw = (W - L) / hist.length, bw = sm ? 14 : 24;
@@ -15828,12 +15868,14 @@ async function renderFinHome(el) {
     <div class="g-r">${gBox('الفواتير والتحصيل', '<span class="g-lg"><span><i style="background:var(--accent)"></i>فواتير صادرة</span><span><i style="background:var(--second)"></i>محصّل</span></span>', finChart(d.hist))}
       ${gBox('أعمار الفواتير غير المحصّلة', gLink('التفاصيل', "navigateTo('uncollected')"), d.open.length ? d.ages.filter(a => a.v).map(a => `<div class="g-a"><div><span>${esc(a.label)}</span><b>${fmtMoney(a.v)}</b></div><i><u style="width:${a.v / d.openSum * 100}%"></u></i></div>`).join('') + `<div class="g-a" style="border-top:1px solid var(--line);margin-top:8px"><div><b>الإجمالي (عدد الفواتير: ${d.open.length})</b><b>${fmtMoney(d.openSum)}</b></div></div>` : '<div class="g-e">لا توجد فواتير غير محصّلة</div>')}</div>
     <div class="g-r e">${gBox('أعلى الأرصدة المدينة', gLink('كل الحسابات', "navigateTo('accounts-summary')"), gTable([['الممول'], ['الرصيد'], ['', 'n']], debt.map(r => `<tr><td><b>${esc(r.name)}</b></td><td>${fmtMoney(r.balance)}</td><td class="n"><button type="button" class="g-l" data-s="c:${esc(r.name)}" onclick="openStatementFor(this.dataset.s)">كشف الحساب</button></td></tr>`), 'لا توجد أرصدة مدينة'))}${gTodo(todo)}</div>
+    <div class="g-r e">${gBox('الإيرادات حسب الحساب', `<span class="m" style="font-size:13.5px;font-weight:400">كل الفترات: ${fmtMoney(d.S.revenue)}</span>`, finBy(d.S.revBy))}${gBox('مصروفات المكتب حسب البند', `<span class="m" style="font-size:13.5px;font-weight:400">كل الفترات: ${fmtMoney(d.S.expenses)}</span>`, finBy(d.S.expBy))}</div>
     ${gBox(`حركات ${mn}`, `<span class="m" style="font-size:13.5px;font-weight:400">${d.moves.length > 10 ? `آخر 10 من ${d.moves.length}` : ''}</span>`, gTable([['التاريخ'], ['المستند'], ['الرقم', 'hm'], ['البيان'], ['المبلغ', 'n']], d.moves.slice(0, 10).map(x => `<tr><td class="m">${gDay(x.date)}</td><td>${esc(x.doc)}</td><td class="hm m">${esc(x.no || '—')}</td><td>${esc(x.text || '—')}</td><td class="n">${fmtMoney(x.amount)}</td></tr>`), 'لا توجد حركات في هذا الشهر'))}</div>`;
 }
 function finExport() {
   const d = finData(), T = (h, r) => vTable(h, r.map(x => `<tr>${x.map(v => `<td>${typeof v === 'number' ? fmtMoney(v) : esc(v)}</td>`).join('')}</tr>`), 'لا توجد بيانات'), title = `الإدارة المالية - ${obMonthName(d.m)}`;
   openReportPreview(title, `<h1>${esc(title)}</h1><p class="muted">الأرصدة حتى ${gDay(todayStr())}، والمبالغ بالجنيه المصري</p>` + T(['البند', 'المبلغ'], [['المستحق على الممولين', d.S.debt], ['الفواتير الصادرة في الشهر', d.hist[5].inv], ['المحصّل في الشهر', d.hist[5].rec], ['مصروفات الشهر', d.exp], ['أرصدة العهد', d.cusSum]])
     + '<h2>أعمار الفواتير غير المحصّلة</h2>' + T(['العمر', 'المبلغ'], [...d.ages.map(a => [a.label, a.v]), ['الإجمالي', d.openSum]]) + '<h2>الأرصدة المدينة</h2>' + T(['الممول', 'الرصيد'], d.S.rows.filter(r => r.balance > 0.005).map(r => [r.name, r.balance]))
+    + '<h2>الإيرادات حسب الحساب (كل الفترات)</h2>' + T(['البند', 'الإجمالي'], Object.entries(d.S.revBy)) + '<h2>مصروفات المكتب حسب البند (كل الفترات)</h2>' + T(['البند', 'الإجمالي'], Object.entries(d.S.expBy))
     + `<h2>حركات ${esc(obMonthName(d.m))}</h2>` + T(['التاريخ', 'المستند', 'الرقم', 'البيان', 'المبلغ'], d.moves.map(x => [x.date, x.doc, x.no || '—', x.text || '—', Number(x.amount) || 0])));
 }
 

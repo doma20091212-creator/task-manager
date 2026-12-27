@@ -866,7 +866,7 @@ test('كل تقرير في مكان واحد: الضريبي والمالي مش
     await page.evaluate(v => navigateTo(v), v);
     await expect(page.locator('#reportBody')).not.toBeEmpty();
     await expect(page.locator('.report-tabs')).toHaveCount(0);
-    await expect(page.locator('#mainContent .section-title')).toHaveCount(1);
+    await expect(page.locator('#mainContent').locator('.section-title, .g-h')).toHaveCount(1);
   }
   // زرار English شغال في الصفحتين دول بس، وبيرجع عربي في باقي الصفحات
   for (const v of ['tax-position', 'client-statement']) {
@@ -1753,4 +1753,40 @@ test('أثر الشغل: استكمال البيانات بيتسجل بأسما
   await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('__mock_work') || '[]').find(x => x.p_kind === 'save'))).toMatchObject({ p_title: 'استكمال بيانات' });
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem('__mock_work')).find(x => x.p_kind === 'save').p_details)).toMatch(/^ممول تجريبي — الخانات: [^،]+$/);
   await expect(page.locator('#hwBar')).toContainText('اتسجّل شغل الساعة'); expect(errors).toEqual([]);
+});
+
+test('أرصدة مستحقة على الممولين: من سطر الممول لكشفه وفواتيره وتوريداته ورسومه', async ({ page }) => {
+  const day = '2026-11-05', st = (o) => ({ sid: 's' + Math.random(), date: day, action: 'إجراء', ...o });
+  await page.addInitScript(t => localStorage.setItem('__mock_tables', JSON.stringify(t)), {
+    billing_clients: [{ id: '1', name: 'ممول أول', central_account: 'مركزي', fees: [], active: true }, { id: '2', name: 'ممول ثاني', central_account: 'مركزي', fees: [], active: true }],
+    invoices: [{ id: 'I1', invoice_no: 'INV-1', issue_date: '2026-10-01', client_name: 'ممول أول', total: 1000, status: 'issued', items: [] }, { id: 'I2', invoice_no: 'INV-2', issue_date: '2026-11-01', client_name: 'ممول أول', total: 500, status: 'issued', items: [] }, { id: 'I3', invoice_no: 'INV-3', issue_date: '2026-11-01', client_name: 'ممول أول', total: 900, status: 'cancelled', items: [] }],
+    cash_receipts: [{ id: 'R1', receipt_no: 'RC-1', receipt_date: '2026-10-20', client_name: 'ممول أول', amount: 1200, mode: 'on_account', method: 'cash' }, { id: 'R2', receipt_no: 'RC-2', receipt_date: '2026-10-21', client_name: 'ممول ثاني', amount: 300, mode: 'on_account', method: 'cash' }],
+    tasks: [{ id: 't-1', title: 'تجديد سجل', client: 'ممول أول', assignee: 'محاسب تجريبي', status: 'قيد التنفيذ', category: 'أخرى', stages: [st({ fee_amount: 200, fee_type: 'رسوم سجل' }), st({ expense_amount: 80, expense_type: 'انتقالات' })] }] });
+  const errors = await openApp(page, 'gm');
+  await page.evaluate(() => navigateTo('accounts-summary'));
+  await expect(page.locator('#mainContent h1')).toHaveText('أرصدة مستحقة على الممولين');
+  await expect(page.locator('#sectionTabs')).toBeHidden();
+  await expect(page.locator('#balList tbody tr')).toHaveCount(2);                 // ممول عليه رصيد + الإجمالي
+  await expect(page.locator('#balList tbody tr').first()).toContainText('500');   // 1500 + 200 − 1200
+  await page.evaluate(() => { balF.st = 'adv'; drawBalances(); });
+  await expect(page.locator('#balList tbody tr').first()).toContainText('ممول ثاني');
+  await page.evaluate(() => openStatementFor('c:ممول أول', 'inv'));
+  await expect(page.locator('#mainContent h1')).toHaveText('ممول أول');
+  await expect(page.locator('#accBody tbody tr')).toHaveCount(4);
+  await expect(page.locator('#accBody tbody tr.t')).toContainText('1,500');       // الملغاة مش محسوبة
+  await expect(page.locator('#accBody tbody tr.t')).toContainText('300');         // المتبقي بعد التوزيع
+  await page.evaluate(() => { accTab = 'rec'; drawStatement(); });
+  await expect(page.locator('#accBody')).toContainText('RC-1');
+  await expect(page.locator('#accBody')).not.toContainText('RC-2');
+  await page.evaluate(() => { accTab = 'fee'; drawStatement(); });
+  await expect(page.locator('#accBody')).toContainText('رسوم سجل');
+  await expect(page.locator('#accBody')).toContainText('يضاف لحساب الممول');
+  await page.evaluate(() => { accTab = 'stmt'; drawStatement(); });
+  await page.evaluate(() => document.querySelector('.stm-screen [data-open="i:I1"]').click());
+  await expect(page.locator('#invView')).toContainText('1 / 3');                  // التنقل جوه فواتير الممول بس
+  await page.evaluate(() => { document.getElementById('invView').remove(); document.querySelector('.stm-screen [data-open="r:R1"]').click(); });
+  await expect(page.locator('#rcView')).toContainText('RC-1');
+  await page.evaluate(() => { document.getElementById('rcView').remove(); openStatementFor('z:مركزي', 'rec'); });
+  await expect(page.locator('#accBody')).toContainText('RC-2');
+  expect(errors).toEqual([]);
 });
