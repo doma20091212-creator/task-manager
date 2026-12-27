@@ -9469,6 +9469,9 @@ const HRS_TAG = { att: ['حضور المكتب', 'tm'], mis: ['مأمورية', 
 const hrsCairo = v => { try { const p = new Intl.DateTimeFormat('en-GB', { timeZone: 'Africa/Cairo', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(new Date(v)), g = k => (p.find(x => x.type === k) || {}).value || ''; return { day: `${g('year')}-${g('month')}-${g('day')}`, time: `${g('hour')}:${g('minute')}` }; } catch (e) { return { day: '', time: '' }; } };
 const HRS_FILL = ['تعديل بيانات ممول', 'بيانات الفحص الضريبي', 'استكمال بيانات', 'بيانات ممول'];
 const HRS_GAP = 15;                      // دقايق: أي فترة قدها أو أكتر جوه الدوام من غير أي أثر شغل = وقت مهدر
+const HRS_PRAY = [720, 900, 1020], HRS_PRAY_MIN = 10;      // الضهر 12 والعصر 3 والمغرب 5: 10 دقايق لكل صلاة، مش مهدرة ومش من الدوام
+// بيشيل وقت الصلاة من فترة، وبيرجّع الأجزاء الباقية
+const hrsNoPray = (a, b) => HRS_PRAY.reduce((l, p) => l.flatMap(([x, y]) => [[x, Math.min(y, p)], [Math.max(x, p + HRS_PRAY_MIN), y]].filter(z => z[1] > z[0])), [[a, b]]);
 const hrsPortalSave = e => hrsPortalWork(e) && !/^(فتح|تنزيل) مستند/.test(e.text);      // الفتح والتنزيل شغل ظاهر، بس مش تسجيل للساعة
 const hrsPortalWork = e => e.k === 'pup' || (e.k === 'pact' && !/(دخول|نشاط) على البوابة/.test(e.text));   // شغل فعلي على البوابة، مش مجرد دخول
 const hrsNowHM = () => hrsCairo(new Date()).time;
@@ -9587,13 +9590,14 @@ function hrsWaste(day, A, timed, ci, co) {
   const T = hrsData.trail; if (!T || !T.from || day < T.from || (hrsData.portal || {}).error || isFriday(day) || ci === null || co === null) return null;
   const ws = Math.max(ci, toMin(workHours.start) ?? 0), we = Math.min(co, toMin(workHours.end) ?? 1440); if (we - ws < 1) return null;
   const oi = A.is_mission ? toMin(A.office_in) : null, mis = A.is_mission ? [[ci, oi === null ? 1440 : Math.floor(oi / 60) * 60 + 60]] : [];      // أول ساعة بعد المأمورية مش محسوبة
+  const sum = l => l.reduce((t, x) => t + x[1] - x[0], 0), span = sum(hrsNoPray(ws, we)); if (!span) return null;
   const hand = e => e.k === 'out' || e.hw, gaps = list => {
-    const out = []; let cur = ws;
-    [...mis, ...list.flatMap(e => e.at ? e.at.map(m => [m, m]) : [[e.a, Math.max(e.a, e.b ?? e.a)]])].sort((x, y) => x[0] - y[0]).forEach(([x, y]) => { const z = Math.min(x, we); if (z - cur >= HRS_GAP) out.push([cur, z]); cur = Math.max(cur, y); });
-    if (we - cur >= HRS_GAP) out.push([cur, we]); return out;
+    const out = [], put = (a, b) => { const l = hrsNoPray(a, b); if (sum(l) >= HRS_GAP) out.push(...l); }; let cur = ws;
+    [...mis, ...list.flatMap(e => e.at ? e.at.map(m => [m, m]) : [[e.a, Math.max(e.a, e.b ?? e.a)]])].sort((x, y) => x[0] - y[0]).forEach(([x, y]) => { const z = Math.min(x, we); if (z > cur) put(cur, z); cur = Math.max(cur, y); });
+    if (we > cur) put(cur, we); return out;
   };
-  const real = timed.filter(e => !['att', 'mis'].includes(e.k) && !e.by && (e.k !== 'pact' || hrsPortalWork(e))), sum = l => l.reduce((t, x) => t + x[1] - x[0], 0), list = gaps(real), min = sum(list);
-  return { list, min, span: we - ws, hand: Math.max(0, sum(gaps(real.filter(e => !hand(e)))) - min) };
+  const real = timed.filter(e => !['att', 'mis'].includes(e.k) && !e.by && (e.k !== 'pact' || hrsPortalWork(e))), list = gaps(real), min = sum(list);
+  return { list, min, span, hand: Math.max(0, sum(gaps(real.filter(e => !hand(e)))) - min) };
 }
 const hrsWTxt = l => l.map(([a, b]) => `<span style="white-space:nowrap">${hrsH12(a)} – ${hrsH12(b)}</span>`).join('، ');
 
@@ -9731,7 +9735,7 @@ function hrsWasteTable(emps, forPrint) {
   return box(`${head}${vTable(['الموظف', 'مدة الدوام', 'شغل ظاهر أو مأمورية', 'متسجل بإيده بس', 'الوقت المهدر', 'النسبة', one ? 'الفترات المهدرة' : 'المهدر كل يوم'],
     rows.map(o => `<tr><td><b>${esc(o.u.name)}</b></td>${cells(o)}<td>${one ? hrsWTxt(o.days[0].w.list) || '—' : o.days.filter(d => d.w.min).map(d => `<span style="white-space:nowrap"><b>${esc(d.day.slice(8) + '/' + d.day.slice(5, 7))}:</b> ${dwFmt(d.w.min)}</span>`).join('، ') || '—'}</td></tr>`)
       .concat(rows.length > 1 ? `<tr class="stages-total"><td>الإجمالي</td>${cells(S)}<td></td></tr>` : []), '')}
-    <p class="muted" style="margin:6px 0 0;font-size:12px">الوقت المهدر = أي ${HRS_GAP} دقيقة أو أكتر ورا بعض جوه الدوام (${hrsH12(toMin(workHours.start))} – ${hrsH12(toMin(workHours.end))}) من غير أي شغل ظاهر على التاسك أو البوابة، ومن غير تسجيل بإيده. «متسجل بإيده بس» = كتب إنه اشتغل ومفيش أثر على البرنامج في الوقت ده. المأمورية وأول ساعة بعدها مش مهدرين.</p>`);
+    <p class="muted" style="margin:6px 0 0;font-size:12px">الوقت المهدر = أي ${HRS_GAP} دقيقة أو أكتر ورا بعض جوه الدوام (${hrsH12(toMin(workHours.start))} – ${hrsH12(toMin(workHours.end))}) من غير أي شغل ظاهر على التاسك أو البوابة، ومن غير تسجيل بإيده. «متسجل بإيده بس» = كتب إنه اشتغل ومفيش أثر على البرنامج في الوقت ده. المأمورية وأول ساعة بعدها مش مهدرين، ووقت الصلاة (${HRS_PRAY_MIN} دقايق الساعة ${HRS_PRAY.map(hrsH12).join(' و')}) مخصوم من الدوام.</p>`);
 }
 
 function hrsSections(forPrint) {

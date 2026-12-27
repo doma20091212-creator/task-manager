@@ -1680,14 +1680,15 @@ const hoursOf = page => page.evaluate(async d => { hrsF = { from: d, to: d, emp:
 
 test('تقرير الساعات: الوقت المهدر في الساعة واليوم، وأي حفظ بيحسب الساعة', async ({ page }) => {
   await hoursSet(page, TRAIL()); const errors = await openApp(page, 'gm'), x = await hoursOf(page);
-  expect(x.w.list).toEqual([[620, 670], [685, 780], [840, 1080]]);      // 10:20–11:10، 11:25–1، 2–6
-  expect(x.w).toMatchObject({ min: 385, span: 480, hand: 60 });
-  expect(x.waste).toEqual([40, 45, 60, 0, 60, 60, 60, 60]);
+  expect(x.w.list).toEqual([[620, 670], [685, 720], [730, 780], [840, 900], [910, 1020], [1030, 1080]]);      // 10:20–11:10، 11:25–1، 2–6 ناقص 10 دقايق الساعة 12 و3 و5
+  expect(x.w).toMatchObject({ min: 355, span: 450, hand: 60 });
+  expect(x.waste).toEqual([40, 45, 50, 0, 60, 50, 60, 50]);
   expect(x.reg).toEqual([10, 11, 13]);                                  // 10 = 20 دقيقة شغل على مهمة مفتوحة. مش تسجيل: والمهام اللي نزلت لوحدها، وشغل المدير بحساب الموظف
   expect(x.texts).toContain('فتح مهمة: 1 — ممول تجريبي | إقرار (20 د)');
   expect(x.texts).toContain('متابعة الساب: 2 ممولين — أ، ب');
   await expect(page.locator('#mainContent')).toContainText('الوقت المهدر');
-  await expect(page.locator('#mainContent')).toContainText('80%');
+  await expect(page.locator('#mainContent')).toContainText('79%');
+  expect(await page.evaluate(() => [hrsNoPray(715, 735), hrsNoPray(722, 728), hrsNoPray(600, 660)])).toEqual([[[715, 720], [730, 735]], [], [[600, 660]]]);
   await page.evaluate(t => localStorage.setItem('__mock_trail', t), JSON.stringify({ from: WD, rows: [{ ...TRAIL().rows[0], s: 120 }] }));
   expect((await hoursOf(page)).reg).toEqual([11, 13]);                  // فتح دقيقتين بس مش تسجيل
   expect(errors).toEqual([]);
