@@ -121,6 +121,17 @@
       if (name === 'resp_save') localStorage.setItem('__mock_resp_sent', JSON.stringify(args.p));
       return { data: JSON.parse(raw), error: null };
     }
+    if (/^fin_/.test(name)) {      // الإدارة المالية: شغالة بس لو الاختبار حط __mock_fin = { data, resp }
+      const raw = localStorage.getItem('__mock_fin'); if (!raw) return { data: null, error: { message: 'Could not find the function' } };
+      const S = JSON.parse(raw), a = args || {}, c = S.data && S.data.claims.find(x => x.id === a.p_id), save = data => { S.sent = [...(S.sent || []), [name, a]]; localStorage.setItem('__mock_fin', JSON.stringify(S)); return { data, error: null }; };
+      if (name === 'fin_data') return { data: S.data, error: null };
+      if (name === 'fin_resp_list') return { data: S.resp || [], error: null };
+      if (name === 'fin_resp_save') { S.resp = a.p.filter(x => x.own); return save(S.resp); }
+      if (name === 'fin_claim_save') { const t = S.data.tasks.find(x => x.id === a.p_task), n = { claim_no: 'CLM-9', id: 'c9', task_id: a.p_task, client_id: '1', client_name: t && t.client, task_title: t && t.title, status: 'open', needs_confirm: true, claim_date: a.p_date, created_by: who().name, created_at: a.p_date }; const x = c || n; Object.assign(x, { items: a.p_items, total: a.p_items.reduce((s, i) => s + i.amount, 0), fin_step: 'rev', fin_note: null }); if (!c) S.data.claims.push(x); return save(x); }
+      if (name === 'fin_claim_act') { Object.assign(c, a.p_act === 'ok' ? { fin_step: 'gm', fin_rev_by: who().name } : a.p_act === 'back' ? { fin_step: 'back', fin_note: { by: who().name, text: a.p_note } } : a.p_act === 'invoice' ? { status: 'invoiced', inv_status: 'draft' } : { status: 'cancelled' }); return save(c); }
+      if (name === 'fin_note_save') { S.data.notes.unshift({ id: 'n9', client_id: a.p_client, note_date: a.p_date, note: a.p_note, promise_date: a.p_promise, promise_amount: a.p_amount, created_by: who().name }); return save(null); }
+      return save(null);
+    }
     if (name === 'app_taxpayer_delete') return { data: { blocked: { tasks: 2 } }, error: null };
     if (name === 'app_schema_status') return { data: STATUS, error: null };
     if (name.startsWith('emp_photo')) {

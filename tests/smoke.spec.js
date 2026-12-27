@@ -1826,3 +1826,72 @@ test('الأرصدة: العمر والتجميع بالحساب المركزي 
   await expect(page.locator('#mainContent')).toContainText('collection.sql');
   expect(errors).toEqual([]);
 });
+
+const FIN = role => ({ rows: [{ id: '1', role, own: 'محاسب تجريبي', rev: 'مراجع مالي', plan: ['vat_return'] }], clients: [{ id: '1', name: 'ممول أول', central_account: '', active: true, report_whatsapp: '01011111111' }],
+  invoices: [{ id: 'I1', invoice_no: 'INV-1', issue_date: '2026-10-01', client_name: 'ممول أول', total: 1000, status: 'issued', items: [{ code: 'x', description: 'أتعاب', amount: 1000 }] }],
+  receipts: [{ id: 'R1', receipt_no: 'RC-1', receipt_date: '2026-10-20', client_name: 'ممول أول', client_id: '1', amount: 300, mode: 'on_account', method: 'cash' }],
+  claims: [{ id: 'c1', claim_no: 'CLM-1', task_id: 't-5', client_id: '1', client_name: 'ممول أول', task_title: 'تعديل سجل', status: 'open', needs_confirm: true, confirmed_at: null, fin_step: 'rev', total: 100, claim_date: '2026-12-01', items: [{ code: 'fee', description: 'أتعاب', amount: 100 }], created_by: 'محاسب تجريبي', created_at: '2026-12-01' },
+    { id: 'c2', claim_no: 'CLM-2', task_id: 't-6', client_id: '1', client_name: 'ممول أول', task_title: 'تجديد', status: 'open', needs_confirm: true, confirmed_at: '2026-12-02', fin_step: 'gm', total: 200, claim_date: '2026-12-01', items: [{ code: 'fee', description: 'أتعاب', amount: 200 }], created_by: 'محاسب تجريبي', created_at: '2026-12-01' }],
+  notes: [{ id: 'n1', client_id: '1', note_date: '2026-10-25', note: 'كلمناه', promise_date: '2026-11-01', promise_amount: 500, created_by: 'المدير العام' }],
+  tasks: [{ id: 't-7', title: 'استخراج شهادة', client: 'ممول أول', status: 'مكتمل', category: 'أخرى', completed_date: '2026-12-01', stages: [{ date: '2026-11-01', fee_amount: 50, fee_type: 'رسم' }] }, { id: 't-8', title: 'تقديم إقرار القيمة المضافة', client: 'ممول أول', status: 'مكتمل', category: 'ضرائب', stages: [] }] });
+const finOpen = (page, S, role = 'worker') => page.addInitScript(x => { if (!localStorage.getItem('__mock_fin')) localStorage.setItem('__mock_fin', JSON.stringify(x)); }, S).then(() => openApp(page, role));
+const finSent = page => page.evaluate(() => JSON.parse(localStorage.getItem('__mock_fin')).sent);
+
+test('المسؤول المالي: حسابات ممولينه والمطالبة والمتابعة، من غير ما بيانات المدير العام تتفتح', async ({ page }) => {
+  const errors = await finOpen(page, { data: FIN('own') });
+  await expect(page.locator('#sidebarNav')).toContainText('الإدارة المالية');
+  await page.evaluate(() => navigateTo('fo-bal'));
+  await expect(page.locator('#foBal tbody tr')).toContainText('750');                         // 1000 + 50 − 300
+  await expect(page.locator('#foBal tbody tr')).toContainText('فات ميعاد السداد');
+  await page.evaluate(() => foOpenStmt('1', 'stmt')); await expect(page.locator('.stm-screen')).toContainText('INV-1');
+  await page.evaluate(() => document.querySelector('.stm-screen [data-open="i:I1"]').click()); await expect(page.locator('#invView')).toContainText('أتعاب');
+  await page.evaluate(() => { document.getElementById('invView').remove(); navigateTo('fo-docs'); foDoc.tab = 'rec'; foDraw(); }); await expect(page.locator('#mainContent')).toContainText('RC-1');
+  await expect(page.locator('#mainContent').getByRole('button', { name: 'تعديل' })).toHaveCount(0);
+  // المشترك بيرجع زي ما كان، وصفحات المدير العام بتفضل مقفولة
+  expect(await page.evaluate(() => [invoicesList.length, cashReceipts.length, claimsList.length, can('revenue'), ...['invoices', 'claims', 'accounts-summary', 'client-statement', 'resp-fin', 'revenue-plan'].map(routeAllowed)])).toEqual([0, 0, 0, ...Array(7).fill(false)]);
+  await page.evaluate(() => navigateTo('fo-claims'));
+  await expect(page.locator('#mainContent')).toContainText('مستنية مطالبة (1)');              // إقرار القيمة المضافة في خطة الإيراد
+  await page.getByRole('button', { name: 'إنشاء مطالبة' }).click();
+  await page.locator('#foSave').click(); await expect(page.locator('#toast')).toContainText('كل بند لازم له بيان ومبلغ');
+  await page.locator('#invItems input[type=number]').fill('400'); await page.locator('#foSave').click();
+  await expect(page.locator('#mainContent')).toContainText('CLM-9'); await expect(page.locator('#mainContent')).toContainText('عند المراجع المالي');
+  page.removeAllListeners('dialog'); page.on('dialog', d => d.accept());
+  await page.getByRole('button', { name: 'إصدار الفاتورة' }).click(); await expect(page.locator('#mainContent')).toContainText('مسودة الفاتورة بانتظار تأكيد المدير العام');
+  await page.evaluate(() => { navigateTo('fo-bal'); foCollect('1'); });
+  await expect(page.locator('#ctBox').getByRole('button', { name: 'حذف' })).toHaveCount(0);     // متابعة كتبها غيره
+  await page.locator('#ctNote').fill('هيدفع قريب'); await page.locator('#ctSave').click();
+  await expect(page.locator('#ctBox')).toContainText('هيدفع قريب');
+  expect((await finSent(page)).map(x => x[0])).toEqual(['fin_claim_save', 'fin_claim_act', 'fin_note_save']);
+  expect(errors).toEqual([]);
+});
+
+test('المراجع المالي: يوافق أو يرجّع بملاحظة، ومابيعملش مطالبة', async ({ page }) => {
+  const errors = await finOpen(page, { data: FIN('rev') });
+  await page.evaluate(() => navigateTo('fo-claims'));
+  await expect(page.getByRole('button', { name: 'إنشاء مطالبة' })).toHaveCount(0); await expect(page.getByRole('button', { name: 'إصدار الفاتورة' })).toHaveCount(0);
+  await page.getByRole('button', { name: 'مراجعة', exact: true }).click(); await expect(page.locator('#claimView')).toContainText('750');
+  await page.locator('#claimView').getByRole('button', { name: /رجّعها/ }).click(); await page.locator('#cbGo').click(); await expect(page.locator('#toast')).toContainText('اكتب الملاحظة');
+  await page.locator('#cbNote').fill('راجع المبلغ'); await page.locator('#cbGo').click();
+  await expect(page.locator('#mainContent')).toContainText('راجع المبلغ');
+  await page.evaluate(() => foCollect('1')); await expect(page.locator('#ctSave')).toHaveCount(0);
+  expect((await finSent(page))[0][1]).toEqual({ p_id: 'c1', p_act: 'back', p_note: 'راجع المبلغ' }); expect(errors).toEqual([]);
+});
+
+test('المدير العام: تحديد المسؤول والمراجع المالي، وتأكيد مطالباتهم', async ({ page }) => {
+  const S = FIN('own'); S.claims[0].fin_step = 'gm'; S.claims.push({ ...S.claims[0], id: 'c3', claim_no: 'CLM-3', task_id: 't-9', fin_step: 'rev' });
+  await page.addInitScript(t => localStorage.setItem('__mock_tables', JSON.stringify(t)), { claims: S.claims, app_users: [{ id: 'u-gm', name: 'المدير العام', role: 'admin', is_gm: true, status: 'approved' }, { id: 'u-w1', name: 'محاسب تجريبي', role: 'worker', status: 'approved' }, { id: 'u-w2', name: 'مراجع مالي', role: 'worker', status: 'approved' }] });
+  const errors = await finOpen(page, { data: S, resp: [] }, 'gm');
+  await expect(page.locator('#gmAlerts')).toContainText('مطالبات بانتظار تأكيدك: 1');          // اللي عند المراجع مش محسوبة
+  await page.evaluate(() => navigateTo('resp-fin'));
+  await expect(page.getByLabel('مراجع الإدارة المالية — ممول تجريبي')).toBeDisabled();
+  await page.getByLabel('مسؤول الإدارة المالية — ممول تجريبي').selectOption('u-w1');
+  await page.getByLabel('مراجع الإدارة المالية — ممول تجريبي').selectOption('u-w1'); await page.locator('#frSave').click();
+  await expect(page.locator('#toast')).toContainText('لازم يكون شخص تاني'); expect(await finSent(page)).toBeUndefined();
+  await page.getByLabel('تحديد ممول تجريبي').check(); await page.locator('#frBO').selectOption('u-w1'); await page.locator('#frBR').selectOption('u-w2'); await page.getByRole('button', { name: 'طبّق على المتحدد' }).click();
+  await page.locator('#frSave').click(); await expect.poll(() => finSent(page)).toEqual([['fin_resp_save', { p: [{ id: '1', own: 'u-w1', rev: 'u-w2' }] }]]);
+  await page.evaluate(() => navigateTo('claims'));
+  await expect(page.locator('#mainContent')).toContainText('عند المراجع المالي'); await expect(page.getByRole('button', { name: '✓ تأكيد' })).toHaveCount(1);
+  await page.evaluate(() => openClaimView('c1')); await expect(page.locator('#claimView .fo-s')).toContainText('مستنية التأكيد');
+  await page.locator('#claimView').getByRole('button', { name: /رجّعها/ }).click(); await page.locator('#cbNote').fill('زوّد بند'); await page.locator('#cbGo').click();
+  await expect.poll(async () => (await finSent(page)).at(-1)).toEqual(['fin_claim_act', { p_id: 'c1', p_act: 'back', p_note: 'زوّد بند' }]); expect(errors).toEqual([]);
+});
