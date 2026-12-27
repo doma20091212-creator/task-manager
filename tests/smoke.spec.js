@@ -1790,3 +1790,39 @@ test('أرصدة مستحقة على الممولين: من سطر الممول 
   await expect(page.locator('#accBody')).toContainText('RC-2');
   expect(errors).toEqual([]);
 });
+
+test('الأرصدة: العمر والتجميع بالحساب المركزي ومتابعة التحصيل والواتساب', async ({ page }) => {
+  const inv = (id, c, d, n) => ({ id, invoice_no: id, issue_date: d, client_name: c, total: n, status: 'issued', items: [] });
+  await page.addInitScript(t => { localStorage.setItem('__mock_tables', JSON.stringify(t)); localStorage.setItem('gmDailyShown:u-gm', new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Cairo' }).format(new Date())); }, {
+    billing_clients: [{ id: '1', name: 'ممول أول', central_account: 'مركزي', active: true, report_whatsapp: '01011111111' }, { id: '2', name: 'ممول ثاني', central_account: 'مركزي', active: true }, { id: '3', name: 'ممول ثالث', central_account: '', active: true }],
+    invoices: [inv('A1', 'ممول أول', '2025-01-01', 1000), inv('A2', 'ممول أول', '2025-06-01', 500), inv('C1', 'ممول ثالث', '2025-03-01', 5000)],
+    cash_receipts: [{ id: 'R1', receipt_no: 'RC-1', receipt_date: '2025-02-01', client_name: 'ممول أول', client_id: '1', amount: 1000, mode: 'on_account' }, { id: 'R2', receipt_no: 'RC-2', receipt_date: '2025-02-01', client_name: 'ممول ثاني', client_id: '2', amount: 300, mode: 'on_account' }],
+    collection_notes: [{ id: 'N1', client_id: '3', client_name: 'ممول ثالث', note_date: '2025-04-01', note: 'كلمناه', promise_date: '2025-04-10', promise_amount: 2000 }, { id: 'N2', client_id: '1', client_name: 'ممول أول', note_date: '2025-01-15', note: '', promise_date: '2025-02-10', promise_amount: 1000 }] });
+  const errors = await openApp(page, 'gm');
+  await expect(page.locator('#gmAlerts')).toContainText('وعود سداد فات ميعادها: 1');       // ممول أول ورّد المبلغ الموعود
+  await page.evaluate(() => navigateTo('accounts-summary'));
+  const rows = page.locator('#balList tbody tr');
+  await expect(rows).toHaveCount(3);
+  await expect(rows.nth(0)).toContainText('ممول ثالث');                                      // الأقدم أولًا: 03/2025 قبل 06/2025
+  await expect(rows.nth(1)).toContainText('من 01/06/2025');                                  // فاتورة يناير اتسددت بالكامل
+  await expect(rows.nth(0)).toContainText('فات ميعاد السداد');
+  await expect(rows.nth(1)).toContainText('وعد واتسدد');
+  await page.locator('#balGrp').click();
+  const grp = rows.filter({ hasText: 'حساب مركزي' });
+  await expect(grp).toContainText('200');                                                    // 500 − 300 دائن
+  await grp.locator('button[aria-expanded]').click();
+  await expect(page.locator('#balList tr.kid')).toHaveCount(2);
+  await page.evaluate(() => ctGo());
+  await expect(rows).toHaveCount(2);
+  await page.evaluate(() => openCollect('3'));
+  await expect(page.locator('#ctBox')).toContainText('كلمناه');
+  await page.locator('#ctSave').click();                                                     // من غير كلام ولا ميعاد: مابيتحفظش
+  await expect(page.locator('#ctSave')).toBeEnabled();
+  await page.evaluate(() => { document.getElementById('ctBox').remove(); downloadPdf = async () => ({ blob: new Blob(['%PDF-1.4']), name: 'r.pdf' }); rsUpload = async () => 'https://x.test/?r=abc'; return balWa('c:ممول أول'); });
+  await expect(page.locator('#rpxClient')).toHaveValue('ممول أول');
+  await expect(page.locator('#rpxPhone')).toHaveValue('01011111111');
+  await expect(page.locator('#rpxWa')).toBeEnabled();
+  await page.evaluate(() => { document.getElementById('rpExport').remove(); ctReady = false; drawAccountsSummary(); });
+  await expect(page.locator('#mainContent')).toContainText('collection.sql');
+  expect(errors).toEqual([]);
+});

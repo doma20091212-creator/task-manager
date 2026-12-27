@@ -1569,14 +1569,14 @@ body:has(.ms) #hwBar{bottom:auto;top:78px}
 /* شريط الفلاتر واختيار النوع جوه الصفحة */
 .g-f{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:10px}.g-f :is(input:not([type=checkbox]),select){font:inherit;font-size:14px;height:40px;padding:0 12px;border:1px solid var(--line);border-radius:5px;background-color:var(--card);color:var(--ink);width:auto;margin:0}.g-f input[type=text]{flex:1;min-width:200px;max-width:340px}.g-f .g-b{height:40px}
 .g-sg{display:inline-flex;border:1px solid var(--line);border-radius:5px;overflow:hidden}.g-sg button{border:0;height:38px;padding:0 18px;font:inherit;font-size:14px;cursor:pointer;background:var(--card);color:var(--muted)}.g-sg button.on{background:var(--accent);color:var(--on-accent)}
-.g .sm{display:none}.g-rm summary{cursor:pointer;color:var(--muted);font-size:18px;line-height:1;padding:4px 8px;border-radius:4px}.g-rm summary:hover{background:var(--raised)}.g-rm>div{top:32px}.g tr.off td{opacity:.55}.g tr.me td{background:var(--accent-soft)}
+.g .sm{display:none}.g-rm summary{cursor:pointer;color:var(--muted);font-size:18px;line-height:1;padding:4px 8px;border-radius:4px}.g-rm summary:hover{background:var(--raised)}.g-rm>div{top:32px}.g tr.off td{opacity:.55}.g tr.kid td{background:var(--raised)}.g tr.kid td:first-child{padding-inline-start:22px}.g tr.me td{background:var(--accent-soft)}
 .g-ch{display:block;width:100%;font-family:inherit}.g-ch text{fill:var(--muted);font-size:12.5px}.g-ch .v{fill:var(--strong)}.g-ch rect.h{fill:transparent}.g-ch g:hover rect.h{fill:var(--raised)}.g-ch .f1{fill:var(--accent)}.g-ch .f2{fill:var(--second)}
 @media(max-width:1100px){.g-r,.g-r.e{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:900px){
   .group-tabs:not([hidden]){display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;background:var(--card);padding:10px 14px;border-bottom:1px solid var(--line);flex:none}.group-tabs button{flex:none;font:inherit;font-size:14px;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:5px;padding:8px 13px}.group-tabs button.active{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
   .g-h{margin:-16px -14px 14px;padding:16px}
 }
-@media(max-width:640px){.g-h{display:block}.g-h .sp{margin-top:12px;display:grid;grid-template-columns:1fr 1fr}.g-h .sp>*,.g-menu summary{width:100%;justify-content:center;padding:0 8px}.g-menu>div{inset-inline:0}.g-k{grid-template-columns:1fr 1fr 1fr}.g-k>div{padding:12px 10px}.g-k>div:first-child{grid-column:1/-1;padding:16px 20px}.g-k>div:nth-child(2){border-inline-start:0}.g-k b{font-size:18px}.g-k span{font-size:13px}.g-k small{font-size:12px}.g-r,.g-r.e{gap:14px;margin-bottom:14px}.g-p{padding:16px}.g .hm{display:none}.g .sm{display:block}#invList td,#invList th{font-size:13px}#invList :is(th+th,td+td){padding-inline-start:8px}#invList th{white-space:normal}.g-rm>div{inset-inline:auto 0}.g .g-rm summary{width:auto}.g-f input[type=text]{flex:1 1 100%;max-width:none}.g-f :is(input,select){flex:1;min-width:0}.g-sg{width:100%}.g-sg button{flex:1;padding:0 8px}.g-h .sp>input[type=date]{min-width:0}#accTabs{overflow-x:auto}#accTabs button{flex:1 0 auto;padding:0 10px;font-size:13px;white-space:nowrap}#accBody .g-f #stmtMode{flex:1 1 100%}.acc-d{flex:1;min-width:0}#stmtSel{flex:1 1 100%;max-width:none}}
+@media(max-width:640px){.g-h{display:block}.g-h .sp{margin-top:12px;display:grid;grid-template-columns:1fr 1fr}.g-h .sp>*,.g-menu summary{width:100%;justify-content:center;padding:0 8px}.g-menu>div{inset-inline:0}.g-k{grid-template-columns:1fr 1fr 1fr}.g-k>div{padding:12px 10px}.g-k>div:first-child{grid-column:1/-1;padding:16px 20px}.g-k>div:nth-child(2){border-inline-start:0}.g-k b{font-size:18px}.g-k span{font-size:13px}.g-k small{font-size:12px}.g-r,.g-r.e{gap:14px;margin-bottom:14px}.g-p{padding:16px}.g .hm{display:none}.g .sm{display:block}#invList td,#invList th{font-size:13px}#invList :is(th+th,td+td){padding-inline-start:8px}#invList th{white-space:normal}.g-rm>div{inset-inline:auto 0}.g .g-rm summary{width:auto}.g-f input[type=text]{flex:1 1 100%;max-width:none}.g-f :is(input,select){flex:1;min-width:0}.g-sg{width:100%}.g-sg button{flex:1;padding:0 8px}.g-h .sp>input[type=date]{min-width:0}.g[data-p="bal"] .g-f select{flex:1 1 40%}#accTabs{overflow-x:auto}#accTabs button{flex:1 0 auto;padding:0 10px;font-size:13px;white-space:nowrap}#accBody .g-f #stmtMode{flex:1 1 100%}.acc-d{flex:1;min-width:0}#stmtSel{flex:1 1 100%;max-width:none}}
 </style>
 </head>
 <body>
@@ -2688,7 +2688,7 @@ const sectionOf = view => navList().find(sec => sec.pages.some(p => p[0] === vie
 const navPage = () => currentView === 'hr' ? hrTab : currentView;        // صفحات الموارد البشرية كلها currentView = 'hr' والصفحة نفسها في hrTab
 function navBadges() {
   const pending = pcan('hr-approvals') ? users.filter(u => u.status === 'pending').length : 0;
-  return { messages: msUnread(), 'dup-review': isGM() ? dupGroups().filter(g => g.lvl === 'sure').length : 0, 'hr-approvals': pending, 'hr-bonuses': isGM() ? gmAlerts.quality : 0, 'hr-docs': hqCan() ? hq.pend : 0, 'hr-permits': isGM() && reg ? reg.pend : 0, 'my-reg': regReady() && !isGM() ? reg.docs.filter(d => !d.sign).length : 0, 'my-docs': hq.ready ? hqAlerts() : 0, invoices: isGM() ? gmAlerts.drafts : 0, 'task-review': tasks.filter(needsMe).length };
+  return { messages: msUnread(), 'dup-review': isGM() ? dupGroups().filter(g => g.lvl === 'sure').length : 0, 'hr-approvals': pending, 'hr-bonuses': isGM() ? gmAlerts.quality : 0, 'hr-docs': hqCan() ? hq.pend : 0, 'hr-permits': isGM() && reg ? reg.pend : 0, 'my-reg': regReady() && !isGM() ? reg.docs.filter(d => !d.sign).length : 0, 'my-docs': hq.ready ? hqAlerts() : 0, invoices: isGM() ? gmAlerts.drafts : 0, 'accounts-summary': isGM() ? gmAlerts.promises || 0 : 0, 'task-review': tasks.filter(needsMe).length };
 }
 
 /* ═══════════════════ ACT AS EMPLOYEE (admin only) ═══════════════════ */
@@ -4892,8 +4892,8 @@ function stmtDocHtml() {
 }
 async function renderClientStatement(el) {
   if (!can('revenue')) return;
-  await Promise.all([fetchVoucherData(), fetchFinancialData()]);
-  drawStatement(el);
+  await Promise.all([fetchVoucherData(), fetchFinancialData(), ctLoad()]);
+  if (currentView === 'client-statement') drawStatement(el);
 }
 /* حساب الممول: بيتفتح من «أرصدة مستحقة على الممولين». كشف الحساب وكل بنوده (فواتير، توريدات، رسوم ومصروفات) بنفس الفترة */
 const ACC_TABS = { stmt: 'كشف الحساب', inv: 'الفواتير', rec: 'التوريدات', fee: 'الرسوم والمصروفات' };
@@ -4929,10 +4929,10 @@ function drawStatement(el) {
   const led = parts.flatMap(p => p.ledger), of = f => stmtSum(led.filter(f), 'debit'), inv = of(l => l.kind === 'فاتورة'), fee = of(l => l.kind !== 'فاتورة'), live = L.inv.filter(x => x.st !== 'cancelled').length, bal = balState(T.balance);
   const body = accTab === 'inv' ? `<section class="g-p">${accInvTable(L, c)}</section>` : accTab === 'rec' ? `<section class="g-p">${accRecTable(L, c)}</section>` : accTab === 'fee' ? accFeeTables(parts, c)
     : `<div class="g-f"><select id="stmtMode" aria-label="نوع الكشف" onchange="stmtChange()"><option value="official" ${stmtMode !== 'informal' ? 'selected' : ''}>رسمي — ببيانات المكتب واللوجو والختم</option><option value="informal" ${stmtMode === 'informal' ? 'selected' : ''}>غير رسمي — من غير أي بيانات للمكتب</option></select>${repLangBtn()}
-        <button class="g-b" style="margin-inline-start:auto" onclick="exportClientStatement()">Excel</button><button class="g-b" onclick="previewClientStatement()">معاينة</button><button class="g-b p" onclick="printClientStatement()">PDF / طباعة</button></div>
+        <button class="g-b" style="margin-inline-start:auto" onclick="exportClientStatement()">Excel</button><button class="g-b" onclick="stmtWa()">واتساب</button><button class="g-b" onclick="previewClientStatement()">معاينة</button><button class="g-b p" onclick="printClientStatement()">PDF / طباعة</button></div>
       <div class="stm-screen" style="background:#fff;border:1px solid var(--line);border-radius:6px;padding:14px;overflow:hidden">${stmtDocHtml()}</div>`;
   stmtEl.innerHTML = `<div class="g" data-p="acc">${gHead(esc(name || 'كشف حساب ممول'), c ? `حساب مركزي، عدد الممولين: ${sc.names.size}` : z ? `الحساب المركزي: <button type="button" class="g-l" data-s="z:${esc(z)}" onclick="openStatementFor(this.dataset.s,accTab)">${esc(z)}</button>` : 'حساب الممول',
-      `${routeAllowed('accounts-summary') ? `<button class="g-b" onclick="navigateTo('accounts-summary')">كل الأرصدة</button>` : ''}${bc ? `<button class="g-b" onclick="openInvoiceFor('${esc(bc.id)}')">إصدار فاتورة</button><button class="g-b p" onclick="openReceiptVoucher('${esc(bc.id)}')">إذن توريد</button>` : ''}`)}
+      `${routeAllowed('accounts-summary') ? `<button class="g-b" onclick="navigateTo('accounts-summary')">كل الأرصدة</button>` : ''}${bc ? `<button class="g-b" onclick="openCollect('${esc(bc.id)}')">متابعة التحصيل</button><button class="g-b" onclick="openInvoiceFor('${esc(bc.id)}')">إصدار فاتورة</button><button class="g-b p" onclick="openReceiptVoucher('${esc(bc.id)}')">إذن توريد</button>` : ''}`)}
     ${financialSchemaNotice()}${voucherNotice()}
     <div class="g-k">${gKpi(bal[0], fmtMoney(Math.abs(T.balance)), stmtTo ? `حتى ${gDay(stmtTo)}` : 'حتى اليوم')}${gKpi('الفواتير', fmtMoney(inv), `عدد الفواتير: ${live}`)}${gKpi('الرسوم والمصروفات', fmtMoney(fee), 'المحمّلة على الحساب')}${gKpi('التوريدات', fmtMoney(T.received), `عدد الأذون: ${L.rec.length}`)}</div>
     <div class="g-f"><div class="g-sg" id="accTabs" role="group" aria-label="بنود الحساب">${Object.entries(ACC_TABS).map(([k, l]) => `<button type="button" class="${k === accTab ? 'on' : ''}" aria-pressed="${k === accTab}" onclick="accTab='${k}';drawStatement()">${l}</button>`).join('')}</div>
@@ -5214,17 +5214,24 @@ async function saveNewAccount() {
 /* ───────── أرصدة مستحقة على الممولين: سطر لكل ممول، ومنه كشف حسابه وفواتيره وتوريداته ───────── */
 async function renderAccountsSummary(el) {
   if (!can('revenue')) return;
-  await Promise.all([fetchVoucherData(), fetchFinancialData()]);
-  drawAccountsSummary(el);
+  await Promise.all([fetchVoucherData(), fetchFinancialData(), uncLoadSettings(), ctLoad()]);
+  if (currentView === 'accounts-summary') drawAccountsSummary(el);
 }
 let sumEl = null;
+// الرصيد من إمتى: التوريدات بتسدد الأقدم فالأقدم من كل اللي على الممول (فواتير ورسوم ومصروفات)، وبنرجّع تاريخ أقدم بند لسه عليه باقي
+function balSince(debits, paid) {
+  let left = paid;
+  for (const [d, v] of debits.sort((a, b) => a[0].localeCompare(b[0]))) { left -= v; if (left < -0.005) return d; }
+  return '';
+}
 function accountsSummaryData() {
   const live = invoicesList.filter(i => i.status !== 'cancelled');
   const central = Object.fromEntries(billingClients.map(c => [c.name, (c.central_account || '').trim()]));
   const feeL = stageFeeLines();
   const names = [...new Set([...billingClients.map(c => c.name), ...live.map(i => i.client_name), ...cashReceipts.map(r => r.client_name), ...feeL.map(x => x.client).filter(Boolean)])];
   const rows = names.map(n => { const inv = stmtSum(live.filter(i => i.client_name === n), 'total'), fees = stmtSum(feeL.filter(x => x.client === n), 'amount'), billed = inv + fees, mine = cashReceipts.filter(r => r.client_name === n), received = stmtSum(mine, 'amount');
-    return { name: n, central: central[n] || '', inv, fees, billed, received, balance: Math.round((billed - received) * 100) / 100, last: mine.reduce((m, r) => (r.receipt_date || '') > m ? r.receipt_date : m, '') }; }).filter(r => r.billed || r.received).sort((a, b) => b.balance - a.balance);
+    return { name: n, central: central[n] || '', inv, fees, billed, received, balance: Math.round((billed - received) * 100) / 100, last: mine.reduce((m, r) => (r.receipt_date || '') > m ? r.receipt_date : m, ''),
+      since: balSince([...live.filter(i => i.client_name === n).map(i => [i.issue_date || '', Number(i.total) || 0]), ...feeL.filter(x => x.client === n).map(x => [x.date || '', Number(x.amount) || 0])], received) }; }).filter(r => r.billed || r.received).sort((a, b) => b.balance - a.balance);
   const revBy = {}; revenueItems().forEach(x => { revBy[x.name] = (revBy[x.name] || 0) + x.amount; });
   const revenue = stmtSum(live, 'total'), other = revenue - Object.values(revBy).reduce((s, v) => s + v, 0);
   if (other > 0.005) revBy['غير مصنّف'] = other;
@@ -5234,39 +5241,136 @@ function accountsSummaryData() {
     debt: rows.reduce((s, r) => s + Math.max(r.balance, 0), 0), advance: rows.reduce((s, r) => s - Math.min(r.balance, 0), 0),
     billed: stmtSum(rows, 'billed'), received: stmtSum(rows, 'received') };
 }
-let balF = { q: '', central: '', st: 'owe' };
-const BAL_ST = { owe: 'عليهم رصيد', adv: 'لهم رصيد', zero: 'مسددين', '': 'الكل' };
+let balF = { q: '', central: '', st: 'owe', age: '', fu: '', sort: 'old', group: false }, balOpen = new Set();
+const BAL_ST = { owe: 'عليهم رصيد', adv: 'لهم رصيد', zero: 'مسددين', '': 'الكل' }, BAL_FU = { late: 'وعد وفات ميعاده', wait: 'وعد ولسه ميعاده', none: 'من غير متابعة' };
 const balIs = r => r.balance > 0.005 ? 'owe' : r.balance < -0.005 ? 'adv' : 'zero';
+const balAge = r => r.since ? uncBucket(r.since, todayStr()) : -1;
+const balId = n => (billingClients.find(c => c.name === n) || {}).id || '';
 function balRows(d) {
   const f = balF, q = tbNorm(f.q);
-  return d.rows.filter(r => (!f.st || balIs(r) === f.st) && (!f.central || r.central === f.central) && (!q || tbNorm(r.name + ' ' + r.central).includes(q))).sort((a, b) => f.st === 'adv' ? a.balance - b.balance : b.balance - a.balance);
+  return d.rows.filter(r => { const fu = f.fu && ctState(ctLast(balId(r.name)));
+    return (!f.st || balIs(r) === f.st) && (!f.central || r.central === f.central) && (!q || tbNorm(r.name + ' ' + r.central).includes(q)) && (f.age === '' || balAge(r) === Number(f.age)) && (!f.fu || fu === f.fu); }).sort(balSort);
+}
+const balSort = (a, b) => balF.st === 'adv' ? a.balance - b.balance : balF.sort === 'old' ? (a.since || '9').localeCompare(b.since || '9') || b.balance - a.balance : b.balance - a.balance;
+// سطر لكل حساب مركزي بصافي كل ممولينه (حتى اللي الفلتر مش شاملهم، عشان الرصيد يبقى صح)، واللي مالوش حساب مركزي بيفضل لوحده
+function balGroups(d) {
+  const shown = balRows(d), out = [], seen = new Set();
+  shown.forEach(r => {
+    if (!r.central) return out.push(r);
+    if (seen.has(r.central)) return; seen.add(r.central);
+    const kids = d.rows.filter(x => x.central === r.central).sort(balSort), sum = k => stmtSum(kids, k);
+    out.push({ name: r.central, group: true, kids, inv: sum('inv'), fees: sum('fees'), received: sum('received'), balance: Math.round(sum('balance') * 100) / 100, last: kids.reduce((m, x) => x.last > m ? x.last : m, ''), since: kids.map(x => x.since).filter(Boolean).sort()[0] || '' });
+  });
+  return out.sort(balSort);
 }
 function drawAccountsSummary(el) {
   sumEl = el || sumEl || document.getElementById('mainContent');
-  const d = accountsSummaryData(), n = k => d.rows.filter(r => balIs(r) === k).length, centrals = [...new Set(d.rows.map(r => r.central).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'ar'));
-  if (balF.central && !centrals.includes(balF.central)) balF.central = '';
+  const d = accountsSummaryData(), f = balF, n = k => d.rows.filter(r => balIs(r) === k).length, centrals = [...new Set(d.rows.map(r => r.central).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'ar'));
+  if (f.central && !centrals.includes(f.central)) f.central = '';
+  const sel = (k, lab, all, opts) => `<select aria-label="${lab}" onchange="balF.${k}=this.value;drawBalances()">${all ? `<option value="">${all}</option>` : ''}${opts.map(([v, l]) => `<option value="${esc(v)}" ${String(f[k]) === String(v) ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select>`;
   sumEl.innerHTML = `<div class="g" data-p="bal">${gHead('أرصدة مستحقة على الممولين', `الأرصدة حتى ${gDay(todayStr())}. المبالغ بالجنيه المصري`, `<button class="g-b" onclick="exportAccountsSummary()">Excel</button><button class="g-b" onclick="printAccountsSummary()">PDF</button><button class="g-b" onclick="openInvoiceBuilder()">إصدار فاتورة</button><button class="g-b p" onclick="openReceiptVoucher()">إذن توريد</button>`)}
-    ${financialSchemaNotice()}${voucherNotice()}
+    ${financialSchemaNotice()}${voucherNotice()}${ctNotice()}
     <div class="g-k">${gKpi('إجمالي المستحق على الممولين', fmtMoney(d.debt), `عدد الممولين: ${n('owe')}`)}${gKpi('الفواتير والرسوم والمصروفات', fmtMoney(d.billed), 'من غير الفواتير الملغاة')}${gKpi('التوريدات', fmtMoney(d.received), 'كل أذون التوريد')}${gKpi('أرصدة دائنة للممولين', fmtMoney(d.advance), `مقدّمات، عدد الممولين: ${n('adv')}`)}</div>
     <section class="g-p"><div class="g-f"><div class="g-sg" id="balSt" role="group" aria-label="حالة الرصيد">${Object.entries(BAL_ST).map(([k, l]) => `<button type="button" data-st="${k}" onclick="balF.st='${k}';drawBalances()">${l}</button>`).join('')}</div>
-      <input type="text" aria-label="بحث" placeholder="بحث بالممول أو الحساب المركزي" value="${esc(balF.q)}" oninput="balF.q=this.value;drawBalances()">
-      <select aria-label="الحساب المركزي" onchange="balF.central=this.value;drawBalances()"><option value="">كل الحسابات المركزية</option>${centrals.map(z => `<option ${balF.central === z ? 'selected' : ''}>${esc(z)}</option>`).join('')}</select></div><div id="balList"></div></section></div>`;
+      <input type="text" aria-label="بحث" placeholder="بحث بالممول أو الحساب المركزي" value="${esc(f.q)}" oninput="balF.q=this.value;drawBalances()">
+      <button type="button" class="g-b" id="balGrp" onclick="balF.group=!balF.group;drawBalances()">تجميع بالحساب المركزي</button></div>
+      <div class="g-f">${sel('central', 'الحساب المركزي', 'كل الحسابات المركزية', centrals.map(z => [z, z]))}${sel('age', 'عمر الرصيد', 'كل الأعمار', uncLabels().map((l, i) => [i, l]))}${ctReady ? sel('fu', 'متابعة التحصيل', 'كل حالات المتابعة', Object.entries(BAL_FU)) : ''}${sel('sort', 'الترتيب', '', [['old', 'الأقدم أولًا'], ['big', 'الأكبر رصيدًا أولًا']])}</div>
+      <div id="balList"></div><p class="muted" style="margin-top:10px">عمر الرصيد من تاريخ أقدم بند لسه عليه باقي، والتوريدات بتسدد الأقدم فالأقدم.</p></section></div>`;
   drawBalances();
 }
+function balToggle(z) { balOpen.has(z) ? balOpen.delete(z) : balOpen.add(z); drawBalances(); }
 function drawBalances() {
   const box = document.getElementById('balList'); if (!box) return;
-  const rows = balRows(accountsSummaryData()), ids = Object.fromEntries(billingClients.map(c => [c.name, c.id]));
+  const d = accountsSummaryData(), list = balF.group ? balGroups(d) : balRows(d), labels = uncLabels(), today = todayStr();
   document.querySelectorAll('#balSt button').forEach(b => { const on = b.dataset.st === balF.st; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
-  const go = (r, tab, t, cls = 'g-l') => `<button type="button" class="${cls}" data-s="c:${esc(r.name)}" onclick="openStatementFor(this.dataset.s,'${tab}')">${t}</button>`, amt = (r, tab, v) => v ? go(r, tab, fmtMoney(v)) : '<span class="m">—</span>';
-  const menu = r => `<details class="g-menu g-rm" name="balRow"><summary aria-label="إجراءات ${esc(r.name)}">⋯</summary><div onclick="this.parentNode.open=false">${go(r, 'stmt', 'كشف الحساب', '')}${go(r, 'inv', 'مراجعة الفواتير', '')}${go(r, 'rec', 'مراجعة التوريدات', '')}${go(r, 'fee', 'مراجعة الرسوم والمصروفات', '')}${r.central ? `<button type="button" data-s="z:${esc(r.central)}" onclick="openStatementFor(this.dataset.s)">كشف الحساب المركزي</button>` : ''}${ids[r.name] ? `<button type="button" onclick="openReceiptVoucher('${esc(ids[r.name])}')">تسجيل إذن توريد</button><button type="button" onclick="openInvoiceFor('${esc(ids[r.name])}')">إصدار فاتورة</button>` : ''}</div></details>`;
-  box.innerHTML = gTable([['الممول'], ['الفواتير', 'c hm'], ['الرسوم والمصروفات', 'c hm'], ['التوريدات', 'c hm'], ['الرصيد', 'c'], ['آخر توريد', 'hm'], ['', 'n hm'], ['', 'n']], rows.map(r => `<tr><td>${go(r, 'stmt', `<b>${esc(r.name)}</b>`)}${r.central ? `<small>${esc(r.central)}</small>` : ''}</td><td class="c hm">${amt(r, 'inv', r.inv)}</td><td class="c hm">${amt(r, 'fee', r.fees)}</td><td class="c hm">${amt(r, 'rec', r.received)}</td><td class="c"><b${r.balance > 0.005 ? ' class="neg"' : ''}>${fmtMoney(Math.abs(r.balance))}</b>${r.balance < -0.005 ? '<small>له</small>' : ''}</td><td class="m hm">${gDay(r.last)}</td><td class="n hm">${go(r, 'stmt', 'كشف الحساب')}</td><td class="n">${menu(r)}</td></tr>`)
-    .concat(rows.length ? `<tr class="t"><td>الإجمالي (${rows.length})</td><td class="c hm">${fmtMoney(stmtSum(rows, 'inv'))}</td><td class="c hm">${fmtMoney(stmtSum(rows, 'fees'))}</td><td class="c hm">${fmtMoney(stmtSum(rows, 'received'))}</td><td class="c">${fmtMoney(Math.abs(stmtSum(rows, 'balance')))}${stmtSum(rows, 'balance') < -0.005 ? '<small>لهم</small>' : ''}</td><td class="hm"></td><td class="hm"></td><td></td></tr>` : []), 'لا توجد أرصدة مطابقة');
+  const gb = document.getElementById('balGrp'); gb.classList.toggle('p', balF.group); gb.setAttribute('aria-pressed', balF.group);
+  const go = (r, tab, t, cls = 'g-l') => `<button type="button" class="${cls}" data-s="${r.group ? 'z' : 'c'}:${esc(r.name)}" onclick="openStatementFor(this.dataset.s,'${tab}')">${t}</button>`, amt = (r, tab, v) => v ? go(r, tab, fmtMoney(v)) : '<span class="m">—</span>';
+  const menu = r => { const id = r.group ? '' : esc(balId(r.name));
+    return `<details class="g-menu g-rm" name="balRow"><summary aria-label="إجراءات ${esc(r.name)}">⋯</summary><div onclick="this.parentNode.open=false">${go(r, 'stmt', 'كشف الحساب', '')}<button type="button" data-s="${r.group ? 'z' : 'c'}:${esc(r.name)}" onclick="balWa(this.dataset.s)">إرسال الكشف واتساب</button>${go(r, 'inv', 'مراجعة الفواتير', '')}${go(r, 'rec', 'مراجعة التوريدات', '')}${go(r, 'fee', 'مراجعة الرسوم والمصروفات', '')}${r.central ? `<button type="button" data-s="z:${esc(r.central)}" onclick="openStatementFor(this.dataset.s)">كشف الحساب المركزي</button>` : ''}${id ? `<button type="button" onclick="openCollect('${id}')">متابعة التحصيل</button><button type="button" onclick="openReceiptVoucher('${id}')">تسجيل إذن توريد</button><button type="button" onclick="openInvoiceFor('${id}')">إصدار فاتورة</button>` : ''}</div></details>`; };
+  const age = r => { const b = balAge(r); return b < 0 ? '<span class="m">—</span>' : `${gDot(b >= 2 ? 'bad' : b ? 'second' : 'accent', esc(labels[b]))}<small>من ${gDay(r.since)}، ${uncDays(r.since, today)} يوم</small>`; };
+  const row = (r, kid) => { const open = r.group && balOpen.has(r.name), id = r.group ? '' : balId(r.name);
+    return `<tr${kid ? ' class="kid"' : ''}><td>${r.group ? `<button type="button" class="g-l" aria-expanded="${open}" data-z="${esc(r.name)}" onclick="balToggle(this.dataset.z)"><b>${open ? '▾' : '◂'} ${esc(r.name)}</b></button><small>حساب مركزي، عدد الممولين: ${r.kids.length}</small>` : `${go(r, 'stmt', `<b>${esc(r.name)}</b>`)}${r.central && !kid ? `<small>${esc(r.central)}</small>` : ''}`}<div class="sm">${age(r)}${id && ctLast(id) ? ctCell(id) : ''}</div></td><td class="c hm">${amt(r, 'inv', r.inv)}</td><td class="c hm">${amt(r, 'fee', r.fees)}</td><td class="c hm">${amt(r, 'rec', r.received)}${r.last ? `<small>آخرها ${gDay(r.last)}</small>` : ''}</td><td class="c"><b${r.balance > 0.005 ? ' class="neg"' : ''}>${fmtMoney(Math.abs(r.balance))}</b>${r.balance < -0.005 ? '<small>له</small>' : ''}</td><td class="hm">${age(r)}</td>${ctReady ? `<td class="hm">${id ? ctCell(id) : ''}</td>` : ''}<td class="n hm">${go(r, 'stmt', 'كشف الحساب')}</td><td class="n">${menu(r)}</td></tr>` + (open ? r.kids.map(k => row(k, true)).join('') : ''); };
+  const tot = k => stmtSum(list, k);
+  box.innerHTML = gTable([[balF.group ? 'الحساب' : 'الممول'], ['الفواتير', 'c hm'], ['الرسوم والمصروفات', 'c hm'], ['التوريدات', 'c hm'], ['الرصيد', 'c'], ['عمر الرصيد', 'hm'], ...(ctReady ? [['المتابعة', 'hm']] : []), ['', 'n hm'], ['', 'n']], list.map(r => row(r))
+    .concat(list.length ? `<tr class="t"><td>الإجمالي (${list.length})</td><td class="c hm">${fmtMoney(tot('inv'))}</td><td class="c hm">${fmtMoney(tot('fees'))}</td><td class="c hm">${fmtMoney(tot('received'))}</td><td class="c">${fmtMoney(Math.abs(tot('balance')))}${tot('balance') < -0.005 ? '<small>لهم</small>' : ''}</td><td class="hm"></td>${ctReady ? '<td class="hm"></td>' : ''}<td class="hm"></td><td></td></tr>` : []), 'لا توجد أرصدة مطابقة');
 }
-const BAL_HEAD = ['الحساب المركزي', 'الممول', 'الفواتير', 'الرسوم والمصروفات', 'التوريدات', 'الرصيد', 'آخر توريد'];
+/* إرسال كشف الحساب واتساب: نفس نافذة إرسال التقارير، والممول ورقمه جاهزين من ملفه */
+function stmtWa() {
+  const { sc } = stmtParts(), h = stmtDocHtml(), name = sc.sel.slice(2);
+  reportStash = { title: h.match(/data-report-title="([^"]*)"/)[1], html: h, opts: { watermark: stmtMode !== 'informal', ...(sc.central ? {} : { task: { client: name, assignee: '' } }) } };
+  return openReportExport(sc.central ? undefined : 'c');
+}
+function balWa(sel) { stmtSel = sel; stmtFrom = stmtTo = ''; stmtMode = 'official'; return stmtWa(); }
+
+/* ── متابعة التحصيل (sql/collection.sql): كلمت الممول إمتى ووعد يدفع إمتى. آخر متابعة هي اللي بتحدد الحالة ── */
+let ctNotes = [], ctReady = null;
+async function ctLoad() {
+  if (!isGM()) { ctNotes = []; ctReady = false; return; }
+  const { data, error } = await pageAll(() => db.from('collection_notes').select('*').order('note_date', { ascending: false }).order('created_at', { ascending: false }).order('id'));
+  if (error) { ctReady = /collection_notes/.test(error.message || '') || ['42P01', 'PGRST205'].includes(error.code) ? false : null; ctNotes = []; return; }
+  ctReady = true; ctNotes = data || [];
+}
+const ctOf = id => ctNotes.filter(n => String(n.client_id) === String(id)), ctLast = id => id ? ctOf(id)[0] : null;
+// الوعد اتنفذ لو اتورد من يوم الكلام المبلغ الموعود (أو أي مبلغ لو الوعد من غير رقم)
+function ctPaid(n, recs = cashReceipts) {
+  const c = billingClients.find(x => String(x.id) === String(n.client_id)), got = stmtSum(recs.filter(r => (String(r.client_id || '') === String(n.client_id) || (c && r.client_name === c.name)) && (r.receipt_date || '') >= n.note_date), 'amount');
+  return got >= (Number(n.promise_amount) || 0.01) - 0.005;
+}
+const ctState = (n, recs) => !n ? 'none' : !n.promise_date ? 'note' : ctPaid(n, recs) ? 'paid' : n.promise_date < todayStr() ? 'late' : 'wait';
+function ctText(n) {
+  const st = ctState(n), amt = n.promise_amount ? ` (${fmtMoney(n.promise_amount)})` : '';
+  return st === 'late' ? ['bad', `فات ميعاد السداد${amt}`] : st === 'wait' ? ['second', `وعد بالسداد${amt}`] : st === 'paid' ? ['accent', 'وعد واتسدد'] : ['muted', 'اتكلمنا'];
+}
+function ctCell(id) {
+  const n = ctLast(id), js = `openCollect('${esc(id)}')`; if (!n) return gLink('تسجيل متابعة', js);
+  return `<button type="button" class="g-l" onclick="${js}">${gDot(...ctText(n))}</button><small>${gDay(n.promise_date || n.note_date)}</small>`;
+}
+const ctNotice = () => ctReady === false && isGM() ? `<div class="panel" style="border-right:4px solid var(--gold);margin-bottom:14px"><b>متابعة التحصيل لسه مش متفعّلة.</b><p class="muted" style="margin:6px 0">عشان تسجل كلمت الممول إمتى ووعد يدفع إمتى، شغّل كود <code>collection.sql</code> مرة واحدة في Supabase.</p><button class="btn-gold btn-sm" onclick="copySqlFile('collection.sql')">📋 نسخ الكود</button></div>` : '';
+function openCollect(id) {
+  if (!isGM()) return denied();
+  if (!ctReady) return showToast(ctReady === false ? 'شغّل collection.sql الأول: الإعدادات ← حالة النظام ← نسخ الكود' : 'تعذّر تحميل المتابعة، حدّث الصفحة');
+  const c = billingClients.find(x => String(x.id) === String(id)); if (!c) return;
+  const r = accountsSummaryData().rows.find(x => x.name === c.name), list = ctOf(id);
+  openVModal('ctBox', `متابعة التحصيل: ${esc(c.name)}`, `<div class="g"><p class="muted" style="margin:0 0 12px">الرصيد الحالي: <b>${fmtMoney(Math.abs(r ? r.balance : 0))}</b> ج.م${r && r.balance < -0.005 ? ' (له)' : ''}${r && r.since ? `، من ${gDay(r.since)}` : ''}</p>
+    <div class="grid2" style="gap:10px"><div class="form-group"><label for="ctDate">يوم الكلام *</label><input type="date" id="ctDate" max="${todayStr()}" value="${todayStr()}"></div><div class="form-group"><label for="ctProm">وعد يدفع يوم</label><input type="date" id="ctProm"></div></div>
+    <div class="form-group"><label for="ctAmt">المبلغ الموعود (لو محدد)</label><input type="number" min="0" step="0.01" id="ctAmt"></div>
+    <div class="form-group"><label for="ctNote">اتقال إيه</label><textarea id="ctNote"></textarea></div>
+    <button class="btn-primary" id="ctSave" onclick="saveCollect('${esc(id)}')">✓ حفظ المتابعة</button>
+    <h2 style="font-size:15px;margin:18px 0 6px">المتابعات السابقة</h2>${gTable([['يوم الكلام'], ['اتقال إيه'], ['وعد السداد'], ['', 'n']], list.map((n, i) => `<tr><td class="m">${gDay(n.note_date)}</td><td>${escNl(n.note || '—')}</td><td>${n.promise_date ? `${gDay(n.promise_date)}${n.promise_amount ? `<small>${fmtMoney(n.promise_amount)} ج.م</small>` : ''}${i ? '' : gDot(...ctText(n))}` : '—'}</td><td class="n">${gLink('حذف', `deleteCollect('${esc(n.id)}')`)}</td></tr>`), 'لا توجد متابعات مسجلة')}</div>`, 620);
+}
+async function saveCollect(id) {
+  if (!isGM()) return denied();
+  const c = billingClients.find(x => String(x.id) === String(id)), v = k => document.getElementById(k).value.trim(), date = v('ctDate'), prom = v('ctProm'), amt = toAmount(v('ctAmt')), note = v('ctNote');
+  if (!c) return;
+  if (!date || date > todayStr()) return showToast('اختار يوم الكلام، النهارده أو قبله');
+  if (!prom && !note) return showToast('اكتب اتقال إيه، أو ميعاد السداد');
+  if (prom && prom < date) return showToast('ميعاد السداد لازم يكون بعد يوم الكلام');
+  if (amt && !prom) return showToast('اختار ميعاد السداد للمبلغ ده');
+  const btn = document.getElementById('ctSave'); btn.disabled = true;
+  const { error } = await db.from('collection_notes').insert({ id: genId('COL'), client_id: String(c.id), client_name: c.name, note_date: date, note, promise_date: prom || null, promise_amount: amt > 0 ? amt : null, created_by: currentUser.name });
+  btn.disabled = false; if (error) return showToast('خطأ: ' + error.message);
+  await logActivity('revenue', 'متابعة تحصيل', `${c.name}${prom ? ' — وعد بالسداد ' + prom : ''}`);
+  showToast('اتسجلت المتابعة ✓'); await ctAfter(id);
+}
+async function deleteCollect(nid) {
+  const n = ctNotes.find(x => x.id === nid); if (!isGM() || !n || !confirm('حذف المتابعة دي؟')) return;
+  const { error } = await db.from('collection_notes').delete().eq('id', nid); if (error) return showToast('خطأ: ' + error.message);
+  await logActivity('revenue', 'حذف متابعة تحصيل', n.client_name); showToast('تم حذف المتابعة'); await ctAfter(n.client_id);
+}
+async function ctAfter(id) { await ctLoad(); drawBalances(); if (document.getElementById('ctBox')) openCollect(id); refreshGmAlerts(); }
+// التنبيه في الرئيسية والقايمة: وعود فات ميعادها ومفيش توريد يغطيها
+async function ctAlerts() {
+  await ctLoad(); if (!ctReady) return { promises: 0 };
+  const due = [...new Set(ctNotes.map(n => String(n.client_id)))].map(ctLast).filter(n => n.promise_date && n.promise_date < todayStr()); if (!due.length) return { promises: 0 };
+  const from = due.map(n => n.note_date).sort()[0], r = await pageAll(() => db.from('cash_receipts').select('id,client_id,client_name,receipt_date,amount').gte('receipt_date', from).order('id'));
+  return { promises: r.error ? 0 : due.filter(n => ctState(n, r.data) === 'late').length };
+}
+function ctGo() { Object.assign(balF, { q: '', central: '', st: '', age: '', fu: 'late', group: false }); navigateTo('accounts-summary'); }
+const BAL_HEAD = ['الحساب المركزي', 'الممول', 'الفواتير', 'الرسوم والمصروفات', 'التوريدات', 'الرصيد', 'آخر توريد', 'الرصيد من', 'عمر الرصيد'];
 function balExport() {          // نفس المعروض في الصفحة بفلاتره
   const rows = balRows(accountsSummaryData());
-  return { rows: rows.map(r => [r.central, r.name, r.inv, r.fees, r.received, r.balance, r.last]), total: ['الإجمالي', '', ...['inv', 'fees', 'received', 'balance'].map(k => stmtSum(rows, k)), ''],
-    scope: [BAL_ST[balF.st], balF.central, balF.q].filter(Boolean).join(' — ') };
+  return { rows: rows.map(r => [r.central, r.name, r.inv, r.fees, r.received, r.balance, r.last, r.since, r.since ? uncLabels()[balAge(r)] : '']), total: ['الإجمالي', '', ...['inv', 'fees', 'received', 'balance'].map(k => stmtSum(rows, k)), '', '', ''],
+    scope: [BAL_ST[balF.st], balF.central, balF.age === '' ? '' : uncLabels()[balF.age], BAL_FU[balF.fu], balF.q].filter(Boolean).join(' — ') };
 }
 function exportAccountsSummary() {
   const x = balExport(); if (!x.rows.length) return showToast('لا توجد أرصدة للتصدير');
@@ -5275,7 +5379,7 @@ function exportAccountsSummary() {
 function printAccountsSummary() {
   const x = balExport(), cell = (v, i) => `<td${i === 1 ? ' style="text-align:right"' : ''}>${typeof v === 'number' ? fmtMoney(v) : esc(v || (i === 1 ? '' : '—'))}</td>`;
   printFinancial('أرصدة مستحقة على الممولين', voucherMeta([['المعروض', x.scope], ['عدد الممولين', String(x.rows.length)], ['إجمالي الرصيد', fmtMoney(x.total[5]) + ' ج.م']])
-    + vTable(BAL_HEAD, x.rows.map(r => `<tr>${r.map(cell).join('')}</tr>`).concat(x.rows.length ? `<tr class="stages-total">${x.total.map((v, i) => i === 1 || i === 6 ? '<td></td>' : cell(v, i)).join('')}</tr>` : []), 'لا توجد أرصدة مطابقة'));
+    + vTable(BAL_HEAD, x.rows.map(r => `<tr>${r.map(cell).join('')}</tr>`).concat(x.rows.length ? `<tr class="stages-total">${x.total.map((v, i) => i === 1 || i > 5 ? '<td></td>' : cell(v, i)).join('')}</tr>` : []), 'لا توجد أرصدة مطابقة'));
 }
 
 /* ───────── الفواتير غير المحصلة + أعمار الدين (المدير العام) ─────────
@@ -7053,7 +7157,7 @@ async function refreshGmAlerts(ensure = false) {
     pageAll(() => db.from('achievement_bonuses').select('task_id,id').eq('status', 'potential').not('base_amount', 'is', null).order('id'))]);
   const done = new Set(tasks.filter(t => t.status === 'مكتمل').map(t => String(t.id)));
   gmAlerts = { drafts: d.count || 0, quality: new Set((b.data || []).map(x => String(x.task_id)).filter(id => done.has(id))).size };
-  Object.assign(gmAlerts, await ecAlerts());
+  Object.assign(gmAlerts, await ecAlerts(), await ctAlerts());
   if (!currentUser || isActing()) return;
   buildSidebar(); drawGmAlerts();
 }
@@ -7061,7 +7165,7 @@ function drawGmAlerts() {
   const box = document.getElementById('gmAlerts'); if (!box) return;
   const card = (n, txt, go) => n ? `<div class="panel" style="border-right:4px solid var(--gold);display:flex;align-items:center;gap:12px;flex-wrap:wrap"><b>${txt}: ${n}</b><button class="btn-gold btn-sm" style="margin-right:auto" onclick="${go}">مراجعة</button></div>` : '';
   const rev = tasks.filter(t => t.status === ST_REV && isReviewer(t)).length;
-  box.innerHTML = reviewNotice() + card(rev, '🔍 مهام بانتظار مراجعتك', "navigateTo('task-review')") + (isGM() ? card(tasks.filter(canFinal).length, '✅ مهام بانتظار تقييمك واعتمادك النهائي', "navigateTo('task-review')") + card(gmAlerts.exClaim, '💰 فحوصات انتهت ومحتاجة مطالبة', "ecGo('claim')") + card(gmAlerts.exConfirm, '✋ مطالبات فحص بانتظار تأكيدك', "ecGo('confirm')") + card(reg && reg.pend, '📨 طلبات إذن في انتظار ردك', "hrTab='hr-permits';navigateTo('hr')") + card(hq.pend, '📂 مسوغات تعيين بانتظار مراجعتك', "hqShow='review';hqOpen('')") + card(hq.soon, '📂 مستندات موظفين انتهت أو قربت تنتهي', "hqShow='soon';hqOpen('')") + card(gmAlerts.drafts, '🧾 فواتير تلقائية بانتظار تأكيدك', "navigateTo('invoices')") + card(gmAlerts.quality, '🏆 إجراءات مكتملة بانتظار تقييم الجودة', "bonusTab='tasks';bonusTaskFilter='rate';navigateTo('hr-bonuses')") : '');
+  box.innerHTML = reviewNotice() + card(rev, '🔍 مهام بانتظار مراجعتك', "navigateTo('task-review')") + (isGM() ? card(tasks.filter(canFinal).length, '✅ مهام بانتظار تقييمك واعتمادك النهائي', "navigateTo('task-review')") + card(gmAlerts.exClaim, '💰 فحوصات انتهت ومحتاجة مطالبة', "ecGo('claim')") + card(gmAlerts.exConfirm, '✋ مطالبات فحص بانتظار تأكيدك', "ecGo('confirm')") + card(reg && reg.pend, '📨 طلبات إذن في انتظار ردك', "hrTab='hr-permits';navigateTo('hr')") + card(hq.pend, '📂 مسوغات تعيين بانتظار مراجعتك', "hqShow='review';hqOpen('')") + card(hq.soon, '📂 مستندات موظفين انتهت أو قربت تنتهي', "hqShow='soon';hqOpen('')") + card(gmAlerts.promises, '📞 وعود سداد فات ميعادها', 'ctGo()') + card(gmAlerts.drafts, '🧾 فواتير تلقائية بانتظار تأكيدك', "navigateTo('invoices')") + card(gmAlerts.quality, '🏆 إجراءات مكتملة بانتظار تقييم الجودة', "bonusTab='tasks';bonusTaskFilter='rate';navigateTo('hr-bonuses')") : '');
 }
 
 /* ═══════════════════ الموارد البشرية ═══════════════════ */
@@ -13266,7 +13370,8 @@ const SQL_CHECKS = [
   ['taxpayer-card.sql', 'وثيقة بيانات الممول', ['col:taxpayer_files.card', 'col:taxpayer_files.reviewer', 'fn:tpf_card_save', 'fn:tpf_card_ids', 'fn:tpf_card_v2']],
   ['card-fill.sql', 'متابعة استكمال خانات الممولين بالتاريخ', ['tbl:card_fill_log', 'tbl:card_fill_state', 'fn:card_fill_list', 'trg:z_card_fill']],
   ['taxpayer-window.sql', 'كل موظف بممولينه، ومواعيد استكمال البيانات', ['tbl:fill_window', 'tbl:fill_open', 'fn:fill_state', 'fn:fill_set', 'fn:own_seen', 'trg:a_fill_guard']],
-  ['work-trail.sql', 'أثر الشغل والوقت المهدر في تقرير الساعات', ['tbl:work_trail', 'fn:work_add', 'fn:work_list']]];
+  ['work-trail.sql', 'أثر الشغل والوقت المهدر في تقرير الساعات', ['tbl:work_trail', 'fn:work_add', 'fn:work_list']],
+  ['collection.sql', 'متابعة التحصيل ووعود السداد', ['tbl:collection_notes', 'pol:collection_notes.gm_only']]];
 const SQL_RAW = 'https://raw.githubusercontent.com/doma20091212-creator/task-manager/main/sql/';
 let sysStatusCache = null;
 
