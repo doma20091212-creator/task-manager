@@ -822,15 +822,17 @@ test('الإدارة المالية والضريبية: القايمة والأ�
   expect(d).toEqual({ debt: 300, open: 300, exp: 100, inv: 500, rec: 1200, prev: 1000 });     // إذن المكتب بيتعدّ مرة واحدة
   // الفواتير والتوريدات في جدول واحد، وحالة كل فاتورة من التوريدات
   const inv = await page.evaluate(async () => {
-    const I = invoicesList, C = cashReceipts; invFilter = { kind: '', q: '', status: '', month: '2026-12' };
+    const I = invoicesList, C = cashReceipts; invFilter = { tab: 'all', q: '', month: '2026-12' };
     navigateTo('invoices'); await new Promise(r => setTimeout(r, 400)); invoicesList = I; cashReceipts = C; renderInvoicesTab();
     const list = () => invRows().shown.map(x => [x.i ? 'inv' : 'rec', invStat(x)[1]]), out = [list(), document.getElementById('invKpi').innerText];
-    invFilter.kind = 'rec'; out.push(list().length); invFilter.kind = 'inv'; invFilter.month = ''; out.push(list().map(x => x[1])); invFilter.status = 'part'; out.push(list().length);
-    invFilter = { kind: '', q: '', status: '', month: null }; return out;
+    invFilter.tab = 'rec'; out.push(list().length); invFilter.tab = 'all'; invFilter.month = ''; out.push(list().map(x => x[1])); invFilter.tab = 'part'; out.push(list().length); invFilter.tab = 'off'; out.push(list().map(x => x[1]));
+    invFilter.tab = 'all'; renderInvoicesTab(); out.push(document.getElementById('invTabs').innerText.replace(/\s+/g, ' '), document.querySelector('.nv-f').innerText);
+    invFilter = { tab: 'all', q: '', month: null }; return out;
   });
-  expect(inv[0].slice(0, 1)).toEqual([['rec', 'مورَّد']]); expect(inv[0]).toContainEqual(['inv', 'باقي 300']);
+  expect(inv[0].slice(0, 1)).toEqual([['rec', 'توريد']]); expect(inv[0]).toContainEqual(['inv', 'محصّلة جزئيًا']);
   expect(inv[1]).toContain('1,200'); expect(inv[1]).toContain('300');
-  expect(inv[2]).toBe(1); expect(inv[3]).toContain('محصّلة'); expect(inv[4]).toBe(1);
+  expect(inv[2]).toBe(1); expect(inv[3]).toContain('محصّلة بالكامل'); expect(inv[3]).not.toContain('ملغاة'); expect(inv[4]).toBe(1); expect(inv[5]).toEqual(['ملغاة']);
+  expect(inv[6]).toContain('ملغاة1'); expect(inv[7]).toContain('1,500'); expect(inv[7]).toContain('1,200');      // التوريد مايتحسبش مرتين في الإجمالي
   await page.evaluate(() => navigateTo('fin-home'));
   await page.getByRole('button', { name: 'تصدير' }).click();
   await expect(page.locator('#rpPreview')).toContainText('أعمار الفواتير غير المحصّلة');
