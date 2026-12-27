@@ -1566,6 +1566,11 @@ body:has(.ms) #hwBar{bottom:auto;top:78px}
 .g-lg{display:flex;gap:6px 20px;font-size:13.5px;color:var(--muted);font-weight:400;flex-wrap:wrap}.g-lg i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-inline-end:7px}
 .acc-d{font-size:14px;color:var(--muted);display:inline-flex;align-items:center;gap:7px;margin:0}#stmtSel{max-width:300px}
 .g-o{display:flex;gap:2px;height:8px;width:170px;margin-inline-start:auto}.g-e{color:var(--muted);font-size:14.5px;padding:14px 0 18px}
+.fo-n{background:color-mix(in srgb,var(--bad) 10%,var(--card));border-radius:5px;padding:8px 12px;font-size:13.5px;margin:6px 0;color:var(--ink);max-width:520px}
+.fo-s{display:grid;grid-template-columns:repeat(4,1fr);border:1px solid var(--line);border-radius:6px;overflow:hidden;margin:0 0 14px;font-size:14px}.fo-s div{padding:10px 14px;border-inline-start:1px solid var(--line);color:var(--muted)}.fo-s div:first-child{border:0}.fo-s small{display:block;font-size:12.5px}.fo-s .ok{background:color-mix(in srgb,var(--good) 12%,var(--card));color:var(--ink)}.fo-s .now{background:color-mix(in srgb,var(--second) 18%,var(--card));color:var(--ink)}
+.fr td select{height:38px;padding:0 12px;width:100%;min-width:130px;margin:0;font:inherit;font-size:14px;border:1px solid transparent;border-radius:5px;background-color:transparent;color:var(--muted)}.fr td select.on{background-color:color-mix(in srgb,var(--second) 16%,var(--card));color:var(--ink);font-weight:600}.fr td select:is(:hover,:focus):not(:disabled){border-color:var(--line)}.fr :is(td,th) input[type=checkbox]{width:16px;height:16px;margin:0}
+.fr-b{display:flex;gap:14px;align-items:end;flex-wrap:wrap;background:var(--accent-soft);border:1px solid var(--line);border-radius:6px;padding:12px 16px;margin-bottom:12px}.fr-b label{flex:1;min-width:180px;font-size:13px;color:var(--muted)}.fr-b select{height:40px;padding:0 12px;margin:4px 0 0;width:100%;font:inherit;font-size:14px}.fr-b b{padding-bottom:9px}
+@media(max-width:640px){.fo-s{grid-template-columns:1fr 1fr}.fo-s div:nth-child(3){border-inline-start:0}.fo-s div:nth-child(n+3){border-top:1px solid var(--line)}.fr td select{min-width:0;padding:0 6px}.fo-c thead{display:none}.fo-c tr{display:grid;grid-template-columns:1fr auto;border-bottom:1px solid var(--line);padding:10px 0}.fo-c td{border:0!important;padding:3px 0!important}.fo-c td.hm{display:none}.fo-c td:nth-child(n+5){grid-column:1/-1;text-align:start;white-space:normal}}
 /* شريط الفلاتر واختيار النوع جوه الصفحة */
 .g-f{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:10px}.g-f :is(input:not([type=checkbox]),select){font:inherit;font-size:14px;height:40px;padding:0 12px;border:1px solid var(--line);border-radius:5px;background-color:var(--card);color:var(--ink);width:auto;margin:0}.g-f input[type=text]{flex:1;min-width:200px;max-width:340px}.g-f .g-b{height:40px}
 .g-sg{display:inline-flex;border:1px solid var(--line);border-radius:5px;overflow:hidden}.g-sg button{border:0;height:38px;padding:0 18px;font:inherit;font-size:14px;cursor:pointer;background:var(--card);color:var(--muted)}.g-sg button.on{background:var(--accent);color:var(--on-accent)}
@@ -2427,6 +2432,7 @@ function setupRealtime() {
       const n = payload?.new;
       if (n && currentUser && n.actor_id !== currentUser.id) {
         showToast(`🔔 ${n.actor_name}: ${n.title}`);
+        if (isGM() && /مطالبة/.test(n.title || '')) refreshGmAlerts();
       }
     })
     .subscribe();
@@ -2610,7 +2616,7 @@ async function enterApp() {
 
   await Promise.all([fetchAll(), loadMyPerms()]);
   if (!currentUser) return;
-  await sapLoad().catch(e => console.error('sap:', e));
+  await Promise.all([sapLoad().catch(e => console.error('sap:', e)), foLoad().catch(e => console.error('finance:', e))]);
   await Promise.all([hwLoad().catch(e => console.error('hourly:', e)), attLoad().catch(e => console.error('attendance:', e)), susLoad().catch(e => console.error('suspension:', e)), msLoad().catch(e => console.error('messages:', e)), outPoll().catch(e => console.error('task tries:', e)), phLoad().catch(e => console.error('photos:', e)), hqLoad().catch(e => console.error('hire docs:', e)), regLoad().catch(e => console.error('regulation:', e))]);
   await Promise.all([dqLoad(), dqJobsLoad()]).catch(e => console.error('data check:', e));
   hrTab = ''; gmAlerts = { drafts: 0, quality: 0 };
@@ -2627,7 +2633,7 @@ async function enterApp() {
 // القائمة أقسام، وكل قسم جواه صفحاته كتبويبات فوق المحتوى. كل صفحة بتظهر حسب صلاحيتها زي ما هي.
 // page = [المعرّف، اسم التبويب، الاسم الكامل لو هي الصفحة الوحيدة الظاهرة في القسم، الأيقونة]
 // group = قسم كبير بيتفتح في القايمة وتحته أقسامه
-const NAV_GROUPS = { tasks: { label: 'المهام', icon: '📋' }, tax: { label: 'الإدارة الضريبية', icon: '🏛️' }, cl: { label: 'الممولين', icon: '👥' }, fin: { label: 'الإدارة المالية', icon: '💰' }, hr: { label: 'الموارد البشرية', icon: '🏢' }, rep: { label: 'التقارير', icon: '📑' } };
+const NAV_GROUPS = { tasks: { label: 'المهام', icon: '📋' }, tax: { label: 'الإدارة الضريبية', icon: '🏛️' }, cl: { label: 'الممولين', icon: '👥' }, fin: { label: 'الإدارة المالية', icon: '💰' }, fo: { label: 'الإدارة المالية', icon: '💰' }, hr: { label: 'الموارد البشرية', icon: '🏢' }, rep: { label: 'التقارير', icon: '📑' } };
 const SECTIONS = [
   { key: 'home', icon: '🏠', label: 'الرئيسية', pages: [['dashboard', 'الرئيسية']] },
   { key: 'day', icon: '📊', label: 'التقرير اليومي الشامل', pages: [['gm-daily', 'التقرير اليومي الشامل']] },
@@ -2646,7 +2652,7 @@ const SECTIONS = [
   { key: 'cl-home', group: 'cl', icon: '👥', label: 'نظرة عامة', pages: [['clients-home', 'نظرة عامة']] },
   { key: 'cl-data', group: 'cl', icon: '👥', label: 'بيانات الممولين', pages: [['clients-data', 'بيانات الممولين']] },
   { key: 'cl-card', group: 'cl', icon: '📇', label: 'وثيقة بيانات الممول', pages: [['taxpayer-card', 'وثيقة بيانات الممول']] },
-  { key: 'cl-resp', group: 'cl', icon: '👥', label: 'توزيع المسؤولية', pages: [['resp', 'توزيع المسؤولية'], ['resp-report', 'تقرير المسؤولين']] },
+  { key: 'cl-resp', group: 'cl', icon: '👥', label: 'توزيع المسؤولية', pages: [['resp', 'توزيع المسؤولية'], ['resp-fin', 'الإدارة المالية'], ['resp-report', 'تقرير المسؤولين']] },
   { key: 'fin-home', group: 'fin', icon: '💰', label: 'نظرة عامة', pages: [['fin-home', 'نظرة عامة']] },
   { key: 'fin-inv', group: 'fin', icon: '🧾', label: 'الفواتير والتوريدات', pages: [['invoices', 'الفواتير والتوريدات'], ['claims', 'المطالبات'], ['uncollected', 'غير المحصّلة']] },
   { key: 'fin-stmt', group: 'fin', icon: '📄', label: 'أرصدة مستحقة على الممولين', pages: [['accounts-summary', 'أرصدة مستحقة على الممولين'], ['client-statement', 'كشف حساب ممول', '', '', 'in']] },
@@ -2664,6 +2670,9 @@ const SECTIONS = [
   { key: 'my-daily', personal: true, icon: '📝', label: 'أعمالي اليومية', pages: [['my-daily', 'أعمالي اليومية']] },
   { key: 'my-money', personal: true, icon: '💰', label: 'العهدة والصرف', pages: [['my-custody', 'عهدتي', 'عهدتي', '💰'], ['cash-vouchers', 'أذون الصرف', 'إذن صرف نقدية', '💵']] },
   { key: 'my-file', personal: true, icon: '👤', label: 'ملفي', pages: [['my-attendance', 'الحضور والانصراف', 'حضوري وانصرافي', '🕘'], ['my-payroll', 'المرتب', 'مرتبي', '💵'], ['my-bonuses', 'المكافآت', 'مكافآتي', '🏆'], ['my-docs', 'مسوغات التعيين', 'مسوغات التعيين', '📂'], ['my-perm', 'طلب إذن', 'طلب إذن', '📨'], ['my-reg', 'اللائحة والإقرارات', 'اللائحة والإقرارات', '📘']] },
+  { key: 'fo-bal', group: 'fo', personal: true, icon: '📄', label: 'أرصدة الممولين', pages: [['fo-bal', 'أرصدة الممولين'], ['fo-stmt', 'كشف حساب ممول', '', '', 'in']] },
+  { key: 'fo-claims', group: 'fo', personal: true, icon: '💰', label: 'المطالبات', pages: [['fo-claims', 'المطالبات']] },
+  { key: 'fo-docs', group: 'fo', personal: true, icon: '🧾', label: 'الفواتير والتوريدات', pages: [['fo-docs', 'الفواتير والتوريدات']] },
   { key: 'settings', icon: '⚙️', label: 'الإعدادات', pages: [['settings', 'الإعدادات', 'الإعدادات', '⚙️'], ['guides', 'دليل الإجراءات', 'دليل الإجراءات', '📘']] },
 ];
 // صفحات مشتركة: بتروح لقسم الإدارة لو المستخدم عنده صفحات تانية فيه، وإلا بتتحط مع صفحاته الشخصية
@@ -2688,7 +2697,7 @@ const sectionOf = view => navList().find(sec => sec.pages.some(p => p[0] === vie
 const navPage = () => currentView === 'hr' ? hrTab : currentView;        // صفحات الموارد البشرية كلها currentView = 'hr' والصفحة نفسها في hrTab
 function navBadges() {
   const pending = pcan('hr-approvals') ? users.filter(u => u.status === 'pending').length : 0;
-  return { messages: msUnread(), 'dup-review': isGM() ? dupGroups().filter(g => g.lvl === 'sure').length : 0, 'hr-approvals': pending, 'hr-bonuses': isGM() ? gmAlerts.quality : 0, 'hr-docs': hqCan() ? hq.pend : 0, 'hr-permits': isGM() && reg ? reg.pend : 0, 'my-reg': regReady() && !isGM() ? reg.docs.filter(d => !d.sign).length : 0, 'my-docs': hq.ready ? hqAlerts() : 0, invoices: isGM() ? gmAlerts.drafts : 0, 'accounts-summary': isGM() ? gmAlerts.promises || 0 : 0, 'task-review': tasks.filter(needsMe).length };
+  return { ...foBadges(), claims: isGM() ? gmAlerts.exConfirm || 0 : 0, messages: msUnread(), 'dup-review': isGM() ? dupGroups().filter(g => g.lvl === 'sure').length : 0, 'hr-approvals': pending, 'hr-bonuses': isGM() ? gmAlerts.quality : 0, 'hr-docs': hqCan() ? hq.pend : 0, 'hr-permits': isGM() && reg ? reg.pend : 0, 'my-reg': regReady() && !isGM() ? reg.docs.filter(d => !d.sign).length : 0, 'my-docs': hq.ready ? hqAlerts() : 0, invoices: isGM() ? gmAlerts.drafts : 0, 'accounts-summary': isGM() ? gmAlerts.promises || 0 : 0, 'task-review': tasks.filter(needsMe).length };
 }
 
 /* ═══════════════════ ACT AS EMPLOYEE (admin only) ═══════════════════ */
@@ -2763,7 +2772,7 @@ async function switchActingUser(id) {
   if (!target) return;
   if (id) { const r = await db.rpc('hr_perms_of', { p_user: id }); target = { ...target, acts: r.error ? defaultActs(target) : r.data }; }
   if (id) await tpmLoad(id); else if (!realUser.is_gm) await tpmLoad();
-  currentUser = target; await sapLoad().catch(() => {});
+  currentUser = target; await Promise.all([sapLoad().catch(() => {}), foLoad().catch(() => {})]);
   custodyViewUserId = null;
   closeNotifPanel(); closeUserMenu(); msPopHide();
   updateUserPill();
@@ -2867,6 +2876,8 @@ function navigateTo(view) {
     case 'clients-data': pending = renderClientsData(main); break;
     case 'taxpayer-card': pending = renderTcd(main); break;
     case 'resp': pending = renderResp(main); break;
+    case 'resp-fin': pending = renderFinResp(main); break;
+    case 'fo-bal': case 'fo-stmt': case 'fo-claims': case 'fo-docs': pending = renderFo(main, view); break;
     case 'resp-report': pending = renderResp(main, 'resp-report'); break;
     case 'invoices': pending = renderInvoices(main); break;
     case 'chart-accounts': pending = renderChartAccounts(main); break;
@@ -4950,6 +4961,7 @@ function openStatementFor(sel, tab = 'stmt') { stmtSel = sel; accTab = tab; stmt
 document.addEventListener('click', e => {
   const o = e.target.closest && e.target.closest('.stm-screen [data-open]'); if (!o) return;
   const [k, id] = [o.dataset.open[0], o.dataset.open.slice(2)];
+  if (currentView === 'fo-stmt') { if (k === 'f') { accTab = 'fee'; foDraw(); } else foOpen(k, id); return; }
   if (k === 'i') viewInvoice(id); else if (k === 'r') viewReceiptVoucher(id); else { accTab = 'fee'; drawStatement(); }
 });
 function previewClientStatement() { const h = stmtDocHtml(); openReportPreview(h.match(/data-report-title="([^"]*)"/)[1], h, { watermark: stmtMode !== 'informal' }); }
@@ -5336,7 +5348,7 @@ function openCollect(id) {
     <div class="form-group"><label for="ctAmt">المبلغ الموعود (لو محدد)</label><input type="number" min="0" step="0.01" id="ctAmt"></div>
     <div class="form-group"><label for="ctNote">اتقال إيه</label><textarea id="ctNote"></textarea></div>
     <button class="btn-primary" id="ctSave" onclick="saveCollect('${esc(id)}')">✓ حفظ المتابعة</button>
-    <h2 style="font-size:15px;margin:18px 0 6px">المتابعات السابقة</h2>${gTable([['يوم الكلام'], ['اتقال إيه'], ['وعد السداد'], ['', 'n']], list.map((n, i) => `<tr><td class="m">${gDay(n.note_date)}</td><td>${escNl(n.note || '—')}</td><td>${n.promise_date ? `${gDay(n.promise_date)}${n.promise_amount ? `<small>${fmtMoney(n.promise_amount)} ج.م</small>` : ''}${i ? '' : gDot(...ctText(n))}` : '—'}</td><td class="n">${gLink('حذف', `deleteCollect('${esc(n.id)}')`)}</td></tr>`), 'لا توجد متابعات مسجلة')}</div>`, 620);
+    <h2 style="font-size:15px;margin:18px 0 6px">المتابعات السابقة</h2>${gTable([['يوم الكلام'], ['اتقال إيه'], ['وعد السداد'], ['', 'n']], list.map((n, i) => `<tr><td class="m">${gDay(n.note_date)}<small>${esc(n.created_by || '')}</small></td><td>${escNl(n.note || '—')}</td><td>${n.promise_date ? `${gDay(n.promise_date)}${n.promise_amount ? `<small>${fmtMoney(n.promise_amount)} ج.م</small>` : ''}${i ? '' : gDot(...ctText(n))}` : '—'}</td><td class="n">${gLink('حذف', `deleteCollect('${esc(n.id)}')`)}</td></tr>`), 'لا توجد متابعات مسجلة')}</div>`, 620);
 }
 async function saveCollect(id) {
   if (!isGM()) return denied();
@@ -7110,7 +7122,7 @@ const can = p => p === 'revenue' ? isGM() : p === 'vouchers' ? pcan('vouchers-ma
 const roleLabel = u => u.is_gm ? 'مدير عام' : u.role === 'admin' ? 'مدير' : 'موظف';
 const ROUTE_ALIAS = { employees: 'hr-employees', approvals: 'hr-approvals', receipts: 'invoices', reports: 'rep-home', 'daily-report': 'rep-done' };
 const hrTabs = () => HR_TABS.filter(t => t[0] === 'hr-home' ? isGM() || pcan('hr-attendance') : t[0] === 'hr-docs' ? hqCan() : t[0] === 'hr-reg' || t[0] === 'hr-permits' ? isGM() : pcan(t[0]));
-const routeAllowed = v => susFull() ? false : v === 'my-reg' || v === 'my-perm' ? regReady() && !isGM() : !attLocked() && regLocked() && !REG_FREE.includes(v) ? false : attLocked() ? v === 'my-attendance' : v === 'messages' ? !!currentUser && !isActing() && (msReady === true || isGM()) : v === 'fin-home' || v === 'gm-daily' || v === 'dup-review' || v === 'resp' || v === 'resp-report' || v === 'rep-fill' ? isGM() : v.startsWith('hr-') ? hrTabs().some(t => t[0] === v) : v === 'tasks-home' ? pcan('tasks-all') : v === 'clients-home' ? pcan('clients-data') : v === 'rep-tasks' ? pcan('reports') && pcan('tasks-all') : v.startsWith('rep-') ? pcan('reports') : v === 'tax-home' ? pcan('reports') || (canAssignTax() && (hasTax === true || isGM())) : v === 'tax-position' ? pcan('reports') || tpmAny('pos') : v === 'tax-amounts' ? (pcan('reports') || tpmAny('amt')) && hasTax === true : v === 'exam-sessions' ? pcan(v) || (tpmAny('sess') && !(susOn() && susHas(SUS_PAGES[v]))) : v === 'client-obligations' ? canAssignTax() && (hasTax === true || isGM()) : v === 'obligations' ? !!currentUser && (hasTax === true || hasOb === true) : v === 'ratings' || v === 'required-exams' || v === 'data-check' ? !!currentUser : v === 'sap-check' ? !!currentUser && (isGM() || (sapReady === true && sapFiles.length > 0)) : v === 'hr' ? hrTabs().length > 0 : v === 'my-docs' ? !!currentUser && !isGM() && hq.ready === true : v === 'guides' ? hasGuides !== false && !!currentUser : v === 'task-review' ? !!hasReview && (pcan('tasks-all') || tasks.some(isReviewer)) : v === 'chart-accounts' ? pcan(v) || tpfMine().length > 0 : v === 'taxpayer-card' ? !!currentUser && (isGM() || tpfFiles.some(f => f.client_id && tcdSee(f))) : pcan(v);
+const routeAllowed = v => susFull() ? false : v === 'my-reg' || v === 'my-perm' ? regReady() && !isGM() : !attLocked() && regLocked() && !REG_FREE.includes(v) ? false : attLocked() ? v === 'my-attendance' : v === 'messages' ? !!currentUser && !isActing() && (msReady === true || isGM()) : v === 'fin-home' || v === 'gm-daily' || v === 'dup-review' || v === 'resp' || v === 'resp-fin' || v === 'resp-report' || v === 'rep-fill' ? isGM() : v.startsWith('fo-') ? foOn() : v.startsWith('hr-') ? hrTabs().some(t => t[0] === v) : v === 'tasks-home' ? pcan('tasks-all') : v === 'clients-home' ? pcan('clients-data') : v === 'rep-tasks' ? pcan('reports') && pcan('tasks-all') : v.startsWith('rep-') ? pcan('reports') : v === 'tax-home' ? pcan('reports') || (canAssignTax() && (hasTax === true || isGM())) : v === 'tax-position' ? pcan('reports') || tpmAny('pos') : v === 'tax-amounts' ? (pcan('reports') || tpmAny('amt')) && hasTax === true : v === 'exam-sessions' ? pcan(v) || (tpmAny('sess') && !(susOn() && susHas(SUS_PAGES[v]))) : v === 'client-obligations' ? canAssignTax() && (hasTax === true || isGM()) : v === 'obligations' ? !!currentUser && (hasTax === true || hasOb === true) : v === 'ratings' || v === 'required-exams' || v === 'data-check' ? !!currentUser : v === 'sap-check' ? !!currentUser && (isGM() || (sapReady === true && sapFiles.length > 0)) : v === 'hr' ? hrTabs().length > 0 : v === 'my-docs' ? !!currentUser && !isGM() && hq.ready === true : v === 'guides' ? hasGuides !== false && !!currentUser : v === 'task-review' ? !!hasReview && (pcan('tasks-all') || tasks.some(isReviewer)) : v === 'chart-accounts' ? pcan(v) || tpfMine().length > 0 : v === 'taxpayer-card' ? !!currentUser && (isGM() || tpfFiles.some(f => f.client_id && tcdSee(f))) : pcan(v);
 function homeView() { return susFull() ? 'suspended' : attLocked() ? 'my-attendance' : regLocked() ? 'my-reg' : pcan('dashboard') ? 'dashboard' : pcan('my-tasks') ? 'my-tasks' : (navList()[0] || { pages: [['settings']] }).pages[0][0]; }
 const ownTask = t => !!t && t.assignee === currentUser.name;
 const canEditTask = t => !outLocked() && !(ownTask(t) && susHas('cur_tasks')) && (pcan('tasks-all', 'e') || (ownTask(t) && pcan('my-tasks', 'e')));
@@ -7153,7 +7165,7 @@ async function refreshGmAlerts(ensure = false) {
   if (!realUser || !realUser.is_gm || isActing() || hrReady === false) return;
   if (ensure && cairoToday().slice(0, 7) >= AUTO_INVOICE_START) await db.rpc('hr_ensure_invoices');
   const [d, b] = await Promise.all([
-    db.from('invoices').select('id', { count: 'exact', head: true }).eq('status', 'draft').gte('period_key', AUTO_INVOICE_START),
+    db.from('invoices').select('id', { count: 'exact', head: true }).eq('status', 'draft').or(`period_key.gte.${AUTO_INVOICE_START},period_label.like."مطالبات*"`),
     pageAll(() => db.from('achievement_bonuses').select('task_id,id').eq('status', 'potential').not('base_amount', 'is', null).order('id'))]);
   const done = new Set(tasks.filter(t => t.status === 'مكتمل').map(t => String(t.id)));
   gmAlerts = { drafts: d.count || 0, quality: new Set((b.data || []).map(x => String(x.task_id)).filter(id => done.has(id))).size };
@@ -7165,7 +7177,7 @@ function drawGmAlerts() {
   const box = document.getElementById('gmAlerts'); if (!box) return;
   const card = (n, txt, go) => n ? `<div class="panel" style="border-right:4px solid var(--gold);display:flex;align-items:center;gap:12px;flex-wrap:wrap"><b>${txt}: ${n}</b><button class="btn-gold btn-sm" style="margin-right:auto" onclick="${go}">مراجعة</button></div>` : '';
   const rev = tasks.filter(t => t.status === ST_REV && isReviewer(t)).length;
-  box.innerHTML = reviewNotice() + card(rev, '🔍 مهام بانتظار مراجعتك', "navigateTo('task-review')") + (isGM() ? card(tasks.filter(canFinal).length, '✅ مهام بانتظار تقييمك واعتمادك النهائي', "navigateTo('task-review')") + card(gmAlerts.exClaim, '💰 فحوصات انتهت ومحتاجة مطالبة', "ecGo('claim')") + card(gmAlerts.exConfirm, '✋ مطالبات فحص بانتظار تأكيدك', "ecGo('confirm')") + card(reg && reg.pend, '📨 طلبات إذن في انتظار ردك', "hrTab='hr-permits';navigateTo('hr')") + card(hq.pend, '📂 مسوغات تعيين بانتظار مراجعتك', "hqShow='review';hqOpen('')") + card(hq.soon, '📂 مستندات موظفين انتهت أو قربت تنتهي', "hqShow='soon';hqOpen('')") + card(gmAlerts.promises, '📞 وعود سداد فات ميعادها', 'ctGo()') + card(gmAlerts.drafts, '🧾 فواتير تلقائية بانتظار تأكيدك', "navigateTo('invoices')") + card(gmAlerts.quality, '🏆 إجراءات مكتملة بانتظار تقييم الجودة', "bonusTab='tasks';bonusTaskFilter='rate';navigateTo('hr-bonuses')") : '');
+  box.innerHTML = reviewNotice() + card(rev, '🔍 مهام بانتظار مراجعتك', "navigateTo('task-review')") + (isGM() ? card(tasks.filter(canFinal).length, '✅ مهام بانتظار تقييمك واعتمادك النهائي', "navigateTo('task-review')") + card(gmAlerts.exClaim, '💰 فحوصات انتهت ومحتاجة مطالبة', "ecGo('claim')") + card(gmAlerts.exConfirm, '✋ مطالبات بانتظار تأكيدك', "ecGo('confirm')") + card(reg && reg.pend, '📨 طلبات إذن في انتظار ردك', "hrTab='hr-permits';navigateTo('hr')") + card(hq.pend, '📂 مسوغات تعيين بانتظار مراجعتك', "hqShow='review';hqOpen('')") + card(hq.soon, '📂 مستندات موظفين انتهت أو قربت تنتهي', "hqShow='soon';hqOpen('')") + card(gmAlerts.promises, '📞 وعود سداد فات ميعادها', 'ctGo()') + card(gmAlerts.drafts, '🧾 فواتير بانتظار تأكيدك', "navigateTo('invoices')") + card(gmAlerts.quality, '🏆 إجراءات مكتملة بانتظار تقييم الجودة', "bonusTab='tasks';bonusTaskFilter='rate';navigateTo('hr-bonuses')") : '');
 }
 
 /* ═══════════════════ الموارد البشرية ═══════════════════ */
@@ -8194,7 +8206,7 @@ const RESP_FORM = [['acc', 'المحاسب المسؤول'], ['edata', 'الأر
 function respPanel(c) {
   if (resp.ready !== true) return '';
   const f = respFile(c.id), x = { acc: f.acc, edata: respName(c.id, 'edata'), ob: respName(c.id, 'ob'), rev: f.rev };
-  return `<div class="panel"><h2>المسؤولين عن الممول</h2>${isGM() ? respForm(c.id) : `<div class="rf rf-g">${RESP_FORM.map(([k, l]) => `<div><small>${l}</small><b>${esc(x[k] || 'لم يتحدد')}</b></div>`).join('')}</div>`}</div>`;
+  return `<div class="panel"><h2>المسؤولين عن الممول</h2>${isGM() ? respForm(c.id) + frLine(c.id) : `<div class="rf rf-g">${RESP_FORM.map(([k, l]) => `<div><small>${l}</small><b>${esc(x[k] || 'لم يتحدد')}</b></div>`).join('')}</div>`}</div>`;
 }
 function respForm(cid) {
   const f = respFile(cid), has = !!tpfByClient(String(cid)), ppl = getApprovedWorkers();
@@ -8334,6 +8346,280 @@ function rqExcel() {
   exportRowsExcel('المسؤولين_عن_الممولين', ['م', 'الكود', 'الممول', ...RESP_FORM.map(r => r[1])], [...rows.map((x, i) => [i + 1, x.code, x.name, ...RESP_FORM.map(([k]) => x[k] || 'لم يتحدد')]),
     ...(rqF.emp || rqF.q.trim() ? [] : [[], ['عدد الممولين على كل موظف'], ['', '', 'الموظف', ...RESP_FORM.map(r => r[1])], ...rqSum(all).map(e => ['', '', e.n, ...e.c]), ...(miss.some(Boolean) ? [['', '', 'لم يتحدد', ...miss]] : [])])]);
 }
+/* ═══════════════════ مسؤول الإدارة المالية ومراجعها لممولين معينين (sql/finance-owner.sql) ═══════════════════
+   المدير العام بيحدد لكل ممول مسؤول ومراجع ماليين من «توزيع المسؤولية ← الإدارة المالية». الاتنين بيشوفوا حسابات ممولينهم بس.
+   كل بيانات الموظف بتيجي من fin_data وبتفضل في fo لوحدها، ومابتتخلطش بباقي بيانات البرنامج: can('revenue') بيفضل للمدير العام بس.
+   foWith بيشغّل حسابات الأرصدة وكشف الحساب المشتركة على بيانات fo، وبعدها بيرجّع كل حاجة زي ما كانت. */
+const FO_EMPTY = { ready: null, rows: [], clients: [], invoices: [], receipts: [], claims: [], notes: [], tasks: [] };
+let fo = { ...FO_EMPTY }, foUid = '', foAt = 0, foF = { q: '', st: '' }, foDoc = { tab: 'inv', cid: '' }, foMore = false;
+let fr = { ready: null, rows: [] }, frU = { d: {}, sel: new Set(), q: '', f: '' };
+const foOn = () => fo.ready === true && fo.rows.length > 0 && !isGM();
+const foRow = cid => fo.rows.find(r => r.id === String(cid)) || {};
+const foOwns = cid => foRow(cid).role === 'own' && !isActing();
+function foWith(fn) {
+  const was = [invoicesList, draftInvoices, cashReceipts, claimsList, billingClients, billingServices, tasks, ctNotes, professionalFees, officeExpenses];
+  [invoicesList, draftInvoices, cashReceipts, claimsList, billingClients, billingServices, tasks, ctNotes, professionalFees, officeExpenses] = [fo.invoices, [], fo.receipts, fo.claims, fo.clients,
+    fo.rows.flatMap(r => (r.plan || []).map(code => ({ client_id: r.id, service_code: code, frequency: 'x', amount: 1 }))), fo.tasks, fo.notes, [], []];
+  try { return fn(); } finally { [invoicesList, draftInvoices, cashReceipts, claimsList, billingClients, billingServices, tasks, ctNotes, professionalFees, officeExpenses] = was; }
+}
+async function foLoad() {
+  if (!currentUser) return;
+  if (isGM()) { fo = { ...FO_EMPTY }; foUid = ''; const r = await db.rpc('fin_resp_list'); fr = r.error || !Array.isArray(r.data) ? { ready: r.error && !sqlMissing(r.error) ? null : false, rows: [] } : { ready: true, rows: r.data }; return; }
+  const uid = currentUser.id; if (foUid !== uid) fo = { ...FO_EMPTY };
+  const r = await db.rpc('fin_data', isActing() ? { p_user: String(uid) } : {}); if (!currentUser || currentUser.id !== uid) return;
+  foUid = uid; foAt = Date.now();
+  if (r.error || !r.data) { if (!r.error || sqlMissing(r.error) || isActing()) fo = { ...FO_EMPTY, ready: false }; return; }      // خطأ شبكة: آخر بيانات بتفضل
+  fo = { ...FO_EMPTY, ...r.data, ready: true };
+}
+// اللي مستني الموظف: عند المسؤول الراجعة والمؤكدة، وعند المراجع اللي محتاجة مراجعته
+const foTodo = c => c.status === 'open' && (foRow(c.client_id).role === 'own' ? c.fin_step === 'back' || !claimWait(c) : c.fin_step === 'rev');
+const foLate = () => foWith(() => fo.clients.map(c => ctLast(c.id)).filter(n => n && ctState(n) === 'late').length);
+const foBadges = () => foOn() ? { 'fo-claims': fo.claims.filter(foTodo).length, 'fo-bal': foLate() } : {};
+async function foPoll() {
+  if (!currentUser || isGM() || fo.ready !== true || Date.now() - foAt < 100000 || document.hidden) return;
+  const n = foBadges()['fo-claims'] || 0, had = foOn(); await foLoad(); if (!currentUser || isGM()) return;
+  if ((foBadges()['fo-claims'] || 0) > n) showToast('🔔 فيه مطالبة مستنية منك إجراء');
+  buildSidebar(); if (had && !foOn() && currentView.startsWith('fo-')) { closeModals(); navigateTo(homeView()); }
+}
+setInterval(() => { foPoll().catch(e => console.error('finance:', e)); }, 120000);
+
+async function renderFo(el, view) {
+  if (!el.querySelector('.fo')) el.innerHTML = '<div class="empty">جاري التحميل…</div>';
+  if (fo.ready !== true || Date.now() - foAt > 5000) await Promise.all([foLoad(), uncLoadSettings()]);
+  if (currentView !== view) return;
+  if (!foOn()) { buildSidebar(); el.innerHTML = '<div class="empty">🔒 مفيش ممولين متحددين ليك في الإدارة المالية</div>'; return; }
+  buildSidebar(); foDraw(el);
+}
+function foDraw(el = document.getElementById('mainContent')) {
+  if (!currentView.startsWith('fo-') || !foOn()) return;
+  const h = foWith(() => currentView === 'fo-bal' ? foBalHtml() : currentView === 'fo-stmt' ? foStmtHtml() : currentView === 'fo-docs' ? foDocsHtml() : foClaimsHtml());
+  el.innerHTML = `<div class="g fo" data-p="fo">${h}</div>`; if (currentView === 'fo-bal') foBalList();
+}
+async function foAfter() { await foLoad(); buildSidebar(); keepScroll(() => foDraw()); }
+
+/* ── الأرصدة ومتابعة التحصيل ── */
+function foBalRows() {              // كل ممولينه، حتى اللي لسه مفيش عليه حركة
+  const d = accountsSummaryData().rows, q = tbNorm(foF.q);
+  return fo.clients.map(c => ({ id: String(c.id), ...(d.find(r => r.name === c.name) || { name: c.name, central: c.central_account || '', inv: 0, fees: 0, billed: 0, received: 0, balance: 0, last: '', since: '' }) }))
+    .filter(r => !q || tbNorm(r.name + ' ' + r.central).includes(q)).sort((a, b) => b.balance - a.balance);
+}
+function foBalHtml() {
+  const d = accountsSummaryData(), late = fo.clients.map(c => ctLast(c.id)).filter(n => n && ctState(n) === 'late');
+  return `${gHead('أرصدة الممولين', `الممولين اللي معاك ماليًا: ${fo.clients.length}. الأرصدة حتى ${gDay(todayStr())}، بالجنيه المصري`, '<button class="g-b" onclick="foBalOut(\'x\')">Excel</button><button class="g-b" onclick="foBalOut(\'p\')">PDF</button>')}
+    <div class="g-k">${gKpi('المستحق على ممولينك', fmtMoney(d.debt), `عدد الممولين: ${d.rows.filter(r => balIs(r) === 'owe').length}`)}${gKpi('الفواتير والرسوم والمصروفات', fmtMoney(d.billed), 'من غير الفواتير الملغاة')}${gKpi('التوريدات', fmtMoney(d.received), 'كل أذون التوريد')}${gKpi('وعود فات ميعادها', late.length, `بقيمة ${fmtMoney(stmtSum(late, 'promise_amount'))}`)}</div>
+    <section class="g-p"><div class="g-f"><input type="text" aria-label="بحث" placeholder="بحث باسم الممول" value="${esc(foF.q)}" oninput="foF.q=this.value;foBalList()"></div><div id="foBal"></div></section>`;
+}
+function foBalList() {
+  const box = document.getElementById('foBal'); if (!box) return;
+  box.innerHTML = foWith(() => gTable([['الممول'], ['الفواتير', 'c hm'], ['الرسوم والمصروفات', 'c hm'], ['التوريدات', 'c hm'], ['الرصيد', 'c'], ['عمر الرصيد', 'hm'], ['متابعة التحصيل', 'hm'], ['', 'n']], foBalRows().map(r => {
+    const b = balAge(r), n = ctLast(r.id), age = b < 0 ? '<span class="m">—</span>' : `${gDot(b >= 2 ? 'bad' : b ? 'second' : 'accent', esc(uncLabels()[b]))}<small>من ${gDay(r.since)}، ${uncDays(r.since, todayStr())} يوم</small>`;
+    const fu = `<button type="button" class="g-l" onclick="foCollect('${esc(r.id)}')">${n ? gDot(...ctText(n)) : foOwns(r.id) ? 'تسجيل متابعة' : 'المتابعات'}</button>${n ? `<small>${gDay(n.promise_date || n.note_date)}</small>` : ''}`, go = (t, tab) => `<button type="button" class="g-l" onclick="foOpenStmt('${esc(r.id)}','${tab}')">${t}</button>`, amt = (v, tab) => v ? go(fmtMoney(v), tab) : '<span class="m">—</span>';
+    return `<tr><td>${go(`<b>${esc(r.name)}</b>`, 'stmt')}${foRow(r.id).role === 'rev' ? '<small>انت المراجع المالي</small>' : ''}<div class="sm">${age}${fu}</div></td><td class="c hm">${amt(r.inv, 'inv')}</td><td class="c hm">${amt(r.fees, 'fee')}</td><td class="c hm">${amt(r.received, 'rec')}</td><td class="c"><b${r.balance > 0.005 ? ' class="neg"' : ''}>${fmtMoney(Math.abs(r.balance))}</b>${r.balance < -0.005 ? '<small>له</small>' : ''}</td><td class="hm">${age}</td><td class="hm">${fu}</td><td class="n">${go('كشف الحساب', 'stmt')}</td></tr>`;
+  }), 'لا يوجد ممولين بالاسم ده'));
+}
+function foBalOut(k) {
+  const rows = foWith(foBalRows), head = ['الممول', 'الفواتير', 'الرسوم والمصروفات', 'التوريدات', 'الرصيد', 'الرصيد من'], body = rows.map(r => [r.name, r.inv, r.fees, r.received, r.balance, r.since]), tot = ['الإجمالي', ...['inv', 'fees', 'received', 'balance'].map(x => stmtSum(rows, x)), ''];
+  if (!rows.length) return showToast('لا توجد أرصدة للتصدير');
+  if (k === 'x') return exportRowsExcel('أرصدة_الممولين', head, [...body, tot]);
+  const tr = (r, c = '') => `<tr${c}>${r.map((v, i) => `<td${i ? '' : ' style="text-align:right"'}>${typeof v === 'number' ? fmtMoney(v) : esc(v || '—')}</td>`).join('')}</tr>`;
+  printFinancial('أرصدة الممولين', vTable(head, [...body.map(r => tr(r)), tr(tot, ' class="stages-total"')], ''));
+}
+function foCollect(id) {
+  const c = fo.clients.find(x => String(x.id) === String(id)); if (!c) return;
+  const r = foWith(() => accountsSummaryData().rows.find(x => x.name === c.name)), list = foWith(() => ctOf(id)), ed = foOwns(id);
+  openVModal('ctBox', `متابعة التحصيل: ${esc(c.name)}`, `<div class="g"><p class="muted" style="margin:0 0 12px">الرصيد الحالي: <b>${fmtMoney(Math.abs(r ? r.balance : 0))}</b> ج.م${r && r.balance < -0.005 ? ' (له)' : ''}${r && r.since ? `، من ${gDay(r.since)}` : ''}</p>
+    ${ed ? `<div class="grid2" style="gap:10px"><div class="form-group"><label for="ctDate">يوم الكلام *</label><input type="date" id="ctDate" max="${todayStr()}" value="${todayStr()}"></div><div class="form-group"><label for="ctProm">وعد يدفع يوم</label><input type="date" id="ctProm"></div></div>
+    <div class="form-group"><label for="ctAmt">المبلغ الموعود (لو محدد)</label><input type="number" min="0" step="0.01" id="ctAmt"></div>
+    <div class="form-group"><label for="ctNote">اتقال إيه</label><textarea id="ctNote"></textarea></div>
+    <button class="btn-primary" id="ctSave" onclick="foCollectSave('${esc(id)}')">✓ حفظ المتابعة</button>` : ''}
+    <h2 style="font-size:15px;margin:18px 0 6px">المتابعات السابقة</h2>${foWith(() => gTable([['يوم الكلام'], ['اتقال إيه'], ['وعد السداد'], ['', 'n']], list.map((n, i) => `<tr><td class="m">${gDay(n.note_date)}<small>${esc(n.created_by || '')}</small></td><td>${escNl(n.note || '—')}</td><td>${n.promise_date ? `${gDay(n.promise_date)}${n.promise_amount ? `<small>${fmtMoney(n.promise_amount)} ج.م</small>` : ''}${i ? '' : gDot(...ctText(n))}` : '—'}</td><td class="n">${ed && n.created_by === currentUser.name ? gLink('حذف', `foCollectDel('${esc(n.id)}','${esc(id)}')`) : ''}</td></tr>`), 'لا توجد متابعات مسجلة'))}</div>`, 620);
+}
+async function foCollectSave(id) {
+  const v = k => document.getElementById(k).value.trim(), date = v('ctDate'), prom = v('ctProm'), amt = toAmount(v('ctAmt')), note = v('ctNote'), c = fo.clients.find(x => String(x.id) === String(id)); if (!c || !foOwns(id)) return denied();
+  if (!date || date > todayStr()) return showToast('اختار يوم الكلام، النهارده أو قبله');
+  if (!prom && !note) return showToast('اكتب اتقال إيه، أو ميعاد السداد');
+  if (prom && prom < date) return showToast('ميعاد السداد لازم يكون بعد يوم الكلام');
+  if (amt && !prom) return showToast('اختار ميعاد السداد للمبلغ ده');
+  const btn = document.getElementById('ctSave'); btn.disabled = true;
+  const { error } = await db.rpc('fin_note_save', { p_client: String(id), p_date: date, p_note: note, p_promise: prom || null, p_amount: amt > 0 ? amt : null });
+  btn.disabled = false; if (error) return showToast('خطأ: ' + error.message);
+  await logActivity('revenue', 'متابعة تحصيل', `${c.name}${prom ? ' — وعد بالسداد ' + prom : ''}`); showToast('اتسجلت المتابعة ✓'); await foAfter(); foCollect(id);
+}
+async function foCollectDel(nid, id) {
+  if (!foOwns(id) || !confirm('حذف المتابعة دي؟')) return;
+  const { error } = await db.rpc('fin_note_del', { p_id: nid }); if (error) return showToast('خطأ: ' + error.message);
+  await logActivity('revenue', 'حذف متابعة تحصيل', (fo.clients.find(x => String(x.id) === String(id)) || {}).name || ''); showToast('تم حذف المتابعة'); await foAfter(); foCollect(id);
+}
+
+/* ── كشف حساب الممول ── */
+function foOpenStmt(id, tab = 'stmt') { const c = fo.clients.find(x => String(x.id) === String(id)); if (!c) return; stmtSel = 'c:' + c.name; accTab = tab; stmtFrom = stmtTo = ''; stmtMode = 'official'; navigateTo('fo-stmt'); }
+const foSwap = h => h.replaceAll('viewInvoice(', "foOpen('i',").replaceAll('viewReceiptVoucher(', "foOpen('r',");
+// جدول التوريدات المشترك فيه زرار تعديل للمدير العام، وهنا للعرض بس
+const foRecTable = (list, many) => gTable([['التاريخ', 'hm'], ['رقم الإذن'], ...(many ? [['الممول']] : []), ['البيان', 'hm'], ['طريقة الاستلام', 'hm'], ['المبلغ', 'c']], list.map(r => { const m = PAY_METHODS.find(x => x.id === r.method);
+  return `<tr><td class="m hm">${gDay(r.receipt_date)}</td><td>${gLink(esc(r.receipt_no), `foOpen('r','${esc(r.id)}')`)}<small class="sm">${gDay(r.receipt_date)}</small></td>${many ? `<td>${esc(r.client_name)}</td>` : ''}<td class="m hm">${r.mode === 'procedure' ? 'مقابل إجراء ' + esc(r.procedure_no || '') : 'تحت الحساب'}</td><td class="m hm">${esc((m ? m.label : r.method) || '—')}</td><td class="c">${fmtMoney(r.amount)}</td></tr>`; })
+  .concat(list.length ? `<tr class="t"><td class="hm">الإجمالي</td><td><span class="sm">الإجمالي</span></td>${many ? '<td></td>' : ''}<td class="hm"></td><td class="hm"></td><td class="c">${fmtMoney(stmtSum(list, 'amount'))}</td></tr>` : []), 'لا توجد توريدات في هذه الفترة');
+function foStmtHtml() {
+  if (!fo.clients.some(c => 'c:' + c.name === stmtSel)) stmtSel = 'c:' + fo.clients[0].name;
+  const { sc, parts } = stmtParts(), p = parts[0], L = accLists(sc), name = sc.sel.slice(2), c = fo.clients.find(x => x.name === name), bal = balState(p.balance), of = f => stmtSum(p.ledger.filter(f), 'debit');
+  const fees = stageFeeLines().filter(x => x.client === name && inRange(x.date || '', stmtFrom, stmtTo));
+  const body = accTab === 'inv' ? `<section class="g-p">${foSwap(accInvTable(L, false))}</section>` : accTab === 'rec' ? `<section class="g-p">${foRecTable(L.rec)}</section>`
+    : accTab === 'fee' ? `<section class="g-p">${gTable([['التاريخ'], ['رقم الإجراء'], ['البيان'], ['المبلغ', 'c']], fees.map(x => `<tr><td class="m">${gDay(x.date)}</td><td>${esc(x.procedure)}</td><td>${esc(x.description)}<small>${esc(x.service || '')}</small></td><td class="c">${fmtMoney(x.amount)}</td></tr>`).concat(fees.length ? `<tr class="t"><td>الإجمالي</td><td></td><td></td><td class="c">${fmtMoney(stmtSum(fees, 'amount'))}</td></tr>` : []), 'لا توجد رسوم أو مصروفات في هذه الفترة')}</section>`
+    : `<div class="g-f"><button class="g-b" style="margin-inline-start:auto" onclick="foStmtOut('x')">Excel</button><button class="g-b" onclick="foStmtOut('w')">واتساب</button><button class="g-b p" onclick="foStmtOut('p')">PDF / طباعة</button></div><div class="stm-screen" style="background:#fff;border:1px solid var(--line);border-radius:6px;padding:14px;overflow:hidden">${stmtDocHtml()}</div>`;
+  return `${gHead(esc(name), 'حساب الممول', `<button class="g-b" onclick="navigateTo('fo-bal')">كل الأرصدة</button><button class="g-b p" onclick="foCollect('${esc(c.id)}')">متابعة التحصيل</button>`)}
+    <div class="g-k">${gKpi(bal[0], fmtMoney(Math.abs(p.balance)), stmtTo ? `حتى ${gDay(stmtTo)}` : 'حتى اليوم')}${gKpi('الفواتير', fmtMoney(of(l => l.kind === 'فاتورة')), `عدد الفواتير: ${L.inv.filter(x => x.st !== 'cancelled').length}`)}${gKpi('الرسوم والمصروفات', fmtMoney(of(l => l.kind !== 'فاتورة')), 'المحمّلة على الحساب')}${gKpi('التوريدات', fmtMoney(p.received), `عدد الأذون: ${L.rec.length}`)}</div>
+    <div class="g-f"><div class="g-sg" role="group" aria-label="بنود الحساب">${Object.entries(ACC_TABS).map(([k, l]) => `<button type="button" class="${k === accTab ? 'on' : ''}" aria-pressed="${k === accTab}" onclick="accTab='${k}';foDraw()">${l}</button>`).join('')}</div>
+      <select aria-label="الممول" onchange="stmtSel=this.value;foDraw()">${fo.clients.map(x => `<option value="c:${esc(x.name)}" ${x.name === name ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select>
+      <label class="acc-d">من <input type="date" value="${esc(stmtFrom)}" onchange="stmtFrom=this.value;foDraw()"></label><label class="acc-d">إلى <input type="date" value="${esc(stmtTo)}" onchange="stmtTo=this.value;foDraw()"></label></div><div id="accBody">${body}</div>`;
+}
+async function foStmtOut(k) {
+  if (k === 'x') return foWith(exportClientStatement);
+  const h = foWith(stmtDocHtml); if (k === 'p') return printDocument(h);
+  const name = stmtSel.slice(2), c = fo.clients.find(x => x.name === name) || {};
+  reportStash = { title: h.match(/data-report-title="([^"]*)"/)[1], html: h, opts: { watermark: true, task: { client: name, assignee: '' } } };
+  await openReportExport('c');
+  [['rpxPhone', c.report_whatsapp], ['rpxMail', c.report_email]].forEach(([i, v]) => { const e = document.getElementById(i); if (e && v) e.value = v; });      // رقم الممول من ملفه، حتى لو مش من ممولينه في المهام
+}
+function foOpen(k, id) {
+  const x = (k === 'i' ? fo.invoices : fo.receipts).find(r => String(r.id) === String(id)); if (!x) return;
+  if (k === 'r') { const m = PAY_METHODS.find(y => y.id === x.method);
+    return openVModal('rcView', 'إذن توريد نقدية', voucherMeta([['رقم الإذن', x.receipt_no], ['التاريخ', x.receipt_date], ['الممول', x.client_name], ['المبلغ', fmtMoney(x.amount) + ' ج.م'], ['النوع', x.mode === 'procedure' ? `مقابل إجراء ${x.procedure_no || ''}` : 'تحت الحساب'], ['طريقة الاستلام', (m ? m.label : x.method) || ''], ['المستلم', x.received_by_name], ['ملاحظات', x.notes]])); }
+  const rows = (x.items || []).map((it, n) => `<tr><td>${n + 1}</td><td style="text-align:right">${esc(it.description)}</td><td>${fmtMoney(it.amount)}</td></tr>`).concat(`<tr class="stages-total"><td colspan="2">الإجمالي</td><td>${fmtMoney(x.total)}</td></tr>`);
+  openVModal('invView', INVOICE_TITLE, `${voucherMeta([['رقم الفاتورة', x.invoice_no], ['التاريخ', x.issue_date], ['الممول', x.client_name], ['الفترة', x.period_label], ['الحالة', (INV_STATUS[x.status] || [''])[0]]])}${vTable(['#', 'البيان', 'المبلغ (ج.م)'], rows, '')}
+    <div class="actions" style="margin-top:12px"><button class="btn-primary btn-sm" onclick="foWith(()=>printInvoice('${esc(x.id)}'))">🖨 طباعة / PDF</button></div>`, 640);
+}
+
+/* ── الفواتير والتوريدات ── */
+function foDocsHtml() {
+  const f = foDoc; if (f.cid && !fo.clients.some(c => String(c.id) === f.cid)) f.cid = '';
+  const names = new Set(fo.clients.filter(c => !f.cid || String(c.id) === f.cid).map(c => c.name)), from = stmtFrom, to = stmtTo; stmtFrom = stmtTo = '';
+  const L = accLists({ names }); stmtFrom = from; stmtTo = to;
+  return `${gHead('الفواتير والتوريدات', 'لممولينك بس. تسجيل التوريد وإلغاء الفواتير عند المدير العام', '')}
+    <section class="g-p"><div class="g-f"><div class="g-sg" role="group" aria-label="النوع">${[['inv', 'الفواتير'], ['rec', 'التوريدات']].map(([k, l]) => `<button type="button" class="${f.tab === k ? 'on' : ''}" aria-pressed="${f.tab === k}" onclick="foDoc.tab='${k}';foDraw()">${l}</button>`).join('')}</div>
+      <select aria-label="الممول" onchange="foDoc.cid=this.value;foDraw()"><option value="">كل ممولينك</option>${fo.clients.map(c => `<option value="${esc(c.id)}" ${String(c.id) === f.cid ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}</select></div>${f.tab === 'inv' ? foSwap(accInvTable(L, true)) : foRecTable(L.rec, true)}</section>`;
+}
+
+/* ── المطالبات ── */
+function foSt(c) {
+  const own = foRow(c.client_id).role === 'own';
+  if (c.status === 'invoiced') return c.inv_status === 'draft' ? ['second', 'مسودة الفاتورة بانتظار تأكيد المدير العام'] : ['good', `صدرت فاتورة ${c.inv_no || ''}`];
+  if (!claimWait(c)) return ['accent', c.fin_step ? 'اتأكدت من المدير العام' : 'مطالبة من المدير العام'];
+  return c.fin_step === 'rev' ? ['second', own ? 'عند المراجع المالي' : 'مستنية مراجعتك'] : c.fin_step === 'back' ? ['bad', own ? 'رجعت بملاحظة' : 'راجعة للمسؤول بملاحظة'] : ['second', 'بانتظار تأكيد المدير العام'];
+}
+const foNote = c => c.fin_step === 'back' && c.fin_note ? `<div class="fo-n"><b>${esc(c.fin_note.by || '')}:</b> ${escNl(c.fin_note.text || '')}</div>` : '';
+// نفس شرط زرار المدير العام: مهمة معتمدة، من غير مطالبة، ومالهاش أتعاب في خطة الإيراد
+const foTasks = () => fo.tasks.filter(t => t.status === 'مكتمل' && foRow((fo.clients.find(c => c.name === t.client) || {}).id).role === 'own' && !activeClaim(t.id) && !taskInPlan(t) && !isTaxPosProc(t));
+function foClaimsHtml() {
+  const T = foTasks(), show = foMore ? T : T.slice(0, 10), own = fo.rows.some(r => r.role === 'own') && !isActing();
+  const list = fo.claims.filter(c => !foF.st || (foF.st === 'me' ? foTodo(c) : foF.st === 'inv' ? c.status === 'invoiced' : c.status === 'open')).sort((a, b) => foTodo(b) - foTodo(a));
+  const act = c => { const id = esc(c.id), v = gLink('عرض', `foClaimView('${id}')`); if (isActing() || c.status !== 'open') return v;
+    if (!foOwns(c.client_id)) return c.fin_step === 'rev' ? `<button class="g-b p" onclick="foClaimView('${id}')">مراجعة</button>` : v;
+    return !claimWait(c) ? `<button class="g-b p" onclick="foAct('${id}','invoice')">إصدار الفاتورة</button>` : c.fin_step === 'back' ? `<button class="g-b" onclick="foClaimForm('','${id}')">تعديل وإعادة إرسال</button>` : v; };
+  return `${gHead('المطالبات', 'الفاتورة مابتصدرش غير بعد تأكيد المدير العام للمطالبة، وبعدها تأكيد مسودة الفاتورة', '')}
+    ${own ? `<section class="g-p" style="margin-bottom:18px"><h2>مهام خلصت ومستنية مطالبة (${T.length})</h2>${gTable([['المهمة'], ['الممول'], ['خلصت يوم', 'hm'], ['', 'n']], show.map(t => `<tr><td><b>${esc(tName(t))}</b><small>${esc(getProcedureNo(t))}</small></td><td>${esc(t.client)}</td><td class="m hm">${gSlash(t.completed_date)}</td><td class="n"><button class="g-b" onclick="foClaimForm('${esc(t.id)}')">إنشاء مطالبة</button></td></tr>`), 'مفيش مهام مستنية مطالبة')}${foMore ? '' : gMore(T.length - show.length, 'foMore=true;keepScroll(()=>foDraw())')}</section>` : ''}
+    <section class="g-p fo-c"><div class="g-f"><div class="g-sg" role="group" aria-label="حالة المطالبة">${[['', 'الكل'], ['me', 'مستنية مني'], ['open', 'لسه مفتوحة'], ['inv', 'اتفوترت']].map(([k, l]) => `<button type="button" class="${foF.st === k ? 'on' : ''}" aria-pressed="${foF.st === k}" onclick="foF.st='${k}';foDraw()">${l}</button>`).join('')}</div></div>
+      ${gTable([['المطالبة'], ['الممول', 'hm'], ['المهمة', 'hm'], ['المبلغ', 'c'], ['الحالة'], ['', 'n']], list.map(c => `<tr><td>${gLink(`<b>${esc(c.claim_no)}</b>`, `foClaimView('${esc(c.id)}')`)}<small>${gDay(c.claim_date)}</small><div class="sm"><small>${esc(c.client_name)}</small></div></td><td class="hm">${esc(c.client_name)}</td><td class="hm">${esc(c.task_title)}</td><td class="c"><b>${fmtMoney(c.total)}</b></td><td>${gDot(...foSt(c))}${c.fin_rev_by && c.status === 'open' ? `<small>راجعها ${esc(c.fin_rev_by)}</small>` : ''}${foNote(c)}</td><td class="n">${act(c)}</td></tr>`), 'لا توجد مطالبات')}</section>`;
+}
+// خطوات المطالبة: نفس الشريط عند الموظف والمدير العام
+function claimFlow(c) {
+  if (!c.fin_step) return '';
+  const conf = !!c.confirmed_at, inv = c.status === 'invoiced', issued = inv && c.inv_status !== 'draft', back = c.fin_step === 'back' && !conf, at = d => d ? reviewTime(d) : '';
+  const s = [['ok', `عملها ${c.created_by || ''}`, at(c.created_at)], c.fin_rev_by ? ['ok', `راجعها ${c.fin_rev_by}`, at(c.fin_rev_at)] : c.fin_step === 'rev' ? ['now', 'المراجع المالي', 'مستنية مراجعته'] : ['', 'المراجع المالي', back ? '—' : 'من غير مراجع'],
+    [conf ? 'ok' : c.fin_step === 'gm' ? 'now' : '', 'تأكيد المدير العام', conf ? at(c.confirmed_at) : c.fin_step === 'gm' ? 'مستنية التأكيد' : '—'], [issued ? 'ok' : inv ? 'now' : '', 'الفاتورة', issued ? c.inv_no || 'صدرت' : inv ? 'مسودة مستنية التأكيد' : '—']];
+  if (back) s[0] = ['now', 'راجعة للمسؤول', 'مستنية التعديل'];
+  return `<div class="fo-s">${s.map(([k, t, x]) => `<div class="${k}"><b>${esc(t)}</b><small>${esc(x)}</small></div>`).join('')}</div>`;
+}
+const claimRows = c => vTable(['#', 'البيان', 'المبلغ (ج.م)'], (c.items || []).map((it, n) => `<tr><td>${n + 1}</td><td style="text-align:right">${esc(it.description)}</td><td>${fmtMoney(it.amount)}</td></tr>`).concat(`<tr class="stages-total"><td colspan="2">الإجمالي</td><td>${fmtMoney(c.total)}</td></tr>`), '');
+function foClaimView(id) {
+  const c = fo.claims.find(x => x.id === id); if (!c) return;
+  const own = foOwns(c.client_id), rev = !own && !isActing() && c.status === 'open' && c.fin_step === 'rev', bal = foWith(() => (accountsSummaryData().rows.find(r => r.name === c.client_name) || {}).balance || 0), t = fo.tasks.find(x => String(x.id) === String(c.task_id)), i = esc(c.id);
+  openVModal('claimView', `مطالبة مالية ${esc(c.claim_no)}`, `${claimFlow(c)}${voucherMeta([['الممول', c.client_name], ['التاريخ', c.claim_date], ['المهمة', c.task_title], ['نفّذها', t && t.assignee], ['الحالة', foSt(c)[1]], ['رصيد الممول الحالي', `${fmtMoney(Math.abs(bal))} ج.م${bal < -0.005 ? ' (له)' : ''}`]])}${foNote(c)}${claimRows(c)}
+    ${c.notes ? `<p style="margin-top:10px;font-size:13px"><b>ملاحظات:</b> ${escNl(c.notes)}</p>` : ''}
+    <div class="actions" style="margin-top:12px;justify-content:flex-start"><button class="btn-ghost btn-sm" onclick="foWith(()=>printClaim('${i}'))">🖨 طباعة / PDF</button>
+      ${rev ? `<button class="btn-success btn-sm" onclick="foAct('${i}','ok')">✓ راجعتها وموافق</button><button class="btn-ghost btn-sm" onclick="claimBack('${i}')">↩ رجّعها بملاحظة</button>` : ''}
+      ${own && c.status === 'open' && c.fin_step && claimWait(c) ? `<button class="btn-gold btn-sm" onclick="foClaimForm('','${i}')">✏️ تعديل</button><button class="btn-danger btn-sm" onclick="foAct('${i}','cancel')">إلغاء المطالبة</button>` : ''}
+      ${own && c.status === 'open' && !claimWait(c) ? `<button class="btn-success btn-sm" onclick="foAct('${i}','invoice')">🧾 إصدار الفاتورة</button>` : ''}</div>`, 700);
+}
+let foC = null;
+function foClaimForm(tid, cid = '') {
+  const c = cid ? fo.claims.find(x => x.id === cid) : null, t = fo.tasks.find(x => String(x.id) === String(c ? c.task_id : tid)); if ((!c && !t) || !foOwns(c ? c.client_id : (fo.clients.find(x => x.name === t.client) || {}).id)) return denied();
+  foC = { id: cid, task: tid }; invDraft = { items: c ? c.items.map(x => ({ ...x })) : claimTaskLines(t) };
+  document.getElementById('claimView')?.remove();
+  openVModal('claimForm', c ? `تعديل المطالبة ${esc(c.claim_no)}` : `مطالبة مالية — ${esc(t.client)}`, `${voucherMeta([['الممول', c ? c.client_name : t.client], ['المهمة', c ? c.task_title : tName(t)], ['رقم الإجراء', c ? c.procedure_no : getProcedureNo(t)]])}${c ? foNote(c) : ''}
+    <div class="form-group"><label for="foDate">تاريخ المطالبة</label><input type="date" id="foDate" max="${todayStr()}" value="${esc(c ? c.claim_date : todayStr())}"></div>
+    <div class="tablewrap"><table><thead><tr><th>البيان</th><th style="width:130px">المبلغ</th><th style="width:50px"></th></tr></thead><tbody id="invItems"></tbody></table></div>
+    <button class="btn-ghost btn-sm" type="button" style="margin:10px 0" onclick="addInvoiceLine()">＋ بند</button>
+    <div class="dep-box" style="background:#e1f3e8;color:#167044;font-weight:700"><span>الإجمالي</span><span id="invTotal">0</span></div>
+    <div class="form-group"><label for="foNotes">ملاحظات</label><textarea id="foNotes">${esc(c ? c.notes || '' : '')}</textarea></div>
+    <button class="btn-primary" type="button" id="foSave" onclick="foClaimSave()">إرسال ${foRow(c ? c.client_id : (fo.clients.find(x => x.name === t.client) || {}).id).rev ? 'للمراجع المالي' : 'للمدير العام للتأكيد'}</button>`, 720);
+  renderInvItems();
+}
+async function foClaimSave() {
+  const raw = invDraft.items.map(x => ({ code: x.code || 'custom', description: (x.description || '').trim(), amount: toAmount(x.amount) })), items = raw.filter(x => x.description || x.amount);
+  if (!items.length || items.some(x => !x.description || !(x.amount > 0))) return showToast('كل بند لازم له بيان ومبلغ');
+  const b = document.getElementById('foSave'); b.disabled = true;
+  const { data, error } = await db.rpc('fin_claim_save', { p_id: foC.id, p_task: foC.task, p_date: document.getElementById('foDate').value || todayStr(), p_items: items, p_notes: document.getElementById('foNotes').value.trim() });
+  b.disabled = false; if (error) return showToast('خطأ: ' + (/claims_task_active|duplicate/.test(error.message) ? 'المهمة دي عليها مطالبة بالفعل' : error.message));
+  const gm = data && data.fin_step === 'gm'; await foLog(data, gm ? 'مطالبة محتاجة تأكيدك' : 'مطالبة عند المراجع المالي');
+  document.getElementById('claimForm')?.remove(); showToast(gm ? 'اتبعتت للمدير العام للتأكيد ✓' : 'اتبعتت للمراجع المالي ✓'); await foAfter();
+}
+const foLog = (d, title) => logActivity('revenue', title, d ? `${d.claim_no} — ${d.client_name} — ${fmtMoney(d.total)} ج.م` : '');      // النوع revenue: بيظهر للمدير العام بس
+const FO_ACT = { ok: ['', 'مطالبة محتاجة تأكيدك', 'راجعتها، وراحت للمدير العام ✓'], cancel: ['إلغاء المطالبة دي؟', 'إلغاء مطالبة', 'تم إلغاء المطالبة'], invoice: ['إصدار فاتورة بالمطالبة دي؟ هتروح مسودة للمدير العام يأكدها قبل ما تصدر.', 'مسودة فاتورة من مطالبة محتاجة تأكيدك', 'المسودة راحت للمدير العام للتأكيد ✓'] };
+async function foAct(id, act) {
+  const [ask, title, done] = FO_ACT[act]; if (isActing()) return denied(); if (ask && !confirm(ask)) return;
+  const { data, error } = await db.rpc('fin_claim_act', { p_id: id, p_act: act, p_note: '' }); if (error) return showToast('خطأ: ' + error.message);
+  await foLog(data, title); document.getElementById('claimView')?.remove(); showToast(done); await foAfter();
+}
+// رجوع المطالبة للمسؤول بملاحظة: من المراجع المالي أو المدير العام
+function claimBack(id) {
+  openVModal('claimBackBox', 'رجوع المطالبة للمسؤول المالي', `<div class="form-group"><label for="cbNote">الملاحظة *</label><textarea id="cbNote" maxlength="1000" placeholder="اكتب المطلوب تعديله"></textarea></div><button class="btn-primary" id="cbGo" onclick="claimBackGo('${esc(id)}')">رجّعها</button>`, 460);
+  document.getElementById('cbNote').focus();
+}
+async function claimBackGo(id) {
+  const n = document.getElementById('cbNote').value.trim(), b = document.getElementById('cbGo'); if (!n) return showToast('اكتب الملاحظة'); if (isActing()) return denied(); b.disabled = true;
+  const { data, error } = await db.rpc('fin_claim_act', { p_id: id, p_act: 'back', p_note: n }); b.disabled = false; if (error) return showToast('خطأ: ' + error.message);
+  await foLog(data, 'رجوع مطالبة للمسؤول المالي'); ['claimBackBox', 'claimView'].forEach(i => document.getElementById(i)?.remove()); showToast('رجعت للمسؤول المالي بملاحظتك ✓');
+  if (!isGM()) return foAfter();
+  await fetchClaims(); if (currentView === 'claims') drawClaims(); else keepScroll(() => navigateTo(currentView)); refreshGmAlerts();
+}
+
+/* ── توزيع المسؤولية ← الإدارة المالية (المدير العام) ── */
+const frSaved = id => fr.rows.find(r => r.id === String(id)) || { own: '', rev: '' }, frRow = id => ({ ...frSaved(id), ...frU.d[id] });
+const frPeople = () => getApprovedWorkers().filter(u => !u.is_gm), frName = id => id ? respUser(id) || 'موظف سابق' : '';
+async function renderFinResp(el) {
+  await Promise.all([foLoad(), fetchTaxMeta()]); if (currentView !== 'resp-fin') return;
+  if (fr.ready !== true) { el.innerHTML = '<div class="section-title">مسؤولين الإدارة المالية</div><div class="panel" style="border-right:4px solid var(--gold)"><b>الصفحة دي محتاجة خطوة واحدة في Supabase</b><p class="muted" style="margin:6px 0 10px">انسخ الكود، والصقه في Supabase ← SQL Editor، واضغط Run، وبعدها حدّث الصفحة.</p><button class="btn-gold" onclick="copySqlFile(\'finance-owner.sql\')">📋 نسخ الكود</button></div>'; return; }
+  frDraw();
+}
+function frSet(id, k, v) {
+  const s = frSaved(id), d = { ...frU.d[id], [k]: v }; if (k === 'own' && !v) d.rev = '';      // من غير مسؤول مفيش مراجع
+  ['own', 'rev'].forEach(x => { if (d[x] === s[x]) delete d[x]; }); if (Object.keys(d).length) frU.d[id] = d; else delete frU.d[id];
+}
+const frOpts = (cur, first) => `<option value="">${first}</option>${frPeople().map(u => `<option value="${esc(u.id)}" ${String(u.id) === String(cur) ? 'selected' : ''}>${esc(u.name)}</option>`).join('')}${cur && !frPeople().some(u => String(u.id) === String(cur)) ? `<option value="${esc(cur)}" selected>${esc(frName(cur))}</option>` : ''}`;
+const frList = () => taxClients.filter(c => c.active !== false).sort((a, b) => a.name.localeCompare(b.name, 'ar')).filter(c => { const r = frRow(c.id), q = tbNorm(frU.q); return (!q || tbNorm(c.name).includes(q)) && (!frU.f || (frU.f === '-' ? !r.own : r.own === frU.f || r.rev === frU.f)); });
+function frDraw() {
+  const el = document.getElementById('mainContent'), list = frList(), dirty = Object.keys(frU.d).length, n = frU.sel.size, all = list.length > 0 && list.every(c => frU.sel.has(String(c.id)));
+  el.innerHTML = `<div class="g fo fr" data-p="fr">${gHead('مسؤولين الإدارة المالية', 'المسؤول والمراجع بيشوفوا حسابات الممولين دول بس. الممول اللي مالوش مسؤول، حساباته بتفضل ليك انت بس', `${dirty ? '<button class="g-b" onclick="frU.d={};keepScroll(frDraw)">تراجع</button>' : ''}<button class="g-b p" id="frSave" ${dirty ? '' : 'disabled'} onclick="frSave()">حفظ${dirty ? ` (${dirty})` : ''}</button>`)}
+    <div class="g-f"><input type="text" id="frQ" aria-label="ابحث باسم الممول" placeholder="ابحث باسم الممول" value="${esc(frU.q)}" oninput="frU.q=this.value;frDraw();const i=document.getElementById('frQ');i.focus();i.setSelectionRange(i.value.length,i.value.length)">
+      <select aria-label="فلتر" onchange="frU.f=this.value;frDraw()"><option value="">كل الممولين</option><option value="-" ${frU.f === '-' ? 'selected' : ''}>حساباتهم ليك انت بس</option>${[...new Set(fr.rows.flatMap(r => [r.own, r.rev]).filter(Boolean))].map(u => `<option value="${esc(u)}" ${u === frU.f ? 'selected' : ''}>${esc(frName(u))}</option>`).join('')}</select></div>
+    ${n ? `<div class="fr-b"><b>المتحدد: ${n}</b><label>مسؤول الإدارة المالية<select id="frBO">${frOpts('', 'أنت بس')}</select></label><label>مراجع الإدارة المالية<select id="frBR">${frOpts('', 'من غير مراجع')}</select></label><button class="g-b p" onclick="frBulk()">طبّق على المتحدد</button></div>` : ''}
+    <section class="g-p">${gTable([[`<input type="checkbox" aria-label="تحديد الكل" ${all ? 'checked' : ''} onchange="frAll(this.checked)">`], ['الممول'], ['المحاسب المسؤول', 'hm'], ['مسؤول الإدارة المالية'], ['مراجع الإدارة المالية']], list.map(c => { const r = frRow(c.id), id = esc(c.id);
+      return `<tr><td><input type="checkbox" aria-label="تحديد ${esc(c.name)}" ${frU.sel.has(String(c.id)) ? 'checked' : ''} onchange="frU.sel[this.checked?'add':'delete']('${id}');keepScroll(frDraw)"></td><td><b>${esc(c.name)}</b></td><td class="hm">${esc(respFile(c.id).acc || '—')}</td><td><select class="${r.own ? 'on' : ''}" aria-label="مسؤول الإدارة المالية — ${esc(c.name)}" onchange="frSet('${id}','own',this.value);keepScroll(frDraw)">${frOpts(r.own, 'أنت بس')}</select></td><td><select class="${r.rev ? 'on' : ''}" ${r.own ? '' : 'disabled'} aria-label="مراجع الإدارة المالية — ${esc(c.name)}" onchange="frSet('${id}','rev',this.value);keepScroll(frDraw)">${frOpts(r.rev, 'من غير مراجع')}</select></td></tr>`; }), 'مفيش ممولين')}</section></div>`;
+}
+function frAll(on) { frList().forEach(c => frU.sel[on ? 'add' : 'delete'](String(c.id))); keepScroll(frDraw); }
+function frBulk() {
+  const o = document.getElementById('frBO').value, r = document.getElementById('frBR').value;
+  if (r && !o) return showToast('اختار المسؤول الأول، وبعده المراجع'); if (o && o === r) return showToast('المراجع المالي لازم يكون شخص تاني غير المسؤول');
+  frU.sel.forEach(id => { frSet(id, 'own', o); frSet(id, 'rev', r); }); frU.sel.clear(); keepScroll(frDraw);
+}
+async function frSave() {
+  const ids = Object.keys(frU.d), bad = ids.find(id => { const r = frRow(id); return r.own && r.own === r.rev; }); if (!isGM() || isActing() || !ids.length) return;
+  if (bad) return showToast(`المراجع المالي لازم يكون شخص تاني غير المسؤول: ${(taxClients.find(c => String(c.id) === bad) || {}).name || ''}`);
+  const b = document.getElementById('frSave'); b.disabled = true;
+  const { data, error } = await db.rpc('fin_resp_save', { p: ids.map(id => ({ id, own: frRow(id).own, rev: frRow(id).rev })) }); if (error) { b.disabled = false; return showToast('خطأ: ' + error.message); }
+  fr = { ready: true, rows: data || [] }; frU.d = {}; await logActivity('revenue', 'تعديل مسؤولين الإدارة المالية', `عدد الممولين: ${ids.length}`); showToast('تم الحفظ ✓'); if (currentView === 'resp-fin') keepScroll(frDraw);
+}
+const frLine = cid => { if (!isGM() || fr.ready !== true) return ''; const r = frSaved(cid); return `<p class="muted" style="margin:12px 0 0">الإدارة المالية: <b>${esc(frName(r.own) || 'أنت بس')}</b>${r.rev ? `، والمراجع <b>${esc(frName(r.rev))}</b>` : ''} <button type="button" class="btn-ghost btn-sm" data-n="${esc((taxClients.find(c => String(c.id) === String(cid)) || {}).name || '')}" onclick="frU.q=this.dataset.n;frU.f='';navigateTo('resp-fin')">تعديل</button></p>`; };
+
 const RESP_CSS = `<style>.rs{color:#16202f;line-height:1.7}.rs *{box-sizing:border-box}.rs-sub{color:#626b7a;font-size:14px;margin:-6px 0 16px}.rs-c{background:#fff;border:1px solid #e4e7ec;border-radius:14px;margin-bottom:14px}
 .rs-o{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px 18px;padding:16px 18px;align-items:end}.rs-o label{display:block;margin:0}.rs-o small{display:block;color:#626b7a;font-size:13px;font-weight:400;margin-bottom:4px}.rs-o select{width:100%;margin:0}
 .rs-bar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:12px}.rs-bar input,.rs-bar select{width:230px;margin:0;background-color:#fff}.rs-bar .sp{flex:1}.rs .rs-bar button:disabled{opacity:.45;cursor:default}.rs-w{color:#8a5406;font-weight:700;font-size:13.5px}
@@ -13371,7 +13657,8 @@ const SQL_CHECKS = [
   ['card-fill.sql', 'متابعة استكمال خانات الممولين بالتاريخ', ['tbl:card_fill_log', 'tbl:card_fill_state', 'fn:card_fill_list', 'trg:z_card_fill']],
   ['taxpayer-window.sql', 'كل موظف بممولينه، ومواعيد استكمال البيانات', ['tbl:fill_window', 'tbl:fill_open', 'fn:fill_state', 'fn:fill_set', 'fn:own_seen', 'trg:a_fill_guard']],
   ['work-trail.sql', 'أثر الشغل والوقت المهدر في تقرير الساعات', ['tbl:work_trail', 'fn:work_add', 'fn:work_list']],
-  ['collection.sql', 'متابعة التحصيل ووعود السداد', ['tbl:collection_notes', 'pol:collection_notes.gm_only']]];
+  ['collection.sql', 'متابعة التحصيل ووعود السداد', ['tbl:collection_notes', 'pol:collection_notes.gm_only']],
+  ['finance-owner.sql', 'مسؤول ومراجع الإدارة المالية لممولين معينين', ['tbl:fin_resp', 'col:claims.fin_step', 'fn:fin_data', 'fn:fin_claim_save', 'fn:fin_claim_act', 'trg:claims_fin_flow']]];
 const SQL_RAW = 'https://raw.githubusercontent.com/doma20091212-creator/task-manager/main/sql/';
 let sysStatusCache = null;
 
@@ -13573,7 +13860,7 @@ async function changePassword() {
 
 // النسخة الاحتياطية: كل جداول البرنامج اللي المستخدم مسموح له يشوفها، في ملف واحد.
 // tasks و users فاضلين في أول الملف زي الأول، والباقي جوه tables. الجدول اللي مش موجود أو مقفول بيتكتب في errors ومش بيوقف الباقي.
-const BACKUP_TABLES = ['audit_log', 'secret_views', 'billing_clients', 'billing_services', 'billing_service_types', 'invoices', 'cash_receipts', 'claims', 'service_offers', 'professional_fees',
+const BACKUP_TABLES = ['fin_resp', 'audit_log', 'secret_views', 'billing_clients', 'billing_services', 'billing_service_types', 'invoices', 'cash_receipts', 'claims', 'service_offers', 'professional_fees',
   'custody_deposits', 'employee_disbursements', 'office_expenses', 'chart_accounts', 'tax_position_entries', 'tax_assignments', 'tax_obligations',
   'hr_attendance_log', 'hr_payslips', 'hr_pay_rates', 'hr_settings', 'achievement_bonuses', 'daily_work_logs', 'procedure_guides', 'notifications', 'taxpayer_lists', 'taxpayer_files', 'taxpayer_secrets'];
 async function backupTable(t) {
@@ -13834,7 +14121,8 @@ const PLAN_PROC_SERVICE = {
   'مراجعة القوائم المالية': 'final_accounts_review', 'استشارات مهنية': 'tax_consulting' };
 // مطالبة الفحص بتستنى تأكيد المدير العام قبل الفاتورة (sql/required-exams.sql)
 const claimWait = c => !!c && c.status === 'open' && !!c.needs_confirm && !c.confirmed_at;
-const claimSt = c => claimWait(c) ? ['بانتظار تأكيدك', 'p-late'] : c.status === 'open' && c.needs_confirm ? ['مؤكدة', 'p-work'] : CLAIM_STATUS[c.status];
+const claimMine = c => claimWait(c) && !['rev', 'back'].includes(c.fin_step);      // عند المراجع المالي أو راجعة للمسؤول: لسه مش دور المدير العام
+const claimSt = c => claimWait(c) && !claimMine(c) ? [c.fin_step === 'rev' ? 'عند المراجع المالي' : 'راجعة للمسؤول المالي', 'p-wait'] : claimWait(c) ? ['بانتظار تأكيدك', 'p-late'] : c.status === 'open' && c.needs_confirm ? ['مؤكدة', 'p-work'] : CLAIM_STATUS[c.status];
 const isClaimInvoice = i => (i.items || []).some(x => String(x.code || '').startsWith('claim:'));
 const activeClaim = taskId => claimsList.find(c => c.task_id === taskId && c.status !== 'cancelled');
 const claimClient = t => billingClients.find(c => c.name.trim() === String(t.client || '').trim());
@@ -13923,11 +14211,12 @@ function openClaimView(id) {
   const inv = c.invoice_id ? [...invoicesList, ...draftInvoices].find(x => x.id === c.invoice_id) : null;
   const rows = (c.items || []).map((it, n) => `<tr><td>${n + 1}</td><td style="text-align:right">${esc(it.description)}</td><td>${fmtMoney(it.amount)}</td></tr>`);
   rows.push(`<tr class="stages-total"><td colspan="2">الإجمالي</td><td>${fmtMoney(c.total)}</td></tr>`);
-  openVModal('claimView', `💰 مطالبة مالية ${esc(c.claim_no)}`, `${voucherMeta([['رقم المطالبة', c.claim_no], ['التاريخ', c.claim_date], ['الممول', c.client_name], ['رقم الإجراء', c.procedure_no], ['المهمة', taskRef(c.task_id, c.procedure_no, c.task_title, '\n')], ['الحالة', claimSt(c)[0]], ...(c.confirmed_at ? [['تأكيد المطالبة', `${c.confirmed_by || ''} — ${reviewTime(c.confirmed_at)}`]] : []), ...(c.invoice_id ? [['الفاتورة', inv ? (inv.status === 'draft' ? 'مسودة بانتظار التأكيد' : inv.invoice_no) : '—']] : [])])}
+  const bal = c.fin_step && voucherReady === true ? (accountsSummaryData().rows.find(r => r.name === c.client_name) || {}).balance || 0 : null;
+  openVModal('claimView', `💰 مطالبة مالية ${esc(c.claim_no)}`, `${claimFlow({ ...c, inv_no: inv && inv.invoice_no, inv_status: inv && inv.status })}${foNote(c)}${voucherMeta([['رقم المطالبة', c.claim_no], ['التاريخ', c.claim_date], ['الممول', c.client_name], ['رقم الإجراء', c.procedure_no], ['المهمة', taskRef(c.task_id, c.procedure_no, c.task_title, '\n')], ['الحالة', claimSt(c)[0]], ...(bal === null ? [] : [['رصيد الممول الحالي', `${fmtMoney(Math.abs(bal))} ج.م${bal < -0.005 ? ' (له)' : ''}`]]), ...(c.confirmed_at ? [['تأكيد المطالبة', `${c.confirmed_by || ''} — ${reviewTime(c.confirmed_at)}`]] : []), ...(c.invoice_id ? [['الفاتورة', inv ? (inv.status === 'draft' ? 'مسودة بانتظار التأكيد' : inv.invoice_no) : '—']] : [])])}
     ${vTable(['#', 'البيان', 'المبلغ (ج.م)'], rows, '')}
     ${c.notes ? `<p style="margin-top:10px;font-size:13px"><b>ملاحظات:</b> ${esc(c.notes)}</p>` : ''}
     <div class="actions" style="margin-top:12px;justify-content:flex-start"><button class="btn-primary btn-sm" onclick="printClaim('${esc(c.id)}')">🖨 طباعة / PDF</button>
-      ${c.status === 'open' ? `<button class="btn-gold btn-sm" onclick="openClaimEdit('${esc(c.id)}')">✏️ تعديل</button> ${claimWait(c) ? `<button class="btn-success btn-sm" onclick="confirmClaim('${esc(c.id)}')">✓ تأكيد المطالبة</button> <button class="btn-ghost btn-sm" disabled title="أكّد المطالبة الأول">🔒 فوترة</button>` : `<button class="btn-success btn-sm" onclick="invoiceClaims(['${esc(c.id)}'])">🧾 فوترة</button>`} <button class="btn-danger btn-sm" onclick="cancelClaim('${esc(c.id)}')">إلغاء المطالبة</button>` : ''}</div>`, 640);
+      ${c.status === 'open' ? `<button class="btn-gold btn-sm" onclick="openClaimEdit('${esc(c.id)}')">✏️ تعديل</button> ${claimWait(c) ? `<button class="btn-success btn-sm" onclick="confirmClaim('${esc(c.id)}')">✓ تأكيد المطالبة</button> <button class="btn-ghost btn-sm" disabled title="أكّد المطالبة الأول">🔒 فوترة</button>` : `<button class="btn-success btn-sm" onclick="invoiceClaims(['${esc(c.id)}'])">🧾 فوترة</button>`} ${c.fin_step && c.fin_step !== 'back' ? `<button class="btn-ghost btn-sm" onclick="claimBack('${esc(c.id)}')">↩ رجّعها بملاحظة</button>` : ''} <button class="btn-danger btn-sm" onclick="cancelClaim('${esc(c.id)}')">إلغاء المطالبة</button>` : ''}</div>`, 640);
 }
 function printClaim(id) {
   const c = claimsList.find(x => x.id === id); if (!c) return;
@@ -13949,8 +14238,8 @@ async function cancelClaim(id) {
 async function confirmClaim(id) {
   const c = claimsList.find(x => x.id === id); if (!isGM() || !claimWait(c)) return;
   if (!confirm(`تأكيد المطالبة ${c.claim_no} على ${c.client_name} بإجمالي ${fmtMoney(c.total)} ج.م؟\nبعد التأكيد زرار «فوترة» هيتفتح.`)) return;
-  const { error } = await db.from('claims').update({ confirmed_at: new Date().toISOString() }).eq('id', id).eq('status', 'open'); if (error) return showToast('خطأ: ' + error.message);
-  await logActivity('revenue', 'تأكيد مطالبة فحص', `${c.claim_no} — ${c.client_name} — ${fmtMoney(c.total)} ج.م`, c.task_id);
+  const { data, error } = await db.from('claims').update({ confirmed_at: new Date().toISOString() }).eq('id', id).eq('status', 'open').eq('total', c.total).select('id'); if (!error && !(data || []).length) { await fetchClaims(); if (currentView === 'claims') drawClaims(); document.getElementById('claimView')?.remove(); return showToast('المطالبة اتغيّرت من ساعة ما فتحتها. راجعها وأكّد تاني'); } if (error) return showToast('خطأ: ' + error.message);
+  await logActivity('revenue', 'تأكيد مطالبة', `${c.claim_no} — ${c.client_name} — ${fmtMoney(c.total)} ج.م`, c.task_id);
   const open = !!document.getElementById('claimView'); document.getElementById('claimView')?.remove(); showToast('اتأكدت المطالبة ✓ — تقدر تفوترها دلوقتي');
   await fetchClaims(); if (currentView === 'claims') drawClaims(); else keepScroll(() => navigateTo(currentView)); if (open) openClaimView(id); refreshGmAlerts();
 }
@@ -13968,7 +14257,8 @@ let claimsEl = null;
 async function renderClaims(el) {
   if (!isGM()) return;
   claimsEl = el; el.innerHTML = '<div class="empty">جاري التحميل…</div>';
-  await fetchBilling(); drawClaims();
+  if (fr.rows.length) await Promise.all([fetchVoucherData(), fetchFinancialData()]); else await fetchBilling();      // الرصيد بيظهر في مطالبات المسؤولين الماليين
+  if (currentView === 'claims') drawClaims();
 }
 function drawClaims() {
   const f = claimFilter, q = f.q.trim().toLowerCase();
@@ -13990,7 +14280,7 @@ function drawClaims() {
       <tbody>${list.map(c => `<tr${c.status === 'cancelled' ? ' style="opacity:.5"' : ''}><td>${c.status === 'open' && !claimWait(c) ? `<input type="checkbox" class="clm-c" value="${esc(c.id)}" aria-label="تحديد ${esc(c.claim_no)}">` : ''}</td>
         <td><b>${esc(c.claim_no)}</b></td><td>${esc(c.claim_date)}</td><td style="text-align:right">${esc(c.client_name)}</td><td style="text-align:right">${esc(c.procedure_no || '')}<div>${taskRefCell(c.task_id, c.procedure_no, c.task_title)}</div></td>
         <td><b>${fmtMoney(c.total)}</b></td><td><span class="pill ${claimSt(c)[1]}">${claimSt(c)[0]}</span></td><td>${invNo(c)}</td>
-        <td style="white-space:nowrap"><button class="btn-ghost btn-sm" onclick="openClaimView('${esc(c.id)}')">👁 عرض</button>${claimWait(c) ? ` <button class="btn-gold btn-sm" onclick="confirmClaim('${esc(c.id)}')">✓ تأكيد</button>` : c.status === 'open' ? ` <button class="btn-success btn-sm" onclick="invoiceClaims(['${esc(c.id)}'])">🧾 فوترة</button>` : ''}</td></tr>`).join('')}</tbody></table></div>`
+        <td style="white-space:nowrap"><button class="btn-ghost btn-sm" onclick="openClaimView('${esc(c.id)}')">👁 عرض</button>${claimWait(c) && !claimMine(c) ? '' : claimWait(c) ? ` <button class="btn-gold btn-sm" onclick="confirmClaim('${esc(c.id)}')">✓ تأكيد</button>` : c.status === 'open' ? ` <button class="btn-success btn-sm" onclick="invoiceClaims(['${esc(c.id)}'])">🧾 فوترة</button>` : ''}</td></tr>`).join('')}</tbody></table></div>`
       : '<div class="empty">لا توجد مطالبات مطابقة</div>'}</div>`;
 }
 
@@ -15788,7 +16078,7 @@ async function ecAlerts() {
   const done = tasks.filter(t => !isOpen(t) && isExamTask(t.title) && t.exam && t.exam.ws); if (!isGM()) return { exClaim: 0, exConfirm: 0 };
   if (claimsReady === false) return { exClaim: 0, exConfirm: 0 };
   if (done.length && !billingClients.length) await fetchBilling(); else await fetchClaims();
-  return { exClaim: claimsReady ? done.filter(t => ecBill(t) && !activeClaim(t.id) && !taskInPlan(t)).length : 0, exConfirm: claimsList.filter(claimWait).length };
+  return { exClaim: claimsReady ? done.filter(t => ecBill(t) && !activeClaim(t.id) && !taskInPlan(t)).length : 0, exConfirm: claimsList.filter(claimMine).length };
 }
 function ecGo(stage) { if (stage === 'confirm') { claimFilter = { status: 'open', q: '' }; return navigateTo('claims'); } rxTab = 'cycle'; ecF = { client: '', tax: '', stage, acc: '', closed: true }; ecV.map = false; navigateTo('required-exams'); }
 async function ecAfterClose(id) {        // بعد الاعتماد النهائي: المطالبة بتتفتح جاهزة ببيانات الفحص
