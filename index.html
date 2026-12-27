@@ -12644,7 +12644,18 @@ const canEditGuide = () => isGM() || pcan('tasks-all', 'e');
 async function fetchGuides() {
   const r = await db.from('procedure_guides').select('*');
   if (r.error) { if (sqlMissing(r.error)) hasGuides = false; return; }
-  hasGuides = true; guides = Object.fromEntries((r.data || []).map(g => [g.title, g]));
+  hasGuides = true; guides = Object.fromEntries((r.data || []).map(g => { const d = (g.docs || []).map(gdRead); return [g.title, { ...g, docs: d.map(x => x[0]), opt: d.filter(x => x[1]).map(x => x[0].trim()) }]; }));
+}
+// المستند إلزامي أو تكميلي: التكميلي بيتحفظ في الدليل وآخر اسمه «(تكميلي)» (من غير ملف SQL)، وفي الذاكرة: guides[..].docs أسماء بس، و opt أسماء التكميلي منها.
+// في المهمة: x.o = تكميلي، وبتيجي من الدليل الحالي كل مرة، فتغيير التصنيف بيظهر في المهام المفتوحة على طول
+const gdRead = x => { const v = String(x ?? ''), t = v.replace(/\s*\(تكميلي\)\s*$/, ''); return [t, t !== v]; };
+const gdSave = (docs, opt) => (docs || []).map(x => (opt || []).includes(String(x).trim()) ? x + ' (تكميلي)' : x);
+const gdOpt = (key, t) => ((guides[key] || {}).opt || []).includes(String(t).trim());
+const gdTag = x => x.o ? ' <span class="pill" style="font-size:11px">تكميلي</span>' : '';
+// [العنوان، البنود، ترتيب كل بند في القايمة الأصلية]: المستندات بتتقسم لو فيها تكميلي، وباقي الأجزاء زي ما هي
+function gdGroups(k, items) {
+  const label = GUIDE_PARTS.find(x => x[0] === k)[1], all = items.map((x, i) => [x, i]);
+  return k !== 'docs' || !items.some(x => x.o) ? [[label, all]] : [['📂 المستندات الإلزامية', all.filter(([x]) => !x.o)], ['📎 المستندات التكميلية', all.filter(([x]) => x.o)]].filter(g => g[1].length);
 }
 // فحص تقديري: لو فيه دليل «اسم الإجراء - تقديري» المهمة بتاخده (sql/guides4.sql)
 const guideKeyOf = t => { if (!t) return ''; const v = taskVariant(t), n = guideTitle(t); return v && guides[n + ' - ' + v] ? n + ' - ' + v : n; };
@@ -12664,9 +12675,14 @@ function guideSwitch(old, key) {
 const guideTpl = title => { const g = guides[title]; return g && GUIDE_PARTS.some(([k]) => (g[k] || []).length) ? g : null; };
 function guideOf(t) {           // نسخة المهمة لو موجودة، وإلا الدليل الحالي لنوعها
   if (!t) return null;
-  if (t.guide && GUIDE_PARTS.some(([k]) => (t.guide[k] || []).length)) { const g = JSON.parse(JSON.stringify(t.guide)); GUIDE_PARTS.forEach(([k]) => { g[k] = g[k] || []; }); g.note = g.note || ''; return g; }
+  if (t.guide && GUIDE_PARTS.some(([k]) => (t.guide[k] || []).length)) { const g = JSON.parse(JSON.stringify(t.guide)); GUIDE_PARTS.forEach(([k]) => { g[k] = g[k] || []; }); g.note = g.note || ''; return gdMark(g, guideKeyOf(t)); }
   const g = guideTpl(guideKeyOf(t)); if (!g) return null;
-  return { ...Object.fromEntries(GUIDE_PARTS.map(([k]) => [k, (g[k] || []).map(x => ({ t: x, d: false }))])), note: '' };
+  return gdMark({ ...Object.fromEntries(GUIDE_PARTS.map(([k]) => [k, (g[k] || []).map(x => ({ t: x, d: false }))])), note: '' }, guideKeyOf(t));
+}
+function gdMark(g, key) {         // المضاف للمهمة بس بيفضل بتصنيفه، والباقي بتصنيف الدليل
+  const names = new Set(((guides[key] || {}).docs || []).map(x => String(x).trim()));
+  g.docs.forEach(x => { const [t, o] = gdRead(x.t); x.t = t; const opt = !x.x && names.has(t.trim()) ? gdOpt(key, t) : o || !!x.o; if (opt) x.o = true; else delete x.o; });
+  return g;
 }
 const guideCount = (g, k) => `${g[k].filter(x => x.d).length}/${g[k].length}`;
 const guideProg = g => { const a = [...g.docs, ...g.steps]; return `${a.filter(x => x.d).length}/${a.length}`; };
@@ -12688,8 +12704,8 @@ function openGuide(id, finishing = false) {
     if (canEditGuide()) return openGuideEditor(t.title, t.category, id, 'الإجراء ده لسه ملهوش دليل. حدد نوعه واكتبه مرة واحدة، وهيظهر لوحده في كل مهمة من نفس النوع.');
     return showToast('الإجراء ده لسه ملهوش دليل — اطلب من المدير يكتبه');
   }
-  const part = ([k, label]) => g[k].length ? `<h3 style="margin:14px 0 6px">${label} <span class="muted" style="font-size:12px">(${guideCount(g, k)})</span></h3><div class="tablewrap"><table><thead><tr><th style="width:40px">م</th><th style="text-align:right">${GUIDE_COL[k]}</th><th style="width:56px">تم</th></tr></thead><tbody>${g[k].map((x, i) =>
-    `<tr><td><b>${i + 1}</b></td><td style="text-align:right"><label for="gd_${k}_${i}" style="cursor:pointer">${esc(x.t)}</label>${x.x ? ' <span class="pill" style="font-size:11px">خاص بالمهمة</span>' : ''}</td><td><input type="checkbox" id="gd_${k}_${i}" style="width:auto" data-k="${k}" data-i="${i}" ${x.d ? 'checked' : ''} ${ed ? '' : 'disabled'}></td></tr>`).join('')}</tbody></table></div>` : '';
+  const part = ([k]) => gdGroups(k, g[k]).map(([label, list]) => list.length ? `<h3 style="margin:14px 0 6px">${label} <span class="muted" style="font-size:12px">(${list.filter(([x]) => x.d).length}/${list.length})</span></h3><div class="tablewrap"><table><thead><tr><th style="width:40px">م</th><th style="text-align:right">${GUIDE_COL[k]}</th><th style="width:56px">تم</th></tr></thead><tbody>${list.map(([x, i], n) =>
+    `<tr><td><b>${n + 1}</b></td><td style="text-align:right"><label for="gd_${k}_${i}" style="cursor:pointer">${esc(x.t)}</label>${x.x ? ' <span class="pill" style="font-size:11px">خاص بالمهمة</span>' : ''}</td><td><input type="checkbox" id="gd_${k}_${i}" style="width:auto" data-k="${k}" data-i="${i}" ${x.d ? 'checked' : ''} ${ed ? '' : 'disabled'}></td></tr>`).join('')}</tbody></table></div>` : '').join('');
   openVModal('guideForm', '📘 دليل الإجراء', `<div class="dep-box" style="display:block;background:#f3f0ea"><b>${esc(t.client)}</b> — ${taskCell(t, 3)}<div class="muted">${esc(getProcedureNo(t))}</div></div>
     ${finishing ? '<p style="color:var(--red);margin-top:10px"><b>قبل ما تنهي المهمة اكتب بيانات مستند الإنهاء.</b></p>' : ''}
     ${GUIDE_PARTS.map(part).join('')}
@@ -12716,8 +12732,9 @@ async function saveTaskGuide(id, finish) {
 function openGuideAdd(id) {
   const t = tasks.find(x => x.id === id); if (!canEditTask(t)) return denied();
   const label = Object.fromEntries(GUIDE_PARTS.map(([k, l]) => [k, l])), all = canEditGuide();
-  openVModal('gAddBox', '＋ إضافة للدليل', `<div class="form-group"><label>الجزء</label><select id="gaPart">${GUIDE_PARTS.map(([k]) => `<option value="${k}">${label[k]}</option>`).join('')}</select></div>
+  openVModal('gAddBox', '＋ إضافة للدليل', `<div class="form-group"><label>الجزء</label><select id="gaPart" onchange="document.getElementById('gaOptBox').style.display=this.value==='docs'?'':'none'">${GUIDE_PARTS.map(([k]) => `<option value="${k}">${label[k]}</option>`).join('')}</select></div>
     <div class="form-group"><label>البند *</label><input id="gaText" maxlength="300" placeholder="مثال: بيان تحليلي للمبيعات (Excel Sheet)"></div>
+    <div class="form-group" id="gaOptBox"><label>نوع المستند</label><select id="gaOpt"><option value="">إلزامي</option><option value="1">تكميلي</option></select></div>
     <div class="form-group"><label>يتطبق على</label>
       <label style="display:flex;gap:8px;align-items:center;margin:4px 0"><input type="radio" name="gaScope" value="task" style="width:auto" checked> المهمة دي بس</label>
       <label style="display:flex;gap:8px;align-items:center;margin:4px 0;${all ? '' : 'opacity:.5'}"><input type="radio" name="gaScope" value="all" style="width:auto" ${all ? '' : 'disabled'}> كل مهام «${esc(guideKeyOf(t))}» (الدليل الأساسي والمهام المفتوحة)</label>
@@ -12727,7 +12744,7 @@ function openGuideAdd(id) {
 }
 async function saveGuideAdd(id) {
   const t = tasks.find(x => x.id === id); if (!canEditTask(t)) return denied();
-  const k = document.getElementById('gaPart').value, text = document.getElementById('gaText').value.trim().slice(0, 300);
+  const k = document.getElementById('gaPart').value, opt = k === 'docs' && document.getElementById('gaOpt').value === '1', text = document.getElementById('gaText').value.trim().slice(0, 300);
   const scope = (document.querySelector('[name=gaScope]:checked') || {}).value || 'task';
   if (!text) return showToast('اكتب البند');
   if (scope === 'all' && !canEditGuide()) return denied();
@@ -12735,16 +12752,17 @@ async function saveGuideAdd(id) {
   const g = document.getElementById('guideForm') ? readGuideChecks(t) : guideOf(t);
   if (same(g[k])) return showToast('البند ده موجود في الدليل بالفعل');
   const b = document.getElementById('gaSave'); b.disabled = true;
-  g[k].push(scope === 'all' ? { t: text, d: false } : { t: text, d: false, x: true });
+  g[k].push({ t: text, d: false, ...(scope === 'all' ? {} : { x: true }), ...(opt ? { o: true } : {}) });
   let { error } = await db.from('tasks').update({ guide: g, updated_date: todayStr() }).eq('id', id);
   if (!error && scope === 'all') {
     const key = guideKeyOf(t), tpl = guides[key] || { docs: [], steps: [], closing: [] }, row = { title: key, category: tpl.category || t.category || '', kind: tpl.kind || '', docs: [...(tpl.docs || [])], steps: [...(tpl.steps || [])], closing: [...(tpl.closing || [])], updated_by: currentUser.name, updated_at: new Date().toISOString() };
     if (!row[k].includes(text)) row[k].push(text);
+    row.docs = gdSave(row.docs, [...(tpl.opt || []), ...(opt ? [text] : [])]);
     if (k !== 'closing' && row.kind && row.kind !== 'both' && row.kind !== k) row.kind = 'both';
     if (row.kind === 'none' || !row.kind) row.kind = row.docs.length && row.steps.length ? 'both' : row.docs.length ? 'docs' : row.steps.length ? 'steps' : 'both';
     ({ error } = await db.from('procedure_guides').upsert(row, { onConflict: 'title' }));
     if (!error) for (const o of tasks.filter(o => o.id !== id && guideKeyOf(o) === key && isOpen(o) && o.guide && GUIDE_PARTS.some(([p]) => (o.guide[p] || []).length))) {
-      const og = guideOf(o); if (same(og[k])) continue; og[k].push({ t: text, d: false });
+      const og = guideOf(o); if (same(og[k])) continue; og[k].push({ t: text, d: false, ...(opt ? { o: true } : {}) });
       await db.from('tasks').update({ guide: og }).eq('id', o.id);
     }
   }
@@ -12762,8 +12780,8 @@ function examReport(id) {
   const e = t.exam || {}, st = EXAM_STATUSES.find(x => x[0] === e.status), years = examYears(e), g = hasGuides ? guideOf(t) : null;
   const name = `تقرير ${t.title} - ${t.client}${years && years !== '—' ? ' - ' + years.replace(/\s*–\s*/, '-') : ''}`;
   const yesNo = x => x.d ? '<b style="color:#1e7d4f">تم</b>' : '<span style="color:#b03a2e">لم يتم</span>';
-  const part = k => g && g[k].length ? `<h3 style="margin:16px 0 6px;color:#1b2a4e">${Object.fromEntries(GUIDE_PARTS.map(([a, l]) => [a, l]))[k]} (${guideCount(g, k)})</h3>
-    <table><thead><tr><th style="width:40px">م</th><th style="text-align:right">${GUIDE_COL[k]}</th><th style="width:70px">الحالة</th></tr></thead><tbody>${g[k].map((x, i) => `<tr><td>${i + 1}</td><td style="text-align:right">${esc(x.t)}</td><td>${yesNo(x)}</td></tr>`).join('')}</tbody></table>` : '';
+  const part = k => g && g[k].length ? gdGroups(k, g[k]).map(([label, list]) => `<h3 style="margin:16px 0 6px;color:#1b2a4e">${label} (${list.filter(([x]) => x.d).length}/${list.length})</h3>
+    <table><thead><tr><th style="width:40px">م</th><th style="text-align:right">${GUIDE_COL[k]}</th><th style="width:70px">الحالة</th></tr></thead><tbody>${list.map(([x], i) => `<tr><td>${i + 1}</td><td style="text-align:right">${esc(x.t)}</td><td>${yesNo(x)}</td></tr>`).join('')}</tbody></table>`).join('') : '';
   const stages = getTaskStages(t), num = v => Number(v) || 0, exp = stages.reduce((n, x) => n + num(x.expense_amount), 0), fee = stages.reduce((n, x) => n + num(x.fee_amount), 0);
   const stTable = stages.length ? `<h3 style="margin:16px 0 6px;color:#1b2a4e">📋 سجل مراحل الفحص</h3><table><thead><tr><th style="width:40px">م</th><th>التاريخ</th><th style="text-align:right">ما تم</th><th style="text-align:right">المستندات</th><th>المصروفات</th><th>الرسوم</th><th style="text-align:right">ملاحظات</th></tr></thead><tbody>
     ${stages.map((x, i) => `<tr><td>${i + 1}</td><td>${esc(x.date || '—')}</td><td style="text-align:right">${esc(x.action || '')}</td><td style="text-align:right">${esc(x.documents || '')}</td><td>${num(x.expense_amount) ? fmtMoney(x.expense_amount) : '—'}</td><td>${num(x.fee_amount) ? fmtMoney(x.fee_amount) : '—'}</td><td style="text-align:right">${esc(x.notes || '')}</td></tr>`).join('')}
@@ -12786,36 +12804,37 @@ const GUIDE_COL = { docs: 'المستند المطلوب', steps: 'الخطوة 
 const guideKind = title => { const g = guides[title]; if (!g) return ''; if (g.kind) return g.kind; const d = (g.docs || []).length, st = (g.steps || []).length; return d && st ? 'both' : d ? 'docs' : st ? 'steps' : ''; };
 const kindParts = k => k === 'none' || !k ? [] : ['docs', 'steps'].filter(p => k === 'both' || k === p).concat('closing');
 let geDraft = null;
+const geNew = (k, t = '') => k === 'docs' ? { t, o: false } : t, geTxt = x => String(x.t ?? x);      // المستند في المسودة: { الاسم، تكميلي }، والباقي نص
 function openGuideEditor(title, category, taskId = '', intro = '') {
   if (!canEditGuide()) return denied();
   document.getElementById('guideForm')?.remove();
   const g = guides[title] || {};
-  geDraft = { title, category: category || g.category || '', taskId, intro, kind: guideKind(title), docs: [...(g.docs || [])], steps: [...(g.steps || [])], closing: [...(g.closing || [])] };
-  ['docs', 'steps'].forEach(p => { if (kindParts(geDraft.kind).includes(p) && !geDraft[p].length) geDraft[p] = ['']; });
+  geDraft = { title, category: category || g.category || '', taskId, intro, kind: guideKind(title), docs: (g.docs || []).map(t => ({ t, o: gdOpt(title, t) })), steps: [...(g.steps || [])], closing: [...(g.closing || [])] };
+  ['docs', 'steps'].forEach(p => { if (kindParts(geDraft.kind).includes(p) && !geDraft[p].length) geDraft[p] = [geNew(p)]; });
   drawGuideEditor();
 }
 function geSync() {          // اللي اتكتب في الخانات قبل أي إعادة رسم
   if (!geDraft) return;
-  ['docs', 'steps', 'closing'].forEach(k => { const rows = [...document.querySelectorAll(`#guideEdit [data-ge="${k}"]`)]; if (rows.length || document.getElementById('ge_tbl_' + k)) geDraft[k] = rows.map(i => i.value); });
+  ['docs', 'steps', 'closing'].forEach(k => { const rows = [...document.querySelectorAll(`#guideEdit [data-ge="${k}"]`)]; if (rows.length || document.getElementById('ge_tbl_' + k)) geDraft[k] = rows.map((i, n) => k === 'docs' ? { t: i.value, o: !!document.getElementById('geo_' + n)?.value } : i.value); });
 }
 function drawGuideEditor() {
   const d = geDraft, label = Object.fromEntries(GUIDE_PARTS.map(([k, l]) => [k, l]));
   const table = k => `<div style="margin-top:14px"><div style="display:flex;align-items:center;gap:8px;margin-bottom:6px"><b style="flex:1">${label[k]}</b>
       <button type="button" class="btn-ghost btn-sm" onclick="gePaste('${k}')">📋 لصق قائمة</button><button type="button" class="btn-ghost btn-sm" onclick="geAdd('${k}')">＋ إضافة سطر</button></div>
-    <div class="tablewrap" id="ge_tbl_${k}"><table><thead><tr><th style="width:44px">م</th><th>${GUIDE_COL[k]}</th><th style="width:118px"></th></tr></thead><tbody>
-    ${d[k].length ? d[k].map((x, i) => `<tr><td><b>${i + 1}</b></td><td><input data-ge="${k}" maxlength="300" value="${esc(x)}" onkeydown="if(event.key==='Enter'){event.preventDefault();geAdd('${k}',${i})}"></td>
+    <div class="tablewrap" id="ge_tbl_${k}"><table><thead><tr><th style="width:44px">م</th><th style="width:100%">${GUIDE_COL[k]}</th>${k === 'docs' ? '<th style="min-width:124px">النوع</th>' : ''}<th style="width:118px"></th></tr></thead><tbody>
+    ${d[k].length ? d[k].map((x, i) => `<tr><td><b>${i + 1}</b></td><td><input data-ge="${k}" maxlength="300" value="${esc(geTxt(x))}" onkeydown="if(event.key==='Enter'){event.preventDefault();geAdd('${k}',${i})}"></td>${k === 'docs' ? `<td><select id="geo_${i}" aria-label="نوع المستند ${i + 1}"><option value="">إلزامي</option><option value="1" ${x.o ? 'selected' : ''}>تكميلي</option></select></td>` : ''}
       <td style="white-space:nowrap"><button type="button" class="btn-ghost btn-sm" title="لفوق" onclick="geMove('${k}',${i},-1)" ${i ? '' : 'disabled'}>↑</button><button type="button" class="btn-ghost btn-sm" title="لتحت" onclick="geMove('${k}',${i},1)" ${i < d[k].length - 1 ? '' : 'disabled'}>↓</button><button type="button" class="btn-danger btn-sm" title="حذف" onclick="geDel('${k}',${i})">✕</button></td></tr>`).join('')
-      : `<tr><td colspan="3" class="muted">لسه مفيش — دوس «＋ إضافة سطر»</td></tr>`}</tbody></table></div></div>`;
+      : `<tr><td colspan="${k === 'docs' ? 4 : 3}" class="muted">لسه مفيش — دوس «＋ إضافة سطر»</td></tr>`}</tbody></table></div></div>`;
   document.getElementById('guideEdit')?.remove();
   openVModal('guideEdit', `✏️ دليل: ${esc(d.title)}`, `${d.intro ? `<p style="margin-bottom:10px">${esc(d.intro)}</p>` : ''}
     <div class="form-group"><label>أولاً: الإجراء ده له إيه؟</label><div style="display:flex;flex-wrap:wrap;gap:6px">${Object.entries(GUIDE_KINDS).map(([k, l]) =>
       `<button type="button" class="${d.kind === k ? 'btn-primary' : 'btn-ghost'} btn-sm" onclick="geKind('${k}')">${l}</button>`).join('')}</div></div>
     ${!d.kind ? '<p class="muted">اختار نوع الدليل الأول.</p>' : d.kind === 'none' ? '<p class="muted" style="margin-top:8px">الإجراء ده مش هيظهر في الدليل المطبوع، ومش هيطلب دليل في المهام.</p>' : kindParts(d.kind).map(table).join('')}
     <div class="actions" style="margin-top:14px"><button class="btn-success" id="geSave" onclick="saveGuide()" ${d.kind ? '' : 'disabled'}>✓ حفظ الدليل</button></div>
-    <p class="muted" style="margin-top:8px">التعديل بيتطبق على المهام الجديدة. المهام اللي اتعلّم عليها قبل كده بتفضل بنسختها.</p>`, 700);
+    <p class="muted" style="margin-top:8px">التعديل بيتطبق على المهام الجديدة. المهام اللي اتعلّم عليها قبل كده بتفضل بنسختها، إلا نوع المستند (إلزامي أو تكميلي) بيتغيّر فيها كلها.</p>`, 820);
 }
-function geKind(k) { geSync(); geDraft.kind = k; ['docs', 'steps'].forEach(p => { if (kindParts(k).includes(p) && !geDraft[p].length) geDraft[p] = ['']; }); drawGuideEditor(); }
-function geAdd(k, after) { geSync(); geDraft[k].splice(after === undefined ? geDraft[k].length : after + 1, 0, ''); drawGuideEditor(); const rows = document.querySelectorAll(`#guideEdit [data-ge="${k}"]`); rows[after === undefined ? rows.length - 1 : after + 1]?.focus(); }
+function geKind(k) { geSync(); geDraft.kind = k; ['docs', 'steps'].forEach(p => { if (kindParts(k).includes(p) && !geDraft[p].length) geDraft[p] = [geNew(p)]; }); drawGuideEditor(); }
+function geAdd(k, after) { geSync(); geDraft[k].splice(after === undefined ? geDraft[k].length : after + 1, 0, geNew(k)); drawGuideEditor(); const rows = document.querySelectorAll(`#guideEdit [data-ge="${k}"]`); rows[after === undefined ? rows.length - 1 : after + 1]?.focus(); }
 function geDel(k, i) { geSync(); geDraft[k].splice(i, 1); drawGuideEditor(); }
 function geMove(k, i, by) { geSync(); const a = geDraft[k], j = i + by; if (j < 0 || j >= a.length) return; [a[i], a[j]] = [a[j], a[i]]; drawGuideEditor(); }
 function gePaste(k) {
@@ -12826,12 +12845,12 @@ function gePaste(k) {
 function gePasteDo(k) {
   const lines = document.getElementById('gePasteText').value.split(/\r?\n/).map(x => x.replace(/^\s*(?:[-•*]|[0-9٠-٩]+\s*[-.)\/]?)\s*/, '').replace(/\t+/g, ' ').trim()).filter(Boolean);
   document.getElementById('gePasteBox').remove();
-  geDraft[k] = geDraft[k].filter(x => x.trim()).concat(lines); drawGuideEditor();
+  geDraft[k] = geDraft[k].filter(x => geTxt(x).trim()).concat(lines.map(x => { if (k !== 'docs') return x; const [t, o] = gdRead(x); return { t, o }; })); drawGuideEditor();
 }
 async function saveGuide() {
   geSync(); const d = geDraft, parts = kindParts(d.kind);
-  const clean = k => parts.includes(k) ? d[k].map(x => String(x).trim().slice(0, 300)).filter(Boolean).slice(0, 80) : [];
-  const row = { title: d.title, category: d.category, kind: d.kind, docs: clean('docs'), steps: clean('steps'), closing: clean('closing'), updated_by: currentUser.name, updated_at: new Date().toISOString() };
+  const clean = k => parts.includes(k) ? d[k].map(x => geTxt(x).trim().slice(0, 300)).filter(Boolean).slice(0, 80) : [];
+  const row = { title: d.title, category: d.category, kind: d.kind, docs: gdSave(clean('docs'), d.docs.filter(x => x.o).map(x => geTxt(x).trim().slice(0, 300))), steps: clean('steps'), closing: clean('closing'), updated_by: currentUser.name, updated_at: new Date().toISOString() };
   if (d.kind === 'both' && (!row.docs.length || !row.steps.length)) return showToast('اكتب مستند واحد وخطوة واحدة على الأقل، أو غيّر نوع الدليل');
   if ((d.kind === 'docs' && !row.docs.length) || (d.kind === 'steps' && !row.steps.length)) return showToast('اكتب بند واحد على الأقل');
   const b = document.getElementById('geSave'); b.disabled = true;
@@ -12847,7 +12866,7 @@ async function setGuideKind(i, kind, category) {
   const title = guideNames[i], g = guides[title] || {}, parts = kindParts(kind);
   const lost = ['docs', 'steps', 'closing'].filter(k => !parts.includes(k) && (g[k] || []).length);
   if (lost.length && !confirm(`هيتمسح من الدليل: ${lost.map(k => Object.fromEntries(GUIDE_PARTS.map(([a, l]) => [a, l]))[k]).join('، ')}. متأكد؟`)) return navigateTo(currentView);
-  const row = { title, category: category || g.category || '', kind, docs: parts.includes('docs') ? g.docs || [] : [], steps: parts.includes('steps') ? g.steps || [] : [], closing: parts.includes('closing') ? g.closing || [] : [], updated_by: currentUser.name, updated_at: new Date().toISOString() };
+  const row = { title, category: category || g.category || '', kind, docs: parts.includes('docs') ? gdSave(g.docs, g.opt) : [], steps: parts.includes('steps') ? g.steps || [] : [], closing: parts.includes('closing') ? g.closing || [] : [], updated_by: currentUser.name, updated_at: new Date().toISOString() };
   const { error } = await db.from('procedure_guides').upsert(row, { onConflict: 'title' });
   if (error) return showToast(/kind/.test(error.message || '') ? 'نوع الدليل لسه متفعلش — شغّل ملف sql/guides2.sql' : 'خطأ: ' + error.message);
   await fetchGuides(); showToast('تم ✓');
@@ -12875,20 +12894,19 @@ function renderGuides(el) {
     <div class="panel"><p class="muted">حدد الأول نوع دليل كل إجراء. «ليس له دليل» بيخفي الإجراء من الدليل المطبوع ومن المهام. كل مهمة جديدة بتاخد دليل نوعها لوحدها.</p>
       ${cnt('none') ? `<label style="display:flex;gap:8px;align-items:center;margin-top:8px"><input type="checkbox" style="width:auto" ${guideShowNone ? 'checked' : ''} onchange="guideShowNone=this.checked;renderGuides(document.getElementById('mainContent'))"> اعرض الإجراءات اللي ليس لها دليل (${cnt('none')})</label>` : ''}</div>
     ${Object.entries(cats).map(([c, list]) => { const rows = list.filter(n => guideShowNone || guideKind(n) !== 'none'); return rows.length ? `<div class="panel" style="margin-top:14px"><h2>${esc(c)}</h2>${vTable(['الإجراء', 'نوع الدليل', 'المستندات', 'الخطوات', 'مستند الإنهاء', 'الحالة', ''], rows.map(n => { const i = guideNames.indexOf(n);
-      return `<tr><td style="text-align:right"><b>${esc(n)}</b></td><td>${kindCell(n, i, c)}</td><td>${num(n, 'docs')}</td><td>${num(n, 'steps')}</td><td>${num(n, 'closing')}</td><td>${state(n)}</td>
+      return `<tr><td style="text-align:right"><b>${esc(n)}</b></td><td>${kindCell(n, i, c)}</td><td>${num(n, 'docs')}${guides[n] && (guides[n].opt || []).length ? `<div class="muted">${guides[n].docs.length - guides[n].opt.length} إلزامي، ${guides[n].opt.length} تكميلي</div>` : ''}</td><td>${num(n, 'steps')}</td><td>${num(n, 'closing')}</td><td>${state(n)}</td>
         <td style="white-space:nowrap">${ed && guideKind(n) !== 'none' ? `<button class="btn-ghost btn-sm" onclick="openGuideEditor(guideNames[${i}], ${JSON.stringify(c).replace(/"/g, '&quot;')})">✏️ ${guideTpl(n) ? 'تعديل' : 'اكتب'}</button> ` : ''}${guideTpl(n) ? `<button class="btn-ghost btn-sm" onclick="guidesPdf(${i})">⬇ PDF</button> <button class="btn-ghost btn-sm" onclick="guidesExcel(${i})">⬇ Excel</button>` : ''}</td></tr>`; }))}</div>` : ''; }).join('')}`;
 }
 // جدول احترافي لكل جزء: م + البند (ومعاه ☑ لو نسخة مهمة)
 function guidePartTable(k, items, checks) {
-  const head = Object.fromEntries(GUIDE_PARTS.map(([a, l]) => [a, l]))[k];
-  return `<div style="margin:10px 0 4px;font-weight:700;color:#1b2a4e">${head}</div><table><thead><tr><th style="width:42px">م</th><th style="text-align:right">${GUIDE_COL[k]}</th>${checks ? '<th style="width:70px">تم</th>' : ''}</tr></thead><tbody>
-    ${items.map((x, i) => `<tr><td><b>${i + 1}</b></td><td style="text-align:right">${esc(checks ? x.t : x)}</td>${checks ? `<td>${x.d ? '☑' : '☐'}</td>` : ''}</tr>`).join('')}</tbody></table>`;
+  return gdGroups(k, items).map(([head, list]) => `<div style="margin:10px 0 4px;font-weight:700;color:#1b2a4e">${head}</div><table><thead><tr><th style="width:42px">م</th><th style="text-align:right">${GUIDE_COL[k]}</th>${checks ? '<th style="width:70px">تم</th>' : ''}</tr></thead><tbody>
+    ${list.map(([x], i) => `<tr><td><b>${i + 1}</b></td><td style="text-align:right">${esc(x.t)}</td>${checks ? `<td>${x.d ? '☑' : '☐'}</td>` : ''}</tr>`).join('')}</tbody></table>`).join('');
 }
 function guideBlock(title, g, checks, category) {
   const k = guideKind(title);
   return `<div style="page-break-inside:avoid;margin-bottom:22px;border:1px solid #d9d5c8;border-radius:8px;padding:10px 12px">
     <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid #c9a23c;padding-bottom:6px;margin-bottom:4px"><h3 style="margin:0;font-size:16px;color:#1b2a4e">${esc(title)}</h3><span style="font-size:11px;color:#6b6b6b">${esc([category, GUIDE_KINDS[k]].filter(Boolean).join(' — '))}</span></div>
-    ${GUIDE_PARTS.map(([p]) => (g[p] || []).length ? guidePartTable(p, g[p], checks) : '').join('')}</div>`;
+    ${GUIDE_PARTS.map(([p]) => (g[p] || []).length ? guidePartTable(p, checks ? g[p] : g[p].map(x => ({ t: x, o: p === 'docs' && gdOpt(title, x) })), checks) : '').join('')}</div>`;
 }
 const guidePdfHeader = title => `<div class="pdf-header"><div><h1>Hamada Ahmed Ali — ${esc(title)}</h1><div class="sub">ACCOUNTING, AUDITING AND TAXATION</div></div><div class="meta">تاريخ الإصدار: ${cairoToday()}</div></div>`;
 function guideList(i) {
@@ -12910,7 +12928,7 @@ function guidesExcel(i) {
   const wb = XLSX.utils.book_new(), add = (name, head, rows) => { if (!rows.length) return; const ws = XLSX.utils.aoa_to_sheet([head, ...rows]); ws['!cols'] = head.map((h, j) => ({ wch: j === head.length - 1 ? 60 : h === 'م' ? 5 : 24 })); ws['!views'] = [{ RTL: true }]; XLSX.utils.book_append_sheet(wb, ws, name); };
   add('الفهرس', ['م', 'القسم', 'الإجراء', 'نوع الدليل', 'عدد المستندات', 'عدد الخطوات'], list.map((x, j) => [j + 1, x.c, x.n, GUIDE_KINDS[guideKind(x.n)] || '', (x.g.docs || []).length, (x.g.steps || []).length]));
   [['docs', 'المستندات المطلوبة'], ['steps', 'خطوات التنفيذ'], ['closing', 'مستند الإنهاء']].forEach(([k, name]) =>
-    add(name, ['القسم', 'الإجراء', 'م', GUIDE_COL[k]], list.flatMap(x => (x.g[k] || []).map((t, j) => [x.c, x.n, j + 1, t]))));
+    add(name, ['القسم', 'الإجراء', 'م', ...(k === 'docs' ? ['النوع'] : []), GUIDE_COL[k]], list.flatMap(x => (x.g[k] || []).map((t, j) => [x.c, x.n, j + 1, ...(k === 'docs' ? [gdOpt(x.n, t) ? 'تكميلي' : 'إلزامي'] : []), t]))));
   XLSX.writeFile(wb, (i === undefined ? 'دليل الإجراءات' : 'دليل ' + list[0].n).replace(/[\\\/?*:\[\]]/g, ' ') + '.xlsx');
 }
 function taskGuidePdf(id) {
@@ -15821,7 +15839,7 @@ const ecGot = list => [list.filter(x => x.d).length, list.length];
 const ecNoWhy = (list, t) => list.filter(x => !x.d && !String(x.w || '').trim() && !(ecIsNoticeDoc(x.t) && !(t && t.exam && t.exam.notice)));
 function ecPrepDocs(title, method, saved) {
   const had = new Map((saved || []).map(x => [String(x.t).trim(), x])), tpl = ((guides[ecTplKey(title, method)] || {}).docs || []).filter(x => !ecIsNoticeDoc(x));
-  return [...tpl.map(x => ({ ...(had.get(String(x).trim()) || {}), t: x, x: undefined })), ...(saved || []).filter(x => x.x && !tpl.some(y => String(y).trim() === String(x.t).trim()))].map(x => { const o = { ...x }; if (!o.x) delete o.x; return o; });
+  return [...tpl.map(x => ({ ...(had.get(String(x).trim()) || {}), t: x, x: undefined })), ...(saved || []).filter(x => x.x && !tpl.some(y => String(y).trim() === String(x.t).trim()))].map(x => { const o = { ...x }; if (!o.x) { delete o.x; delete o.o; if (gdOpt(ecTplKey(title, method), o.t)) o.o = true; } return o; });
 }
 async function ecCarryDocs(obj, d) {
   if (!hasGuides) return;
@@ -15870,7 +15888,7 @@ function ecDocsMethod(v) { ecD.method = v; ecD.list = ecPrepDocs(ecD.title, v, e
 function ecDocsDraw() {
   const d = ecD, t = d.t, dis = d.ed ? '' : 'disabled', [got, all] = ecGot(d.list), due = t && isOpen(t) ? ecDue(t) : null, keep = document.querySelector('#ecDocsForm .modalbox')?.scrollTop || 0;
   const rows = d.list.map((x, i) => { const s = ecDocSt(x), c = EC_DOC[+s][2];
-    return `<tr><td>${i + 1}</td><td style="text-align:right"><b>${esc(x.t)}</b>${x.x ? ' <span class="pill" style="font-size:11px">مضاف</span>' : ''}</td><td><select ${dis} style="min-width:140px;color:${c};font-weight:700" onchange="ecDocSet(${i},'s',this.value)">${EC_DOC.map(o => `<option value="${o[0]}" ${o[0] === s ? 'selected' : ''}>${o[1]}</option>`).join('')}</select></td>
+    return `<tr><td>${i + 1}</td><td style="text-align:right"><b>${esc(x.t)}</b>${x.x ? ' <span class="pill" style="font-size:11px">مضاف</span>' : ''}${gdTag(x)}</td><td><select ${dis} style="min-width:140px;color:${c};font-weight:700" onchange="ecDocSet(${i},'s',this.value)">${EC_DOC.map(o => `<option value="${o[0]}" ${o[0] === s ? 'selected' : ''}>${o[1]}</option>`).join('')}</select></td>
       <td>${s === '0' ? '—' : `<input type="date" ${dis} value="${esc((x.d ? x.g : x.q) || '')}" onchange="ecDocSet(${i},'date',this.value)">`}</td><td>${x.d ? '—' : `<input ${dis} maxlength="200" value="${esc(x.w || '')}" placeholder="لو مش هيتوفر" oninput="ecDocSet(${i},'w',this.value)">`}</td></tr>`; });
   const head = t ? `<b>${esc(t.client)} — ${esc(tName(t))}</b><div class="muted">${taskHtml(t, 3)}</div><div class="muted">${esc(ecTaxName(t))} · ${esc(examYears(t.exam || {}))} · ${esc(getProcedureNo(t))}</div>` : `<b>${esc(d.c.name)} — ${esc(d.r.tax.label)}</b><div class="muted">السنوات المطلوبة: ${esc(rxLabel(d.c, d.r.tax, d.r.ys))}</div>`;
   const est = !t && ['estimated', 'taysir', 'regular'].filter(m => guides[d.title + ' - ' + EXAM_VARIANT[m]]);
@@ -15908,7 +15926,7 @@ async function ecPrepSave(act) {
   const d = ecD; if (ecBusy) return; if (!tpmOk(d.c.id, 'req', 2)) return denied();
   if (act === 'review' && ecNoWhy(d.list).length) return showToast(`فيه ${ecNoWhy(d.list).length} مستند لسه ما استلمناهوش. اكتب سبب النقص أو استلمه الأول`);
   if (act === 'back' && !d.note.trim()) return showToast('اكتب سبب الإرجاع');
-  const docs = d.list.filter(x => x.d || x.q || x.x || String(x.w || '').trim()), same = JSON.stringify(docs) === JSON.stringify(d.p.docs || []) && d.method === (d.p.method || '');
+  const docs = d.list.filter(x => x.d || x.q || x.x || String(x.w || '').trim()).map(x => { if (x.x) return x; const { o, ...y } = x; return y; }), same = JSON.stringify(docs) === JSON.stringify(d.p.docs || []) && d.method === (d.p.method || '');
   if (act === 'docs' && d.stage === 'ready') { if (same) return document.getElementById('ecDocsForm')?.remove(); if (!confirm('الملف معتمد. لو حفظت التعديل هيرجع «تجهيز مستندات» ويحتاج اعتماد المراجع تاني. تكمّل؟')) return; }
   const stage = act === 'back' ? 'docs' : act, row = { id: rxId(d.c, d.r.tax), client_id: String(d.c.id), client_name: d.c.name, tax: d.r.tax.key, stage, stage_to: d.r.ys[d.r.ys.length - 1], updated_by: currentUser.name };
   if (act === 'docs' || act === 'review') Object.assign(row, { docs, method: d.method });
@@ -15992,7 +16010,7 @@ function ecWsDraw() {
   openVModal('ecWsForm', '📋 ورقة عمل الفحص', `
     ${H(0)}${voucherMeta(ecInfo(t))}<div class="formgrid"><div class="form-group"><label>المأمورية *</label>${txt('office', w.office)}</div><div class="form-group"><label>المأمور الفاحص *</label>${txt('examiner', w.examiner)}</div></div>
     ${H(1)}<p><b style="color:#187A4C">استلمنا ${got} من ${all}</b> <span class="muted">· 📘 من دليل الإجراءات${t.exam.sent && t.exam.sent.date ? ' · اتقدمت للمأمورية ' + esc(t.exam.sent.date) : ''}</span></p>
-      ${miss.length ? vTable(['المستند الناقص', 'سبب النقص *'], miss.map(([d, i]) => `<tr><td style="text-align:right">${esc(d.t)}</td><td><input data-doc="${i}" maxlength="200" value="${esc(d.w || '')}"></td></tr>`), '') + '<p class="muted" style="margin-top:6px">لو استلمت المستند، علّم عليه من زرار «📂 المستندات» على المهمة.</p>' : ''}
+      ${miss.length ? vTable(['المستند الناقص', 'سبب النقص *'], miss.map(([d, i]) => `<tr><td style="text-align:right">${esc(d.t)}${gdTag(d)}</td><td><input data-doc="${i}" maxlength="200" value="${esc(d.w || '')}"></td></tr>`), '') + '<p class="muted" style="margin-top:6px">لو استلمت المستند، علّم عليه من زرار «📂 المستندات» على المهمة.</p>' : ''}
     ${H(2)}${x.ys.map(year).join('')}
     ${H(3)}${w.points.length ? vTable(['النقطة', 'رأي الفاحص', 'ردّ المكتب *', 'اللي انتهت إليه *', ''], w.points.map((p, i) => `<tr>${['p', 'ex', 're', 'res'].map(k => `<td><textarea data-w="points.${i}.${k}" maxlength="1000" style="min-width:150px;min-height:56px">${esc(p[k] || '')}</textarea></td>`).join('')}<td><button type="button" class="btn-ghost btn-sm" aria-label="حذف النقطة" onclick="ecWsAct('unpt',${i})">✕</button></td></tr>`), '') : `<label style="display:flex;gap:8px;align-items:center;margin-bottom:8px"><input type="checkbox" style="width:auto" data-w="nopts" ${w.nopts ? 'checked' : ''}> مفيش نقاط خلاف</label>`}
       <button type="button" class="btn-ghost btn-sm" style="margin-top:8px" onclick="ecWsAct('pt')">＋ نقطة خلاف</button>
@@ -16031,7 +16049,7 @@ function ecYearsTable(t) {
 function ecWsPreview(id) {
   const t = tasks.find(x => x.id === id), w = t && t.exam && t.exam.ws; if (!w) return; const x = ecCtx(t), g = (hasGuides && guideOf(t)) || { docs: [] }, [a, b] = ecGot(g.docs), R = v => `<td style="text-align:right">${esc(v || '—')}</td>`, stages = getTaskStages(t);
   const html = ecHead(t, 'ورقة عمل الفحص') + ecH('أولاً: بيانات الفحص') + voucherMeta([...ecInfo(t), ['المأمورية', w.office], ['المأمور الفاحص', w.examiner]])
-    + ecH(`ثانياً: المستندات، استلمنا ${a} من ${b}`) + vTable(['م', 'المستند', 'الحالة', 'التاريخ', 'سبب النقص'], g.docs.map((d, i) => `<tr><td>${i + 1}</td>${R(d.t)}<td>${EC_DOC[+ecDocSt(d)][1]}</td><td>${esc((d.d ? d.g : d.q) || '—')}</td>${R(d.d ? '' : d.w)}</tr>`), 'مفيش قائمة مستندات')
+    + ecH(`ثانياً: المستندات، استلمنا ${a} من ${b}`) + vTable(['م', 'المستند', 'الحالة', 'التاريخ', 'سبب النقص'], g.docs.map((d, i) => `<tr><td>${i + 1}</td>${R(d.t + (d.o ? ' (تكميلي)' : ''))}<td>${EC_DOC[+ecDocSt(d)][1]}</td><td>${esc((d.d ? d.g : d.q) || '—')}</td>${R(d.d ? '' : d.w)}</tr>`), 'مفيش قائمة مستندات')
     + ecH('ثالثاً: مقارنة الإقرار بالفحص') + x.ys.map(y => { const o = (w.y || {})[y] || { rows: [] }; return `<p style="margin:8px 0 4px"><b>سنة ${esc(x.lab(y))}</b></p>` + vTable(['البند', 'حسب الإقرار', 'حسب الفاحص', 'الفرق', 'سبب الفرق / السند'], [...(o.rows || []).map(r => `<tr>${R(r.b)}<td>${ecFmt(ecNum(r.dec))}</td><td>${ecFmt(ecNum(r.ex))}</td><td>${ecFmt(ecDiff(r))}</td>${R(r.why)}</tr>`), `<tr style="background:#f3f0ea;font-weight:700"><td style="text-align:right">الضريبة المستحقة</td><td>${ecFmt(ecNum(o.dec))}</td><td>${ecFmt(ecNum(o.ex))}</td><td>${ecFmt(ecDiff(o))}</td>${R(o.why)}</tr>`], ''); }).join('')
     + ecH('رابعاً: نقاط الخلاف وردّ المكتب') + vTable(['النقطة', 'رأي الفاحص', 'ردّ المكتب', 'اللي انتهت إليه'], (w.points || []).map(p => `<tr>${R(p.p)}${R(p.ex)}${R(p.re)}${R(p.res)}</tr>`), 'مفيش نقاط خلاف')
     + ecH('خامساً: الجلسات والمحاضر') + vTable(['التاريخ', 'ما تم', 'المستندات'], stages.map(s => `<tr><td>${esc(s.date || '—')}</td>${R(s.action)}${R(s.documents)}</tr>`), 'الفحص تم من غير جلسات')
