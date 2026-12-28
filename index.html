@@ -1541,6 +1541,7 @@ td,.stat .num{font-variant-numeric:tabular-nums}
 .ms-ib.go{background:var(--accent);color:var(--on-accent);border:0}.ms-ib:disabled{opacity:.5}
 .ms-pk{position:absolute;bottom:76px;right:14px;width:min(430px,calc(100% - 28px));max-height:min(420px,calc(100% - 90px));display:flex;flex-direction:column;background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:var(--sh-lg);padding:14px;z-index:5}
 .ms-pk h3{margin:0 0 9px;font-size:15.5px;color:var(--strong);display:flex;justify-content:space-between;align-items:center}.ms-pk input{width:100%;margin-bottom:8px}.ms-pk>div{overflow:auto;min-height:0}
+.pc-note{display:flex;gap:12px;align-items:flex-start;text-align:right;max-width:520px;margin:0 auto 18px;padding:14px 16px;border:1px solid var(--line);border-radius:10px;background:var(--bg);line-height:1.8}.pc-note:last-child{margin-bottom:0}.pc-note svg{flex:none;margin-top:3px}.pc-note b{display:block;color:var(--strong)}
 #msPop{position:fixed;left:28px;bottom:28px;width:min(350px,calc(100vw - 24px));background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:var(--sh-lg);padding:0 16px 14px;z-index:95;overflow:hidden}
 #msPop .h{display:flex;align-items:center;gap:8px;margin:0 -16px 12px;padding:8px 16px;background:var(--accent);color:var(--on-accent)}#msPop .h{cursor:pointer}#msPop .h b{color:inherit;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#msPop .h i{display:none;font-style:normal}#msPop.min{padding-bottom:0;width:min(320px,calc(100vw - 24px))}#msPop.min .h{margin-bottom:0}#msPop.min .h i{display:inline}#msPop.min>:not(.h){display:none}body:has(#msPop) .main:not(:has(>.ms)){padding-bottom:120px}#msPop .h button{border:0;background:none;color:inherit;font-size:15px;cursor:pointer;padding:4px 6px}
 .ms-tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 16px 10px;font-size:12.5px}
@@ -9037,6 +9038,11 @@ let attMode = 'day', attDate = '', attMonth = '', attRows = [], workHours = { st
 // الحضور على مرحلتين (sql/attendance-mission.sql): attMis = الأعمدة الجديدة موجودة؟
 let attMis = null, attEditEnt = false;
 async function fetchAttMis() { if (attMis !== null) return attMis; const r = await db.from('hr_attendance_log').select('is_mission').limit(1); attMis = !r.error; return attMis; }
+// حضور وانصراف المكتب من الكمبيوتر بس (sql/punch-pc.sql). السيرفر كمان بيرفض. الشرط التاني عشان «عرض نسخة الكمبيوتر» على الموبايل
+let punchPc = false;
+async function fetchPunchPc() { const r = await db.rpc('punch_pc'); punchPc = !r.error && !!(r.data && r.data.on); }
+const onPhone = () => /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && (/Macintosh/.test(navigator.userAgent) || (/Linux/.test(navigator.userAgent) && matchMedia('(pointer: coarse)').matches)));
+const punchPcNote = (title, sub) => `<div class="pc-note"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H4zM2 20h20M9 16v4M15 16v4"/></svg><div><b>${title}</b><span class="muted">${sub}</span></div></div>`;
 const attMisTxt = r => r && r.is_mission ? `مأمورية${r.mission_entity ? ': ' + r.mission_entity : ''}${r.office_in ? ' · وصول المكتب ' + hm(r.office_in) : r.check_out ? ' · ما رجعش المكتب' : ''}` : '';
 const hm = t => String(t || '').slice(0, 5), toMin = t => { const m = /^(\d{1,2}):(\d{2})/.exec(t || ''); return m ? +m[1] * 60 + +m[2] : null; };
 const monthEnd = m => new Date(Date.UTC(+m.slice(0, 4), +m.slice(5, 7), 0)).toISOString().slice(0, 10);
@@ -9132,8 +9138,8 @@ function openWorkHours() {
   openVModal('whForm', '⚙ مواعيد العمل', `<div class="grid2"><div class="form-group"><label>بداية العمل</label><input type="time" id="whS" value="${hm(workHours.start)}"></div><div class="form-group"><label>نهاية العمل</label><input type="time" id="whE" value="${hm(workHours.end)}"></div></div>
     <div class="form-group"><label>فترة السماح (دقيقة)</label><input type="number" min="0" id="whG" value="${esc(workHours.grace)}"></div>
     <div class="form-group"><label for="whU">مدة دخول المكتب وفتح الجهاز والبرنامج (دقيقة)</label><input type="number" min="0" max="60" id="whU" value="${esc(workHours.setup ?? 5)}"><small class="muted">بتتشال من وقت تسجيل الحضور قبل حساب التأخير</small></div>
-    ${isGM() ? '<label id="whMustL" style="display:none;align-items:center;gap:8px;margin:0 0 14px;line-height:1.8"><input type="checkbox" id="whMust" style="width:auto"> الحضور إلزامي: الموظف مايستخدمش البرنامج غير بعد ما يسجّل حضوره</label><label id="whOutL" style="display:none;align-items:center;gap:8px;margin:0 0 14px;line-height:1.8"><input type="checkbox" id="whOut" style="width:auto"> المهام تتقفل على الموظف بعد ما يسجّل انصرافه</label>' : ''}<button class="btn-primary" onclick="saveWorkHours()">حفظ</button>`, 420);
-  if (isGM()) [['att_required', 'whMust'], ['task_lock', 'whOut']].forEach(([key, id]) => db.from('hr_settings').select('value').eq('key', key).maybeSingle().then(({ data }) => {
+    ${isGM() ? '<label id="whMustL" style="display:none;align-items:center;gap:8px;margin:0 0 14px;line-height:1.8"><input type="checkbox" id="whMust" style="width:auto"> الحضور إلزامي: الموظف مايستخدمش البرنامج غير بعد ما يسجّل حضوره</label><label id="whOutL" style="display:none;align-items:center;gap:8px;margin:0 0 14px;line-height:1.8"><input type="checkbox" id="whOut" style="width:auto"> المهام تتقفل على الموظف بعد ما يسجّل انصرافه</label><label id="whPcL" style="display:none;align-items:center;gap:8px;margin:0 0 14px;line-height:1.8"><input type="checkbox" id="whPc" style="width:auto"> حضور وانصراف المكتب من الكمبيوتر بس: الموبايل للمأموريات</label>' : ''}<button class="btn-primary" onclick="saveWorkHours()">حفظ</button>`, 420);
+  if (isGM()) [['att_required', 'whMust'], ['task_lock', 'whOut'], ['punch_pc', 'whPc']].forEach(([key, id]) => db.from('hr_settings').select('value').eq('key', key).maybeSingle().then(({ data }) => {
     const c = document.getElementById(id); if (!c || !data || !data.value) return;
     c.checked = !!data.value.on; c.dataset.was = c.checked ? '1' : ''; document.getElementById(id + 'L').style.display = 'flex';
   }));
@@ -9142,7 +9148,7 @@ async function saveWorkHours() {
   const value = { start: document.getElementById('whS').value, end: document.getElementById('whE').value, grace: Math.max(0, parseInt(document.getElementById('whG').value) || 0), setup: Math.min(60, Math.max(0, parseInt(document.getElementById('whU').value) || 0)) };
   if (!value.start || !value.end) return showToast('اكتب المواعيد');
   const { error } = await db.from('hr_settings').update({ value }).eq('key', 'work'); if (error) return showToast('خطأ: ' + error.message);
-  for (const [id, fn] of [['whMust', 'att_required_set'], ['whOut', 'task_lock_set']]) {
+  for (const [id, fn] of [['whMust', 'att_required_set'], ['whOut', 'task_lock_set'], ['whPc', 'punch_pc_set']]) {
     const c = document.getElementById(id);
     if (c && c.dataset.was !== undefined && c.checked !== !!c.dataset.was) { const r = await db.rpc(fn, { p_on: c.checked }); if (r.error) return showToast('خطأ: ' + r.error.message); }
   }
@@ -9181,7 +9187,8 @@ async function saveMyBackfill(btn) {
 }
 function myBackfillPanel() {
   if (!backfill.open || isActing()) return '';
-  const max = backfill.to < cairoToday() ? backfill.to : cairoToday();
+  const last = punchPc && !isGM() && onPhone() ? new Date(Date.parse(cairoToday()) - 864e5).toISOString().slice(0, 10) : cairoToday();      // من الموبايل: أيام فاتت بس، مش النهارده
+  const max = backfill.to < last ? backfill.to : last; if (max < backfill.from) return '';
   return `<div class="panel" style="margin-top:14px;border-right:4px solid var(--gold)"><h2 style="margin:0 0 6px">⏪ تسجيل أيام فاتت</h2><p class="muted">مسموح تسجّل حضورك وانصرافك من ${esc(backfill.from)} إلى ${esc(max)}. اليوم المتسجّل قبل كده ما يتغيّرش، واليوم اللي سجّلته هنا تقدر تعدّله بتسجيله تاني.</p>
     <div class="formgrid"><div class="form-group"><label>التاريخ *</label><input type="date" id="mbDate" min="${esc(backfill.from)}" max="${esc(max)}"></div>
       <div class="form-group"><label>الحضور *</label><input type="time" id="mbIn" value="${hm(workHours.start)}"></div><div class="form-group"><label>الانصراف *</label><input type="time" id="mbOut" value="${hm(workHours.end)}"></div>
@@ -9191,26 +9198,28 @@ function myBackfillPanel() {
     <div class="actions"><button class="btn-success" onclick="saveMyBackfill(this)">✓ تسجيل اليوم</button></div></div>`;
 }
 async function renderMyAttendance(el) {
-  const today = cairoToday(); attMonth = attMonth || today.slice(0, 7); await Promise.all([fetchWorkHours(), fetchBackfill(), fetchAttMis()]);
+  const today = cairoToday(); attMonth = attMonth || today.slice(0, 7); await Promise.all([fetchWorkHours(), fetchBackfill(), fetchAttMis(), fetchPunchPc()]);
   const rows = await fetchAttendance(attMonth + '-01', monthEnd(attMonth), currentUser.id), t = (await fetchAttendance(today, today, currentUser.id))[0], acting = isActing();
   const mis = !!(t && t.is_mission), open = t && t.status === 'present' && !t.check_out, entBox = open && mis && (!t.mission_entity || attEditEnt);
+  const noPc = punchPc && !isGM() && onPhone(), away = mis && !t.office_in;      // away = في مأمورية ولسه ما وصلش المكتب
   const big = 'style="padding:14px 34px;font-size:17px"', ents = [...new Set(rows.map(r => r.mission_entity).filter(Boolean))];
   const st = !t ? 'لم تسجّل حضورك اليوم' : t.status !== 'present' ? `اليوم: <b>${ATT_STATUS[t.status]}</b>`
     : (mis ? `🚗 حضور مأمورية: <b>${hm(t.check_in)}</b>${t.mission_entity ? ` — ${esc(t.mission_entity)}` : ''}${t.office_in ? `<br>🏢 وصول المكتب: <b>${hm(t.office_in)}</b>` : ''}` : `🏢 الحضور: <b>${hm(t.check_in)}</b>`) + (t.check_out ? `${mis ? '<br>' : ' · '}الانصراف: <b>${hm(t.check_out)}</b>` : '');
   const row = x => `<div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap">${x}</div>`;
   const act = acting ? '<p class="muted">تسجيل الحضور من حساب الموظف نفسه فقط</p>'
-    : !t ? row(`<button class="btn-success" ${big} onclick="punch('in',this)">🏢 حضور مكتب</button>${attMis && !susHas('missions') ? `<button class="btn-primary" ${big} onclick="punchMission(this)">🚗 حضور مأمورية</button>` : ''}`)
+    : !t ? (noPc ? punchPcNote('حضور المكتب من كمبيوتر المكتب بس', `افتح البرنامج من جهازك في المكتب وسجّل حضورك منه.${attMis && !susHas('missions') ? ' لو إنت في مأمورية سجّلها من هنا.' : ''}`) : '') + row(`${noPc ? '' : `<button class="btn-success" ${big} onclick="punch('in',this)">🏢 حضور مكتب</button>`}${attMis && !susHas('missions') ? `<button class="btn-primary" ${big} onclick="punchMission(this)">🚗 حضور مأمورية</button>` : ''}`)
       + (attMis && reg && !susHas('missions') ? `<p class="muted" style="margin-top:14px">المأمورية: سجّل الحضور لما توصل الجهة. بعد ${outHm(workHours.start)} يتحسب تأخير.</p>` : '')
       + (regReady() && !isGM() ? `<div class="rg-pm"><button class="btn-ghost" onclick="navigateTo('my-perm')">دخول لعمل إذن</button><p class="muted">لطلب إذن تأخير أو غياب فقط، ولا يُحسب حضوراً.</p></div>` : '')
     : !open ? ''
     : entBox ? `<div style="display:flex;gap:10px;justify-content:center;align-items:flex-end;flex-wrap:wrap;background:#eef4fb;border:1px dashed var(--blue-pill);border-radius:10px;padding:12px;max-width:620px;margin:0 auto">
         <div class="form-group" style="flex:1 1 240px;margin:0;text-align:right"><label>🚗 مكان الجهة *</label><input id="myEnt" list="myEntL" maxlength="200" value="${esc(t.mission_entity || '')}" placeholder="مثلاً: مأمورية ضرائب شبرا الخيمة"><datalist id="myEntL">${ents.map(e => `<option value="${esc(e)}">`).join('')}</datalist></div>
         <button class="btn-primary" onclick="saveMissionEntity(this)">✓ حفظ الجهة</button>${t.mission_entity ? `<button class="btn-ghost" onclick="attEditEnt=false;navigateTo('my-attendance')">إلغاء</button>` : ''}</div>`
-    : row(`${mis && !t.office_in ? `<button class="btn-success" ${big} onclick="punchOffice(this)">🏢 تسجيل حضور المكتب</button>` : ''}<button class="btn-primary" ${big} onclick="punch('out',this)">تسجيل انصراف</button>`)
+    : (!noPc ? '' : away ? punchPcNote('وصلت المكتب؟ سجّل وصولك من الكمبيوتر', 'لو مش راجع المكتب النهارده، سجّل انصرافك من هنا عادي.') : punchPcNote('انصراف المكتب من كمبيوتر المكتب بس', 'سجّل انصرافك من جهازك قبل ما تمشي من المكتب.'))
+      + row(`${away && !noPc ? `<button class="btn-success" ${big} onclick="punchOffice(this)">🏢 تسجيل حضور المكتب</button>` : ''}${noPc && !away ? '' : `<button class="btn-primary" ${big} onclick="punch('out',this)">تسجيل انصراف</button>`}`)
       + (mis ? `<p style="margin-top:8px"><button class="btn-ghost btn-sm" onclick="attEditEnt=true;navigateTo('my-attendance')">✏️ تعديل مكان الجهة</button></p>` : '');
   el.innerHTML = `<div class="section-title"><span class="accent">🕘</span> حضوري وانصرافي</div>${hrNotice()}${attLockBox()}
     <div class="panel" style="text-align:center"><p class="muted">${today} · مواعيد العمل ${hm(workHours.start)} – ${hm(workHours.end)}</p>
-      <p style="margin:12px 0;font-size:16px;line-height:1.9">${st}</p>${mis && open && !t.office_in && !entBox ? `<p class="muted" style="margin:-6px 0 10px">${hwOn() ? 'لما توصل المكتب اضغط «تسجيل حضور المكتب». أول ساعة بعدها التسجيل مفتوح، وبعد كده ساعة بساعة.' : 'لما توصل المكتب اضغط «تسجيل حضور المكتب»'}</p>` : ''}
+      <p style="margin:12px 0;font-size:16px;line-height:1.9">${st}</p>${mis && open && !t.office_in && !entBox && !noPc ? `<p class="muted" style="margin:-6px 0 10px">${hwOn() ? 'لما توصل المكتب اضغط «تسجيل حضور المكتب». أول ساعة بعدها التسجيل مفتوح، وبعد كده ساعة بساعة.' : 'لما توصل المكتب اضغط «تسجيل حضور المكتب»'}</p>` : ''}
       ${act}</div>
     ${myBackfillPanel()}
     <div class="panel" style="margin-top:14px"><div style="display:flex;align-items:center;gap:10px;margin-bottom:12px"><h2 style="margin:0">سجل الشهر</h2><input type="month" value="${attMonth}" style="width:auto;margin-right:auto" onchange="attMonth=this.value;navigateTo('my-attendance')"></div>
@@ -13918,6 +13927,7 @@ const SQL_CHECKS = [
   ['secret-log.sql', 'سجل إظهار ونسخ الباسوردات', ['tbl:secret_views', 'fn:log_secret_view']],
   ['trash-audit.sql', 'سلة المحذوفات وسجل التعديلات', ['tbl:trash_rows', 'tbl:audit_log', 'trg:trash_keep', 'trg:audit_money', 'fn:trash_restore']],
   ['att-required.sql', 'الحضور إلزامي قبل الاستخدام', ['fn:att_gate', 'fn:att_required_set', 'trg:a_att_need']],
+  ['punch-pc.sql', 'حضور وانصراف المكتب من الكمبيوتر بس', ['fn:punch_pc', 'fn:punch_pc_set', 'trg:a_0_pc_row']],
   ['messages.sql', 'الرسائل', ['tbl:msg_messages', 'tbl:msg_files', 'tbl:msg_people', 'fn:msg_list', 'fn:msg_send', 'fn:msg_find']],
   ['suspension.sql', 'إيقاف الموظفين', ['tbl:hr_suspensions', 'fn:sus_mine', 'fn:sus_set', 'col:hr_payslips.sus_days', 'trg:a_0_sus', 'trg:a_0_sus_row']],
   ['hourly-log.sql', 'تسجيل الشغل كل ساعة', ['fn:hw_state', 'fn:stage_add', 'trg:tasks_guard_stages', 'trg:daily_guard_hour']],

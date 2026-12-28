@@ -80,6 +80,7 @@
     if (name === 'task_try') return { data: { ...JSON.parse(localStorage.getItem('__mock_out') || '{}'), at }, error: null };
     if (name === 'task_tries_list') return { data: JSON.parse(localStorage.getItem('__mock_tries') || '[]'), error: null };
     if (name === 'hr_punch') { localStorage.setItem('__mock_gate', '{"req":true,"ok":true}'); return { data: { check_in: '10:00' }, error: null }; }
+    if (name === 'punch_pc') { const p = localStorage.getItem('__mock_pc'); return p ? { data: { on: p === '1' }, error: null } : { data: null, error: { message: 'Could not find the function' } }; }
     if (name === 'sus_mine') return { data: JSON.parse(localStorage.getItem('__mock_sus') || 'null'), error: null };
     if (name === 'sus_list') return { data: JSON.parse(localStorage.getItem('__mock_sus_list') || '[]'), error: null };
     if (name === 'sus_lift') { localStorage.setItem('__mock_sus_list', '[]'); return { data: null, error: null }; }
