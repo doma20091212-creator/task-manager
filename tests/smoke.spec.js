@@ -2031,3 +2031,32 @@ test('«عرض نسخة الكمبيوتر» على الموبايل بيتحس�
   expect(await at('Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) Version/17.0 Safari/605.1.15', 0, false)).toBe(false);
   expect(await at('Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/130.0.0.0 Safari/537.36', 10, true)).toBe(false);
 });
+
+test('تغيير باسورد الموظف: للمدير العام بس، ومش لحسابه هو', async ({ page }) => {
+  const errors = await openApp(page, 'gm');
+  await page.evaluate(() => { hrTab = 'hr-employees'; navigateTo('hr'); });
+  const btn = page.getByRole('button', { name: /تغيير الباسورد/ });
+  await expect(btn).toHaveCount(1);
+  await btn.click();
+  await page.evaluate(() => { window.__upd = []; const f = db.from.bind(db); db.from = t => { const b = f(t); return t !== 'app_users' ? b : new Proxy(b, { get: (o, k) => k === 'update' ? v => { window.__upd.push(v); return o; } : o[k] }); }; });
+  await page.locator('#empPassIn').fill('12345');
+  await page.getByRole('button', { name: /حفظ الباسورد/ }).click();
+  expect(await page.evaluate(() => window.__upd)).toEqual([]);
+  await page.locator('#empPassIn').fill('new-pass-1');
+  await page.getByRole('button', { name: /حفظ الباسورد/ }).click();
+  await expect(page.locator('#empPassM')).toHaveCount(0);
+  expect(await page.evaluate(() => window.__upd)).toEqual([{ password: 'new-pass-1' }]);
+  expect(errors).toEqual([]);
+});
+
+test('الموظف يغيّر باسورده هو بس', async ({ page }) => {
+  await openApp(page, 'worker');
+  await page.evaluate(() => empPassOpen('u-gm'));
+  await expect(page.locator('#empPassM')).toHaveCount(0);
+  // باسورده هو بس، من الإعدادات وبالباسورد الحالي
+  await page.evaluate(() => { window.__rpc = []; const f = db.rpc.bind(db); db.rpc = (n, a) => { if (n !== 'app_change_password') return f(n, a); window.__rpc.push(a); return Promise.resolve({ data: true, error: null }); }; navigateTo('settings'); });
+  await page.locator('#oldPass').fill('old-pass');
+  await page.locator('#newPass').fill('new-pass-1');
+  await page.getByRole('button', { name: 'تحديث كلمة المرور' }).click();
+  await expect.poll(() => page.evaluate(() => window.__rpc)).toEqual([{ p_old: 'old-pass', p_new: 'new-pass-1' }]);
+});
