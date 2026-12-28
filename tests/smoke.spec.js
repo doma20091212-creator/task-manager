@@ -1981,3 +1981,53 @@ test('القفل بالبصمة: الموظف مابيقفلش عنده ومش �
   await page.clock.runFor(10 * 60000); await locked(page).toBeHidden(); await expect(page.locator('#umLock')).toBeHidden();
   await page.evaluate(() => navigateTo('settings')); await expect(page.locator('#lkPanel')).toHaveCount(0);
 });
+
+// حضور وانصراف المكتب من الكمبيوتر بس (sql/punch-pc.sql)
+const PHONE = 'Mozilla/5.0 (Linux; Android 14; SM-A546E) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Mobile Safari/537.36';
+async function openPunch(page, row, on = '1', role = 'worker') {
+  await page.addInitScript(([row, on]) => {
+    const d = new Date().toLocaleDateString('en-CA', { timeZone: 'Africa/Cairo' });
+    localStorage.setItem('__mock_pc', on);
+    localStorage.setItem('__mock_tables', JSON.stringify({ hr_attendance_log: row ? [{ id: 'a', employee_id: 'u-w1', work_date: d, status: 'present', check_in: '10:00', ...row }] : [] }));
+  }, [row, on]);
+  const errors = await openApp(page, role);
+  await page.evaluate(() => navigateTo('my-attendance'));
+  await expect(page.locator('#mainContent')).toContainText('سجل الشهر');
+  const n = async t => page.locator('#mainContent').getByRole('button', { name: t }).count();
+  const seen = { in: await n('حضور مكتب'), mission: await n('حضور مأمورية'), office: await n('تسجيل حضور المكتب'), out: await n('تسجيل انصراف') };
+  expect(errors).toEqual([]);
+  return seen;
+}
+test.describe('حضور المكتب من الموبايل', () => {
+  test.use({ userAgent: PHONE, viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+  const home = { is_mission: true, mission_entity: 'مأمورية ضرائب' };
+  test('قبل الحضور: المأمورية بس', async ({ page }) => {
+    expect(await openPunch(page, null)).toEqual({ in: 0, mission: 1, office: 0, out: 0 });
+    await expect(page.locator('.pc-note')).toContainText('حضور المكتب من كمبيوتر المكتب بس');
+  });
+  test('في المأمورية: الانصراف مفتوح ووصول المكتب مقفول', async ({ page }) => { expect(await openPunch(page, home)).toEqual({ in: 0, mission: 0, office: 0, out: 1 }); });
+  test('رجع المكتب من المأمورية: الانصراف مقفول', async ({ page }) => { expect(await openPunch(page, { ...home, office_in: '13:00' })).toEqual({ in: 0, mission: 0, office: 0, out: 0 }); });
+  test('حضور مكتب: الانصراف مقفول', async ({ page }) => {
+    expect(await openPunch(page, {})).toEqual({ in: 0, mission: 0, office: 0, out: 0 });
+    await expect(page.locator('.pc-note')).toContainText('انصراف المكتب من كمبيوتر المكتب بس');
+  });
+  test('القفل مطفي: زي الأول', async ({ page }) => { expect(await openPunch(page, null, '0')).toEqual({ in: 1, mission: 1, office: 0, out: 0 }); });
+  test('المدير العام مش متأثر', async ({ page }) => { expect(await openPunch(page, null, '1', 'gm')).toEqual({ in: 1, mission: 1, office: 0, out: 0 }); });
+});
+test('حضور المكتب من الكمبيوتر: مفيش تغيير', async ({ page }) => {
+  expect(await openPunch(page, null)).toEqual({ in: 1, mission: 1, office: 0, out: 0 });
+});
+test('انصراف المكتب من الكمبيوتر: مفيش تغيير', async ({ page }) => {
+  expect(await openPunch(page, {})).toEqual({ in: 0, mission: 0, office: 0, out: 1 });
+});
+test('«عرض نسخة الكمبيوتر» على الموبايل بيتحسب موبايل، واللابتوب اللي بيشتغل باللمس لأ', async ({ page }) => {
+  await openApp(page, 'worker');
+  const at = (ua, t, coarse) => page.evaluate(([ua, t, c]) => {
+    Object.defineProperty(navigator, 'userAgent', { value: ua, configurable: true }); Object.defineProperty(navigator, 'maxTouchPoints', { value: t, configurable: true });
+    window.matchMedia = () => ({ matches: c }); return onPhone();
+  }, [ua, t, coarse]);
+  expect(await at('Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) Version/17.0 Safari/605.1.15', 5, true)).toBe(true);
+  expect(await at('Mozilla/5.0 (X11; Linux x86_64) Chrome/130.0.0.0 Safari/537.36', 5, true)).toBe(true);
+  expect(await at('Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) Version/17.0 Safari/605.1.15', 0, false)).toBe(false);
+  expect(await at('Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/130.0.0.0 Safari/537.36', 10, true)).toBe(false);
+});

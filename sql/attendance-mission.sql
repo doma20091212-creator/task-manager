@@ -45,6 +45,7 @@ begin
 
   if p_kind = 'mission' then
     if r.id is not null then raise exception 'سجّلت حضورك النهارده قبل كده'; end if;
+    perform set_config('app.punch_mission', '1', true);      -- عشان punch-pc.sql يعرف إنها مأمورية مش حضور مكتب
     perform public.hr_punch('in');
     update public.hr_attendance_log set is_mission = true, mission_entity = v_ent
      where employee_id::text = me and left(work_date::text, 10) = v_day;

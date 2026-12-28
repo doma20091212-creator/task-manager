@@ -10,6 +10,7 @@ npx serve .
 قاعدة البيانات: شغّل ملفات `sql/` في Supabase → SQL Editor بالترتيب: `billing.sql` ثم `custody.sql` ثم `security.sql` ثم `sso.sql` (زرار التنقل بينه وبين بوابة المستندات) ثم `portal-staff.sql` (استيراد الموظفين كمشرفين في البوابة) ثم `messages.sql` (الرسائل).
 تسجيل الشغل كل ساعة داخل المكتب: `hourly-log.sql` (بعد `attendance-mission.sql`)، وبيبدأ من اليوم اللي بعد التشغيل.
 الحضور إلزامي قبل استخدام البرنامج: `att-required.sql`.
+حضور وانصراف المكتب من الكمبيوتر بس (الموبايل للمأموريات): `punch-pc.sql` بعد `attendance-mission.sql`.
 تقييم المحاسبين: `rating.sql` ثم `procedures.sql` ثم `entities.sql` ثم `task-weight.sql` (الوزن اليدوي للمهمة).
 الفحوصات الضريبية المطلوبة: `required-exams.sql` (بعد `tax-position.sql` و `taxpayer-files.sql` و `review.sql` و `claims.sql`).
 جدول الالتزامات (نموذج 41 والتأمينات وتسوية المرتبات والعقارية): `obligations.sql` (بعد `tax.sql`).
