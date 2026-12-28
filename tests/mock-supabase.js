@@ -81,6 +81,14 @@
     if (name === 'task_tries_list') return { data: JSON.parse(localStorage.getItem('__mock_tries') || '[]'), error: null };
     if (name === 'hr_punch') { localStorage.setItem('__mock_gate', '{"req":true,"ok":true}'); return { data: { check_in: '10:00' }, error: null }; }
     if (name === 'punch_pc') { const p = localStorage.getItem('__mock_pc'); return p ? { data: { on: p === '1' }, error: null } : { data: null, error: { message: 'Could not find the function' } }; }
+    if (/^sapd_/.test(name)) {      // المتابعة اليومية للساب: شغالة بس لو الاختبار حط __mock_sapd = { state, all }
+      const raw = localStorage.getItem('__mock_sapd'); if (!raw) return { data: null, error: { message: 'Could not find the function' } };
+      const S = JSON.parse(raw), st = S.state;
+      if (name === 'sapd_state') return { data: st, error: null };
+      if (name === 'sapd_all') return { data: S.all, error: null };
+      if (name === 'sapd_start') { Object.assign(st, { can_start: false, open: true }); st.days.unshift({ day: st.today, by: st.user.name, at, n: st.files.length, done: 0, docs: 0, last: null }); }
+      localStorage.setItem('__mock_sapd', JSON.stringify(S)); return { data: null, error: null };
+    }
     if (name === 'sus_mine') return { data: JSON.parse(localStorage.getItem('__mock_sus') || 'null'), error: null };
     if (name === 'sus_list') return { data: JSON.parse(localStorage.getItem('__mock_sus_list') || '[]'), error: null };
     if (name === 'sus_lift') { localStorage.setItem('__mock_sus_list', '[]'); return { data: null, error: null }; }

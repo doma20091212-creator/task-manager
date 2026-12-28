@@ -2060,3 +2060,75 @@ test('الموظف يغيّر باسورده هو بس', async ({ page }) => {
   await page.getByRole('button', { name: 'تحديث كلمة المرور' }).click();
   await expect.poll(() => page.evaluate(() => window.__rpc)).toEqual([{ p_old: 'old-pass', p_new: 'new-pass-1' }]);
 });
+
+const SAPD_FILES = [{ id: 'F1', name: 'ممول 1', sap_user: 'u1', sap_pass: 'p1' }, { id: 'F2', name: 'ممول 2' }];
+const seedSapd = (page, S) => page.addInitScript(v => { if (!localStorage.getItem('__mock_sapd')) localStorage.setItem('__mock_sapd', v); }, JSON.stringify(S));
+const sapdRpc = (page, n) => page.evaluate(n => (window.__rpc || []).filter(x => x[0] === n).map(x => x[1]), n);
+
+test('المتابعة اليومية للساب: المدير العام بس بيبدأها، وبتتقفل الساعة ٣', async ({ page }) => {
+  await page.clock.setFixedTime(new Date('2027-01-05T08:10:00Z'));      // الثلاثاء 10:10 الصبح بتوقيت القاهرة
+  await seedSapd(page, { state: { on: true, gm: true, today: '2027-01-05', open: false, can_start: true, count: 2, user: { id: 'u-w1', name: 'حمادة احمد علي' }, days: [{ day: '2027-01-04', by: 'حمادة احمد علي', at: '2027-01-04T08:00:00Z', n: 2, done: 1, docs: 1, last: '2027-01-04T09:00:00Z' }], files: SAPD_FILES } });
+  const errors = await openApp(page, 'gm');
+  await page.locator('.sap-banner').getByRole('button', { name: 'افتح وابدأ' }).dispatchEvent('click');
+  await page.evaluate(() => document.getElementById('rpPreview')?.remove());      // تقرير اليوم بيفتح لوحده الصبح
+  await expect(page.locator('#sapBody')).toContainText('فاضل 1');
+  await page.getByRole('button', { name: 'ابدأ متابعة النهارده' }).click();
+  await expect(page.locator('#sapBody')).toContainText('اتعمل 0 من 2 ممول');
+  await expect(page.locator('#sapBody').getByRole('button', { name: 'لا يوجد جديد' })).toHaveCount(0);      // المدير العام بيتابع بس
+  expect((await sapdRpc(page, 'sapd_start')).length).toBe(1);
+  await page.clock.setFixedTime(new Date('2027-01-05T13:00:00Z'));
+  expect(await page.evaluate(() => { drawSap(); return [sapdOpen(), sapdBanner()]; })).toEqual([false, '']);
+  await expect(page.locator('#sapBody')).toContainText('اتقفلت الساعة ٣ العصر');
+  expect(errors).toEqual([]);
+});
+
+test('المتابعة اليومية للساب: الموظف المسؤول بيعلّم من غير ما تتفتح مهمة فحص، وغيره مابيشوفهاش', async ({ page }) => {
+  await page.clock.setFixedTime(new Date('2027-01-05T08:10:00Z'));
+  await seedSapd(page, { state: { on: true, gm: false, today: '2027-01-05', open: true, can_start: false, count: 2, user: { id: 'u-w1', name: 'x' }, days: [{ day: '2027-01-05', by: 'x', at: '2027-01-05T08:00:00Z', n: 2, done: 0, docs: 0, last: null }], files: SAPD_FILES } });
+  const errors = await openApp(page, 'worker');
+  await page.evaluate(() => { sapTab = 'daily'; navigateTo('sap-check'); });
+  const row = n => page.locator('#sapBody tr', { hasText: n });
+  await row('ممول 2').getByRole('button', { name: 'لا يوجد جديد' }).click();
+  await expect(page.locator('#sapBody')).toContainText('اتعمل 1 من 2 ممول');
+  await expect(page.getByRole('button', { name: 'مقارنة المتابعتين' })).toHaveCount(0);
+  await row('ممول 1').getByRole('button', { name: 'يوجد مستندات' }).click();
+  await page.locator('#sapBody').getByRole('button', { name: 'مستند آخر' }).click();
+  await page.locator('#sapBody .formgrid input').fill('خطاب');
+  await page.locator('#sapBody').getByRole('button', { name: /حفظ/ }).click();
+  await expect(page.locator('#sapBody')).toContainText('اتعمل 2 من 2 ممول');
+  expect(await sapdRpc(page, 'sapd_save')).toEqual([{ p_file: 'F2', p_result: 'none', p_docs: [] }, { p_file: 'F1', p_result: 'docs', p_docs: [{ kind: 'other', note: 'خطاب' }] }]);
+  expect(await page.evaluate(() => { sapD = { on: false, days: [], files: [] }; drawSap(); return [sapdTabs(), sapdBanner(), document.querySelector('.report-tabs').children.length]; })).toEqual(['', '', 2]);
+  expect(errors).toEqual([]);
+});
+
+test('مقارنة متابعتي الساب: متفقين، وفات كل طرف، وبيانات مختلفة، ومستني', async ({ page }) => {
+  await page.clock.setFixedTime(new Date('2027-01-06T08:00:00Z'));      // الأربعاء الصبح
+  const as = (y, d) => ({ kind: 'assessment', tax: 'ضريبة الدخل', years_from: y, years_to: y, form_date: d || '2027-01-01', deadline: '2027-01-31', note: '' });
+  const h = (day, file_id, docs, t = '10:00') => ({ day, file_id, result: docs ? 'docs' : 'none', docs: docs || [], done_at: `${day}T${t}:00Z` });
+  const days = ['2027-01-02', '2027-01-03', '2027-01-04', '2027-01-05'], ids = ['same', 'missA', 'late', 'missH', 'diff', 'wait', 'after', 'skip', 'own'];
+  const found = { same: ['2027-01-03', as('2020')], missA: ['2027-01-03', as('2020')], late: ['2027-01-02', as('2020')], diff: ['2027-01-04', as('2021', '2027-01-02')], wait: ['2027-01-05', as('2020')], after: ['2027-01-05', as('2020')], skip: ['2027-01-04', as('2020')], own: ['2027-01-03', as('2020')] };
+  await seedSapd(page, { state: { on: true, gm: true, today: '2027-01-06', open: false, can_start: true, count: 9, user: { id: 'u-w2', name: 'حمادة احمد علي' }, days: [], files: [] },
+    all: { days: days.map(day => ({ day, files: ids })), items: days.flatMap(d => ids.map(i => h(d, i, found[i] && found[i][0] === d ? [found[i][1]] : null))), tells: {} } });
+  const errors = await openApp(page, 'gm');
+  await page.evaluate(() => navigateTo('sap-check'));
+  await expect(page.locator('#mainContent')).toContainText('مفيش ممولين مستمرين');
+  await page.evaluate(([ids, as]) => {
+    const a = (check_date, file_id, docs, t = '08:30', done_by = 'محاسب تجريبي') => ({ check_date, file_id, result: docs ? 'docs' : 'none', docs: docs || [], done_by, done_at: `${check_date}T${t}:00Z` }), S = '2027-01-02', T = '2027-01-05', d = (y, f) => ({ ...as, years_from: y, years_to: y, form_date: f || as.form_date });
+    sapFiles = ids.map(id => ({ id, name: 'م-' + id, accountant: id === 'own' ? 'حمادة احمد علي' : 'محاسب تجريبي' })); sapChecks = [T, S]; sapDay = T;
+    sapItems = [a(S, 'same'), a(T, 'same', [d('2020')]), a(S, 'missA'), a(T, 'missA', null, '11:00'), a(S, 'late', null, '10:30'), a(T, 'late', [d('2020')]), a(S, 'missH', [d('2020')]), a(T, 'missH'),
+      a(S, 'diff'), a(T, 'diff', [d('2021', '2027-01-03')]), a(S, 'wait'), a(T, 'wait', null, '08:30'), a(S, 'after'), a(T, 'after', null, '12:00'), a(S, 'skip'), a(T, 'skip', [d('2020')], '15:00', 'حمادة احمد علي')];
+    sapdAll = null; return sapdGo('cmp');
+  }, [ids, as('2020')]);
+  const r = await page.evaluate(() => { const r = sapCmp(); return [Object.fromEntries(r.list.map(o => [o.x.id, o.type])), r.total, r.own]; });
+  // wait: المحاسب تابع الثلاثاء قبل ما حمادة يلاقي المستند، فمستني السبت. after: تابع بعده وكتب «لا يوجد جديد». skip: حمادة هو اللي علّم بالتحويل
+  expect(r[0]).toEqual({ same: 'same', missA: 'missA', late: 'missA', missH: 'missH', diff: 'diff', wait: 'wait', after: 'missA', skip: 'missA' });
+  expect(r[1]).toEqual({ n: 8, aDue: 16, aDone: 15, hDue: 32, hDone: 32, same: 1, missA: 4, missH: 1, diff: 1, wait: 1 });
+  expect(r[2]).toBe(1);
+  await expect(page.locator('#sapBody')).toContainText('1 من 7');
+  await page.locator('#sapBody tr', { hasText: 'م-missA' }).getByRole('button', { name: 'بلّغ المحاسب' }).click();
+  await page.locator('#sapTell').getByRole('button', { name: 'إرسال' }).click();
+  await expect(page.locator('#sapBody tr', { hasText: 'م-missA' })).toContainText('اتبلّغ');
+  expect((await sapdRpc(page, 'sapd_tell'))[0].p_to).toBe('u-w1');
+  expect(await page.evaluate(() => { sapCmpIssue('preview'); sapCmpXls(); return reportStash.html.includes('فات المحاسب') && !reportStash.html.includes('onclick'); })).toBe(true);
+  expect(errors).toEqual([]);
+});
