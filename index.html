@@ -638,6 +638,8 @@ body.rep-en .stm{direction:ltr!important;font-family:'Inter','Segoe UI',Arial,'C
 .dq-cards button{text-align:right;background:var(--white);color:var(--navy-deep);border:1px solid var(--line,#e5e0d5);border-radius:10px;padding:10px 12px;cursor:pointer;font:inherit;display:grid;gap:4px}
 .dq-cards button.on{border-color:var(--gold);box-shadow:0 0 0 2px var(--gold-light)}.dq-cards b{font-size:20px}.dq-cards i{display:block;height:5px;border-radius:3px;background:#ece7db;overflow:hidden}.dq-cards u{display:block;height:100%}.dq-cards small{font-size:12px;color:#5f5b52}
 @media(max-width:800px){#dqBar{margin:10px 12px 0}}
+/* البرنامج مقفول: كل اللي ورا شاشة القفل مخفي */
+html.lk body>:not(#lockPage),html.lk body>:not(#lockPage) *{visibility:hidden!important}
 </style>
 <style id="look">
 /* ═══════════════════ شكل 2027: ألوان قابلة للاختيار وتصميم موحّد مع البوابة ═══════════════════
@@ -1328,6 +1330,19 @@ td,.stat .num{font-variant-numeric:tabular-nums}
 .auth-link{font-size:14.5px;text-align:start}.auth-link a{color:var(--accent-ink);font-weight:500}
 .auth-footer{background:var(--page);font-size:13px}
 .auth-msg.error{background:var(--bad-soft);color:var(--bad);border-color:transparent}.auth-msg.success{background:var(--good-soft);color:var(--good);border-color:transparent}.auth-msg.warning{background:var(--warn-soft);color:var(--warn-ink);border-color:transparent}
+/* قفل البرنامج بالبصمة */
+#lockPage{position:fixed;inset:0;z-index:100000;overflow:auto;overscroll-behavior:contain;background:var(--page)}
+#lockPage [hidden],.um-item[hidden]{display:none}
+.lk-fp{width:22px;height:22px;flex:none;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round}
+.auth-card .lk-why{color:var(--muted);font-size:15.5px;line-height:1.9;margin:-12px 0 28px}
+.lk-who{display:flex;align-items:center;gap:14px;margin-bottom:28px}.lk-who>span{width:52px;height:52px;border-radius:50%;background:var(--accent);color:var(--on-accent);display:grid;place-items:center;font-size:21px;font-weight:600}.lk-who b{display:block;font-size:17px;color:var(--strong)}.lk-who small{color:var(--muted);font-size:14px}
+.lk-btn{display:flex;align-items:center;justify-content:center;gap:10px;height:54px}
+.lk-alt{display:flex;justify-content:space-between;margin-top:20px}.lk-alt button{border:0;background:none;padding:6px 0;font:inherit;font-size:14.5px;color:var(--accent-ink);text-decoration:underline;text-underline-offset:4px;cursor:pointer}
+.lk-pop{position:fixed;bottom:28px;left:28px;width:min(400px,calc(100vw - 32px));background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:var(--sh-lg);padding:18px 20px;z-index:99990}.lk-pop b{font-size:16px;color:var(--strong)}.lk-pop p{color:var(--muted);font-size:14px;margin:4px 0 0;line-height:1.8}.lk-pop div{display:flex;gap:10px;margin-top:14px}
+#lkPanel .lk-row{display:flex;align-items:center;gap:16px;padding:16px 0;border-top:1px solid var(--line);margin:0}#lkPanel h2+.lk-row{border:0;padding-top:0}.lk-row>span{flex:1}.lk-row b{display:block;font-size:15px;font-weight:600;color:var(--strong)}.lk-row small{color:var(--muted);font-size:13.5px;line-height:1.8}
+.lk-seg{display:flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}.lk-seg button{border:0;border-radius:0;border-inline-start:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit;font-size:14px;padding:9px 16px;cursor:pointer;white-space:nowrap}.lk-seg button:first-child{border:0}.lk-seg [aria-pressed=true]{background:var(--accent);color:var(--on-accent)}
+#lkSwitch{appearance:none;width:46px;height:26px;border-radius:13px;background:var(--muted);position:relative;flex:none;margin:0;padding:0;border:0;cursor:pointer}#lkSwitch::after{content:'';position:absolute;top:3px;inset-inline-start:3px;width:20px;height:20px;border-radius:50%;background:#fff}#lkSwitch:checked{background:var(--accent)}#lkSwitch:checked::after{inset-inline-start:23px}
+@media(max-width:640px){#lockPage .auth-banner{height:auto;padding:26px 24px 22px}#lockPage .pile{display:none}#lockPage .auth-body{padding-top:44px;align-items:flex-start}#lkPanel .lk-row{flex-wrap:wrap}#lkPanel .lk-row>span{flex-basis:200px}.lk-seg{width:100%}.lk-seg button{flex:1;padding:9px 4px}.lk-pop{left:16px;bottom:16px}}
 /* a pile of task slips; the top one gets stamped */
 .pile{position:absolute;left:0;right:0;bottom:-34px;height:430px}
 .slip{position:absolute;left:50%;top:var(--y);width:min(400px,78%);height:172px;padding:20px 24px;border-radius:5px;background:#fffdf8;color:#26282c;box-shadow:0 1px 0 rgba(0,0,0,.12),0 14px 30px -10px rgba(0,0,0,.35);transform:translateX(-50%) translateX(var(--x)) rotate(var(--r));animation:slipIn .7s var(--ez) both;animation-delay:calc(var(--n)*110ms)}
@@ -1631,6 +1646,27 @@ body:has(.ms) #hwBar{bottom:auto;top:78px}
   <div class="auth-footer">Hamada Ahmed Ali — Accounting, Auditing and Taxation &copy; 2024 <span class="sync-dot online" title="متصل بقاعدة البيانات"></span></div>
 </div>
 
+<!-- ══════════════════════════════ LOCK PAGE ══════════════════════════════ -->
+<div id="lockPage" class="auth-wrapper" style="display:none" role="dialog" aria-modal="true" aria-labelledby="lkTitle">
+  <div class="auth-banner">
+    <img src="https://hamada-portal.onrender.com/assets/logo-white.png" alt="Logo" class="auth-logo">
+    <h1>Hamada Ahmed Ali</h1>
+    <div class="tagline">Accounting, Auditing and Taxation</div>
+    <div class="gold-bar"></div>
+  </div>
+  <div class="auth-body">
+    <div class="auth-card">
+      <h2 id="lkTitle">البرنامج مقفول</h2>
+      <p class="lk-why" id="lkWhy"></p>
+      <div class="lk-who"><span id="lkAv" aria-hidden="true"></span><div><b id="lkName"></b><small id="lkAt"></small></div></div>
+      <div id="lkMsg" class="auth-msg" role="alert"></div>
+      <button type="button" class="auth-btn lk-btn" id="lkFpBtn" onclick="lkByFp()"><svg class="lk-fp" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 10a2 2 0 0 0-2 2c0 1.02-.1 2.51-.26 4M14 13.12c0 2.38 0 6.38-1 8.88M17.29 21.02c.12-.6.43-2.3.5-3.02M2 12a10 10 0 0 1 18-6M2 16h.01M21.8 16c.2-2 .13-5.35 0-6M5 19.5C5.5 18 6 15 6 12a6 6 0 0 1 .34-2M8.65 22c.21-.66.45-1.32.57-2M9 6.8a6 6 0 0 1 9 5.2v2"/></svg> <span id="lkFpText">افتح بالبصمة</span></button>
+      <form id="lkForm" onsubmit="lkByPass(event)"><label for="lkPass">كلمة المرور</label><input type="password" id="lkPass" autocomplete="current-password"><button class="auth-btn" id="lkPassBtn">افتح</button></form>
+      <div class="lk-alt"><button type="button" id="lkAlt"></button><button type="button" onclick="doLogout()">تسجيل الخروج</button></div>
+    </div>
+  </div>
+</div>
+
 <!-- ══════════════════════════════ SIGNUP PAGE ══════════════════════════════ -->
 <div id="signupPage" class="auth-wrapper" style="display:none">
   <div class="auth-banner">
@@ -1715,6 +1751,9 @@ body:has(.ms) #hwBar{bottom:auto;top:78px}
           </div>
           <button class="um-item um-portal" type="button" onclick="closeUserMenu();openPortal()">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg> بوابة المستندات
+          </button>
+          <button class="um-item" type="button" id="umLock" hidden onclick="closeUserMenu();lkLock('me')">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg> اقفل البرنامج
           </button>
           <button class="um-item um-logout" type="button" onclick="doLogout()">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3"/><path d="M10 16l-4-4 4-4M6 12h10"/></svg> تسجيل الخروج
@@ -2519,7 +2558,7 @@ async function doLogin() {
       token: token
     }));
 
-    setSessionClient(token);
+    setSessionClient(token); lkFresh(user.id);
 
     currentUser = user;
     await enterApp();
@@ -2580,6 +2619,7 @@ async function doLogout() {
     console.error('Logout error:', err);
   }
 
+  if (lkUid) { lkPut('on', null); lkPut('last', null); } lkStop();
   currentUser = null;
   realUser = null;
   phs = null; phCss(); phHide();
@@ -2620,9 +2660,194 @@ async function redeemPortalCode() {
     showMsg('loginMsg', error ? 'تعذر الدخول من البوابة. حاول مرة أخرى أو سجّل الدخول هنا.' : 'انتهت صلاحية رابط الدخول. ارجع للبوابة واضغط الزرار مرة أخرى.', 'error');
     return false;
   }
-  localStorage.setItem(SESSION_KEY, JSON.stringify({ id: data.id, token: data.token }));
+  localStorage.setItem(SESSION_KEY, JSON.stringify({ id: data.id, token: data.token })); lkFresh(data.id);
   return true;
 }
+
+/* ═══════════════════ قفل البرنامج بالبصمة (للمدير العام بس) ═══════════════════ */
+// الشاشة بتقفل لما الجهاز يتساب من غير استخدام، وبتفتح بالبصمة (WebAuthn) أو بكلمة المرور.
+// كل الإعدادات محفوظة على الجهاز نفسه، والبصمة نفسها مابتخرجش منه: المتصفح بيرد بـ«صاحب الجهاز» أو لأ.
+const LK_MIN = { 2: 'دقيقتين', 5: '٥ دقايق', 10: '١٠ دقايق', 15: '١٥ دقيقة' }, LK_AWAY = 30, LK_WARN = 30, LK_GAP = 150;   // LK_AWAY بالدقايق، والباقي ثواني
+const LK_FP = '<svg class="lk-fp" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 10a2 2 0 0 0-2 2c0 1.02-.1 2.51-.26 4M14 13.12c0 2.38 0 6.38-1 8.88M17.29 21.02c.12-.6.43-2.3.5-3.02M2 12a10 10 0 0 1 18-6M2 16h.01M21.8 16c.2-2 .13-5.35 0-6M5 19.5C5.5 18 6 15 6 12a6 6 0 0 1 .34-2M8.65 22c.21-.66.45-1.32.57-2M9 6.8a6 6 0 0 1 9 5.2v2"/></svg>';
+const lkPhone = matchMedia('(hover: none) and (pointer: coarse)').matches;
+const lkFpText = /iPhone/.test(navigator.userAgent) ? 'افتح ببصمة الوش' : 'افتح بالبصمة';
+let lkUid = '', lkLocked = false, lkLast = 0, lkSaved = 0, lkTickAt = 0, lkAway = false, lkFroze = false, lkPos = '', lkFocus = null, lkHasFp = false, lkDet = null, lkIdleAt = 0;
+const lkKey = k => `lk_${k}_${lkUid}`;
+const lkGet = (k, d) => { try { return JSON.parse(localStorage.getItem(lkKey(k))) ?? d; } catch (e) { return d; } };
+const lkPut = (k, v) => { try { v == null ? localStorage.removeItem(lkKey(k)) : localStorage.setItem(lkKey(k), JSON.stringify(v)); } catch (e) { /* التخزين مقفول: القفل يفضل شغال في الصفحة دي بس */ } };
+const lkCfg = () => ({ on: true, min: 2, ...lkGet('cfg', {}) });
+const lkSet = o => lkPut('cfg', { ...lkCfg(), ...o });
+const lkOn = () => !!lkUid && lkCfg().on;
+const lkIsAway = () => document.hidden || !document.hasFocus() || document.activeElement?.tagName === 'IFRAME';   // جوه ملف مفتوح في الصفحة الحركة مش بتوصلنا
+const lkLimit = () => (lkAway && !lkPhone ? Math.max(LK_AWAY, lkCfg().min) : lkCfg().min) * 60000;
+const lkLastAll = () => Math.max(lkLast, +lkGet('last', 0) || 0);        // آخر استخدام في أي تبويب
+
+// دخول جديد بكلمة المرور أو من البوابة: مفيش داعي يقفل على طول
+function lkFresh(id) { const was = lkUid; lkUid = String(id); lkPut('on', null); lkPut('last', Date.now()); lkUid = was; }
+function lkStart() {
+  lkStop();
+  if (!realUser || !realUser.is_gm) return;
+  lkUid = String(realUser.id); lkTickAt = Date.now(); lkAway = lkIsAway();
+  const was = lkGet('on', null), last = +lkGet('last', 0) || 0;
+  if (lkOn() && was) lkShow(was);
+  else if (lkOn() && last && Date.now() - last > lkCfg().min * 60000) lkLock('back');
+  else lkTouch(true);
+  document.getElementById('umLock').hidden = !lkOn(); lkFpCheck(); lkDetect();
+}
+function lkStop() { lkDet?.abort(); lkDet = null; lkIdleAt = 0; lkHide(); lkUid = ''; lkLast = lkSaved = 0; document.getElementById('umLock').hidden = true; }
+function lkTouch(force) {
+  if (!lkUid || lkLocked) return;
+  lkLast = Date.now(); lkIdleAt = 0; document.getElementById('lkWarn')?.remove();
+  if (force === true || lkLast - lkSaved > 5000) { lkSaved = lkLast; lkPut('last', lkLast); }
+}
+// بيرجع true لو البرنامج اتقفل
+function lkCheck() {
+  if (!lkOn() || lkLocked) return lkLocked;
+  const now = Date.now(), gap = now - lkTickAt; lkTickAt = now;
+  if (gap > LK_GAP * 1000 && !lkFroze && (lkAway || lkPhone)) { lkLock('sleep'); return true; }
+  lkFroze = false;
+  if (lkDet) {                                                            // المتصفح بيحس باللاب كله
+    if (!lkIdleAt) { lkLast = now; if (now - lkSaved > 5000) { lkSaved = now; lkPut('last', now); } return false; }
+    const left = LK_WARN * 1000 - (now - lkIdleAt); if (left <= 0) { lkLock('idle'); return true; }
+    lkWarn(left); return false;
+  }
+  const left = lkLimit() - (now - lkLastAll());
+  if (left <= 0) { lkLock('idle'); return true; }
+  if (left <= LK_WARN * 1000) lkWarn(left); else document.getElementById('lkWarn')?.remove();
+  return false;
+}
+function lkWarn(left) {
+  let el = document.getElementById('lkWarn');
+  if (!el) { document.body.insertAdjacentHTML('beforeend', `<div id="lkWarn" class="lk-pop" role="status"><b></b><p>${lkPhone ? 'الموبايل محدش لمسه من فترة. المس الشاشة' : 'اللاب محدش لمسه من فترة. حرّك الماوس أو اضغط أي زرار'} وهيفضل مفتوح.</p></div>`); el = document.getElementById('lkWarn'); }
+  el.firstChild.textContent = `البرنامج هيقفل بعد ${Math.ceil(left / 1000).toLocaleString('ar-EG')} ثانية`;
+}
+function lkLock(why) { const x = { at: Date.now(), why, min: lkCfg().min }; lkPut('on', x); lkShow(x); }
+function lkShow(x) {
+  if (lkLocked) return; lkLocked = true;
+  document.getElementById('lkWarn')?.remove(); document.getElementById('lkAsk')?.remove();
+  const dev = lkPhone ? 'الموبايل' : 'اللاب', name = realUser?.name || '';
+  document.getElementById('lkWhy').textContent = ({ me: 'انت قفلته بنفسك.', sleep: `قفل لوحده لأن ${dev} كان في وضع السكون.`, screen: `قفل لوحده لأن شاشة ${dev} اتقفلت.`, back: 'قفل لوحده لأنك ماستخدمتوش من فترة.' }[x.why]
+    || (x.why === 'idle' && LK_MIN[x.min] && !lkAway ? `قفل لوحده لأن ${dev} محدش استخدمه ${LK_MIN[x.min]}.` : 'قفل لوحده لأنك ماستخدمتوش من فترة.')) + ' اللي كنت فاتحه هتلاقيه زي ما هو.';
+  document.getElementById('lkName').textContent = name; document.getElementById('lkAv').textContent = name.trim().charAt(0);
+  document.getElementById('lkAt').textContent = 'مقفول من ' + new Date(x.at).toLocaleTimeString('ar-EG', { hour: 'numeric', minute: '2-digit' });
+  document.querySelector('#lockPage .auth-logo').src = LOGO_URL;            // من غير ما نستنى سيرفر البوابة
+  lkFocus = document.activeElement; document.getElementById('lockPage').style.display = ''; document.documentElement.classList.add('lk');
+  lkMode();
+}
+function lkHide() {
+  document.getElementById('lkWarn')?.remove(); document.getElementById('lkAsk')?.remove();
+  if (!lkLocked) return; lkLocked = false;
+  document.getElementById('lockPage').style.display = 'none'; document.documentElement.classList.remove('lk'); document.getElementById('lkPass').value = '';
+  if (lkFocus?.isConnected) lkFocus.focus({ preventScroll: true }); lkFocus = null;
+}
+function lkOpen() { lkPut('on', null); lkHide(); lkTickAt = Date.now(); lkAway = lkIsAway(); lkTouch(true); }
+// شاشة القفل: البصمة لو متسجّلة على الجهاز ده، وإلا كلمة المرور
+function lkMode(pass) {
+  const fp = lkHasFp && !!lkCfg().cred, pw = pass === true || !fp;
+  document.getElementById('lkFpBtn').hidden = pw; document.getElementById('lkForm').hidden = !pw;
+  const alt = document.getElementById('lkAlt'); alt.hidden = !fp; document.getElementById('lkFpText').textContent = lkFpText; alt.textContent = pw ? lkFpText : 'افتح بكلمة المرور'; alt.onclick = () => { if (pw) { lkMode(); lkByFp(); } else lkMode(true); };
+  document.getElementById('lkMsg').className = 'auth-msg';
+  document.getElementById(pw ? 'lkPass' : 'lkFpBtn').focus({ preventScroll: true });
+}
+const lkBytes = n => crypto.getRandomValues(new Uint8Array(n));
+const lkB64 = b => btoa(String.fromCharCode(...new Uint8Array(b))), lkUnB64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+async function lkFpCheck() {
+  try { lkHasFp = !!window.PublicKeyCredential && await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable(); } catch (e) { lkHasFp = false; }
+  if (lkLocked && !document.getElementById('lkPass').value) lkMode();
+  lkPaint();
+}
+async function lkByFp() {
+  const btn = document.getElementById('lkFpBtn'), cred = lkCfg().cred; if (!cred || btn.disabled) return;
+  btn.disabled = true; document.getElementById('lkMsg').className = 'auth-msg';
+  try {
+    const r = await navigator.credentials.get({ publicKey: { challenge: lkBytes(32), allowCredentials: [{ type: 'public-key', id: lkUnB64(cred), transports: ['internal'] }], userVerification: 'required', timeout: 60000 } });
+    const flags = r && new Uint8Array(r.response.authenticatorData)[32];
+    if (!r || lkB64(r.rawId) !== cred || !(flags & 4)) throw new Error('not verified');      // 4 = الجهاز اتأكد من البصمة فعلاً
+    if (lkLocked) lkOpen();
+  } catch (e) { console.warn('fingerprint:', e); if (lkLocked) showMsg('lkMsg', 'البصمة ماتقبلتش. جرّب تاني أو افتح بكلمة المرور.', 'error'); }
+  finally { btn.disabled = false; }
+}
+async function lkByPass(ev) {
+  ev.preventDefault();
+  const inp = document.getElementById('lkPass'), btn = document.getElementById('lkPassBtn'), me = realUser; if (!inp.value || btn.disabled || !me) return;
+  btn.disabled = true;
+  try {
+    const { data, error } = await db.rpc('app_login', { p_login: me.email || me.name, p_password: inp.value });
+    if (error) throw error;
+    if (data?.token) createClient(SUPABASE_URL, SUPABASE_KEY, { global: { headers: { 'x-app-session': data.token } } }).rpc('app_logout').then(() => {}, () => {});   // جلسة اتفتحت للتأكد بس
+    if (!data?.token || String(data.user?.id) !== String(me.id)) { inp.select(); return showMsg('lkMsg', 'كلمة المرور غير صحيحة', 'error'); }
+    if (!lkLocked) return;
+    lkOpen(); if (lkHasFp && !lkCfg().cred && !lkCfg().later) lkAsk();
+  } catch (e) { console.error('unlock:', e); showMsg('lkMsg', 'تعذّر التأكد من كلمة المرور. تأكد من الإنترنت وجرّب تاني.', 'error'); }
+  finally { btn.disabled = false; }
+}
+function lkAsk() {
+  document.body.insertAdjacentHTML('beforeend', `<div id="lkAsk" class="lk-pop"><b>تفتح بالبصمة المرة الجاية؟</b><p>هتسجّلها مرة واحدة على الجهاز ده.</p><div><button class="btn-primary btn-sm" onclick="lkRegister()">سجّل البصمة</button><button class="btn-ghost btn-sm" onclick="lkSet({ later: true });this.closest('#lkAsk').remove()">مش دلوقتي</button></div></div>`);
+}
+async function lkRegister() {
+  try {
+    const r = await navigator.credentials.create({ publicKey: { challenge: lkBytes(32), rp: { name: 'Hamada Ahmed Ali' }, user: { id: lkBytes(16), name: realUser.email || realUser.name, displayName: realUser.name }, pubKeyCredParams: [{ type: 'public-key', alg: -7 }, { type: 'public-key', alg: -257 }], authenticatorSelection: { authenticatorAttachment: 'platform', residentKey: 'discouraged', userVerification: 'required' }, timeout: 60000 } });
+    if (!r) throw new Error('no credential');
+    lkSet({ cred: lkB64(r.rawId), credAt: todayStr() }); document.getElementById('lkAsk')?.remove(); showToast('البصمة اتسجّلت على الجهاز ده ✓');
+  } catch (e) { console.warn('fingerprint register:', e); showToast('البصمة ماتسجّلتش. جرّب تاني'); }
+  lkTouch(true); lkPaint();
+}
+// كروم بس: يحس إن اللاب كله متساب، مش البرنامج لوحده. Brave وسفاري قافلينها فبنعتمد على العدّاد
+const lkCanDetect = () => 'IdleDetector' in window && !lkPhone;
+async function lkDetect(ask) {
+  lkDet?.abort(); lkDet = null; lkIdleAt = 0;
+  if (!lkOn() || !lkCanDetect()) return;
+  const ctl = new AbortController(), uid = lkUid;
+  try {
+    const ok = ask ? await IdleDetector.requestPermission() : (await navigator.permissions.query({ name: 'idle-detection' })).state;
+    if (ok !== 'granted') { if (ask) showToast('الإذن ماتوافقش عليه. تقدر تفعّله من إعدادات الموقع في المتصفح'); return; }
+    const d = new IdleDetector();
+    d.addEventListener('change', () => {
+      if (lkDet !== ctl) return;
+      if (d.screenState === 'locked') { if (lkOn() && !lkLocked) lkLock('screen'); return; }
+      if (d.userState === 'idle') lkIdleAt = lkIdleAt || Date.now(); else { lkIdleAt = 0; document.getElementById('lkWarn')?.remove(); }
+    });
+    await d.start({ threshold: Math.max(60000, (lkCfg().min * 60 - LK_WARN) * 1000), signal: ctl.signal });
+    if (uid !== lkUid) return ctl.abort();
+    lkDet = ctl; lkPaint();
+  } catch (e) { console.warn('idle detector:', e); }
+}
+/* لوحة الإعدادات */
+const lkPanel = () => lkUid ? '<div class="panel" id="lkPanel" style="margin-top:16px"></div>' : '';
+function lkPaint() {
+  const el = document.getElementById('lkPanel'); if (!el || !lkUid) return;
+  const c = lkCfg(), dev = lkPhone ? 'الموبايل' : 'اللاب';
+  const how = lkDet ? 'طول ما انت شغال على اللاب مش هيقفل، حتى لو شغال في برنامج تاني زي الإكسل.'
+    : lkPhone ? 'العدّاد بيرجع من الأول مع كل لمسة.' : 'لو انت شغال في برنامج أو صفحة تانية بيستنى ٣٠ دقيقة. ولو اللاب دخل في وضع السكون بيقفل على طول.';
+  el.innerHTML = `<h2>${LK_FP} قفل البرنامج بالبصمة</h2>
+    <label class="lk-row"><span><b>${c.on ? 'القفل شغال' : 'القفل واقف'}</b><small>على حسابك انت بس. الموظفين مش بيظهرلهم ولا بيأثر عليهم.</small></span><input type="checkbox" role="switch" id="lkSwitch" ${c.on ? 'checked' : ''} onchange="lkToggle(this.checked)"></label>
+    ${c.on ? `<div class="lk-row"><span><b>يقفل لما تسيب ${dev} بقاله قد إيه</b><small>${how}</small></span><div class="lk-seg" role="group" aria-label="مدة القفل">${Object.entries(LK_MIN).map(([k, l]) => `<button type="button" aria-pressed="${+k === c.min}" onclick="lkDur(${k})">${l}</button>`).join('')}</div></div>
+    ${lkCanDetect() && !lkDet ? `<div class="lk-row"><span><b>يحس باللاب كله</b><small>المتصفح هيطلب منك إذن مرة واحدة، وبعدها مش هيقفل وانت شغال في أي برنامج تاني.</small></span><button class="btn-ghost btn-sm" onclick="lkDetect(true)">فعّل</button></div>` : ''}
+    <div class="lk-row"><span><b>بصمة الجهاز ده</b><small>${c.cred ? `متسجّلة من ${esc(c.credAt || '')}` : lkHasFp ? 'لسه مش متسجّلة، وبيفتح بكلمة المرور. سجّلها مرة واحدة على كل جهاز بتستخدمه.' : 'الجهاز أو المتصفح ده مفيهوش بصمة، وبيفتح بكلمة المرور.'}</small></span>
+      ${c.cred ? '<button class="btn-ghost btn-sm" onclick="lkSet({ cred: null });lkPaint()">إلغاء البصمة</button>' : lkHasFp ? '<button class="btn-primary btn-sm" onclick="lkRegister()">سجّل البصمة</button>' : ''}</div>
+    <div class="actions"><button class="btn-ghost" onclick="lkLock('me')">اقفل دلوقتي</button></div>` : ''}`;
+}
+function lkToggle(on) { lkSet({ on }); document.getElementById('umLock').hidden = !on; lkTouch(true); lkTickAt = Date.now(); lkDetect(); lkPaint(); document.getElementById('lkSwitch')?.focus(); }
+function lkDur(min) { lkSet({ min }); lkTouch(true); lkDetect(); lkPaint(); document.querySelector('#lkPanel [aria-pressed=true]')?.focus(); }
+
+['pointerdown', 'pointermove', 'keydown', 'wheel', 'scroll', 'input', 'touchmove'].forEach(n => document.addEventListener(n, e => {
+  if (!lkUid || lkLocked) return;
+  if (n === 'pointermove') { const p = e.screenX + ',' + e.screenY; if (p === lkPos) return; lkPos = p; }      // المتصفح بيبعت حركة وهمية لما الصفحة تتغيّر
+  if (n === 'scroll' && !lkAway && Date.now() - lkLast > 5000) return;                                        // النزول لوحده ممكن يكون من البرنامج نفسه
+  if (!lkCheck()) lkTouch();
+}, { capture: true, passive: true }));
+const lkMove = () => { if (!lkUid || lkCheck()) return; const was = lkAway; lkAway = lkIsAway(); if (was !== lkAway) lkTouch(true); };
+['focus', 'blur'].forEach(n => window.addEventListener(n, () => setTimeout(lkMove, 0)));
+document.addEventListener('visibilitychange', lkMove);
+document.addEventListener('freeze', () => { lkFroze = !lkPhone; });
+window.addEventListener('afterprint', () => { lkTickAt = Date.now(); lkTouch(true); });
+window.addEventListener('storage', e => {                                  // قفل أو فتح في تبويب تاني
+  if (!lkUid || e.key !== lkKey('on')) return;
+  const x = lkGet('on', null); if (x && lkOn()) lkShow(x); else if (!x && lkLocked) lkOpen();
+});
+// وهو مقفول: Escape و Ctrl+K مايوصلوش للي ورا الشاشة
+window.addEventListener('keydown', e => { if (lkLocked && (e.key === 'Escape' || ((e.ctrlKey || e.metaKey) && e.code === 'KeyK'))) { e.preventDefault(); e.stopImmediatePropagation(); } }, true);
+setInterval(lkCheck, 1000);
 
 /* ═══════════════════ APP INIT ═══════════════════ */
 async function enterApp() {
@@ -2631,6 +2856,7 @@ async function enterApp() {
   document.getElementById('appShell').classList.add('active');
 
   realUser = currentUser; attGate = null; outGate = null; outTries = []; outTop = null; susMe = null; reg = null; rv = null; payArrAt = ''; payMe = null; document.getElementById('payArr')?.remove();
+  lkStart();
   updateUserPill();
 
   await Promise.all([fetchAll(), loadMyPerms()]);
@@ -6641,7 +6867,7 @@ async function outPoll() {
   renderNotifCenter();
   if (!fresh || first) return;
   outPopShow(top.id);
-  try { if ('Notification' in window && Notification.permission === 'granted' && document.visibilityState !== 'visible') { const o = outNotif(top), n = new Notification(`${o.actor_name} ${o.title}`, { body: o.details, dir: 'rtl', lang: 'ar', tag: 'out' }); n.onclick = () => { window.focus(); n.close(); }; } } catch (e) { /* الموبايل مش بيدعمها */ }
+  try { if ('Notification' in window && Notification.permission === 'granted' && document.visibilityState !== 'visible') { const o = outNotif(top), n = new Notification(lkLocked ? 'تنبيه جديد في البرنامج' : `${o.actor_name} ${o.title}`, { body: lkLocked ? '' : o.details, dir: 'rtl', lang: 'ar', tag: 'out' }); n.onclick = () => { window.focus(); n.close(); }; } } catch (e) { /* الموبايل مش بيدعمها */ }
 }
 function outPopShow(id) {
   const x = outTries.find(y => y.id === id); if (!x) return;
@@ -6820,7 +7046,7 @@ function msAlert() {
   if (here) return;
   try {
     if ('Notification' in window && Notification.permission === 'granted') {
-      const n = new Notification(fresh.k === MS_ALL ? 'رسالة في «المكتب كله»' : `رسالة من ${msName(fresh.k)}`, { body: msBrief(m), dir: 'rtl', lang: 'ar', tag: 'ms-' + fresh.k, renotify: true, silent: rang });
+      const n = new Notification(lkLocked ? 'رسالة جديدة' : fresh.k === MS_ALL ? 'رسالة في «المكتب كله»' : `رسالة من ${msName(fresh.k)}`, { body: lkLocked ? '' : msBrief(m), dir: 'rtl', lang: 'ar', tag: 'ms-' + fresh.k, renotify: true, silent: rang });
       n.onclick = () => { window.focus(); n.close(); if (msOn()) { msWith = fresh.k; msPopHide(); navigateTo('messages'); } };
     }
   } catch (e) { /* الموبايل مش بيدعمها */ }
@@ -13654,8 +13880,10 @@ function renderSettings(el) {
       <p style="font-size:13px">متصل بـ Supabase <span class="sync-dot online"></span></p>
       <p class="muted" style="margin-top:4px">ترقيم الإجراءات التسلسلي: ${hasProcedureNoColumn ? 'مُفعّل على قاعدة البيانات ✓' : 'بانتظار تطبيق تحديث SQL في Supabase'} | جدول المراحل: ${hasStagesColumn ? 'عمود مخصص ✓' : 'وضع التوافق التلقائي ✓'}</p>
     </div>
+    ${lkPanel()}
     ${shareLinksPanel()}
     ${isGM() ? sysStatusPanel() + trashPanel() : ''}`;
+  lkPaint();
 }
 
 /* ═══════════════════ حالة النظام: أنهي ملف SQL اتشغّل ═══════════════════ */
