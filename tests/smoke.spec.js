@@ -1925,3 +1925,59 @@ test('دليل الإجراءات: المستندات إلزامي وتكميل�
   expect(await page.evaluate(() => guideBlock('إقرار', guides['إقرار'], false))).toMatch(/المستندات الإلزامية.*كشف المبيعات.*المستندات التكميلية.*كشف البنك/s);
   expect(errors).toEqual([]);
 });
+
+/* ── قفل البرنامج بالبصمة ── */
+const lkGo = async (page, role = 'gm', fp = true) => {
+  if (fp) {
+    const c = await page.context().newCDPSession(page); await c.send('WebAuthn.enable');
+    await c.send('WebAuthn.addVirtualAuthenticator', { options: { protocol: 'ctap2', transport: 'internal', hasUserVerification: true, isUserVerified: true, hasResidentKey: true, automaticPresenceSimulation: true } });
+  }
+  await page.clock.install({ time: new Date('2026-12-28T10:00:00Z') });
+  const errors = await openApp(page, role);
+  await page.goto('http://localhost:4173/index.html'); await expect(page.locator('#appShell')).toHaveClass(/active/);   // البصمة محتاجة اسم موقع مش رقم
+  await page.waitForFunction(() => document.querySelector('#mainContent').children.length > 0);
+  return errors;
+};
+const locked = page => expect(page.locator('#lockPage'));
+
+test('القفل بالبصمة: دقيقتين من غير استخدام، تنبيه، والفتح بالبصمة بيرجّع نفس الشغل', async ({ page }) => {
+  const errors = await lkGo(page);
+  await page.evaluate(() => navigateTo('settings'));
+  await page.getByRole('button', { name: 'سجّل البصمة' }).click(); await expect(page.locator('#lkPanel')).toContainText('متسجّلة من');
+  await page.locator('#newPass').fill('نص لسه ماتحفظش');
+  await page.clock.runFor(95000); await expect(page.locator('#lkWarn')).toContainText('هيقفل بعد');
+  await page.mouse.move(300, 300); await page.mouse.move(320, 320); await expect(page.locator('#lkWarn')).toHaveCount(0);
+  await page.clock.runFor(110000); await locked(page).toBeHidden();
+  await page.clock.runFor(15000); await locked(page).toBeVisible();
+  await expect(page.locator('#newPass')).toBeHidden(); await expect(page.locator('#lkWhy')).toContainText('دقيقتين');
+  await page.reload(); await locked(page).toBeVisible(); await expect(page.locator('#sidebarNav')).toBeHidden();      // التحديث مابيفتحش
+  await page.getByRole('button', { name: 'افتح بالبصمة' }).click(); await locked(page).toBeHidden();
+  await page.evaluate(() => navigateTo('settings')); await page.locator('#newPass').fill('باقي');
+  await page.evaluate(() => lkLock('me')); await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: 'افتح بالبصمة' }).click(); await locked(page).toBeHidden(); await expect(page.locator('#newPass')).toHaveValue('باقي');
+  expect(errors).toEqual([]);
+});
+
+test('القفل بالبصمة: كلمة المرور بديل، والغلط مابيفتحش', async ({ page }) => {
+  const errors = await lkGo(page, 'gm', false);
+  await page.clock.runFor(125000); await locked(page).toBeVisible();
+  await page.locator('#lkPass').fill('wrong'); await page.locator('#lkPassBtn').click();
+  await expect(page.locator('#lkMsg')).toContainText('غير صحيحة'); await locked(page).toBeVisible();
+  await page.locator('#lkPass').fill('right-pass'); await page.locator('#lkPassBtn').click(); await locked(page).toBeHidden();
+  expect(errors).toEqual([]);
+});
+
+test('القفل بالبصمة: في برنامج تاني بيستنى ٣٠ دقيقة، والسكون بيقفل على طول', async ({ page }) => {
+  await lkGo(page, 'gm', false);
+  const away = () => page.evaluate(() => { document.hasFocus = () => false; lkMove(); });
+  await away(); await page.clock.runFor(20 * 60000); await locked(page).toBeHidden();
+  await page.clock.runFor(11 * 60000); await locked(page).toBeVisible();
+  await page.evaluate(() => { lkOpen(); }); await away();
+  await page.clock.fastForward(5 * 60000); await locked(page).toBeVisible(); await expect(page.locator('#lkWhy')).toContainText('السكون');
+});
+
+test('القفل بالبصمة: الموظف مابيقفلش عنده ومش ظاهرله', async ({ page }) => {
+  await lkGo(page, 'worker', false);
+  await page.clock.runFor(10 * 60000); await locked(page).toBeHidden(); await expect(page.locator('#umLock')).toBeHidden();
+  await page.evaluate(() => navigateTo('settings')); await expect(page.locator('#lkPanel')).toHaveCount(0);
+});

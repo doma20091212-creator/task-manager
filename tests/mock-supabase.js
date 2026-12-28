@@ -72,6 +72,7 @@
     }
     if (name === 'work_add') { const l = JSON.parse(localStorage.getItem('__mock_work') || '[]'); l.push(args); localStorage.setItem('__mock_work', JSON.stringify(l)); return { data: null, error: null }; }
     if (name === 'work_list') { const t = localStorage.getItem('__mock_trail'); return t ? { data: JSON.parse(t), error: null } : { data: null, error: { message: 'Could not find the function' } }; }
+    if (name === 'app_login') return { data: args.p_password === 'right-pass' ? { token: 'tmp', user: who() } : null, error: null };
     if (name === 'app_me') return { data: who(), error: null };
     if (name === 'tax_pos_clients') return { data: [{ id: '1', name: 'ممول تجريبي', legal_entity: 'الشركات', activity_start: '2019-03-01', vat_reg_date: null, payroll_reg_date: null, tax_period: 'calendar', period_start: '', period_end: '' }], error: null };
     if (name === 'att_gate') return { data: JSON.parse(localStorage.getItem('__mock_gate') || 'null'), error: null };
