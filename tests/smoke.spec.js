@@ -2353,3 +2353,38 @@ test('شغل باسم حد مش تبع المكتب بيتوزع من غير إ�
   await expect.poll(() => rpcArgs(page, 'mv_apply')).toMatchObject({ p: { user: 'u-old', sus: null } });
   expect(errors).toEqual([]);
 });
+
+test('إجمالي الممولين وتصنيفهم حسب حالة الملف، والتعديل من المدير العام بس', async ({ page }) => {
+  const names = ['أول', 'ثاني', 'ثالث', 'رابع'], st = ['مستمر', 'مستمر', 'ترك المكتب'];
+  await page.addInitScript(t => localStorage.setItem('__mock_tables', JSON.stringify(t)), {
+    billing_clients: names.map((n, i) => ({ id: String(i + 1), name: `ممول ${n}`, central_account: 'مركزي', fees: [], active: i !== 2 })),
+    taxpayer_lists: ['مستمر', 'ترك المكتب', 'موقوف مؤقتاً'].map((value, i) => ({ id: 'S' + i, kind: 'status', value, code: 'AXH'[i], sort: i + 1 })),
+    taxpayer_files: st.map((file_status, i) => ({ id: 'TPF-' + i, client_id: String(i + 1), serial: i + 1, approved_name: `ممول ${names[i]}`, file_status, legal_entity: 'فردي', extra: {} }))
+  });
+  const errors = await openApp(page, 'gm');
+  await page.evaluate(() => navigateTo('clients-home'));
+  const kpi = page.locator('.g[data-p="cl"] .g-k>div').first();
+  await expect(kpi).toContainText('إجمالي الممولين'); await expect(kpi.locator('b')).toHaveText('4');
+  await expect(kpi.locator('small')).toHaveText('مستمر: 2، ترك المكتب: 1، من غير تصنيف: 1');
+  await page.locator('.g-a').getByRole('button', { name: 'ترك المكتب' }).click();
+  const rows = page.locator('#mainContent tbody tr');
+  await expect(rows).toHaveCount(1); await expect(rows).toContainText('ممول ثالث');
+  await page.locator('#tpClsBar').getByRole('button', { name: 'إجمالي الممولين (4)' }).click();
+  await expect(rows).toHaveCount(4);
+  // التعديل: ملف موجود بيتحدث، وممول من غير ملف بيتعمله ملف، والبورتال بيتبلّغ في المرتين
+  await page.evaluate(() => {
+    window.__w = []; window.__p = 0; portalSync = () => { window.__p++; };
+    const from = db.from.bind(db);
+    db.from = t => t !== 'taxpayer_files' ? from(t) : { select: (...a) => from(t).select(...a), update: v => ({ eq: async (k, id) => { window.__w.push(['update', id, v]); return { error: null }; } }), insert: async v => { window.__w.push(['insert', v.client_id, v]); return { error: null }; } };
+  });
+  await page.getByLabel('تصنيف ممول أول').selectOption('موقوف مؤقتاً');
+  await expect.poll(() => page.evaluate(() => window.__p)).toBe(1);
+  await expect(page.getByLabel('تصنيف ممول رابع')).toBeVisible();
+  await page.getByLabel('تصنيف ممول رابع').selectOption('مستمر');
+  await expect.poll(() => page.evaluate(() => window.__p)).toBe(2);
+  const w = await page.evaluate(() => window.__w);
+  expect(w.map(x => [x[0], x[1], x[2].file_status])).toEqual([['update', 'TPF-0', 'موقوف مؤقتاً'], ['insert', '4', 'مستمر']]);
+  expect(w[1][2]).toMatchObject({ approved_name: 'ممول رابع', serial: 4 });
+  expect(await page.evaluate(() => { currentUser = { ...users.find(u => !u.is_gm) }; window.__w = []; return saveTpCls('1', 'مستمر').then(() => window.__w.length); })).toBe(0);
+  expect(errors).toEqual([]);
+});
