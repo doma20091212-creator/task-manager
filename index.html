@@ -3153,7 +3153,7 @@ function navigateTo(view) {
     default: main.innerHTML = '<div class="empty">صفحة غير موجودة</div>';
   }
   if (['dashboard', 'tasks-all', 'tasks-today', 'my-tasks', 'my-today'].includes(view))
-    Promise.resolve(pending).then(() => { const b = sapBanner(); if (b && !main.querySelector('.sap-banner')) main.insertAdjacentHTML('afterbegin', b.replace('class="panel"', 'class="panel sap-banner"')); });
+    Promise.resolve(pending).then(() => { const b = sapBanner(); if (b && !main.querySelector('.sap-banner')) main.insertAdjacentHTML('afterbegin', b.replaceAll('class="panel"', 'class="panel sap-banner"')); });
   if (view === 'my-tasks') Promise.resolve(pending).then(() => { if (currentView === view && !main.querySelector('.hq-note')) main.insertAdjacentHTML('afterbegin', hqBanner()); });
   if (susOn() && ['dashboard', 'tasks-all', 'tasks-today', 'my-tasks', 'my-today', 'my-attendance'].includes(view))
     Promise.resolve(pending).then(() => { if (currentView === view && !main.querySelector('.sus-card')) main.insertAdjacentHTML('afterbegin', susCard()); });
@@ -11869,7 +11869,7 @@ function sapTaskHtml() {
   const rows = list.map((f, i) => {
     const it = sapItem(day, f.id), r = it ? it.result : '', open = sapOpen === f.id, mv = sapMv(day, f.id), can = sapOpenNow(f, day);
     const chip = (k, l, on) => `<button class="btn-sm" style="border:1.5px solid ${on ? (k === 'none' ? '#1e8c56' : '#2A5C99') : 'var(--line)'};background:${on ? (k === 'none' ? '#E5F4EC' : '#E8F0FB') : '#fff'};color:${on ? (k === 'none' ? '#187A4C' : '#2A5C99') : 'var(--muted)'};border-radius:99px;font-weight:700;white-space:nowrap" onclick="${k === 'none' ? `sapNone('${esc(f.id)}')` : `sapOpenBox('${esc(f.id)}')`}">${l}</button>`;
-    const sum = it && it.result === 'docs' ? (it.docs || []).map(d => `<div class="muted" style="font-size:11.5px;margin-top:3px">${d.kind === 'assessment' ? `⚖️ نموذج ربط ${esc(d.tax)} ${esc(d.years_from)}${d.years_to && d.years_to !== d.years_from ? '–' + esc(d.years_to) : ''} · آخر مهلة للطعن <b style="color:var(--red)">${esc(d.deadline)}</b>${d.exam_task_id ? ` · <a href="#" onclick="editTask('${esc(d.exam_task_id)}');return false">مهمة الفحص</a>` : ''}` : sapNot(d) ? `${d.kind === 'docreq' ? '📂' : '📨'} ${esc(sapDocTxt(d))}` : d.kind === 'session' ? `📅 ${esc(sapDocTxt(d))}` : `📄 ${esc(d.note || 'مستند آخر')}`}${sapcStHtml(f.id, d, it.done_at)}</div>`).join('') : '';
+    const sum = it && it.result === 'docs' ? (it.docs || []).map(d => `<div class="muted" style="font-size:11.5px;margin-top:3px">${d.kind === 'assessment' ? `⚖️ نموذج ربط ${esc(d.tax)} ${esc(d.years_from)}${d.years_to && d.years_to !== d.years_from ? '–' + esc(d.years_to) : ''} · آخر مهلة للطعن <b style="color:var(--red)">${esc(d.deadline)}</b>${d.exam_task_id ? ` · <a href="#" onclick="editTask('${esc(d.exam_task_id)}');return false">مهمة الفحص</a>` : ''}` : sapNot(d) ? `${d.kind === 'docreq' ? '📂' : '📨'} ${esc(sapDocTxt(d))}` : d.kind === 'session' ? `📅 ${esc(sapDocTxt(d))}` : `📄 ${esc(d.note || 'مستند آخر')}`}${sapcStHtml(f.id, d, day)}</div>`).join('') : '';
     return `<tr style="${open ? 'background:#fbfaf6' : ''}"><td>${i + 1}</td><td style="text-align:right"><b>${esc(f.name)}</b><div class="muted" style="font-size:11.5px">${esc(f.code || '')}${sapAllMe || f.mvOnly ? ' · ' + esc(f.accountant || 'بدون محاسب') : ''}</div>${mv ? `<div style="font-size:11.5px;color:#8A6D1D;font-weight:700">🔁 ${f.mvOnly ? 'اتحوّلت لك بعد الميعاد' : mv.to_name && mv.to_name === mv.from_name ? 'اترجعت لنفس المحاسب بعد الميعاد' : `اتحوّلت لـ ${esc(mv.to_name || 'موظف تاني')}`}${isGM() && !isActing() && !it && !sapClosed(day) ? ` <button class="btn-ghost btn-sm" style="padding:0 7px;font-size:11px" onclick="sapUnmove('${esc(f.id)}')">رجوع عن التحويل</button>` : ''}</div>` : ''}</td>
       <td style="white-space:nowrap;font-size:12px">${sec(f, 'sap_user', 'يوزر')} ${sec(f, 'sap_pass', 'باسورد')}</td>
       <td>${can ? `<div style="display:flex;gap:6px;justify-content:center">${chip('none', '✅ لا يوجد جديد', r === 'none')}${chip('docs', '📄 يوجد مستندات', r === 'docs' || open)}</div>` : r ? (r === 'none' ? '✅ لا يوجد جديد' : '📄 يوجد مستندات') : `<span class="muted">${sapCan(f) && sapLate(day) ? '🔒 ' : ''}لسه</span>`}${open ? '' : sum}</td>
@@ -11908,7 +11908,7 @@ function sapBoxHtml(f) {
         <div class="form-group ${d.kind === 'assessment' ? '' : 'full'}" style="${d.kind === 'assessment' ? 'grid-column:span 2' : ''}"><label>${sapFiled(d) ? 'ملاحظة' : 'المستند إيه؟ *'}</label><input value="${esc(d.note || '')}" oninput="sapSet('${fid}',${i},'note',this.value,1)"></div></div></div>`;
   }).join('')}
     <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:12px"><button class="btn-primary btn-sm" ${sapBusy ? 'disabled' : ''} onclick="sapSave('${fid}')">💾 حفظ</button><button class="btn-ghost btn-sm" onclick="sapAdd('${fid}')">➕ مستند تاني</button><button class="btn-ghost btn-sm" onclick="sapOpen='';drawSap()">إلغاء</button>
-      ${sapcOn() ? '<span class="muted" style="font-size:12.5px">المستند هيترحّل للمدير العام، ومايتسجلش في أي مكان غير بعد تأكيده</span>' : sapTab === 'daily' ? '<span class="muted" style="font-size:12.5px">عند الحفظ بتوصل رسالة للمدير العام بالمستند</span>' : `${docs.some(d => d.kind === 'session' && !d.exam_task_id) ? '<span style="font-size:12.5px;color:#187A4C;font-weight:700">📅 عند الحفظ الجلسة هتترحّل لوحدها لصفحة «مواعيد جلسات لجان ومحاكم»</span>' : ''}${docs.some(d => sapNot(d) && !d.exam_task_id) ? '<span style="font-size:12.5px;color:#187A4C;font-weight:700">📨 عند الحفظ هتتفتح مهمة فحص (أو يتسجل على المفتوحة لنفس الضريبة والسنين)، ومعاها قائمة المستندات من الدليل، وهتظهر في «الفحوصات المطلوبة»</span>' : ''}${docs.some(d => d.kind === 'assessment' && !d.exam_task_id) ? '<span style="font-size:12.5px;color:#187A4C;font-weight:700">⚖️ عند الحفظ هتتفتح لوحدها مهمة فحص للممول ده (أو يتسجل على مهمة الفحص المفتوحة لنفس الضريبة والسنين)، والطعن جزء جواها</span>' : ''}`}</div></div>`;
+      <span class="muted" style="font-size:12.5px">المستند هيترحّل للمدير العام، ومايتسجلش في أي مكان غير بعد تأكيده</span></div></div>`;
 }
 function sapAssessFields(d, set, opts, yrs) {
   const dl = d.form_date ? examAddDays(d.form_date, 30) : '';
@@ -12124,21 +12124,10 @@ async function sapSave(fid) {
   if (daily ? !sapdOpen() : !sapOpenNow(f, sapDay)) return showToast(daily ? sapdShut() : sapLockMsg(f, sapDay));
   for (const d of docs) { const bad = sapDocBad(d); if (bad) return showToast(bad); }
   if (daily) return sapdPut(fid, 'docs', docs);
-  if (sapcOn()) {      // مفيش مهمة بتتفتح من هنا: المستند بيستنى تأكيد المدير العام
-    sapBusy = true;
-    try { if (await sapPut(fid, 'docs', docs)) { sapOpen = ''; delete sapDraft[fid]; showToast(docs.every(d => d.exam_task_id) ? 'اتحفظ ✓' : 'اتحفظ ✓، ومستني تأكيد المدير العام'); await sapcLoad(); buildSidebar(); } } finally { sapBusy = false; drawSap(); }
-    return sapAfterSave();
-  }
-  sapBusy = true; drawSap(); let made = 0;
-  try {
-    if (docs.some(d => sapFiled(d) && !d.exam_task_id) && !(await examReady())) return showToast('شغّل sql/exam.sql في Supabase الأول عشان مهمة الفحص تتفتح');
-    for (const d of docs) if (sapFiled(d) && !d.exam_task_id) { const id = await (d.kind === 'session' ? sapSessionTask : sapNot(d) ? examNoticeTask : sapExamTask)(f, d, 'متابعة منظومة الساب ' + sapDayName(sapDay)); if (!id) return; d.exam_task_id = id; made++; }
-    if (await sapPut(fid, 'docs', docs)) { sapOpen = ''; delete sapDraft[fid]; showToast(made ? docs.some(d => d.kind === 'session') ? 'اتحفظ ✓ — والجلسة اترحّلت لمواعيد الجلسات 📅' : docs.every(d => d.kind !== 'assessment') ? 'اتحفظ ✓ — والإخطار اتسجل على مهمة الفحص 📨' : 'اتحفظ ✓ — واتسجل نموذج الربط على مهمة الفحص ⚖️' : 'اتحفظ ✓'); }
-  } finally {
-    sapBusy = false;
-    if (made) { await fetchTasks(); buildSidebar(); }
-    drawSap(); sapAfterSave();
-  }
+  // مفيش مهمة ولا جلسة بتتفتح من هنا أبدًا، حتى لو ملف SQL لسه ما اتشغلش: المستند بيستنى تأكيد المدير العام
+  sapBusy = true;
+  try { if (await sapPut(fid, 'docs', docs)) { sapOpen = ''; delete sapDraft[fid]; showToast(docs.every(d => d.exam_task_id) ? 'اتحفظ ✓' : 'اتحفظ ✓، ومستني تأكيد المدير العام'); await sapcLoad(); buildSidebar(); } } finally { sapBusy = false; drawSap(); }
+  sapAfterSave();
 }
 function sapAfterSave() { if (!sapLeft(sapDay)) showToast('✓ مهمة متابعة منظومة الساب خلصت — كل الممولين اتعلّم عليهم'); }
 
@@ -12148,7 +12137,7 @@ function sapRepData(f = sapRepF) {
   const files = sapFiles.filter(x => !x.mvOnly && (!f.acc || (x.accountant || 'بدون محاسب') === f.acc) && (!f.client || x.id === f.client));
   const cell = (d, x) => { const it = sapItem(d, x.id); return it ? (it.result === 'none' ? 'none' : 'docs') : d < cairoToday() ? 'miss' : 'wait'; };
   const forms = [];
-  sapItems.forEach(it => (it.docs || []).forEach(d => { const x = files.find(y => y.id === it.file_id); if (x && d.kind === 'assessment' && !sapcHeld(x.id, d, it.done_at)) forms.push({ x, d, day: it.check_date, t: tasks.find(t => t.id === sapTid(x.id, d)) || null }); }));
+  sapItems.forEach(it => (it.docs || []).forEach(d => { const x = files.find(y => y.id === it.file_id); if (x && d.kind === 'assessment' && !sapcHeld(x.id, d, it.check_date)) forms.push({ x, d, day: it.check_date, t: tasks.find(t => t.id === sapTid(x.id, d)) || null }); }));
   forms.sort((a, b) => String(a.d.deadline).localeCompare(String(b.d.deadline)));
   const accs = {}; files.forEach(x => { const a = x.accountant || 'بدون محاسب', o = accs[a] = accs[a] || { n: 0, due: 0, done: 0, docs: 0 }; o.n++;
     days.forEach(d => { const c = cell(d, x); if (c !== 'wait') o.due++; if (c === 'none' || c === 'docs') o.done++; if (c === 'docs') o.docs += (sapItem(d, x.id).docs || []).length; }); });
@@ -12195,7 +12184,7 @@ function sapSummary(r) {
   return { rows, total: row('الإجمالي', rows.reduce((s, x) => s + x.n, 0), rows.reduce((s, x) => s + x.done, 0), rows.reduce((s, x) => s + x.docs, 0)) };
 }
 // كل المستندات اللي ظهرت في أيام التقرير: نماذج ربط ومستندات أخرى
-const sapDocs = r => r.days.flatMap(day => r.files.flatMap(x => ((sapItem(day, x.id) || {}).docs || []).map(d => ({ day, x, d, st: sapcTxt(x.id, d, sapItem(day, x.id).done_at), t: tasks.find(t => t.id === sapTid(x.id, d)) || null })))).reverse();
+const sapDocs = r => r.days.flatMap(day => r.files.flatMap(x => ((sapItem(day, x.id) || {}).docs || []).map(d => ({ day, x, d, st: sapcTxt(x.id, d, day), t: tasks.find(t => t.id === sapTid(x.id, d)) || null })))).reverse();
 function sapDocsHtml(r) {
   const list = sapDocs(r), right = 'style="text-align:right"', chip = (t, st) => `<span style="display:inline-block;border-radius:6px;padding:1px 6px;font-weight:700;${st}">${t}</span>`;
   if (!list.length) return '<div class="empty">مفيش مستندات واردة في الفترة دي</div>';
@@ -12368,7 +12357,8 @@ function sapdBanner() {
 /* ═══════════════════ تأكيد الحركات (sql/sap-daily.sql) ═══════════════════
    مفيش مستند من المتابعتين بيفتح مهمة أو يظهر في أي مكان غير بعد تأكيد المدير العام. نفس المستند من الطرفين = حركة واحدة.
    الحركة بتترحّل لما متابعة يومها تخلص أو ميعادها يعدّي، والجلسة اللي فاضل عليها ٣ أيام أو أقل فورًا.
-   لو الملف لسه ما اتشغلش (sapcS.since فاضي) البرنامج بيفضل على النظام القديم */
+   لو الملف لسه ما اتشغلش (sapcS.since فاضي) المستندات بتتحفظ وتستنى، ومفيش حاجة بتتسجل */
+const SAPC_FROM = '2026-12-29';      // أول يوم بالتأكيد. اللي قبله فضل زي ما هو (حمادة: «اللي فات خلاص»)
 let sapcS = { since: '', list: [] }, sapcDay = { days: [], items: [] }, sapcAllDec = false, sapcE = null, sapcBusy = false;
 const sapcOn = () => !!sapcS.since;
 async function sapcLoad() {
@@ -12381,15 +12371,15 @@ async function sapcLoad() {
 const sapcDec = (fid, d) => { const k = sapDocKey(d); return sapcS.list.find(c => c.file_id === fid && c.status !== 'edit' && c.keys.includes(k)); };
 // مهمة الفحص بتاعة المستند: المتسجلة عليه من قبل النظام ده، أو من قرار التأكيد
 const sapTid = (fid, d) => d.exam_task_id || (sapcDec(fid, d) || {}).task_id || '';
-function sapcTxt(fid, d, at) {      // at = وقت تسجيله في متابعة السبت والثلاثاء ('' = اليومية)
-  if (!sapcOn() || d.exam_task_id) return '';
+function sapcTxt(fid, d, day) {      // day = يوم متابعة السبت والثلاثاء ('' = اليومية)
+  if (d.exam_task_id) return '';
   const c = sapcDec(fid, d);
-  if (!c) return at && new Date(at) < new Date(sapcS.since) ? '' : 'مستني تأكيد المدير العام';
+  if (!c) return day && day < SAPC_FROM ? '' : 'مستني تأكيد المدير العام';
   return c.status === 'no' ? 'اترفض' + (c.reason ? '، السبب: ' + c.reason : '') : c.edited ? 'اتأكد بعد تعديل: ' + sapDocTxt(c.doc) : 'اتأكد';
 }
-const sapcHeld = (fid, d, at) => /^(مستني|اترفض)/.test(sapcTxt(fid, d, at));
-function sapcStHtml(fid, d, at) {
-  const t = sapcTxt(fid, d, at); if (!t) return '';
+const sapcHeld = (fid, d, day) => /^(مستني|اترفض)/.test(sapcTxt(fid, d, day));
+function sapcStHtml(fid, d, day) {
+  const t = sapcTxt(fid, d, day); if (!t) return '';
   return `<div style="margin-top:3px;font-size:13px"><span style="font-weight:600;color:var(--${t.startsWith('مستني') ? 'second' : t.startsWith('اترفض') ? 'bad' : 'good'})">${esc(t)}</span></div>`;
 }
 const SAPC_F = [['body', 'الجهة'], ['court', 'المحكمة'], ['session_date', 'تاريخ الجلسة'], ['committee_no', 'رقم اللجنة'], ['form_date', 'تاريخ النموذج'], ['notice_date', 'تاريخ الاستلام'], ['notice_no', 'رقم الإخطار'], ['exam_date', 'تاريخ الفحص'], ['evasion', 'جهة الفحص'], ['years_from', 'من سنة'], ['years_to', 'إلى سنة']];
@@ -12409,8 +12399,7 @@ function sapcPend() {
     m[side] = { d, day: e && e.day < day ? e.day : day, by: i.done_by || '' }; if (e && e.day > day) m[side].d = e.d;
     if (rel(day, x) || (d.kind === 'session' && d.session_date <= near)) m.rel = true;
   });
-  const since = new Date(sapcS.since);
-  sapItems.filter(i => new Date(i.done_at) >= since).forEach(i => put('a', i, i.check_date, relA));
+  sapItems.filter(i => i.check_date >= SAPC_FROM).forEach(i => put('a', i, i.check_date, relA));
   sapcDay.items.forEach(i => put('h', i, i.day, relH));
   let l = [...by.values()]; const ed = m => sapcS.list.find(c => c.status === 'edit' && c.file_id === m.x.id && c.keys.some(k => m.keys.includes(k)));
   // نفس المستند والبيانات مختلفة: حركة واحدة، والمدير العام بيختار الصح (أو يفصلهم)
@@ -12431,7 +12420,11 @@ function sapcPend() {
   l.sort((p, q) => p.day.localeCompare(q.day) || p.x.name.localeCompare(q.x.name, 'ar'));
   sapcMemo = { s: sapcS, i: sapItems, f: sapFiles, d: sapcDay, t: sapHM(), l }; return l;
 }
+// مهام اتفتحت من متابعة الساب من غير تأكيد (قبل ما النظام ده يشتغل، أو من نسخة قديمة مفتوحة عند موظف)
+const sapcOldTasks = () => !sapdGM() ? [] : [...new Map(sapItems.filter(i => i.check_date >= SAPC_FROM).flatMap(i => (i.docs || []).filter(d => d.exam_task_id && !sapcS.list.some(c => c.task_id === d.exam_task_id)).map(d => [d.exam_task_id, { i, d, t: tasks.find(t => t.id === d.exam_task_id) }]))).values()].filter(o => o.t && isOpen(o.t));
 function sapcBanner() {
+  if (!sapcOn() && sapdGM() && sapReady === true) return `<div class="panel" style="border-right:4px solid var(--red);display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:12px 16px"><b>تأكيد حركات الساب لسه ما بدأش</b><span class="muted">شغّل ملف sap-daily.sql. المستندات بتتحفظ وتستناك، ومفيش حاجة بتتسجل لحد ما تأكدها</span>
+    <button class="btn-primary btn-sm" style="margin-right:auto" onclick="navigateTo('settings')">افتح الإعدادات</button></div>`;
   const n = sapcPend().filter(m => m.rel).length;
   return n ? `<div class="panel" style="border-right:4px solid var(--gold);display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:12px 16px"><b>تأكيد حركات الساب</b><span class="muted">حركات مستنية تأكيدك: ${n}</span>
     <button class="btn-primary btn-sm" style="margin-right:auto" onclick="sapOpen='';sapTab='conf';navigateTo('sap-check')">راجعها</button></div>` : '';
@@ -12446,7 +12439,7 @@ function sapcWill(m) {      // لما تأكد هيحصل إيه
 }
 function sapcHtml() {
   if (!sapcOn()) return sapdSql();
-  const all = sapcPend(), l = all.filter(m => m.rel), wait = all.length - l.length, dec = sapcS.list.filter(c => c.status !== 'edit'), mo = cairoToday().slice(0, 7), inM = dec.filter(c => sapCairo(c.at).slice(0, 7) === mo), ok = inM.filter(c => c.status === 'ok');
+  const old = sapcOldTasks(), all = sapcPend(), l = all.filter(m => m.rel), wait = all.length - l.length, dec = sapcS.list.filter(c => c.status !== 'edit'), mo = cairoToday().slice(0, 7), inM = dec.filter(c => sapCairo(c.at).slice(0, 7) === mo), ok = inM.filter(c => c.status === 'ok');
   const who = m => `${m.a && m.h ? 'الاتنين' : m.a ? esc(m.a.by || 'المحاسب') : 'المتابعة اليومية'}<small>${m.a && m.h ? (m.diff.length ? 'ببيانات مختلفة' : 'المحاسب واليومية، حركة واحدة') : sapdDay(m.day)}</small>`;
   const rows = l.map((m, i) => { const pick = m.diff.length && !m.edit, id = esc(m.id).replace(/'/g, '&#39;');
     return `<tr data-m="${id}"><td><b>${esc(m.x.name)}</b><small>${esc(m.x.code || '')}</small></td><td><b>${esc(sapcHead(m.doc))}</b><small>${esc(sapcSub(m.doc))}</small>${m.edit && m.edit.edited ? '<small>اتعدّل، ولسه ما اتأكدش</small>' : ''}${pick ? `<span class="wn">${m.diff.map(([k, n]) => `${n}: المحاسب كتب ${esc(sapcVal(k, m.a.d[k]) || 'فحص عادي')}، واليومية كتبت ${esc(sapcVal(k, m.h.d[k]) || 'فحص عادي')}`).join('<br>')}</span>` : ''}${m.warn ? `<span class="wn">${esc(m.warn)}</span>` : ''}</td><td>${who(m)}</td><td>${sapcWill(m)}</td>
@@ -12457,6 +12450,7 @@ function sapcHtml() {
   return `${SAPC_CSS}<div class="g sapc"><div class="g-k">${gKpi('مستنية تأكيدك', l.length, 'من المتابعتين')}${gKpi('اتأكدت الشهر ده', ok.length, `منها بعد تعديلك: ${ok.filter(c => c.edited).length}`)}${gKpi('اترفضت الشهر ده', inM.length - ok.length, 'ما اتسجلتش')}${gKpi('مكررة اتدمجت', inM.filter(c => (c.src || []).length > 1).length, 'مستند واحد بدل اتنين')}</div>
     ${wait ? `<div class="panel muted" style="padding:12px 16px">مستندات متابعتها لسه شغالة، وهتترحّل لما تخلص أو ميعادها يعدّي: ${wait}</div>` : ''}
     ${gBox('مستنية تأكيدك', '', gTable([['الممول'], ['المستند'], ['مين لقاه'], ['لما تأكد'], ['', 'n']], rows, 'مفيش حركات مستنية تأكيدك.'))}
+    ${old.length ? gBox('اتسجلت من غير تأكيدك', '', '<p class="muted" style="margin:0 0 10px;font-size:14px">المستندات دي اتسجلت قبل ما التأكيد يشتغل، على مهام كانت موجودة أو اتعمل عليها شغل، فما رجعتش لوحدها. راجعها من المهمة نفسها.</p>' + gTable([['الممول'], ['المستند'], ['المحاسب'], ['', 'n']], old.map(o => `<tr><td><b>${esc(o.t.client || '')}</b></td><td>${esc(sapDocTxt(o.d))}<small>${sapdDay(o.i.check_date)}</small></td><td>${esc(o.t.assignee || '—')}</td><td class="n">${gLink('افتح المهمة', `editTask('${esc(o.t.id)}')`)}</td></tr>`), '')) : ''}
     ${gBox('آخر القرارات', dec.length > 8 ? gLink(sapcAllDec ? 'آخر القرارات بس' : 'كل القرارات', 'sapcAllDec=!sapcAllDec;drawSap()') : '', gTable([['الممول'], ['المستند'], ['القرار'], ['', 'n']], decRows, 'لسه مفيش قرارات.'))}</div>`;
 }
 const sapcOf = btn => sapcPend().find(m => m.id === btn.closest('[data-m]').dataset.m);
@@ -14332,7 +14326,7 @@ const SQL_CHECKS = [
   ['service-plan.sql', 'خطة الخدمات', ['col:service_offers.plan_year', 'col:billing_service_types.description']],
   ['sap-check.sql', 'متابعة الساب', ['tbl:sap_checks', 'tbl:sap_check_items', 'fn:sap_files']],
   ['sap-move.sql', 'مواعيد متابعة الساب والتحويل وخصم عدم المتابعة', ['tbl:sap_moves', 'tbl:sap_replies', 'col:sap_check_items.first_at', 'fn:sap_move', 'fn:sap_pen_days', 'fn:sap_rating2', 'trg:sap_item_guard']],
-  ['sap-daily.sql', 'المتابعة اليومية للساب وتأكيد الحركات ومقارنة المتابعتين', ['tbl:sap_days', 'tbl:sap_day_items', 'fn:sapd_till', 'fn:sapd_state', 'fn:sapd_start', 'fn:sapd_save', 'fn:sapd_all', 'tbl:sap_conf', 'fn:sapc_state', 'fn:sapc_put']],
+  ['sap-daily.sql', 'المتابعة اليومية للساب وتأكيد الحركات ومقارنة المتابعتين', ['tbl:sap_days', 'tbl:sap_day_items', 'fn:sapd_till', 'fn:sapd_state', 'fn:sapd_start', 'fn:sapd_save', 'fn:sapd_all', 'tbl:sap_conf', 'fn:sapc_state', 'fn:sapc_put', 'trg:a_2_sapc']],
   ['taxpayer-files.sql', 'ملفات الممولين', ['tbl:taxpayer_files', 'tbl:taxpayer_secrets', 'trg:tps_guard']],
   ['status.sql', 'شاشة حالة النظام', ['fn:app_schema_status', 'fn:app_schema_dump']],
   ['secret-log.sql', 'سجل إظهار ونسخ الباسوردات', ['tbl:secret_views', 'fn:log_secret_view']],

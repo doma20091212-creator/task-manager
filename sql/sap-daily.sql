@@ -170,7 +170,7 @@ begin
 end $$;
 
 -- ═════ تأكيد الحركات: مفيش مستند من المتابعتين بيتسجل غير بقرار المدير العام ═════
--- من وقت تشغيل الملف. المستندات اللي اتسجلت من متابعة السبت والثلاثاء قبل كده بتفضل زي ما هي
+-- من متابعة ٢٩ ديسمبر ٢٠٢٦. اللي قبلها فضل زي ما هو
 create table if not exists public.sap_conf_on (one boolean primary key default true check (one), since timestamptz not null default now());
 insert into public.sap_conf_on default values on conflict (one) do nothing;
 -- keys = بصمة المستند عند كل طرف. edit = تعديل لسه من غير تأكيد، ok = اتأكد، no = اترفض
@@ -236,6 +236,58 @@ begin
   if not found then raise exception 'الحركة دي اتسجلت على مهمة، فالتعديل بيتعمل من المهمة نفسها'; end if;
 end $$;
 
+-- قفل في قاعدة البيانات نفسها: مفيش موظف يقدر يسجّل حركة من متابعة الساب على مهمة، حتى لو فاتح نسخة قديمة من البرنامج
+create or replace function public.sapc_guard() returns trigger
+language plpgsql security definer set search_path = public as $$
+declare k text := '(من متابعة منظومة الساب'; n text := coalesce(to_jsonb(new)->>'notes', ''); o text := '';
+begin
+  if tg_op = 'UPDATE' then o := coalesce(to_jsonb(old)->>'notes', ''); end if;
+  if length(n) - length(replace(n, k, '')) > length(o) - length(replace(o, k, '')) and app_uid() is not null and not coalesce(app_is_gm(), false) then
+    raise exception 'المستند ده لازم المدير العام يأكده الأول. حدّث الصفحة وسجّله تاني';
+  end if;
+  return new;
+end $$;
+do $$ begin
+  if to_regclass('public.tasks') is not null then
+    drop trigger if exists a_2_sapc on public.tasks;
+    create trigger a_2_sapc before insert or update on public.tasks for each row execute function public.sapc_guard();
+  end if;
+end $$;
+
+-- مرة واحدة: المهام اللي متابعة ٢٩ ديسمبر ٢٠٢٦ فتحتها قبل ما التأكيد يشتغل بترجع حركات مستنية التأكيد.
+-- بس المهمة اللي اتفتحت من الساب يومها ولسه ماحدش اشتغل عليها. نسختها بتتحفظ هنا (وفي سلة المحذوفات). غير كده بتفضل وبتظهر للمدير العام يراجعها
+create table if not exists public.sap_conf_back (task_id text primary key, task jsonb not null, at timestamptz not null default now());
+alter table public.sap_conf_back enable row level security;
+do $$ declare r text; t record; k text := '(من متابعة منظومة الساب'; g boolean; begin
+  foreach r in array array['anon', 'authenticated'] loop
+    if exists (select 1 from pg_roles where rolname = r) then execute format('revoke all on public.sap_conf_back from %I', r); end if;
+  end loop;
+  if to_regclass('public.tasks') is null then return; end if;
+  -- قفل المواعيد على المتابعة بيتوقف لحظة التصليح بس
+  g := exists (select 1 from pg_trigger where tgname = 'sap_item_guard' and tgrelid = 'public.sap_check_items'::regclass);
+  if g then alter table public.sap_check_items disable trigger sap_item_guard; end if;
+  for t in
+    select x.id::text id, to_jsonb(x) j from tasks x
+     where x.id::text in (select d->>'exam_task_id' from sap_check_items i cross join lateral jsonb_array_elements(i.docs) d where i.check_date = '2026-12-29' and d ? 'exam_task_id')
+       and not exists (select 1 from sap_check_items i cross join lateral jsonb_array_elements(i.docs) d where i.check_date <> '2026-12-29' and d->>'exam_task_id' = x.id::text)
+       and not exists (select 1 from sap_conf c where c.task_id = x.id::text)
+       and left(to_jsonb(x)->>'created_date', 10) = '2026-12-29' and to_jsonb(x)->>'status' = 'جديد'
+       and coalesce(to_jsonb(x)->'stages', '[]'::jsonb) in ('[]'::jsonb, 'null'::jsonb, '""'::jsonb, '"[]"'::jsonb)
+       and not exists (select 1 from regexp_split_to_table(coalesce(to_jsonb(x)->>'notes', ''), E'\n') l where position(k in l) = 0)
+  loop
+    begin
+      insert into sap_conf_back(task_id, task) values (t.id, t.j) on conflict (task_id) do nothing;
+      delete from tasks where id::text = t.id;
+      if found then
+        update sap_check_items i set docs = (select jsonb_agg(case when d->>'exam_task_id' = t.id then d - 'exam_task_id' else d end order by n) from jsonb_array_elements(i.docs) with ordinality q(d, n))
+         where i.check_date = '2026-12-29' and exists (select 1 from jsonb_array_elements(i.docs) d where d->>'exam_task_id' = t.id);
+      end if;
+    exception when others then raise notice 'المهمة % فضلت مكانها: %', t.id, sqlerrm;
+    end;
+  end loop;
+  if g then alter table public.sap_check_items enable trigger sap_item_guard; end if;
+end $$;
+
 -- ───── الصلاحيات ─────
 do $$ declare f text; r text; begin
   foreach f in array array['sapd_till()', 'sapd_close(date)', 'sapd_state()', 'sapd_who_set(text)', 'sapd_start()', 'sapd_save(text, text, jsonb)', 'sapd_all()', 'sapd_tell(text, text, text)',
@@ -250,4 +302,5 @@ end $$;
 notify pgrst, 'reload schema';
 
 -- للتأكد: الموظف المسؤول عن المتابعة اليومية (لو فاضي، اختاره من الصفحة)
-select (select u.name from public.sap_day_who w join public.app_users u on u.id::text = w.user_id) as "المتابعة اليومية عند", to_char(public.sapd_till(), 'HH24:MI') as "بتتقفل الساعة";
+select (select u.name from public.sap_day_who w join public.app_users u on u.id::text = w.user_id) as "المتابعة اليومية عند", to_char(public.sapd_till(), 'HH24:MI') as "بتتقفل الساعة",
+       (select count(*) from public.sap_conf_back) as "مهام النهارده اللي رجعت للتأكيد";
