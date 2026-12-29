@@ -6611,7 +6611,7 @@ async function attachExam(obj) {
 
 /* ── تقرير ميعاد جلسات الفحص ── */
 let examFilter = { stage: '', tax: '', client: '', scope: 'dated', open: 'open', from: '', to: '' };
-const examBase = () => tasks.filter(t => tpmOk(t.client, 'sess') && (t.assignee === currentUser.name || (isReviewer(t) ? pcan('tasks-all') : tpmTask(t, pcan('tasks-all')))));
+const examBase = () => tasks.filter(t => tpmOk(t.client, 'sess') && (t.assignee === currentUser.name || (isReviewer(t) ? pcan('tasks-all') : tpmTask(t, pcan('tasks-all'))))).concat(sapdSesTasks());
 function examRowsData(f = examFilter) {
   const base = examBase(), rows = [];
   base.filter(t => t.exam && t.exam.status).forEach(t => {
@@ -6629,11 +6629,15 @@ function examRowsData(f = examFilter) {
     .sort((a, b) => (a.date ? 0 : 1) - (b.date ? 0 : 1) || String(a.date).localeCompare(String(b.date)) || String(a.client).localeCompare(String(b.client), 'ar'));
 }
 const examHead = ['م', 'الممول', 'نوع الضريبة', 'سنوات النزاع', 'المرحلة', 'نوع الميعاد', 'التاريخ', 'المتبقي', 'اللجنة / المحكمة', 'العنوان', 'المحاسب'];
-function examTableHtml(rows) {
+function examTableHtml(rows, act) {
   return vTable(examHead, rows.map((r, i) => { const n = examDays(r.date), col = n === null ? '' : n < 0 ? 'var(--red)' : n <= 7 ? '#b9770e' : 'var(--green)';
-    return `<tr><td>${i + 1}</td><td style="text-align:right">${esc(r.client)}</td><td>${esc(r.tax)}</td><td>${esc(r.years)}</td><td><b>${esc(r.stage)}</b><div class="muted">${taskHtml(r.t, 6)}</div></td><td>${esc(r.kind || '—')}</td><td>${esc(r.date || '—')}</td><td style="color:${col};font-weight:700">${esc(examLeft(r.date))}</td><td>${esc(r.ref || '—')}</td><td>${esc(r.addr || '—')}</td><td>${peopleCell(r.t)}</td></tr>`; }), 'لا توجد ملفات فحص مطابقة');
+    return `<tr><td>${i + 1}</td><td style="text-align:right">${esc(r.client)}</td><td>${esc(r.tax)}</td><td>${esc(r.years)}</td><td><b>${esc(r.stage)}</b><div class="muted">${r.t.sapd ? `من المتابعة اليومية للساب، لسه مش على مهمة فحص${act ? `<br><button class="btn-gold btn-sm" style="margin-top:6px" onclick="sapdSesSend('${esc(r.t.id)}',this)">سجّلها على مهمة الفحص</button>` : ''}` : taskHtml(r.t, 6)}</div></td><td>${esc(r.kind || '—')}</td><td>${esc(r.date || '—')}</td><td style="color:${col};font-weight:700">${esc(examLeft(r.date))}</td><td>${esc(r.ref || '—')}</td><td>${esc(r.addr || '—')}</td><td>${peopleCell(r.t)}</td></tr>`; }), 'لا توجد ملفات فحص مطابقة');
 }
-function renderExamSessions(el) { sumEl = el || sumEl; drawExamSessions(el); }
+async function renderExamSessions(el) {
+  sumEl = el || sumEl; drawExamSessions(el);
+  if (!sapdGM()) return;      // جلسات المتابعة اليومية: آخر اللي اتسجل
+  await sapdSesLoad(); if (currentView === 'exam-sessions') drawExamSessions(el);
+}
 function drawExamSessions(el) {
   const f = examFilter, rows = examRowsData(), base = examBase();
   const clients = [...new Set(base.filter(t => t.exam).map(t => t.client).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'ar'));
@@ -6649,7 +6653,7 @@ function drawExamSessions(el) {
       <div class="form-group"><label>المهام</label>${two('exfOpen', 'open', ['open', 'المفتوحة فقط'], ['all', 'كلها'])}</div>
       <div class="form-group"><label>من تاريخ</label><input type="date" id="exfFrom" value="${esc(f.from)}" onchange="examFilterChange()"></div>
       <div class="form-group"><label>إلى تاريخ</label><input type="date" id="exfTo" value="${esc(f.to)}" onchange="examFilterChange()"></div></div></div>
-    <div class="panel"><h2>${rows.length} ملف</h2>${examTableHtml(rows)}</div>`;
+    <div class="panel"><h2>${rows.length} ملف</h2>${examTableHtml(rows, true)}</div>`;
   sumEl = el;
 }
 function examFilterChange() {
@@ -10698,7 +10702,7 @@ function gmDailyData(day) {
     const l = reviewLog(t).filter(x => x.action === (t.status === ST_REV ? 'submit' : 'approve')).pop();
     return { t, since: l ? gmIso(l.at) : (t.updated_date || ''), who: t.status === ST_REV ? (t.reviewer || '—') : 'المدير العام' };
   }).sort((a, b) => a.since.localeCompare(b.since));
-  const exams = tasks.filter(t => isOpen(t) && t.exam);
+  const exams = tasks.filter(t => isOpen(t) && t.exam).concat(sapdSesTasks());
   const sessions = exams.filter(t => t.exam.session_date && t.exam.session_date >= now && t.exam.session_date <= tmr).sort((a, b) => a.exam.session_date.localeCompare(b.exam.session_date));
   const appeals = exams.filter(t => t.exam.status === 'assessed_open' && t.exam.appeal_deadline && t.exam.appeal_deadline <= in7).sort((a, b) => a.exam.appeal_deadline.localeCompare(b.exam.appeal_deadline));
   const taxes = tasks.filter(t => t.tax_kind && isOpen(t) && !(t.tax_data || {}).sent_date && t.due_date && t.due_date <= in7).sort((a, b) => a.due_date.localeCompare(b.due_date));
@@ -11785,7 +11789,7 @@ const sapAllOf = () => sapViewers.some(n => tpfSame(n, currentUser.name));
 async function sapLoad() {
   if (!currentUser) return;
   if (isActing()) { const v = await db.from('sap_all_viewers').select('user_name'); sapViewers = (v.data || []).map(x => x.user_name); }
-  await sapdLoad();
+  await sapdLoad(); await sapdSesLoad();
   const r = await db.rpc('sap_files');
   if (r.error) { sapReady = false; sapFiles = []; return; }
   sapReady = true; sapFiles = (r.data || []).filter(f => sapLvl(f, 'sap') >= 1);
@@ -12022,11 +12026,11 @@ async function sapNone(fid) {
   if (await sapPut(fid, 'none', [])) { drawSap(); sapAfterSave(); }
 }
 // الجلسة: على مهمة الفحص المفتوحة لنفس الممول والضريبة والسنين (المرحلة بتبقى الجهة الجديدة)، وإلا مهمة فحص جديدة
-async function sapSessionTask(f, d) {
+async function sapSessionTask(f, d, src) {
   const client = f.task_name || f.name, ses = { status: d.body, session_date: d.session_date, committee_no: d.committee_no || '' };
   if (d.committee_address) ses.committee_address = d.committee_address;
   if (d.body === 'court') ses.court = d.court;
-  const note = `ميعاد جلسة ${sapSesTxt(d)} بتاريخ ${d.session_date} — ${d.tax} عن ${sapYears(d)} (من متابعة منظومة الساب ${sapDayName(sapDay)})${d.note ? ': ' + d.note : ''}`;
+  const note = `ميعاد جلسة ${sapSesTxt(d)} بتاريخ ${d.session_date} — ${d.tax} عن ${sapYears(d)} (من ${src})${d.note ? ': ' + d.note : ''}`;
   const ex = sapFindExam(client, d);
   if (ex) {
     const exam = { ...ex.exam }; ['committee_address', 'court'].forEach(k => delete exam[k]);
@@ -12273,6 +12277,37 @@ async function sapdLoad() {
   const r = await db.rpc('sapd_state');
   sapD = r.error ? { on: false, missing: sqlMissing(r.error) } : r.data || { on: false };
   ['days', 'files'].forEach(k => { sapD[k] = sapD[k] || []; });
+}
+/* جلسات لقتها المتابعة اليومية ولسه مش على مهمة فحص: بتظهر للمدير العام بس في المواعيد، من غير ما المحاسب يشوفها (عشان المقارنة).
+   بتختفي أول ما الجلسة تتسجل على مهمة فحص لنفس الممول والضريبة والسنين، سواء من الزرار أو من متابعة المحاسب */
+let sapdSes = [];
+async function sapdSesLoad() {
+  if (!sapdGM() || !sapD.on) { sapdSes = []; return; }
+  const r = await db.rpc('sapd_all'); if (r.error) return console.error('sapd_all:', r.error);
+  const by = new Map();      // نفس المستند ممكن يتسجل كذا يوم: آخر تسجيل بس
+  ((r.data || {}).items || []).slice().sort((a, b) => a.day.localeCompare(b.day)).forEach(i => (i.docs || []).forEach(d => { if (d.kind === 'session' && d.session_date) { const k = i.file_id + '|' + sapDocKey(d); by.set(k, { k, fid: i.file_id, day: i.day, d }); } }));
+  sapdSes = [...by.values()];
+}
+const sapdSesDone = (client, d) => tasks.some(t => t.client === client && t.exam && examTypeOf(t.exam) === d.tax && String(t.exam.years_from || '') === d.years_from && String(t.exam.years_to || '') === d.years_to
+  && (t.exam.session_date || '') >= d.session_date);
+function sapdSesTasks() {
+  if (!sapdGM()) return [];
+  return sapdSes.flatMap((s, i) => {
+    const f = sapFiles.find(x => x.id === s.fid), client = f && (f.task_name || f.name), d = s.d;
+    if (!f || sapdSesDone(client, d)) return [];
+    return [{ id: 'sapd' + i, sapd: s, client, title: (SAP_TAXES.find(x => x[0] === d.tax) || [])[1] || 'فحص ' + d.tax, assignee: f.accountant || '', status: 'جديد', due_date: d.session_date,
+      exam: { tax: d.tax, years_from: d.years_from, years_to: d.years_to, status: d.body, session_date: d.session_date, committee_no: d.committee_no || '', committee_address: d.committee_address || '', court: d.court || '' } }];
+  });
+}
+async function sapdSesSend(id, btn) {
+  const t = sapdSesTasks().find(x => x.id === id), f = t && sapFiles.find(x => x.id === t.sapd.fid);
+  if (!f) return drawExamSessions(sumEl);
+  if (!confirm(`الجلسة هتتسجل على مهمة فحص ${t.client}، وهتظهر عند المحاسب المسؤول${f.accountant ? ' (' + f.accountant + ')' : ''}. تكمّل؟`)) return;
+  btn.disabled = true;
+  try {
+    if (!(await examReady())) return showToast('شغّل sql/exam.sql في Supabase الأول عشان مهمة الفحص تتفتح');
+    if (await sapSessionTask(f, t.sapd.d, 'المتابعة اليومية للساب ' + sapdDay(t.sapd.day))) { showToast('الجلسة اتسجلت على مهمة الفحص ✓'); await fetchTasks(); buildSidebar(); if (currentView === 'exam-sessions') drawExamSessions(sumEl); }
+  } finally { btn.disabled = false; }
 }
 function sapdTabs() {
   const t = (k, l) => `<button class="${sapTab === k ? 'active' : ''}" onclick="sapdGo('${k}')">${l}</button>`;
@@ -13860,7 +13895,7 @@ const taskHtml = (t, who, gaps) => taskLines(t, who, gaps).map(x => x.startsWith
 const taskTxt = (t, who, sep = ' · ') => tName(t) + taskLines(t, who).map(x => sep + x).join('');      // نص: القوايم والإكسل
 const taskCell = (t, who) => { const i = taskHtml(t, who); return tvName(t) + (i ? `<div class="muted" style="margin-top:3px;font-size:12px;line-height:1.7">${i}</div>` : ''); };
 /* استعراض المهمة: قراءة بس، بيفتح من اسم المهمة أو زرار «استعراض». المدير العام لكل المهام، والموظف لمهامه واللي هو مراجعها والمسموح له يشوفه */
-const tvCan = t => !!t && !!t.id && !!currentUser && !outLocked() && tpmTask(t, pcan('tasks-all'));
+const tvCan = t => !!t && !!t.id && !t.sapd && !!currentUser && !outLocked() && tpmTask(t, pcan('tasks-all'));
 const tvName = t => tvCan(t) ? `<span class="tv-l" role="button" tabindex="0" data-tv="${esc(t.id)}">${esc(tName(t))}</span>` : esc(tName(t));
 const tvBtn = t => tvCan(t) ? `<button class="btn-ghost btn-sm" type="button" onclick="taskView('${esc(t.id)}')">👁 استعراض</button>` : '';
 ['click', 'keydown'].forEach(ev => document.addEventListener(ev, e => {

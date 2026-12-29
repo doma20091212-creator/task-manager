@@ -2101,6 +2101,34 @@ test('المتابعة اليومية للساب: الموظف المسؤول ب
   expect(errors).toEqual([]);
 });
 
+test('جلسة من المتابعة اليومية بتظهر للمدير العام في مواعيد الجلسات، وبتتسجل على مهمة الفحص بزرار', async ({ page }) => {
+  await page.clock.setFixedTime(new Date('2026-12-29T12:40:00Z'));
+  const ses = { kind: 'session', body: 'appeal_committee', session_date: '2026-12-30', committee_no: '2', committee_address: '15 شارع منصور', tax: 'الدمغة', years_from: '2017', years_to: '2020', note: '' };
+  const it = (day, docs) => ({ day, file_id: 'F1', result: 'docs', docs, done_at: day + 'T10:00:00Z' });
+  await seedSapd(page, { state: { on: true, gm: true, today: '2026-12-29', open: true, can_start: false, count: 1, user: { id: 'u-w1', name: 'x' }, days: [], files: [] },
+    all: { days: [], items: [it('2026-12-28', [ses]), it('2026-12-29', [ses, { kind: 'other', note: 'خطاب' }])], tells: {} } });
+  const errors = await openApp(page, 'gm');
+  await page.evaluate(() => { sapFiles = [{ id: 'F1', name: 'ممول الجلسة', accountant: 'محاسب تجريبي' }]; navigateTo('exam-sessions'); document.getElementById('rpPreview')?.remove(); });
+  const row = page.locator('#mainContent tbody tr', { hasText: 'ممول الجلسة' });
+  await expect(row).toHaveCount(1);      // نفس الجلسة في يومين = صف واحد
+  await expect(row).toContainText('2026-12-30'); await expect(row).toContainText('المتابعة اليومية'); await expect(row).toContainText('15 شارع منصور');
+  expect(await page.evaluate(() => [gmDailyData('2026-12-29').sessions.length, examTableHtml(examRowsData()).includes('<button'), tvName(sapdSesTasks()[0]).includes('data-tv')])).toEqual([1, false, false]);
+  await page.evaluate(() => {      // القاعدة الوهمية مابتحفظش: المهمة الجديدة بتتضاف هنا
+    window.confirm = () => true; let made = null; const from = db.from.bind(db);
+    db.from = t => { const b = from(t); return t !== 'tasks' ? b : new Proxy({}, { get: (_, k) => k === 'insert' ? o => { made = o; return { select: async () => ({ data: [o], error: null }) }; } : b[k] }); };
+    fetchTasks = async () => { if (made) tasks = [...tasks, made]; };
+  });
+  await row.getByRole('button', { name: 'سجّلها على مهمة الفحص' }).click();
+  await expect(row.getByRole('button')).toHaveCount(0);
+  await expect(row).toHaveCount(1);
+  const t = await page.evaluate(() => { const l = tasks.filter(t => t.client === 'ممول الجلسة'); return [l.length, l[0].assignee, l[0].due_date, l[0].exam.status, l[0].exam.session_date, l[0].notes]; });
+  expect(t.slice(0, 5)).toEqual([1, 'محاسب تجريبي', '2026-12-30', 'appeal_committee', '2026-12-30']);
+  expect(t[5]).toContain('المتابعة اليومية للساب');
+  // غير المدير العام مابتظهرلوش، وتأجيل الجلسة على المهمة مابيرجّعش القديمة
+  expect(await page.evaluate(() => { tasks.find(t => t.client === 'ممول الجلسة').exam.session_date = '2027-02-01'; const a = sapdSesTasks().length; tasks = tasks.filter(t => t.client !== 'ممول الجلسة'); const b = sapdSesTasks().length, u = currentUser; currentUser = { ...u, is_gm: false, role: 'worker' }; const c = sapdSesTasks().length; currentUser = u; return [a, b, c]; })).toEqual([0, 1, 0]);
+  expect(errors).toEqual([]);
+});
+
 test('مقارنة متابعتي الساب: متفقين، وفات كل طرف، وبيانات مختلفة، ومستني', async ({ page }) => {
   await page.clock.setFixedTime(new Date('2027-01-06T08:00:00Z'));      // الأربعاء الصبح
   const as = (y, d) => ({ kind: 'assessment', tax: 'ضريبة الدخل', years_from: y, years_to: y, form_date: d || '2027-01-01', deadline: '2027-01-31', note: '' });
