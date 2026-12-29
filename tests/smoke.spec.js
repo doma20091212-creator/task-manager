@@ -2127,9 +2127,9 @@ const confRow = (page, n) => page.locator('#sapBody tr[data-m]', { hasText: n })
 test('تأكيد حركات الساب: مفيش مهمة قبل التأكيد، والمكرر حركة واحدة، والرفض مابيتسجلش', async ({ page }) => {
   await page.clock.setFixedTime(new Date('2027-01-05T16:30:00Z'));      // 6:30 مساءً: المتابعتين ميعادهم عدّى
   const errors = await openConf(page, {
-    a: [['F1', [SC.as('2021', '2026-12-20')]], ['F2', [SC.ses('2027-01-20')]], ['F3', [SC.other('خطاب أ')]], ['F5', [SC.other('قديم')], '2027-01-04T10:00:00Z'], ['F6', [{ ...SC.as('2020', '2026-12-01'), exam_task_id: 'old' }]]],
+    a: [['F1', [SC.as('2021', '2026-12-20')]], ['F2', [SC.ses('2027-01-20')]], ['F3', [SC.other('خطاب أ')]], ['F6', [{ ...SC.as('2020', '2026-12-01'), exam_task_id: 'old' }]]],
     h: [['F1', [SC.as('2021', '2026-12-20')]], ['F2', [SC.ses('2027-01-21')]], ['F3', [SC.other('خطاب ب')]], ['F4', [SC.ses('2027-02-01')]], ['F6', [SC.as('2020', '2026-12-01')]]] });
-  // F5 قبل النظام، وF6 متسجل على مهمة من زمان. F3 كلام حر مختلف = صفين بتنبيه
+  // F6 متسجل على مهمة من زمان. F3 كلام حر مختلف = صفين بتنبيه
   expect(await page.evaluate(() => sapcPend().map(m => [m.x.id, m.src.length, m.diff.map(x => x[0]).join(), !!m.warn]))).toEqual([['F1', 2, '', false], ['F2', 2, 'session_date', false], ['F3', 1, '', true], ['F3', 1, '', true], ['F4', 1, '', false]]);
   expect(await page.evaluate(() => [navBadges()['sap-check'], window.__made.length, examRowsData().length])).toEqual([5, 0, 0]);
   await confRow(page, 'م1').getByRole('button', { name: 'تأكيد' }).click();
@@ -2152,6 +2152,8 @@ test('تأكيد حركات الساب: مفيش مهمة قبل التأكيد�
   await page.getByRole('button', { name: 'رجّعها للتأكيد' }).click();
   await expect(letA).toHaveCount(1);
   expect(await page.evaluate(() => window.__made.length)).toBe(3);
+  // اللي قبل 29 ديسمبر 2026 فضل زي ما هو، ومن أول يومها كله بيستنى
+  expect(await page.evaluate(() => { const o = sapItems, it = d => ({ ...o[0], check_date: d, file_id: 'F5', docs: [{ kind: 'other', note: d }] }); sapItems = [it('2026-12-26'), it('2026-12-29')]; const r = sapcPend().filter(m => m.x.id === 'F5').map(m => m.doc.note); sapItems = o; return r; })).toEqual(['2026-12-29']);
   // نفس المستند اتسجل تاني في يوم بعده: مابيرجعش
   expect(await page.evaluate(() => { sapItems = [...sapItems, { ...sapItems[0], check_date: '2027-01-02' }]; return sapcPend().filter(m => m.x.id === 'F1').length; })).toBe(0);
   expect(errors).toEqual([]);
@@ -2179,7 +2181,7 @@ test('تأكيد حركات الساب: الترحيل بعد ما المتاب�
   await expect(confRow(page, 'م1')).toContainText('2027-01-10');
   await confRow(page, 'م1').getByRole('button', { name: 'تأكيد' }).click();
   await expect(confRow(page, 'م1')).toHaveCount(0);
-  expect(await page.evaluate(() => [window.__made.map(t => t.exam.session_date), sapcTxt('F1', sapItems[0].docs[0], sapItems[0].done_at).startsWith('اتأكد بعد تعديل')])).toEqual([['2027-01-10'], true]);
+  expect(await page.evaluate(() => [window.__made.map(t => t.exam.session_date), sapcTxt('F1', sapItems[0].docs[0], sapItems[0].check_date).startsWith('اتأكد بعد تعديل')])).toEqual([['2027-01-10'], true]);
   expect(errors).toEqual([]);
 });
 
@@ -2197,6 +2199,11 @@ test('تأكيد حركات الساب: حفظ المحاسب مابيفتحش �
   expect(await page.evaluate(() => [window.__ins, sapcPend().length, sapdTabs()])).toEqual([0, 0, '']);
   await page.evaluate(() => { const S = JSON.parse(localStorage.getItem('__mock_sapc')); S.list = [{ id: 1, file_id: 'F1', keys: [sapDocKey(sapItems[0].docs[0])], doc: sapItems[0].docs[0], src: ['acc'], status: 'no', reason: 'اتأجلت', task_id: null, at: new Date().toISOString() }]; localStorage.setItem('__mock_sapc', JSON.stringify(S)); return sapcLoad().then(drawSap); });
   await expect(page.locator('#sapBody')).toContainText('اترفض، السبب: اتأجلت');
+  // ملف SQL لسه ما اتشغلش: برضه مفيش مهمة، والمستند مستني، وبيظهر للمدير العام أول ما الملف يتشغّل
+  await page.evaluate(([T, d]) => { localStorage.removeItem('__mock_sapc'); sapItems = []; sapDraft = { F2: [d] }; sapOpen = 'F2'; return sapcLoad().then(drawSap); }, [SC.T, SC.as('2021', '2027-01-02')]);
+  await page.locator('#sapBody').getByRole('button', { name: /حفظ/ }).click();
+  await expect(page.locator('#sapBody')).toContainText('مستني تأكيد المدير العام');
+  expect(await page.evaluate(() => { const u = currentUser, S = sapcS; currentUser = realUser = { ...u, is_gm: true, role: 'admin' }; const b = sapcBanner().includes('sap-daily.sql'); sapcS = { since: '2027-01-09', list: [] }; const n = sapcPend().map(m => m.x.id); sapcS = S; currentUser = realUser = u; return [window.__ins, sapcOn(), b, n]; })).toEqual([0, false, true, ['F2']]);
   expect(errors).toEqual([]);
 });
 
