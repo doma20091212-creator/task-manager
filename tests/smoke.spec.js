@@ -2365,7 +2365,8 @@ test('إجمالي الممولين وتصنيفهم حسب حالة الملف�
   await page.evaluate(() => navigateTo('clients-home'));
   const kpi = page.locator('.g[data-p="cl"] .g-k>div').first();
   await expect(kpi).toContainText('إجمالي الممولين'); await expect(kpi.locator('b')).toHaveText('4');
-  await expect(kpi.locator('small')).toHaveText('مستمر: 2، ترك المكتب: 1، من غير تصنيف: 1');
+  await expect(kpi.locator('small .cl-v')).toHaveText(['مستمر: 2', 'ترك المكتب: 1', 'من غير تصنيف: 1']);
+  const ys = await kpi.locator('.cl-v').evaluateAll(a => a.map(x => x.getBoundingClientRect().top)); expect(ys[0] < ys[1] && ys[1] < ys[2]).toBe(true);      // تحت بعض مش جنب بعض
   await page.locator('.g-a').getByRole('button', { name: 'ترك المكتب' }).click();
   const rows = page.locator('#mainContent tbody tr');
   await expect(rows).toHaveCount(1); await expect(rows).toContainText('ممول ثالث');
