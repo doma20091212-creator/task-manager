@@ -2065,9 +2065,9 @@ const SAPD_FILES = [{ id: 'F1', name: 'ممول 1', sap_user: 'u1', sap_pass: 'p
 const seedSapd = (page, S) => page.addInitScript(v => { if (!localStorage.getItem('__mock_sapd')) localStorage.setItem('__mock_sapd', v); }, JSON.stringify(S));
 const sapdRpc = (page, n) => page.evaluate(n => (window.__rpc || []).filter(x => x[0] === n).map(x => x[1]), n);
 
-test('المتابعة اليومية للساب: المدير العام بس بيبدأها، وبتتقفل الساعة ٣', async ({ page }) => {
+test('المتابعة اليومية للساب: المدير العام بس بيبدأها، وبتتقفل الساعة ٦', async ({ page }) => {
   await page.clock.setFixedTime(new Date('2027-01-05T08:10:00Z'));      // الثلاثاء 10:10 الصبح بتوقيت القاهرة
-  await seedSapd(page, { state: { on: true, gm: true, today: '2027-01-05', open: false, can_start: true, count: 2, user: { id: 'u-w1', name: 'حمادة احمد علي' }, days: [{ day: '2027-01-04', by: 'حمادة احمد علي', at: '2027-01-04T08:00:00Z', n: 2, done: 1, docs: 1, last: '2027-01-04T09:00:00Z' }], files: SAPD_FILES } });
+  await seedSapd(page, { state: { on: true, gm: true, today: '2027-01-05', close: '18:00', open: false, can_start: true, count: 2, user: { id: 'u-w1', name: 'حمادة احمد علي' }, days: [{ day: '2027-01-04', by: 'حمادة احمد علي', at: '2027-01-04T08:00:00Z', n: 2, done: 1, docs: 1, last: '2027-01-04T09:00:00Z' }], files: SAPD_FILES } });
   const errors = await openApp(page, 'gm');
   await page.locator('.sap-banner').getByRole('button', { name: 'افتح وابدأ' }).dispatchEvent('click');
   await page.evaluate(() => document.getElementById('rpPreview')?.remove());      // تقرير اليوم بيفتح لوحده الصبح
@@ -2076,9 +2076,11 @@ test('المتابعة اليومية للساب: المدير العام بس �
   await expect(page.locator('#sapBody')).toContainText('اتعمل 0 من 2 ممول');
   await expect(page.locator('#sapBody').getByRole('button', { name: 'لا يوجد جديد' })).toHaveCount(0);      // المدير العام بيتابع بس
   expect((await sapdRpc(page, 'sapd_start')).length).toBe(1);
-  await page.clock.setFixedTime(new Date('2027-01-05T13:00:00Z'));
+  await page.clock.setFixedTime(new Date('2027-01-05T15:59:00Z'));      // 5:59 مساءً: لسه مفتوحة
+  expect(await page.evaluate(() => { drawSap(); return [sapdOpen(), sapdCloseTxt()]; })).toEqual([true, 'الساعة 6:00 مساءً']);
+  await page.clock.setFixedTime(new Date('2027-01-05T16:00:00Z'));
   expect(await page.evaluate(() => { drawSap(); return [sapdOpen(), sapdBanner()]; })).toEqual([false, '']);
-  await expect(page.locator('#sapBody')).toContainText('اتقفلت الساعة ٣ العصر');
+  await expect(page.locator('#sapBody')).toContainText('اتقفلت الساعة 6:00 مساءً');
   expect(errors).toEqual([]);
 });
 
@@ -2098,6 +2100,103 @@ test('المتابعة اليومية للساب: الموظف المسؤول ب
   await expect(page.locator('#sapBody')).toContainText('اتعمل 2 من 2 ممول');
   expect(await sapdRpc(page, 'sapd_save')).toEqual([{ p_file: 'F2', p_result: 'none', p_docs: [] }, { p_file: 'F1', p_result: 'docs', p_docs: [{ kind: 'other', note: 'خطاب' }] }]);
   expect(await page.evaluate(() => { sapD = { on: false, days: [], files: [] }; drawSap(); return [sapdTabs(), sapdBanner(), document.querySelector('.report-tabs').children.length]; })).toEqual(['', '', 2]);
+  expect(errors).toEqual([]);
+});
+
+const SC = { files: [1, 2, 3, 4, 5, 6].map(i => ({ id: 'F' + i, name: 'م' + i, code: 'c' + i, accountant: 'محاسب تجريبي' })), T: '2027-01-05',
+  ses: (d, x) => ({ kind: 'session', body: 'appeal_committee', session_date: d, committee_no: '2', committee_address: '', tax: 'الدمغة', years_from: '2017', years_to: '2020', note: '', ...x }),
+  as: (y, d) => ({ kind: 'assessment', tax: 'ضريبة الدخل', years_from: y, years_to: y, form_date: d, deadline: '', note: '' }), other: note => ({ kind: 'other', note }) };
+async function openConf(page, { a = [], h = [], dayDone = false }) {
+  const st = { on: true, gm: true, today: SC.T, close: '18:00', open: true, can_start: false, count: 6, user: { id: 'u-w2', name: 'حمادة احمد علي' }, days: [], files: [] };
+  await seedSapd(page, { state: st, all: { days: [{ day: SC.T, files: dayDone ? h.map(x => x[0]) : SC.files.map(f => f.id) }], items: h.map(([file_id, docs]) => ({ day: SC.T, file_id, result: 'docs', docs, done_at: SC.T + 'T09:00:00Z' })), tells: {} } });
+  await page.addInitScript(() => { if (!localStorage.getItem('__mock_sapc')) localStorage.setItem('__mock_sapc', JSON.stringify({ since: '2027-01-05T00:00:00Z', list: [] })); });
+  const errors = await openApp(page, 'gm');
+  await page.evaluate(([files, T, a]) => {      // القاعدة الوهمية مابتحفظش: الممولين والمتابعة والمهام الجديدة بتتحط هنا
+    window.confirm = () => true; const from = db.from.bind(db); window.__made = []; window.__fail = false;
+    db.from = t => { const b = from(t); return t !== 'tasks' ? b : new Proxy({}, { get: (_, k) => k === 'insert' ? o => ({ select: async () => window.__fail ? { data: null, error: { message: 'وقع' } } : (window.__made.push(o), { data: [o], error: null }) }) : b[k] }); };
+    fetchTasks = async () => { tasks = [...tasks.filter(t => !window.__made.includes(t)), ...window.__made]; };
+    sapFiles = files; sapReady = true; sapAllMe = true; sapChecks = [T]; sapDay = T; sapLoad = async () => { await sapcLoad(); };
+    sapItems = a.map(([file_id, docs, at]) => ({ check_date: T, file_id, result: 'docs', docs, done_by: 'محاسب تجريبي', done_at: at || T + 'T08:30:00Z' }));
+    document.getElementById('rpPreview')?.remove(); sapTab = 'conf'; navigateTo('sap-check');
+  }, [SC.files, SC.T, a]);
+  await expect(page.locator('#sapBody .g-k')).toBeVisible();
+  return errors;
+}
+const confRow = (page, n) => page.locator('#sapBody tr[data-m]', { hasText: n });
+
+test('تأكيد حركات الساب: مفيش مهمة قبل التأكيد، والمكرر حركة واحدة، والرفض مابيتسجلش', async ({ page }) => {
+  await page.clock.setFixedTime(new Date('2027-01-05T16:30:00Z'));      // 6:30 مساءً: المتابعتين ميعادهم عدّى
+  const errors = await openConf(page, {
+    a: [['F1', [SC.as('2021', '2026-12-20')]], ['F2', [SC.ses('2027-01-20')]], ['F3', [SC.other('خطاب أ')]], ['F5', [SC.other('قديم')], '2027-01-04T10:00:00Z'], ['F6', [{ ...SC.as('2020', '2026-12-01'), exam_task_id: 'old' }]]],
+    h: [['F1', [SC.as('2021', '2026-12-20')]], ['F2', [SC.ses('2027-01-21')]], ['F3', [SC.other('خطاب ب')]], ['F4', [SC.ses('2027-02-01')]], ['F6', [SC.as('2020', '2026-12-01')]]] });
+  // F5 قبل النظام، وF6 متسجل على مهمة من زمان. F3 كلام حر مختلف = صفين بتنبيه
+  expect(await page.evaluate(() => sapcPend().map(m => [m.x.id, m.src.length, m.diff.map(x => x[0]).join(), !!m.warn]))).toEqual([['F1', 2, '', false], ['F2', 2, 'session_date', false], ['F3', 1, '', true], ['F3', 1, '', true], ['F4', 1, '', false]]);
+  expect(await page.evaluate(() => [navBadges()['sap-check'], window.__made.length, examRowsData().length])).toEqual([5, 0, 0]);
+  await confRow(page, 'م1').getByRole('button', { name: 'تأكيد' }).click();
+  await expect(confRow(page, 'م1')).toHaveCount(0);
+  await confRow(page, 'م4').getByRole('button', { name: 'تأكيد' }).click();
+  await expect(confRow(page, 'م4')).toHaveCount(0);
+  expect(await page.evaluate(() => [window.__made.map(t => [t.client, t.assignee, t.exam.status]), examRowsData().map(r => r.date)])).toEqual([[['م1', 'محاسب تجريبي', 'assessed_open'], ['م4', 'محاسب تجريبي', 'appeal_committee']], ['2027-01-19', '2027-02-01']]);
+  // بيانات مختلفة: لازم يختار الأول
+  await expect(confRow(page, 'م2').getByRole('button', { name: 'تأكيد' })).toHaveCount(0);
+  await confRow(page, 'م2').getByRole('button', { name: 'اختار الصح' }).click();
+  await page.locator('#sapcEd').getByRole('button', { name: 'استخدمه' }).last().click();
+  await page.locator('#sapcEd').getByRole('button', { name: 'احفظ وأكّد' }).click();
+  await expect(confRow(page, 'م2')).toHaveCount(0); await expect(page.locator('#sapcEd')).toHaveCount(0);
+  expect(await page.evaluate(() => window.__made[2].exam.session_date)).toBe('2027-01-21');
+  // رفض بسبب، ورجوع
+  const letA = page.locator('#sapBody tr[data-m="F3|other|خطاب أ"]');
+  await letA.getByRole('button', { name: 'رفض' }).click();
+  await page.locator('#sapcWhy').fill('مكرر'); await page.getByRole('button', { name: 'ارفض الحركة' }).click();
+  await expect(letA).toHaveCount(0); await expect(page.locator('#sapBody')).toContainText('السبب: مكرر');
+  await page.getByRole('button', { name: 'رجّعها للتأكيد' }).click();
+  await expect(letA).toHaveCount(1);
+  expect(await page.evaluate(() => window.__made.length)).toBe(3);
+  // نفس المستند اتسجل تاني في يوم بعده: مابيرجعش
+  expect(await page.evaluate(() => { sapItems = [...sapItems, { ...sapItems[0], check_date: '2027-01-02' }]; return sapcPend().filter(m => m.x.id === 'F1').length; })).toBe(0);
+  expect(errors).toEqual([]);
+});
+
+test('تأكيد حركات الساب: الترحيل بعد ما المتابعة تخلص، والجلسة القريبة فورًا، والفصل، وفشل فتح المهمة', async ({ page }) => {
+  await page.clock.setFixedTime(new Date('2027-01-05T09:30:00Z'));      // 11:30 الصبح: المتابعتين لسه شغالين
+  const errors = await openConf(page, { a: [['F1', [SC.ses('2027-01-08')]], ['F2', [SC.ses('2027-01-09')]]], h: [['F2', [SC.ses('2027-01-12')]]] });
+  await expect(page.locator('#sapBody')).toContainText('لما تخلص أو ميعادها يعدّي: 1');
+  await expect(page.locator('#sapBody tr[data-m]')).toHaveCount(1); await expect(confRow(page, 'م1')).toHaveCount(1);
+  // المتابعة اليومية خلصت
+  await page.evaluate(() => { const S = JSON.parse(localStorage.getItem('__mock_sapd')); S.all.days[0].files = ['F2']; localStorage.setItem('__mock_sapd', JSON.stringify(S)); return sapcRefresh(); });
+  await confRow(page, 'م2').getByRole('button', { name: 'اختار الصح' }).click();
+  await page.getByRole('button', { name: /افصلهم/ }).click();
+  expect(await page.evaluate(() => sapcPend().filter(m => m.x.id === 'F2').map(m => [m.src.join(), m.doc.session_date, m.diff.length]))).toEqual([['acc', '2027-01-09', 0], ['day', '2027-01-12', 0]]);
+  // المهمة ما اتفتحتش: الحركة بترجع تستنى
+  await page.evaluate(() => { window.__fail = true; });
+  await confRow(page, 'م1').getByRole('button', { name: 'تأكيد' }).click();
+  await expect.poll(() => page.evaluate(() => [sapcBusy, sapcS.list.filter(c => c.status === 'ok').length, sapcPend().some(m => m.x.id === 'F1')])).toEqual([false, 0, true]);
+  // تعديل من غير تأكيد
+  await page.evaluate(() => { window.__fail = false; });
+  await confRow(page, 'م1').getByRole('button', { name: 'تعديل' }).click();
+  await page.locator('#sapcEd input[type=date]').fill('2027-01-10'); await page.locator('#sapcEd input[type=date]').dispatchEvent('change');
+  await page.getByRole('button', { name: 'احفظ من غير تأكيد' }).click();
+  await expect(confRow(page, 'م1')).toContainText('2027-01-10');
+  await confRow(page, 'م1').getByRole('button', { name: 'تأكيد' }).click();
+  await expect(confRow(page, 'م1')).toHaveCount(0);
+  expect(await page.evaluate(() => [window.__made.map(t => t.exam.session_date), sapcTxt('F1', sapItems[0].docs[0], sapItems[0].done_at).startsWith('اتأكد بعد تعديل')])).toEqual([['2027-01-10'], true]);
+  expect(errors).toEqual([]);
+});
+
+test('تأكيد حركات الساب: حفظ المحاسب مابيفتحش مهمة، وبيشوف حالة مستنده', async ({ page }) => {
+  await page.clock.setFixedTime(new Date('2027-01-05T09:30:00Z'));
+  await page.addInitScript(() => localStorage.setItem('__mock_sapc', JSON.stringify({ since: '2027-01-05T00:00:00Z', list: [] })));
+  const errors = await openApp(page, 'worker');
+  await page.evaluate(([files, T, d]) => {
+    window.__ins = 0; const from = db.from.bind(db); db.from = t => { const b = from(t); return t !== 'tasks' ? b : new Proxy({}, { get: (_, k) => { if (k === 'insert' || k === 'update') window.__ins++; return b[k]; } }); };
+    sapFiles = files; sapReady = true; sapChecks = [T]; sapDay = T; sapItems = []; sapEl = document.getElementById('mainContent'); sapTab = 'task'; sapDraft = { F1: [d] }; sapOpen = 'F1'; drawSap();
+  }, [SC.files, SC.T, SC.ses('2027-01-20')]);
+  await expect(page.locator('#sapBody')).toContainText('مايتسجلش في أي مكان غير بعد تأكيده');
+  await page.locator('#sapBody').getByRole('button', { name: /حفظ/ }).click();
+  await expect(page.locator('#sapBody')).toContainText('مستني تأكيد المدير العام');
+  expect(await page.evaluate(() => [window.__ins, sapcPend().length, sapdTabs()])).toEqual([0, 0, '']);
+  await page.evaluate(() => { const S = JSON.parse(localStorage.getItem('__mock_sapc')); S.list = [{ id: 1, file_id: 'F1', keys: [sapDocKey(sapItems[0].docs[0])], doc: sapItems[0].docs[0], src: ['acc'], status: 'no', reason: 'اتأجلت', task_id: null, at: new Date().toISOString() }]; localStorage.setItem('__mock_sapc', JSON.stringify(S)); return sapcLoad().then(drawSap); });
+  await expect(page.locator('#sapBody')).toContainText('اترفض، السبب: اتأجلت');
   expect(errors).toEqual([]);
 });
 
