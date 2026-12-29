@@ -89,6 +89,16 @@
       if (name === 'sapd_start') { Object.assign(st, { can_start: false, open: true }); st.days.unshift({ day: st.today, by: st.user.name, at, n: st.files.length, done: 0, docs: 0, last: null }); }
       localStorage.setItem('__mock_sapd', JSON.stringify(S)); return { data: null, error: null };
     }
+    if (/^sapc_/.test(name)) {      // تأكيد حركات الساب: شغالة بس لو الاختبار حط __mock_sapc = { since, list }، وبنفس قواعد sql/sap-daily.sql
+      const raw = localStorage.getItem('__mock_sapc'); if (!raw) return { data: null, error: { message: 'Could not find the function' } };
+      const S = JSON.parse(raw), a = args || {}, hit = c => c.file_id === a.p_file && c.keys.some(k => a.p_keys.includes(k)), done = data => { localStorage.setItem('__mock_sapc', JSON.stringify(S)); return { data, error: null }; };
+      if (name === 'sapc_state') return { data: { since: S.since, list: S.list.filter(c => who().is_gm || (c.status !== 'edit' && a.p_files.includes(c.file_id) && c.keys.some(k => a.p_keys.includes(k)))) }, error: null };
+      if (name === 'sapc_task') { S.list.find(c => c.id === a.p_id).task_id = a.p_task; return done(null); }
+      if (name === 'sapc_undo') { S.list = S.list.filter(c => c.id !== a.p_id); return done(null); }
+      if (S.list.some(c => c.status !== 'edit' && hit(c))) return { data: null, error: { message: 'الحركة دي اتاخد فيها قرار قبل كده' } };
+      S.list = S.list.filter(c => !hit(c)); const id = (S.n = (S.n || 0) + 1);
+      S.list.unshift({ id, file_id: a.p_file, keys: a.p_keys, doc: a.p_doc, src: a.p_src, status: a.p_status, edited: a.p_edited, reason: a.p_reason, task_id: null, at: new Date().toISOString() }); return done(id);
+    }
     if (name === 'sus_mine') return { data: JSON.parse(localStorage.getItem('__mock_sus') || 'null'), error: null };
     if (name === 'sus_list') return { data: JSON.parse(localStorage.getItem('__mock_sus_list') || '[]'), error: null };
     if (name === 'sus_lift') { localStorage.setItem('__mock_sus_list', '[]'); return { data: null, error: null }; }
