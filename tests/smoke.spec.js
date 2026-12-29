@@ -2238,3 +2238,118 @@ test('مقارنة متابعتي الساب: متفقين، وفات كل طر�
   expect(await page.evaluate(() => { sapCmpIssue('preview'); sapCmpXls(); return reportStash.html.includes('فات المحاسب') && !reportStash.html.includes('onclick'); })).toBe(true);
   expect(errors).toEqual([]);
 });
+
+/* ── بديل الموظف الموقوف وتأكيد مكافأته ── */
+const moveSetup = (page, over = {}) => page.addInitScript(([d, o]) => {
+  if (localStorage.getItem('__mock_mv')) return;
+  localStorage.setItem('__mock_tables', JSON.stringify(d.tables));
+  localStorage.setItem('__mock_mv', JSON.stringify({ inv: d.inv, state: { mine: o.mine ? d.mine : [], moves: o.moves ? [{ ...d.move, over: !!o.over }] : [] }, holds: o.holds ? d.holds : [], ghosts: o.ghosts || [], after: { mine: [], moves: [d.move] } }));
+}, [require('./move-data.js')(), over]);
+const rpcArgs = (page, name) => page.evaluate(n => (window.__rpc.filter(x => x[0] === n).pop() || [])[1], name);
+
+test('إيقاف موظف: البدايل المقترحة، والتأكيد مقفول لحد ما كل بند ياخد قرار', async ({ page }) => {
+  await moveSetup(page);
+  const errors = await openApp(page, 'gm'), done = page.locator('#mwDone');
+  await page.evaluate(() => navigateTo('hr-employees'));
+  await page.locator('#hrBody tr', { hasText: 'محاسب تجريبي' }).locator('.sus-btn').click();
+  await expect(page.locator('#mwTerm')).toBeVisible();
+  await expect(page.locator('#mainContent')).toContainText('1,500');                      // العهدة اللي عنده
+  await page.locator('#mwNext').click(); await expect(page.locator('#mwTerm')).toBeVisible();   // ناقص السبب والمدة والراتب
+  await page.locator('#mwReason').fill('سبب تجريبي'); await page.locator('#mwNoEnd').check(); await page.locator('#mwPay label').last().click();
+  await page.locator('#mwNext').click();
+  const rows = page.locator('.mv-tw tbody tr');
+  await expect(rows.first()).toContainText('محاسب تاني'); await expect(rows.first()).toContainText('أنسب واحد');
+  await expect(rows.last()).toContainText('في إجازة'); await expect(rows.last()).toContainText('مش متاح');
+  await page.locator('#mwNext').click();
+  await expect(done).toBeDisabled();
+  const bad = page.locator('.mv-tb tr', { hasText: 'شركة الدلتا' });
+  await expect(bad.locator('select')).not.toHaveValue('u-w2');                            // مراجع الممول مابيتقترحش محاسب عليه
+  await bad.locator('select').selectOption('u-w2'); await expect(bad).toContainText('مراجع هنا');
+  await bad.locator('select').selectOption('u-w3'); await expect(bad).not.toContainText('مراجع هنا');
+  await page.locator('tr', { hasText: 'الالتزامات الضريبية' }).locator('select').selectOption('u-w2');
+  await page.locator('tr', { hasText: 'مسؤول مالي' }).locator('select').selectOption('u-w3');
+  await page.locator('tr', { hasText: 'طلب إذن' }).locator('select').selectOption('no'); await expect(done).toBeDisabled();
+  await page.locator('.mv-in').fill('بسبب الإيقاف'); await page.locator('.mv-in').blur();
+  await expect(done).toBeEnabled(); await done.click();
+  await expect(page.locator('#mainContent')).toContainText('متابعة تسليم شغل محاسب تجريبي');
+  const { p } = await rpcArgs(page, 'mv_apply');
+  expect(p).toMatchObject({ user: 'u-w1', sus: { term: 'temp', kind: 'full', reason: 'سبب تجريبي', to: null, pay: false }, perms: [{ id: 7, ok: false, note: 'بسبب الإيقاف' }] });
+  expect(p.keep.sort()).toEqual(['item:3', 'sent:a5']);
+  expect(p.items.find(i => i.k === 'review').to).toBe('u-gm');
+  expect(p.items.length).toBe(4 + 1 + 3 + 1 + 1);
+  expect(p.items.filter(i => ['a1', 'a2', '11'].includes(i.ref) && i.k !== 'fin').map(i => i.to)).toEqual(['u-w2', 'u-w2', 'u-w2']);
+  expect(errors).toEqual([]);
+});
+
+test('إيقاف جزئي عن العهدة بس مابيطلبش بديل', async ({ page }) => {
+  await moveSetup(page);
+  const errors = await openApp(page, 'gm');
+  await page.evaluate(() => susOpen('u-w1'));
+  await page.locator('#mwKind label').last().click(); await page.locator('.mv-pk label', { hasText: 'العهدة' }).click();
+  await page.locator('#mwReason').fill('سبب'); await page.locator('#mwNoEnd').check(); await page.locator('#mwPay label').first().click();
+  await expect(page.locator('#mwNext')).toHaveCount(0);
+  await page.locator('#mwDone').click();
+  await expect.poll(() => rpcArgs(page, 'mv_apply')).toMatchObject({ p: { sus: { kind: 'partial', items: ['custody'], pay: true }, items: [], keep: [] } });
+  expect(errors).toEqual([]);
+});
+
+test('البديل بيشوف وصل لفين، ويستلم، ويسأل', async ({ page }) => {
+  await moveSetup(page, { mine: true });
+  const errors = await openApp(page, 'worker');
+  await expect(page.locator('#notifList')).toContainText('حوّل ليك شغل محاسب تاني');
+  await page.evaluate(() => openNotifItem(mvNotifs()[0].id));
+  const m = page.locator('#mainContent');
+  await expect(m).toContainText('شغل محوّل ليك من محاسب تاني'); await expect(m).toContainText('راجعت فواتير المبيعات'); await expect(m).toContainText('المشتريات ناقصها 3 فواتير'); await expect(m).toContainText('مفيش ملاحظات مسجلة');
+  await page.getByRole('button', { name: 'عندي سؤال' }).first().click(); await page.locator('#mvTx').fill('الفواتير وصلت؟'); await page.locator('#mvTxB').click();
+  await expect(m).toContainText('الفواتير وصلت؟');
+  await page.getByRole('button', { name: 'طباعة محضر التسليم' }).click(); await expect(page.locator('#rpPreview')).toContainText('محضر تسليم شغل'); await page.evaluate(() => document.getElementById('rpPreview').remove());
+  await page.getByRole('button', { name: 'استلمت الكل' }).click();
+  await expect(m).toContainText('3 من 3'); expect(await page.evaluate(() => mvNotifs().length)).toBe(0);
+  for (const v of ['moves', 'suspend']) expect(await page.evaluate(x => routeAllowed(x), v)).toBe(false);
+  expect(errors).toEqual([]);
+});
+
+test('المدير العام: متابعة التسليم، والرد، والشغل يروح لمين بعد الإيقاف', async ({ page }) => {
+  await moveSetup(page, { moves: true, over: true });
+  const errors = await openApp(page, 'gm'), m = page.locator('#mainContent');
+  await expect(page.locator('#gmAlerts')).toContainText('أسئلة على شغل محوّل: 1');
+  await page.evaluate(() => navigateTo('moves'));
+  await expect(m).toContainText('3 من 5'); await page.getByRole('button', { name: 'رد عليه' }).click();
+  await page.locator('#mvTx').fill('لسه'); await page.locator('#mvTxB').click(); await expect(page.getByRole('button', { name: 'رد عليه' })).toHaveCount(0);
+  await page.locator('.mv-o label').first().click(); await page.getByRole('button', { name: 'أكد', exact: true }).click();
+  await expect.poll(() => rpcArgs(page, 'mv_return')).toMatchObject({ p_move: 1, p_mode: 'all' });
+  await expect(m).toContainText('مفيش شغل محوّل دلوقتي');
+  expect(errors).toEqual([]);
+});
+
+test('مكافأة الموقوف مابتتصرفش من غير تأكيد', async ({ page }) => {
+  await moveSetup(page, { holds: true });
+  const errors = await openApp(page, 'gm');
+  await expect(page.locator('#gmAlerts')).toContainText('مكافآت مستنية تأكيدك: 2');
+  await page.evaluate(() => { bonusTab = 'hold'; navigateTo('hr-bonuses'); });
+  await page.getByRole('button', { name: 'قرر' }).first().click();
+  await expect(page.locator('#bnOk')).toBeDisabled();
+  await page.locator('#bnAskM label', { hasText: 'مش هتتصرف' }).click(); await page.locator('#bnOk').click();
+  expect(await rpcArgs(page, 'bonus_decide')).toBeUndefined();                             // لازم سبب
+  await page.locator('#bnAskM label', { hasText: 'أقسمها' }).click(); await expect(page.locator('#bnTo')).toHaveValue('u-w2'); await page.locator('#bnPc').fill('60'); await expect(page.locator('#bnPv')).toContainText('162');
+  await page.locator('#bnOk').click();
+  await expect.poll(() => rpcArgs(page, 'bonus_decide')).toEqual({ p_id: 'BON-1', p_action: 'split', p_note: null, p_to: 'u-w2', p_pct: 60 });
+  await expect(page.getByRole('button', { name: 'قرر' })).toHaveCount(1);
+  expect(errors).toEqual([]);
+});
+
+test('شغل باسم حد مش تبع المكتب بيتوزع من غير إيقاف', async ({ page }) => {
+  await moveSetup(page, { ghosts: [{ id: 'u-old', name: 'موظف قديم', n: 3, t: 1 }] });
+  const errors = await openApp(page, 'gm'), done = page.locator('#mwDone');
+  page.removeAllListeners('dialog'); page.on('dialog', d => d.accept());
+  await expect(page.locator('#gmAlerts')).toContainText('ناس مش تبع المكتب');
+  await page.evaluate(() => navigateTo('hr-employees'));
+  await page.locator('#mvGhost button', { hasText: 'وزّع شغله' }).click();
+  await expect(page.locator('#mainContent')).toContainText('توزيع شغل موظف قديم'); await expect(page.locator('#mwTerm')).toHaveCount(0);
+  await page.locator('#mwNext').click(); await page.locator('#mwNext').click();
+  for (const t of ['الالتزامات الضريبية', 'مسؤول مالي']) await page.locator('tr', { hasText: t }).locator('select').selectOption('u-w2');
+  await page.locator('tr', { hasText: 'طلب إذن' }).locator('select').selectOption('ok');
+  await done.click();
+  await expect.poll(() => rpcArgs(page, 'mv_apply')).toMatchObject({ p: { user: 'u-old', sus: null } });
+  expect(errors).toEqual([]);
+});

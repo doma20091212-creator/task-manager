@@ -1598,6 +1598,17 @@ body:has(.ms) #hwBar{bottom:auto;top:78px}
   .g-h{margin:-16px -14px 14px;padding:16px}
 }
 @media(max-width:640px){.g-h{display:block}.g-h .sp{margin-top:12px;display:grid;grid-template-columns:1fr 1fr}.g-h .sp>*,.g-menu summary{width:100%;justify-content:center;padding:0 8px}.g-menu>div{inset-inline:0}.g-k{grid-template-columns:1fr 1fr 1fr}.g-k>div{padding:12px 10px}.g-k>div:first-child{grid-column:1/-1;padding:16px 20px}.g-k>div:nth-child(2){border-inline-start:0}.g-k b{font-size:18px}.g-k span{font-size:13px}.g-k small{font-size:12px}.g-r,.g-r.e{gap:14px;margin-bottom:14px}.g-p{padding:16px}.g .hm{display:none}.g .sm{display:block}.g-rm>div{inset-inline:auto 0}.g .g-rm summary{width:auto}.g-f input[type=text]{flex:1 1 100%;max-width:none}.g-f :is(input,select){flex:1;min-width:0}.g-sg{width:100%}.g-sg button{flex:1;padding:0 8px}.g-h .sp>input[type=date]{min-width:0}.g[data-p="bal"] .g-f select{flex:1 1 40%}#accTabs{overflow-x:auto}#accTabs button{flex:1 0 auto;padding:0 10px;font-size:13px;white-space:nowrap}#accBody .g-f #stmtMode{flex:1 1 100%}.acc-d{flex:1;min-width:0}#stmtSel{flex:1 1 100%;max-width:none}}
+/* بديل الموظف الموقوف: خطوات الإيقاف، وشغل محوّل ليك، ومتابعة التسليم */
+.mv small{display:block;color:var(--muted);font-size:13px;line-height:1.75}.mv section.g-p{margin-bottom:18px}.mv .g-l+.g-l,.mv .g-s+.g-l{margin-inline-start:14px}.mv button:disabled{opacity:.45;cursor:default}.mv small.neg{color:var(--bad)}.mv small .g-l{margin-inline-start:6px;font-size:13px}
+.mv-st{display:grid;grid-template-columns:repeat(3,1fr);border:1px solid var(--line);border-radius:6px;overflow:hidden;margin-bottom:18px;background:var(--card)}.mv-st div{padding:12px 18px;border-inline-start:1px solid var(--line);font-size:14.5px;color:var(--muted)}.mv-st div:first-child{border:0}.mv-st .on{background:var(--accent);color:var(--on-accent);font-weight:600}.mv-st .ok{background:color-mix(in srgb,var(--good) 12%,var(--card));color:var(--ink)}
+.mv-o{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:14px}.mv-o.two{grid-template-columns:1fr 1fr}.mv-o label{border:1px solid var(--line);border-radius:6px;padding:14px 16px;display:block;font-size:15px;color:var(--strong);cursor:pointer;margin:0;position:relative}.mv-o label.on{outline:2px solid var(--accent);outline-offset:-2px;background:var(--accent-soft)}.mv-o label:focus-within{border-color:var(--accent)}.mv-o input{position:absolute;opacity:0;width:1px;height:1px}.mv-o b{font-weight:600}
+.mv-2{display:grid;grid-template-columns:1fr 1fr;gap:12px 18px;margin-bottom:12px}.mv-2[hidden]{display:none}.mv-f{display:block;font-size:13.5px;color:var(--muted);margin:0 0 12px}.mv-f[hidden]{display:none}.mv-2 .mv-f{margin:0}.mv-f input,.mv-f select,.mv-in,.mv td select{height:42px;width:100%;border:1px solid var(--line);border-radius:6px;background-color:var(--card);color:var(--ink);font:inherit;font-size:14.5px;padding:0 12px;box-sizing:border-box;margin:4px 0 0}.mv td select{margin:0;min-width:170px}.mv td select.no{border-color:var(--bad)}.mv-in{margin-top:6px}
+.mv-pk{display:grid;gap:4px;margin-bottom:14px}.mv-pk.c{grid-template-columns:repeat(3,1fr)}.mv-pk label{display:flex;gap:10px;align-items:baseline;font-size:14.5px;color:var(--ink);padding:6px 0;cursor:pointer;margin:0}.mv-pk input{width:17px;height:17px;margin:0;flex:none;position:relative;top:3px}
+.mv-a{display:flex;gap:10px 14px;flex-wrap:wrap;align-items:center;margin-top:12px}.mv-wn{background:var(--warn-soft);color:var(--warn-ink);border-radius:6px;padding:10px 14px;font-size:14px;line-height:1.9;margin:12px 0 4px}
+.mv-t{border-top:1px solid var(--line);padding:16px 0}.mv-t:first-of-type{border:0;padding-top:4px}.mv-t h3{margin:0 0 8px;font-size:15.5px;font-weight:600;color:var(--strong);display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}.mv-t dl{display:grid;grid-template-columns:150px 1fr;gap:5px 14px;margin:0;font-size:14px;line-height:1.85}.mv-t dt{color:var(--muted)}.mv-t dd{margin:0;overflow-wrap:anywhere}.mv-q{background:var(--raised);border-radius:6px;padding:10px 14px;font-size:14px;line-height:1.9;margin-top:10px}
+.mv-bn{display:flex;justify-content:space-between;align-items:center;gap:16px;border-block:1px solid var(--line);padding:14px 0;margin:12px 0 16px}.mv-bn strong{font-size:21px;font-weight:600;color:var(--strong);white-space:nowrap}
+@media(max-width:640px){.mv-o,.mv-o.two,.mv-2,.mv-pk.c{grid-template-columns:1fr}.mv-st div{padding:9px 8px;font-size:12.5px;text-align:center}.mv-t dl{grid-template-columns:1fr;gap:0}.mv-t dd{margin-bottom:7px}.mv-a .g-b{flex:1 1 100%;justify-content:center}.mv .g-k{grid-template-columns:1fr 1fr 1fr}.mv-tw{overflow-x:auto}
+  .mv-tb thead{display:none}.mv-tb tr{display:block;border-bottom:1px solid var(--line);padding:10px 0}.mv-tb td{display:block;border:0;padding:4px 0!important}.mv-tb td.hm{display:none}.mv-tb td select{min-width:0}.mv-tb td.n{text-align:start}.mv-bn{flex-wrap:wrap}}
 /* الفواتير والتوريدات: تبويبات بالعدد، وتجميع باليوم، والعناوين ثابتة مع النزول */
 #mainContent:has(>.nv){overflow:visible;min-width:0}.nv .g-k{grid-template-columns:1.25fr 1fr 1fr 1.25fr}.nv .g-k i{display:block;height:6px;border-radius:3px;background:var(--line);margin:9px 0 7px;overflow:hidden}.nv .g-k u{display:block;height:6px;background:var(--good)}
 .nv-m{display:inline-flex;align-items:center;border:1px solid var(--line);border-radius:5px;height:42px;background:var(--card)}.nv-m button{border:0;background:none;width:38px;height:40px;font-size:18px;color:var(--muted);cursor:pointer;padding:0;flex:none}.nv-m button:hover{color:var(--strong)}.nv-m button:disabled{opacity:.3;cursor:default}.nv-m label{position:relative;flex:1;min-width:112px;text-align:center;margin:0}.nv-m b{font-size:14.5px;font-weight:600;color:var(--strong)}.g-h .nv-m input{position:absolute;inset:-9px 0;width:100%;height:40px;opacity:0;padding:0;cursor:pointer}.nv-m label:focus-within{outline:2px solid var(--accent);border-radius:4px}
@@ -2378,7 +2389,7 @@ async function logActivity(actionType, title, details = '', taskId = null) {
 }
 
 function notifIcon(type) {
-  return ({ add:'➕', edit:'✏️', complete:'✅', reopen:'🔄', delete:'🗑️', stages:'📋', user:'👤', out:'🔒' }[type]) || '🔔';
+  return ({ add:'➕', edit:'✏️', complete:'✅', reopen:'🔄', delete:'🗑️', stages:'📋', user:'👤', out:'🔒', move:'📥' }[type]) || '🔔';
 }
 
 function formatNotifTime(iso) {
@@ -2394,7 +2405,7 @@ function formatNotifTime(iso) {
 }
 
 // إشعارات النشاط + محاولات فتح المهام بعد الانصراف (للمدير العام بس)
-const allNotifs = () => outTries.length && msMe() && msMe().is_gm ? [...outTries.map(outNotif), ...notifications].sort((a, b) => new Date(b.created_at) - new Date(a.created_at)) : notifications;
+const allNotifs = () => { const x = [...(outTries.length && msMe() && msMe().is_gm ? outTries.map(outNotif) : []), ...mvNotifs()]; return x.length ? [...x, ...notifications].sort((a, b) => new Date(b.created_at) - new Date(a.created_at)) : notifications; };
 function renderNotifCenter() {
   const badge = document.getElementById('notifBadge');
   const list = document.getElementById('notifList');
@@ -2450,6 +2461,7 @@ function openNotifItem(id) {
   renderNotifCenter();
   closeNotifPanel();
   if (n && n.out) return outPopShow(n.out);
+  if (n && n.go) return navigateTo(n.go);
   if (n && n.task_id) {
     const t = tasks.find(x => x.id === n.task_id);
     if (t) {
@@ -2863,7 +2875,7 @@ async function enterApp() {
   await Promise.all([fetchAll(), loadMyPerms()]);
   if (!currentUser) return;
   await Promise.all([sapLoad().catch(e => console.error('sap:', e)), foLoad().catch(e => console.error('finance:', e))]);
-  await Promise.all([hwLoad().catch(e => console.error('hourly:', e)), attLoad().catch(e => console.error('attendance:', e)), susLoad().catch(e => console.error('suspension:', e)), msLoad().catch(e => console.error('messages:', e)), outPoll().catch(e => console.error('task tries:', e)), phLoad().catch(e => console.error('photos:', e)), hqLoad().catch(e => console.error('hire docs:', e)), regLoad().catch(e => console.error('regulation:', e))]);
+  await Promise.all([hwLoad().catch(e => console.error('hourly:', e)), attLoad().catch(e => console.error('attendance:', e)), susLoad().catch(e => console.error('suspension:', e)), mvStart(), msLoad().catch(e => console.error('messages:', e)), outPoll().catch(e => console.error('task tries:', e)), phLoad().catch(e => console.error('photos:', e)), hqLoad().catch(e => console.error('hire docs:', e)), regLoad().catch(e => console.error('regulation:', e))]);
   await Promise.all([dqLoad(), dqJobsLoad()]).catch(e => console.error('data check:', e));
   hrTab = ''; gmAlerts = { drafts: 0, quality: 0 };
   buildSidebar();
@@ -2905,14 +2917,14 @@ const SECTIONS = [
   { key: 'fin-cash', group: 'fin', icon: '💰', label: 'العهد والمصروفات', pages: [['custody', 'العهد', 'العهدة', '💰'], ['cash-vouchers', 'أذون الصرف', 'إذن صرف نقدية', '💵'], ['office-expenses', 'مصروفات المكتب', 'مصروفات المكتب', '🧮'], ['financial', 'مصروفات الإجراءات', 'مصروفات الإجراءات', '📒']] },
   { key: 'fin-plan', group: 'fin', icon: '📈', label: 'الخطة والدليل', pages: [['revenue-plan', 'خطة الإيراد'], ['service-offers', 'عروض الخدمات'], ['chart-accounts', 'دليل الحسابات', 'دليل الحسابات', '📚']] },
   { key: 'hr-home', group: 'hr', icon: '🏢', label: 'نظرة عامة', pages: [['hr-home', 'نظرة عامة']] },
-  { key: 'hr-emp', group: 'hr', icon: '👤', label: 'الموظفون', pages: [['hr-employees', 'الموظفون', 'الموظفون', '👤'], ['hr-docs', 'مسوغات التعيين', 'مسوغات التعيين', '📂'], ['hr-approvals', 'طلبات التسجيل', 'طلبات التسجيل', '📨'], ['hr-perms', 'الصلاحيات', 'الصلاحيات', '🔐']] },
+  { key: 'hr-emp', group: 'hr', icon: '👤', label: 'الموظفون', pages: [['hr-employees', 'الموظفون', 'الموظفون', '👤'], ['hr-docs', 'مسوغات التعيين', 'مسوغات التعيين', '📂'], ['hr-approvals', 'طلبات التسجيل', 'طلبات التسجيل', '📨'], ['hr-perms', 'الصلاحيات', 'الصلاحيات', '🔐'], ['moves', 'متابعة التسليم'], ['suspend', 'إيقاف ونقل الشغل', '', '', 'in']] },
   { key: 'hr-att', group: 'hr', icon: '🕘', label: 'الحضور والأذون', pages: [['hr-attendance', 'الحضور والانصراف', 'الحضور والانصراف', '🕘'], ['hr-permits', 'طلبات الإذن', 'طلبات الإذن', '📨']] },
   { key: 'hr-pay', group: 'hr', icon: '💵', label: 'المرتبات والمكافآت', pages: [['hr-payroll', 'المرتبات', 'المرتبات', '💵'], ['hr-bonuses', 'مكافآت الإنجاز', 'مكافآت الإنجاز', '🏆']] },
   { key: 'hr-reg', group: 'hr', icon: '📘', label: 'اللائحة والإقرارات', pages: [['hr-reg', 'اللائحة والإقرارات']] },
   { key: 'rep-home', group: 'rep', icon: '📑', label: 'نظرة عامة', pages: [['rep-home', 'نظرة عامة']] },
   { key: 'rep-perf', group: 'rep', icon: '⭐', label: 'أداء الموظفين', pages: [['ratings', 'تقييم المحاسبين', 'تقييم المحاسبين', '⭐'], ['rep-done', 'الإنجازات', 'إنجازات الموظفين', '🗓️'], ['rep-hours', 'الساعات', 'تقرير الساعات', '⏱️'], ['rep-fill', 'استكمال الخانات', 'تقرير استكمال خانات الممولين للمحاسبين', '📇']] },
   { key: 'rep-tasks', group: 'rep', icon: '📋', label: 'المهام والمكافآت', pages: [['rep-tasks', 'المهام والمكافآت']] },
-  { key: 'my-work', personal: true, icon: '📋', label: 'مهامي', pages: [['my-tasks', 'كل مهامي', 'مهامي', '📋'], ['my-today', 'اليوم', 'متابعة اليوم', '📅'], ['data-check', 'استكمال البيانات', 'استكمال البيانات', '⚠️'], ['task-review', 'للمراجعة', 'للمراجعة', '🔍'], ['my-completed', 'المنجزات', 'المنجزات', '✅'], ['obligations', 'جدول الالتزامات', 'جدول الالتزامات', '🗓️'], ['exam-sessions', 'مواعيد جلسات لجان ومحاكم', 'مواعيد جلسات لجان ومحاكم', '⚖️'], ['sap-check', 'متابعة الساب', 'متابعة منظومة الساب', '🔁'], ['required-exams', 'الفحوصات المطلوبة', 'الفحوصات الضريبية المطلوبة', '📋']] },
+  { key: 'my-work', personal: true, icon: '📋', label: 'مهامي', pages: [['my-tasks', 'كل مهامي', 'مهامي', '📋'], ['my-moves', 'شغل محوّل ليك', 'شغل محوّل ليك', '📥'], ['my-today', 'اليوم', 'متابعة اليوم', '📅'], ['data-check', 'استكمال البيانات', 'استكمال البيانات', '⚠️'], ['task-review', 'للمراجعة', 'للمراجعة', '🔍'], ['my-completed', 'المنجزات', 'المنجزات', '✅'], ['obligations', 'جدول الالتزامات', 'جدول الالتزامات', '🗓️'], ['exam-sessions', 'مواعيد جلسات لجان ومحاكم', 'مواعيد جلسات لجان ومحاكم', '⚖️'], ['sap-check', 'متابعة الساب', 'متابعة منظومة الساب', '🔁'], ['required-exams', 'الفحوصات المطلوبة', 'الفحوصات الضريبية المطلوبة', '📋']] },
   { key: 'my-daily', personal: true, icon: '📝', label: 'أعمالي اليومية', pages: [['my-daily', 'أعمالي اليومية']] },
   { key: 'my-money', personal: true, icon: '💰', label: 'العهدة والصرف', pages: [['my-custody', 'عهدتي', 'عهدتي', '💰'], ['cash-vouchers', 'أذون الصرف', 'إذن صرف نقدية', '💵']] },
   { key: 'my-file', personal: true, icon: '👤', label: 'ملفي', pages: [['my-attendance', 'الحضور والانصراف', 'حضوري وانصرافي', '🕘'], ['my-payroll', 'المرتب', 'مرتبي', '💵'], ['my-bonuses', 'المكافآت', 'مكافآتي', '🏆'], ['my-docs', 'مسوغات التعيين', 'مسوغات التعيين', '📂'], ['my-perm', 'طلب إذن', 'طلب إذن', '📨'], ['my-reg', 'اللائحة والإقرارات', 'اللائحة والإقرارات', '📘']] },
@@ -2943,7 +2955,7 @@ const sectionOf = view => navList().find(sec => sec.pages.some(p => p[0] === vie
 const navPage = () => currentView === 'hr' ? hrTab : currentView;        // صفحات الموارد البشرية كلها currentView = 'hr' والصفحة نفسها في hrTab
 function navBadges() {
   const pending = pcan('hr-approvals') ? users.filter(u => u.status === 'pending').length : 0;
-  return { ...foBadges(), 'sap-check': sapcPend().filter(m => m.rel).length, claims: isGM() ? gmAlerts.exConfirm || 0 : 0, messages: msUnread(), 'dup-review': isGM() ? dupGroups().filter(g => g.lvl === 'sure').length : 0, 'hr-approvals': pending, 'hr-bonuses': isGM() ? gmAlerts.quality : 0, 'hr-docs': hqCan() ? hq.pend : 0, 'hr-permits': isGM() && reg ? reg.pend : 0, 'my-reg': regReady() && !isGM() ? reg.docs.filter(d => !d.sign).length : 0, 'my-docs': hq.ready ? hqAlerts() : 0, invoices: isGM() ? gmAlerts.drafts : 0, 'accounts-summary': isGM() ? gmAlerts.promises || 0 : 0, 'task-review': tasks.filter(needsMe).length };
+  return { ...foBadges(), 'sap-check': sapcPend().filter(m => m.rel).length, claims: isGM() ? gmAlerts.exConfirm || 0 : 0, messages: msUnread(), 'dup-review': isGM() ? dupGroups().filter(g => g.lvl === 'sure').length : 0, 'hr-approvals': pending, 'hr-bonuses': isGM() ? gmAlerts.quality + mvHolds().length : 0, 'my-moves': mvWait().length, moves: mvAsks().length + mvLate().length + mvOver().length, 'hr-docs': hqCan() ? hq.pend : 0, 'hr-permits': isGM() && reg ? reg.pend : 0, 'my-reg': regReady() && !isGM() ? reg.docs.filter(d => !d.sign).length : 0, 'my-docs': hq.ready ? hqAlerts() : 0, invoices: isGM() ? gmAlerts.drafts : 0, 'accounts-summary': isGM() ? gmAlerts.promises || 0 : 0, 'task-review': tasks.filter(needsMe).length };
 }
 
 /* ═══════════════════ ACT AS EMPLOYEE (admin only) ═══════════════════ */
@@ -3113,6 +3125,9 @@ function navigateTo(view) {
     case 'client-obligations': renderObSetup(main); break;
     case 'my-tasks': renderWorkerTasks(main); break;
     case 'my-today': renderWorkerToday(main); break;
+    case 'my-moves': renderMyMoves(main); break;
+    case 'moves': renderMoves(main); break;
+    case 'suspend': renderSuspend(main); break;
     case 'my-daily': pending = renderDailyWork(main); break;
     case 'my-completed': renderWorkerCompleted(main); break;
     case 'fin-home': pending = renderFinHome(main); break;
@@ -6938,18 +6953,19 @@ const susRow = id => susRows.find(x => x.employee_id === String(id));
 function susTag(u) {
   const s = susRow(u.id); if (!s) return '';
   const later = s.from > cairoToday();
-  return `<div style="margin-top:4px;line-height:2"><span class="pill p-rejected" style="white-space:normal">⛔ ${later ? 'هيتوقف' : 'موقوف'} ${s.kind === 'full' ? 'إيقاف كامل' : 'عن: ' + (s.items || []).map(k => esc(susLabel(k))).join('، ')}</span>
+  return `<div style="margin-top:4px;line-height:2"><span class="pill p-rejected" style="white-space:normal">⛔ ${s.term === 'left' ? 'ساب المكتب' : later ? 'هيتوقف' : 'موقوف'} ${s.term === 'left' ? '' : s.term === 'perm' ? 'إيقاف دائم' : s.kind === 'full' ? 'إيقاف كامل' : 'عن: ' + (s.items || []).map(k => esc(susLabel(k))).join('، ')}</span>
     <span class="muted" style="font-size:12px">${later ? `من ${susDay(s.from)} ` : ''}${s.to ? 'لحد ' + susDay(s.to) : 'لحد ما المدير يرفعه'} · الراتب ${s.pay_stop ? 'موقوف' : 'مستمر'}</span></div>`;
 }
 const susBtns = u => !isGM() || u.is_gm ? '' : susRow(u.id)
-  ? `<button class="btn-success btn-sm" onclick="susLift('${esc(u.id)}')">✓ رفع الإيقاف</button> <button class="btn-ghost btn-sm" onclick="susOpen('${esc(u.id)}')">✏️ تعديل</button> `
+  ? `<button class="btn-success btn-sm" onclick="susLift('${esc(u.id)}')">✓ رفع الإيقاف</button> <button class="btn-ghost btn-sm" onclick="susOpen('${esc(u.id)}')">✏️ تعديل</button> ${mvOn() && mv.moves.some(m => String(m.user_id) === String(u.id) && mvShown(m)) ? `<button class="btn-ghost btn-sm" onclick="navigateTo('moves')">متابعة التسليم</button> ` : ''}`
   : `<button class="btn-sm sus-btn" onclick="susOpen('${esc(u.id)}')">⛔ إيقاف</button> `;
 function susOpen(id) {
   const u = users.find(x => String(x.id) === String(id)); if (!isGM() || !u || u.is_gm) return denied();
+  if (susReady && mv.ready === true) return mwOpen(id);
   if (!susReady) return openVModal('susM', '⛔ إيقاف الموظفين', `<p style="line-height:1.9">لازم تشغّل ملف <b>suspension.sql</b> مرة واحدة الأول.</p><div class="actions" style="margin-top:10px"><button class="btn-gold" onclick="copySqlFile('suspension.sql')">📋 نسخ كود suspension.sql</button></div>`);
   const s = susRow(id) || { kind: 'partial', items: [], reason: '', from: cairoToday(), to: '' };
   const type = (v, t, d) => `<label class="sus-type"><input type="radio" name="susKind" value="${v}" ${s.kind === v ? 'checked' : ''} onchange="susDraw()"><b>${t}</b><small>${d}</small></label>`;
-  openVModal('susM', `⛔ إيقاف — ${esc(u.name)}`, `<b class="sus-l">نوع الإيقاف</b>
+  openVModal('susM', `⛔ إيقاف — ${esc(u.name)}`, `${mvSqlNote()}<b class="sus-l">نوع الإيقاف</b>
     <div class="sus-grid">${type('full', 'إيقاف كامل', 'البرنامج كله يتقفل عليه')}${type('partial', 'إيقاف عن حاجات معينة', 'باقي البرنامج يفضل شغال معاه')}</div>
     <div id="susItems"><b class="sus-l">موقوف عن إيه؟</b><div class="sus-grid">${Object.keys(SUS_ITEMS).map(k => `<label class="sus-item"><input type="checkbox" value="${k}" ${(s.items || []).includes(k) ? 'checked' : ''} onchange="susDraw()"> ${SUS_ITEMS[k]}</label>`).join('')}</div></div>
     <p class="muted" id="susOut" style="line-height:1.9;margin-bottom:12px">لو مسجّل حضور النهارده ولسه مانصرفش، سجّل انصرافه من صفحة الحضور والانصراف، لأنه مش هيقدر يسجّله بنفسه.</p>
@@ -6992,8 +7008,315 @@ async function susLift(id) {
   if (!confirm(`رفع الإيقاف عن ${u.name}؟`)) return;
   const { error } = await db.rpc('sus_lift', { p_user: String(id) });
   if (error) return showToast('خطأ: ' + error.message);
-  showToast('تم رفع الإيقاف ✓'); navigateTo('hr');
+  showToast('تم رفع الإيقاف ✓'); await susLoadRows(); await mvLoad(); buildSidebar();
+  navigateTo(mvOver().some(m => String(m.user_id) === String(id)) ? 'moves' : 'hr-employees');
 }
+/* ── بديل الموظف الموقوف أو اللي ساب المكتب (sql/replacement.sql) ──
+   مفيش حاجة بتتنقل غير لما المدير العام يأكد، والسيرفر بينفّذ الإيقاف والنقل مرة واحدة أو يرفض الكل. لو الملف لسه ماتشغّلش بتفضل شاشة الإيقاف القديمة. */
+const MV_TERM = { temp: 'إيقاف مؤقت', perm: 'إيقاف دائم', left: 'ترك المكتب' };
+const MV_K = { task: 'مهمة', review: 'مراجعة مهمة', stage: 'مرحلة فحص', recur: 'مهمة دورية', recur_rev: 'مراجعة مهمة دورية', resp: 'محاسب الممول', resp_rev: 'مراجع الممول', assign: 'الالتزامات والإقرارات الجديدة', assign_rev: 'مراجعة الالتزامات والإقرارات الجديدة', role: 'مسؤولية', fin: 'مسؤول مالي', fin_rev: 'مراجع مالي', sapday: 'المتابعة اليومية للساب', job: 'استكمال بيانات' };
+const MV_ROLE = { edata: 'الأرشيف وبيانات الممول الإلكترونية', edata_alt: 'بديل مسؤول الأرشيف', ob: 'الالتزامات الضريبية', rev: 'المراجع العام للممولين' };
+let mv = { ready: null, mine: [], moves: [], holds: [], at: 0 }, mw = null;
+const mvUser = id => users.find(u => String(u.id) === String(id)), mvName = id => (mvUser(id) || {}).name || '';
+const mvOn = () => mv.ready === true && !!currentUser && !isActing();
+const mvN = (n, one, two, few, many) => n === 0 ? `مفيش ${many}` : n === 1 ? one : n === 2 ? two : n >= 3 && n <= 10 ? `${n} ${few}` : `${n} ${many}`;
+const mvTasksN = n => mvN(n, 'مهمة واحدة', 'مهمتين', 'مهام', 'مهمة'), mvTpN = n => mvN(n, 'ممول واحد', 'ممولين', 'ممولين', 'ممول');
+const mvGot = i => !!i.got_at || !!(mvUser(i.to_id) || {}).is_gm;                 // المدير العام مش محتاج يسجّل استلام
+const mvWait = () => mvOn() ? mv.mine.filter(i => !mvGot(i)) : [];
+const mvAsks = () => mvOn() && isGM() ? mv.moves.flatMap(m => m.items.filter(i => i.state === 'moved' && i.ask && !i.answer).map(i => ({ ...i, who: m.user_name }))) : [];
+function mvLateAt(at) { const d = new Date(at); do d.setUTCDate(d.getUTCDate() + 1); while (isFriday(d.toLocaleDateString('en-CA', { timeZone: 'Africa/Cairo' }))); return Date.now() >= d.getTime(); }      // عدّى يوم شغل كامل
+const mvLate = () => mvOn() && isGM() ? mv.moves.flatMap(m => m.items.filter(i => i.state === 'moved' && !mvGot(i) && mvLateAt(i.at))) : [];
+const mvOver = () => mvOn() && isGM() ? mv.moves.filter(m => m.over && m.items.some(i => i.state === 'moved')) : [];
+const mvHolds = () => mvOn() && isGM() ? mv.holds.filter(b => b.hold === 'wait') : [];
+const mvShown = m => m.items.some(i => i.state === 'moved') && (m.over || m.term === 'temp' || m.items.some(i => i.state === 'moved' && (!mvGot(i) || Date.now() - new Date(i.got_at || i.at) < 14 * 864e5)));      // النهائي اللي اتسلّم كله بيختفي بعد أسبوعين
+const mvItemTxt = i => i.kind === 'role' ? `${MV_ROLE[String(i.ref).split('|')[0]] || MV_K.role}، ${i.client || 'كل الممولين'}` : ['task', 'review', 'stage', 'recur', 'recur_rev', 'job'].includes(i.kind) ? `${MV_K[i.kind]}: ${i.label}${i.client && i.client !== i.label ? '، ' + i.client : ''}` : i.client ? `${MV_K[i.kind]}: ${i.client}` : MV_K[i.kind] || i.kind;
+const mvTask = i => ['task', 'review'].includes(i.kind) ? tasks.find(t => String(t.id) === i.ref) : null;
+async function mvLoad() {        // بيرجّع true لو فيه جديد
+  if (!currentUser || !realUser || isActing()) return false;
+  const was = JSON.stringify([mv.mine, mv.moves, mv.holds]), gm = isGM(), uid = realUser.id; mv.at = Date.now();
+  const [s, h] = await Promise.all([db.rpc('mv_state'), gm ? db.rpc('bonus_holds') : { data: [] }]);
+  if (!realUser || realUser.id !== uid) return false;
+  if (s.error) { if (sqlMissing(s.error)) mv = { ready: false, mine: [], moves: [], holds: [], at: mv.at }; return false; }
+  const l = x => Array.isArray(x) ? x : [], d = s.data || {};
+  mv = { ready: !!s.data && Array.isArray(d.mine), mine: l(d.mine), moves: l(d.moves), holds: h.error ? mv.holds : l(h.data), at: mv.at };
+  return was !== JSON.stringify([mv.mine, mv.moves, mv.holds]);
+}
+let mvGhosts = [];              // ناس مش تبع المكتب ولسه باسمهم حاجة مفتوحة
+async function mvGhostLoad() { if (!mvOn() || !isGM()) { mvGhosts = []; return; } const r = await db.rpc('mv_ghosts'); if (!r.error) mvGhosts = Array.isArray(r.data) ? r.data : []; }
+const mvGhostHtml = () => !mvGhosts.length ? '' : `<div class="panel g mv" style="margin-bottom:16px" id="mvGhost"><h2>شغل مفتوح باسم ناس مش تبع المكتب</h2><p class="muted" style="margin-bottom:8px">حساب مرفوض أو متشال، ولسه فيه حاجات باسمه. وزّعها على الموظفين.</p>${gTable([['الاسم'], ['اللي باسمه'], ['', 'n']], mvGhosts.map((g, i) => `<tr><td><b>${esc(g.name)}</b></td><td>${mvN(g.n, 'بند واحد', 'بندين', 'بنود', 'بند')}<small>${g.t ? 'منهم ' + mvTasksN(g.t) : 'من غير مهام'}</small></td><td class="n"><button type="button" class="g-b p" onclick="mwOpen(mvGhosts[${i}].id,'left',mvGhosts[${i}].name)">وزّع شغله</button></td></tr>`))}</div>`;
+const mvStart = () => { mw = null; mv = { ready: null, mine: [], moves: [], holds: [], at: 0 }; return mvLoad().then(renderNotifCenter).catch(e => console.error('replacement:', e)); };
+async function mvReload(view) { await Promise.all([mvLoad(), fetchTasks()]); buildSidebar(); renderNotifCenter(); if (view) navigateTo(view); }
+setInterval(async () => {
+  if (!mvOn() || attLocked() || susFull() || document.visibilityState !== 'visible' || Date.now() - mv.at < 60e3) return;
+  try {
+    const n = mvWait().length; if (!await mvLoad() || !currentUser) return;
+    buildSidebar(); renderNotifCenter(); drawGmAlerts();
+    if (mvWait().length > n) { await fetchTasks(); showToast('اتحوّل ليك شغل. افتح «شغل محوّل ليك» من مهامي'); }
+  } catch (e) { console.error('replacement:', e); }
+}, 5000);
+const mvEnd = m => m.term === 'temp' ? (m.to ? `لحد ${gDay(m.to)}` : 'لحد ما الإيقاف يترفع') : 'نقل نهائي';
+function mvNotifs() {
+  if (!mvOn()) return [];
+  const out = [], by = {};
+  mvWait().forEach(i => { (by[i.move_id] = by[i.move_id] || []).push(i); });
+  Object.values(by).forEach(l => {
+    const a = l[0], T = l.map(mvTask).filter(Boolean), due = T.filter(t => t.due_date).sort((x, y) => x.due_date < y.due_date ? -1 : 1)[0];
+    out.push({ id: `MV-${a.move_id}-${l[l.length - 1].id}`, action_type: 'move', go: 'my-moves', actor_id: 'mv', actor_name: a.by, title: a.term === 'back' ? 'شغلك رجع لك' : `حوّل ليك شغل ${a.who}${T.length ? ': ' + mvTasksN(T.length) : ''}`,
+      details: `${a.term === 'back' ? '' : mvEnd(a) + '. '}${due ? `أول ميعاد ${gDay(due.due_date)}: ${tName(due)}، ${due.client}. ` : ''}افتح وشوف وصل لفين في كل مهمة واستلمها`, created_at: l[l.length - 1].at });
+  });
+  mvAsks().forEach(i => out.push({ id: `MQ-${i.id}-${i.ask_at}`, action_type: 'move', go: 'moves', actor_id: i.to_id, actor_name: i.to_name, title: `بيسأل عن شغل ${i.who}`, details: `${mvItemTxt(i)}: ${i.ask}`, created_at: i.ask_at }));
+  return out;
+}
+const mvSqlNote = () => mv.ready === false && isGM() ? `<div class="mv-wn">عشان البرنامج يقترح البديل وينقل الشغل ويسألك على المكافأة، شغّل ملف <b>replacement.sql</b> مرة واحدة. <button type="button" class="btn-gold btn-sm" onclick="copySqlFile('replacement.sql')">📋 نسخ الكود</button></div>` : '';
+
+/* وصل لفين في المهمة: من المراحل المسجلة ودليل الإجراء. اللي مش متسجل بيتقال إنه مش متسجل */
+function mvHand(t) {
+  const st = getTaskStages(t).slice().sort((a, b) => String((a.date || '') + (a.time || '')).localeCompare(String((b.date || '') + (b.time || '')))), last = st.filter(s => s.action).pop(), note = st.filter(s => s.notes).pop(), g = hasGuides ? guideOf(t) : null, cn = getCleanNotes(t);
+  const step = g && g.steps.find(x => !x.d), doc = g && g.docs.find(x => !x.d && !x.o), ses = t.exam && t.exam.session_date && t.exam.session_date >= cairoToday() ? t.exam.session_date : '';
+  const files = [...new Set([...st.map(s => s.documents), ...(g ? g.docs.filter(x => x.d).map(x => x.t) : [])].filter(Boolean))], miss = g ? g.docs.filter(x => !x.d && !x.o).map(x => x.t) : [];
+  return { at: [t.status, stageTxt(t, false), last ? `آخر حاجة اتعملت: ${last.action}${last.date ? ` (${gDay(last.date)})` : ''}` : 'مفيش مراحل مسجلة', g && g.steps.length ? `خطوات الدليل ${guideCount(g, 'steps')}` : ''].filter(Boolean).join('، '),
+    next: [ses ? `يحضر الجلسة يوم ${gDay(ses)}` : '', step ? step.t : doc ? `يستلم من الممول: ${doc.t}` : ''].filter(Boolean).join('، وبعدها ') || 'مفيش خطوة جاية مسجلة، اسأل المدير لو مش واضحة',
+    note: note ? `${note.date ? gDay(note.date) + ': ' : ''}${note.notes}` : cn || 'مفيش ملاحظات مسجلة', files: files.join('، ') || 'مفيش ملفات مسجلة', miss: miss.join('، ') };
+}
+function mvPrint(title, who, items) {        // محضر التسليم
+  const T = items.filter(mvTask), R = items.filter(i => !mvTask(i)), toN = [...new Set(items.map(i => i.to_name))];
+  openReportPreview(title, hqHead(title) + voucherMeta([['المسلّم', who], ['المستلم', toN.join('، ')], ['تاريخ التحويل', items[0] ? gDay(new Date(items[0].at).toLocaleDateString('en-CA', { timeZone: 'Africa/Cairo' })) : ''], ['عدد البنود', String(items.length)]])
+    + (T.length ? hqTable(['م', 'الممول', 'المهمة', 'الميعاد', 'وصلت لفين', 'الخطوة الجاية', 'آخر ملاحظة', 'المستندات', 'المستلم'], T.map((i, n) => { const t = mvTask(i), h = mvHand(t); return [n + 1, esc(t.client || ''), esc((i.kind === 'review' ? 'مراجعة: ' : '') + tName(t)), t.due_date ? gDay(t.due_date) : '—', esc(h.at), esc(h.next), esc(h.note), esc(h.files + (h.miss ? `. ناقص: ${h.miss}` : '')), esc(i.to_name) + (i.got_at ? `<br>استلم ${esc(cairoTime(i.got_at))}` : '')]; })) : '')
+    + (R.length ? `<h3 style="margin:18px 0 8px">مسؤوليات اتحولت</h3>${hqTable(['م', 'البند', 'المستلم'], R.map((i, n) => [n + 1, esc(mvItemTxt(i)), esc(i.to_name)]))}` : '') + voucherSignatures('توقيع المسلّم', 'توقيع المستلم'), { wide: true });
+}
+
+/* ── البديل: شغل محوّل ليك ── */
+function renderMyMoves(el) {
+  const by = {}; mv.mine.forEach(i => { (by[i.move_id] = by[i.move_id] || []).push(i); });
+  el.innerHTML = `<div class="g mv">${Object.values(by).reverse().map(l => {
+    const a = l[0], T = l.filter(mvTask).sort((x, y) => (mvTask(x).due_date || '9') < (mvTask(y).due_date || '9') ? -1 : 1), R = l.filter(i => !mvTask(i)), w = l.filter(i => !mvGot(i)), ses = T.filter(i => ((mvTask(i).exam || {}).session_date || '') >= cairoToday()), first = T.map(mvTask).find(t => t.due_date && isOpen(t)), back = a.term === 'back';
+    const q = i => i.ask ? `<div class="mv-q"><b>سؤالك:</b> ${esc(i.ask)}<br>${i.answer ? `<b>الرد:</b> ${esc(i.answer)}` : '<span class="m">وصل للمدير العام، ومستني الرد</span>'}</div>` : '';
+    return gHead(back ? 'شغلك رجع لك' : `شغل محوّل ليك من ${esc(a.who)}`, `${back ? '' : (a.term === 'temp' ? `من ${gDay(a.from)} ${mvEnd(a)}` : mvEnd(a)) + '، '}بقرار من ${esc(a.by)}`, `<button type="button" class="g-b" onclick="mvPrintMine(${a.move_id})">طباعة محضر التسليم</button>${w.length ? `<button type="button" class="g-b p" onclick="mvTake([${w.map(i => i.id)}],this)">استلمت الكل</button>` : ''}`)
+      + `<div class="g-k">${gKpi(back ? 'مهام رجعت لك' : 'مهام محوّلة ليك', T.length, `على ${mvTpN(new Set(T.map(i => i.client)).size)}`)}${gKpi('أقرب ميعاد', first ? gDay(first.due_date) : '—', first ? esc(tName(first)) : 'مفيش مواعيد')}${gKpi('جلسات', ses.length, ses.length ? gDay(ses.map(i => mvTask(i).exam.session_date).sort()[0]) : 'مفيش')}${gKpi('استلمت', `${l.length - w.length} من ${l.length}`, w.length ? 'مستنيين استلامك' : 'استلمت الكل')}</div>`
+      + (T.length ? gBox('وصلت لفين في كل مهمة', '', T.map(i => { const t = mvTask(i), h = mvHand(t); return `<div class="mv-t"><h3><span>${i.kind === 'review' ? 'مراجعة: ' : ''}${tvName(t)}<small>${esc(t.client || '')}</small></span>${gDot(isLate(t) ? 'bad' : 'second', t.due_date ? `${isLate(t) ? 'متأخرة من' : 'ميعادها'} ${gDay(t.due_date)}` : 'من غير ميعاد')}</h3>
+        <dl><dt>وصلت لفين</dt><dd>${esc(h.at)}</dd><dt>الخطوة الجاية</dt><dd><b>${esc(h.next)}</b></dd><dt>آخر ملاحظة مكتوبة</dt><dd>${esc(h.note)}</dd><dt>المستندات</dt><dd>${esc(h.files)}${h.miss ? `<small>ناقص: ${esc(h.miss)}</small>` : ''}</dd></dl>${q(i)}
+        <div class="mv-a">${mvGot(i) ? gDot('good', `استلمتها ${esc(cairoTime(i.got_at))}`) : `<button type="button" class="g-b p" onclick="mvTake([${i.id}],this)">استلمت المهمة</button>`}<button type="button" class="g-b" onclick="mvAskOpen(${i.id})">عندي سؤال</button></div></div>`; }).join('')) : '')
+      + (R.length ? gBox('مسؤوليات معاها', '', gTable([['البند'], ['']], R.map(i => `<tr><td>${esc(mvItemTxt(i))}${q(i)}</td><td class="n">${mvGot(i) ? gDot('good', 'استلمت') : gLink('استلمت', `mvTake([${i.id}],this)`)} ${gLink('عندي سؤال', `mvAskOpen(${i.id})`)}</td></tr>`))) : '');
+  }).join('') || '<div class="g-e">مفيش شغل محوّل ليك</div>'}</div>`;
+}
+const mvPrintMine = id => { const l = mv.mine.filter(i => i.move_id === id); mvPrint('محضر تسليم شغل', l[0].term === 'back' ? [...new Set(l.map(i => i.from_name))].join('، ') : l[0].who, l); };
+async function mvTake(ids, btn) {
+  if (btn) btn.disabled = true; const { error } = await db.rpc('mv_got', { p_ids: ids }); if (btn) btn.disabled = false;
+  if (error) return showToast('خطأ: ' + error.message);
+  showToast('اتسجّل الاستلام ✓'); await mvReload(); keepScroll(() => navigateTo('my-moves'));
+}
+function mvText(title, sub, btn, fn) {
+  openVModal('mvTxt', title, `<p class="muted" style="line-height:1.9;margin-bottom:10px">${sub}</p><div class="form-group"><textarea id="mvTx" maxlength="500" rows="3" aria-label="${title}"></textarea></div><div class="actions"><button type="button" class="btn-primary" id="mvTxB">${btn}</button></div>`, 480);
+  document.getElementById('mvTx').focus();
+  document.getElementById('mvTxB').onclick = async e => { const v = document.getElementById('mvTx').value.trim(); if (!v) return showToast('اكتب الأول'); e.target.disabled = true; const { error } = await fn(v); if (error) { e.target.disabled = false; return showToast('خطأ: ' + error.message); } document.getElementById('mvTxt')?.remove(); showToast('اتبعت ✓'); await mvReload(); keepScroll(() => navigateTo(currentView)); };
+}
+const mvAskOpen = id => { const i = mv.mine.find(x => x.id === id); if (i) mvText('عندي سؤال', esc(mvItemTxt(i)) + '<br>السؤال بيوصل للمدير العام', 'ابعت السؤال', v => db.rpc('mv_ask', { p_id: id, p_text: v })); };
+const mvAnsOpen = id => { const i = mvAsks().find(x => x.id === id); if (i) mvText('الرد على ' + esc(i.to_name), `${esc(mvItemTxt(i))}<br><b>${esc(i.ask)}</b>`, 'ابعت الرد', v => db.rpc('mv_answer', { p_id: id, p_text: v })); };
+
+/* ── المدير العام: متابعة التسليم ── */
+let mvRet = {};
+function renderMoves(el) {
+  const L = mv.moves.filter(mvShown);
+  el.innerHTML = `<div class="g mv">${L.map(m => {
+    const I = m.items.filter(i => i.state === 'moved'), T = I.filter(i => i.kind === 'task'), got = I.filter(mvGot).length, ask = I.filter(i => i.ask && !i.answer), days = m.date_to ? Math.round((new Date(m.date_to) - new Date(cairoToday())) / 864e5) : null, G = {}, r = mvRet[m.id] || (mvRet[m.id] = { mode: m.term === 'temp' ? 'all' : 'finish', ids: null });
+    I.forEach(i => { const k = i.to_id + '|' + (i.client || ''); (G[k] = G[k] || []).push(i); });
+    const st = l => { const q = l.find(i => i.ask && !i.answer), w = l.filter(i => !mvGot(i)); return q ? ['accent', 'عنده سؤال', `«${esc(q.ask)}»`] : w.length ? [w.some(i => mvLateAt(i.at)) ? 'bad' : 'second', w.length === l.length ? 'لسه ما استلمش' : `استلم ${l.length - w.length} من ${l.length}`, `اتحوّل له ${esc(cairoTime(w[0].at))}`] : ['good', l[0].got_at ? 'استلم' : 'عندك', l[0].got_at ? esc(cairoTime(l.map(i => i.got_at).sort().pop())) : '']; };
+    const op = (v, t, d) => `<label class="${r.mode === v ? 'on' : ''}"><input type="radio" name="mvR${m.id}" ${r.mode === v ? 'checked' : ''} onchange="mvRet[${m.id}].mode='${v}';keepScroll(()=>navigateTo('moves'))"><b>${t}</b><small>${d}</small></label>`;
+    return gHead(`متابعة تسليم شغل ${esc(m.user_name)}`, `${MV_TERM[m.term]}${m.term === 'temp' ? ` من ${gDay(m.date_from)} ${m.date_to ? 'لحد ' + gDay(m.date_to) : 'لحد ما ترفعه'}` : ` من ${gDay(m.date_from)}`}`, `<button type="button" class="g-b" onclick="mvPrintAll(${m.id})">محضر التسليم</button>${m.over || !susRow(m.user_id) ? '' : `<button type="button" class="g-b p" onclick="susLift('${esc(m.user_id)}')">رفع الإيقاف</button>`}`)
+      + `<div class="g-k">${gKpi('اتسلم', `${got} من ${I.length}`, `منهم ${mvTasksN(T.length)}`)}${gKpi('مستني الاستلام', I.length - got, 'يوصلك تنبيه لو عدّى يوم شغل')}${gKpi('فيها سؤال', ask.length, ask.length ? esc(ask[0].client || ask[0].to_name) : 'مفيش')}${m.over ? gKpi('الإيقاف', 'خلص', 'حدد الشغل يروح فين') : gKpi('فاضل على نهاية الإيقاف', days === null ? '—' : days === 0 ? 'آخر يوم' : mvN(days, 'يوم', 'يومين', 'أيام', 'يوم'), m.date_to ? gDay(m.date_to) : m.term === 'temp' ? 'لحد ما ترفعه' : 'نقل نهائي')}</div>`
+      + (m.over ? gBox(`${esc(m.user_name)} رجع. الشغل يروح لمين؟`, '', `<div class="mv-o">${op('all', 'اللي لسه مفتوح يرجع له', 'ويوصله البديل وصل لفين في كل مهمة. المقترح في الإيقاف المؤقت')}${op('finish', 'المهام تفضل مع البديل لحد ما تخلص', 'والمسؤولية والمهام الجديدة ترجع لصاحبها')}${op('pick', 'أختار بند بند', 'اللي تعلّم عليه بس هو اللي يرجع')}</div>
+        ${r.mode === 'pick' ? `<div class="mv-pk">${I.map(i => `<label><input type="checkbox" ${(r.ids || []).includes(i.id) ? 'checked' : ''} onchange="mvPick(${m.id},${i.id},this.checked)"> <span>${esc(mvItemTxt(i))}<small>مع ${esc(i.to_name)}</small></span></label>`).join('')}</div>` : ''}<div class="mv-a"><button type="button" class="g-b p" onclick="mvReturn(${m.id},this)">أكد</button></div>`) : '')
+      + `<section class="g-p mv-tb" style="margin-bottom:26px">${gTable([['الممول'], ['البديل'], ['مهام', 'n hm'], ['الاستلام'], ['']], Object.values(G).map(l => { const s = st(l), q = l.find(i => i.ask && !i.answer), n = l.filter(i => i.kind === 'task').length, o = [...new Set(l.filter(i => i.kind !== 'task').map(i => i.kind === 'role' ? MV_ROLE[i.ref.split('|')[0]] : MV_K[i.kind]))];
+        return `<tr><td><b>${esc(l[0].client || 'شغل عام')}</b>${o.length ? `<small>${esc([n ? mvTasksN(n) : '', ...o].filter(Boolean).join('، '))}</small>` : ''}</td><td>${esc(l[0].to_name)}</td><td class="n hm">${n || '—'}</td><td>${gDot(s[0], s[1])}<small>${s[2]}</small></td><td class="n">${q ? gLink('رد عليه', `mvAnsOpen(${q.id})`) + ' ' : ''}${gLink('غيّر البديل', `mvSwapOpen([${l.map(i => i.id)}])`)}</td></tr>`; }))}</section>`;
+  }).join('') || gHead('متابعة التسليم', 'الشغل اللي اتحوّل من موظف موقوف أو ساب المكتب', '') + `<section class="g-p"><div class="g-e">مفيش شغل محوّل دلوقتي. لما توقف موظف من صفحة الموظفون، تسليم شغله بيظهر هنا.</div></section>`}</div>`;
+}
+const mvPrintAll = id => { const m = mv.moves.find(x => x.id === id); mvPrint('محضر تسليم شغل', m.user_name, m.items.filter(i => i.state !== 'back')); };
+const mvPick = (m, id, on) => { const r = mvRet[m]; r.ids = (r.ids || []).filter(x => x !== id).concat(on ? [id] : []); };
+async function mvReturn(id, btn) {
+  const m = mv.moves.find(x => x.id === id), r = mvRet[id]; if (r.mode === 'pick' && !(r.ids || []).length && !confirm('ماعلّمتش على حاجة، يعني كل الشغل هيفضل مع البديل. تكمّل؟')) return;
+  btn.disabled = true; const { data, error } = await db.rpc('mv_return', { p_move: id, p_mode: r.mode, p_ids: r.ids || [] }); btn.disabled = false;
+  if (error) return showToast('خطأ: ' + error.message);
+  const e = (data && data.errors) || []; await logActivity('user', 'رجوع شغل موظف', m.user_name); await mvReload('moves');
+  if (e.length) openVModal('mvErr', 'بنود فضلت مع البديل', `<ul style="line-height:2.1;padding-right:20px">${e.map(x => `<li>${esc(x)}</li>`).join('')}</ul>`, 480); else showToast(`رجع لـ ${m.user_name}: ${mvN(data.back, 'بند واحد', 'بندين', 'بنود', 'بند')} ✓`);
+}
+function mvSwapOpen(ids) {
+  const l = mv.moves.flatMap(m => m.items.map(i => ({ ...i, uid: m.user_id }))).filter(i => ids.includes(i.id)), a = l[0]; if (!a) return;
+  openVModal('mvSw', 'غيّر البديل', `<p style="line-height:1.9;margin-bottom:10px"><b>${esc(a.client || 'شغل عام')}</b>، مع ${esc(a.to_name)} دلوقتي</p><div class="form-group"><label for="mvSwS">البديل الجديد</label><select id="mvSwS"><option value="">اختار</option>${hrPeople().filter(u => u.id !== a.to_id && u.id !== a.uid && !susRow(u.id)).map(u => `<option value="${esc(u.id)}">${esc(u.name)}</option>`).join('')}</select></div>
+    <div class="actions"><button type="button" class="btn-primary" onclick="mvSwap([${ids}],this)">حوّل له</button></div>`, 460);
+}
+async function mvSwap(ids, btn) {
+  const to = document.getElementById('mvSwS').value; if (!to) return showToast('اختار البديل');
+  btn.disabled = true; const { error } = await db.rpc('mv_swap', { p_ids: ids, p_to: to }); btn.disabled = false; if (error) return showToast('خطأ: ' + error.message);
+  document.getElementById('mvSw')?.remove(); showToast('اتغيّر البديل، ووصله إشعار ✓'); await mvReload('moves');
+}
+
+/* ── خطوات الإيقاف ونقل الشغل ── */
+const mwKey = r => r.k + ':' + r.ref, mwC = r => String(r.cid || r.c || ''), mwSlot = r => r.k === 'stage' ? r.ref.split('|')[1] : '';
+const mwAcc = r => ['task', 'recur', 'resp', 'assign'].includes(r.k) || mwSlot(r) === '0', mwRev = r => ['review', 'recur_rev', 'resp_rev', 'assign_rev'].includes(r.k) || mwSlot(r) === '1';
+async function mwOpen(id, term, ghost) {      // ghost: اسم حد مش تبع المكتب، توزيع من غير إيقاف
+  const u = mvUser(id) || { id: String(id), name: ghost }; showToast('جاري حصر اللي عليه…');
+  const [r] = await Promise.all([db.rpc('mv_inv', { p_user: String(id) }), susLoadRows(), fetchTasks(), fetchCustody(), fetchTaxpayerFilesQuiet()]);
+  if (r.error) return showToast('خطأ: ' + r.error.message);
+  const s = susRow(id), T = { term: term || (s && s.term) || 'temp', kind: s ? s.kind : 'full', items: s ? [...(s.items || [])] : [], reason: s ? s.reason : '', from: s ? s.from : cairoToday(), to: (s && s.to) || '', noEnd: !!s && !s.to, pay: s ? !!s.pay_stop : null };
+  mw = { id: String(id), name: u.name, ghost: !!ghost, was: !!s, step: 1, s: T, rows: r.data.rows || [], off: r.data.off || {}, mode: '', cl: {}, D: {}, rv: currentUser.id, rvc: {}, pn: {}, open: {}, cash: custodyLedger(u).balance, H: [] };
+  navigateTo('suspend');
+}
+async function fetchTaxpayerFilesQuiet() { try { const { data } = await pageAll(() => db.from('taxpayer_files').select('id,client_id,approved_name,accountant,reviewer').order('id')); if (data) mwFiles = data; } catch (e) { /* الاقتراح بيكمل من المهام */ } }
+let mwFiles = [];
+const mwScope = () => { const s = mw.s; return s.term !== 'temp' || s.kind === 'full' || s.items.includes('cur_tasks') ? 'all' : s.items.includes('new_tasks') ? 'new' : ''; };
+const mwRows = () => { const x = mwScope(); return x === 'all' ? mw.rows : x === 'new' ? mw.rows.filter(r => ['recur', 'recur_rev', 'resp', 'resp_rev', 'assign', 'assign_rev', 'role'].includes(r.k)) : []; };
+const mwT = r => tasks.find(t => String(t.id) === (r.k === 'stage' ? r.ref.split('|').slice(2).join('|') : r.ref));
+const mwLabel = r => { const t = ['task', 'sent', 'review', 'recur', 'recur_rev', 'stage'].includes(r.k) && mwT(r); return t ? tName(t) : r.l || ''; };
+function mwBad(r, uid) {         // محاسب ومراجع نفس الشخص. السيرفر بيراجع الكل تاني
+  const n = mvName(uid), t = mwT(r) || {}, f = mwFiles.find(x => String(x.client_id) === r.ref) || {};
+  if (!uid || ['keep', 'ok', 'no'].includes(uid)) return '';
+  const hit = r.k === 'task' || r.k === 'sent' ? t.reviewer === n : r.k === 'review' ? t.assignee === n : r.k === 'recur' ? (t.recur_to?.r || t.reviewer) === n : r.k === 'recur_rev' ? (t.recur_to?.a || t.assignee) === n : r.k === 'resp' ? String(f.reviewer || '').trim() === n : r.k === 'resp_rev' ? String(f.accountant || '').trim() === n
+    : r.k === 'stage' ? (((t.exam || {}).people || {})[r.ref.split('|')[0]] || [])[1 - +mwSlot(r)] === n : false;
+  return hit ? `${n} ${mwAcc(r) || r.k === 'sent' ? 'مراجع هنا' : 'المحاسب هنا'}` : '';
+}
+const mwDec = r => { const d = mw.D[mwKey(r)]; return d !== undefined && d !== '' ? d : mwAcc(r) ? mw.cl[mwC(r)] || '' : mwRev(r) ? mw.rvc[mwC(r)] || mw.rv || '' : r.k === 'sent' || r.k === 'item' ? 'keep' : ''; };
+const mwOk = r => { const d = mwDec(r); return !!d && !mwBad(r, d) && !(d === 'no' && !String(mw.pn[r.ref] || '').trim()); };
+function mwCands() {             // الترتيب: يعرف الممولين، وخلّص نفس نوع الشغل، والمفتوح والمتأخر عليه
+  const A = mwRows().filter(mwAcc), C = [...new Set(A.map(r => r.c).filter(Boolean))], N = A.filter(r => r.k === 'task').length, ti = new Set(A.map(r => (mwT(r) || {}).title).filter(Boolean)), nm = new Map();
+  tasks.forEach(t => { if (!C.includes(t.client)) return; [t.assignee, t.reviewer].forEach(n => { if (n) { if (!nm.has(n)) nm.set(n, new Set()); nm.get(n).add(t.client); } }); });
+  const L = users.filter(u => u.status === 'approved' && !u.is_gm && u.id !== mw.id).map(u => { const open = tasks.filter(t => t.assignee === u.name && isOpen(t)); return { id: u.id, name: u.name, know: nm.get(u.name) || new Set(), open: open.length, late: open.filter(isLate).length, exp: tasks.filter(t => t.assignee === u.name && !isOpen(t) && ti.has(t.title)).length, off: mw.off[u.id] }; });
+  const mx = Math.max(1, ...L.map(x => x.open));
+  L.forEach(x => { x.score = x.off ? -1e6 : (C.length ? x.know.size / C.length * 50 : 0) + Math.min(x.exp, 20) - x.open / mx * 30 - Math.min(x.late, 10) * 4; });
+  L.sort((a, b) => b.score - a.score || a.open - b.open);
+  L.forEach((x, i) => { x.tag = x.off ? ['bad', 'مش متاح'] : i === 0 ? ['good', 'أنسب واحد'] : x.late >= 3 ? ['second', 'عليه ضغط'] : ['good', 'مناسب']; });
+  return { L, ok: L.filter(x => !x.off), C, N };
+}
+function mwSpread(mode) {        // كل ممول لبديل واحد. لو البديل مراجع الممول يروح للي بعده
+  const { ok } = mwCands(), pool = mode === 'two' ? ok.slice(0, 2) : mode === 'one' ? ok.slice(0, 1) : [], load = {}; mw.mode = mode; mw.cl = {}; mw.D = {};
+  const G = {}; mwRows().filter(mwAcc).forEach(r => { (G[mwC(r)] = G[mwC(r)] || []).push(r); });
+  if (pool.length) Object.entries(G).sort((a, b) => b[1].length - a[1].length).forEach(([c, l]) => {
+    const w = l.filter(r => r.k === 'task').length || 0.5, free = p => !l.some(r => mwBad(r, p.id)), val = p => (p.know.has(l[0].c) ? 3 : 0) - ((load[p.id] || 0) + p.open) / 4, best = L => L.filter(free).sort((a, b) => val(b) - val(a))[0];
+    const p = best(pool) || best(ok); if (p) { mw.cl[c] = p.id; load[p.id] = (load[p.id] || 0) + w; }
+  });
+}
+function mwWhy(l, uid) { const c = mwCands().ok.find(x => x.id === uid); return !uid ? 'محتاج اختيارك' : c && c.know.has(l[0].c) ? 'اشتغل على الممول قبل كده' : c ? `عليه ${mvTasksN(c.open)} دلوقتي`.replace('عليه مفيش مهمة', 'مفيش عليه مهام') : ''; }
+const mwOn = fn => mw.H.push(fn) - 1;
+function mwSel(v, fn, x = {}) {   // x: keep نص اختيار «يفضل»، same نص «زي الممول»، bad سبب التعارض
+  const L = mwCands().L, o = (id, t, dis) => `<option value="${esc(id)}" ${String(v) === String(id) ? 'selected' : ''} ${dis ? 'disabled' : ''}>${esc(t)}</option>`;
+  return `<select class="${!v && !x.same || x.bad ? 'no' : ''}" aria-label="${esc(x.l || 'يروح لمين')}" onchange="mw.H[${mwOn(fn)}](this.value)">${o('', x.same || 'اختار')}${x.opts ? x.opts.map(q => o(q[0], q[1])).join('') : L.map(c => o(c.id, c.name + (c.off ? c.off.w === 'sus' ? ' (موقوف)' : ' (في إجازة)' : ''), c.off && c.off.w === 'sus')).join('') + users.filter(u => u.status === 'approved' && u.is_gm).map(u => o(u.id, u.name)).join('') + (x.keep ? o('keep', x.keep) : '')}</select>${x.bad ? `<small class="neg">${esc(x.bad)}، اختار حد تاني</small>` : ''}`;
+}
+const mwDraw = () => keepScroll(() => renderSuspend(document.getElementById('mainContent')));
+const mwGo = n => { mw.step = n; renderSuspend(document.getElementById('mainContent')); document.getElementById('mainContent').scrollTop = 0; window.scrollTo(0, 0); };
+function renderSuspend(el) {
+  if (!mw) { el.innerHTML = `<div class="g mv">${gHead('إيقاف موظف ونقل شغله', 'اختار الموظف من صفحة الموظفون ودوس «إيقاف»', `<button type="button" class="g-b p" onclick="navigateTo('hr-employees')">افتح الموظفون</button>`)}</div>`; return; }
+  mw.H = []; const st = mwRows().length ? ['نوع الإيقاف ومدته', 'البدايل المقترحة', 'التوزيع والتأكيد'] : ['نوع الإيقاف ومدته'];
+  if (mw.ghost) st[0] = 'اللي مفتوح باسمه';
+  if (mw.step > st.length) mw.step = 1;
+  el.innerHTML = `<div class="g mv">${[mwStep1, mwStep2, mwStep3][mw.step - 1](st.length < 2 ? '' : `<div class="mv-st">${st.map((t, i) => `<div class="${i + 1 === mw.step ? 'on' : i + 1 < mw.step ? 'ok' : ''}"${i + 1 === mw.step ? ' aria-current="step"' : ''}>${i + 1}. ${t}</div>`).join('')}</div>`)}</div>`;
+}
+const mwBack = "mw=null;navigateTo('hr-employees')";
+function mwStep1(steps) {
+  const s = mw.s, all = mwRows(), T = mw.rows.filter(r => r.k === 'task'), day = n => new Date(Date.parse(cairoToday()) + n * 864e5).toISOString().slice(0, 10), soon = day(7), tl = T.map(mwT).filter(Boolean), due = tl.filter(t => t.due_date && t.due_date <= soon), ses = tl.filter(t => (t.exam || {}).session_date >= cairoToday() && t.exam.session_date <= soon), C = new Set(mw.rows.filter(r => r.k === 'resp').map(mwC)), temp = s.term === 'temp';
+  const op = (g, v, t, d, on) => `<label class="${on ? 'on' : ''}"><input type="radio" name="mw_${g}" value="${v}" ${on ? 'checked' : ''} onchange="mwSet('${g}','${v}')"><b>${t}</b><small>${d}</small></label>`;
+  const items = mw.rows.filter(r => r.k === 'item'), cust = [...items.map(r => [r.st === 'laptop' ? 'لابتوب المكتب' : 'فيزا السداد', 'يتسلم للمكتب']), ...(Math.abs(mw.cash) > 0.005 ? [[`عهدة نقدية: ${fmtMoney(mw.cash)} جنيه`, mw.cash > 0 ? 'تتسوى أو تترد' : 'صرف من جيبه، تتسوى معاه']] : [])];
+  return gHead(mw.ghost ? `توزيع شغل ${esc(mw.name)}` : `${mw.was ? 'تعديل إيقاف' : 'إيقاف'} ${esc(mw.name)}`, mw.ghost ? 'مش تبع المكتب، ولسه فيه حاجات مفتوحة باسمه. البرنامج هيقترح مين يستلمها' : 'قبل ما الإيقاف يتأكد، البرنامج بيوريك إيه اللي عليه ويقترح مين يستلمه', '') + steps
+    + (mw.ghost ? '' : gBox('الإيقاف إيه؟', '', `<div class="mv-o" id="mwTerm">${op('term', 'temp', 'إيقاف مؤقت', 'البديل بيشتغل مكانه، ولما الإيقاف يترفع اللي لسه مفتوح يرجع له بعد موافقتك', temp)}${op('term', 'perm', 'إيقاف دائم', 'الشغل والمسؤولية يتنقلوا نهائي، والبرنامج يفضل مقفول عليه', s.term === 'perm')}${op('term', 'left', 'ترك المكتب', 'نقل نهائي، والبرنامج يتقفل عليه، وتصفية العهدة قبل آخر مرتب', s.term === 'left')}</div>
+      ${temp ? `<div class="mv-o two" id="mwKind">${op('kind', 'full', 'إيقاف كامل', 'البرنامج كله يتقفل عليه', s.kind === 'full')}${op('kind', 'partial', 'إيقاف عن حاجات معينة', 'باقي البرنامج يفضل شغال معاه', s.kind === 'partial')}</div>${s.kind === 'partial' ? `<div class="mv-pk c">${Object.keys(SUS_ITEMS).map(k => `<label><input type="checkbox" value="${k}" ${s.items.includes(k) ? 'checked' : ''} onchange="mwItem('${k}',this.checked)"> <span>${SUS_ITEMS[k]}</span></label>`).join('')}</div>` : ''}` : ''}
+      <div class="mv-2"><label class="mv-f">من يوم<input type="date" id="mwFrom" value="${esc(s.from)}" onchange="mw.s.from=this.value;mwDraw()"></label>${temp ? `<label class="mv-f">إلى يوم<input type="date" id="mwTo" value="${esc(s.to)}" ${s.noEnd ? 'disabled' : ''} onchange="mw.s.to=this.value;mwDraw()"></label>` : ''}</div>
+      ${temp ? `<div class="mv-pk"><label><input type="checkbox" id="mwNoEnd" ${s.noEnd ? 'checked' : ''} onchange="mw.s.noEnd=this.checked;mwDraw()"> <span>من غير مدة: لحد ما أرفع الإيقاف بنفسي</span></label></div>` : ''}
+      <label class="mv-f">السبب (هيظهر للموظف)<input id="mwReason" maxlength="300" value="${esc(s.reason)}" oninput="mw.s.reason=this.value"></label>
+      ${s.term === 'left' ? '<div class="mv-wn">مفيش مرتب عن الأيام بعد يوم ترك المكتب، ومكافآته اللي لسه ما اتصرفتش هتستنى تأكيدك.</div>' : `<h2 style="margin-top:16px">الراتب في مدة الإيقاف</h2><div class="mv-o two" id="mwPay">${op('pay', '1', 'الراتب يقف', 'أيام الإيقاف تتخصم من المرتب', s.pay === true)}${op('pay', '0', 'الراتب مستمر', 'مفيش خصم بسبب الإيقاف', s.pay === false)}</div>`}
+      ${s.from > cairoToday() ? `<div class="mv-wn">الإيقاف بيبدأ يوم ${gDay(s.from)}، لكن الشغل بيتنقل للبديل أول ما تأكد.</div>` : temp && s.kind === 'partial' ? '' : '<div class="mv-wn">لو مسجّل حضور النهارده ولسه ما انصرفش، سجّل انصرافه من صفحة الحضور والانصراف، لأنه مش هيقدر يسجّله بنفسه.</div>'}`))
+    + `<div class="g-k">${gKpi('مهام مفتوحة عليه', T.length, tl.filter(isLate).length ? `المتأخر منها ${tl.filter(isLate).length}` : 'مفيش متأخر')}${gKpi('ممولين مسؤول عنهم', C.size, 'كمحاسب مسؤول')}${gKpi(`مواعيد لحد ${gDay(soon)}`, new Set([...due, ...ses]).size, ses.length ? `منها ${mvN(ses.length, 'جلسة', 'جلستين', 'جلسات', 'جلسة')}` : 'من غير جلسات')}${gKpi('مهام بيراجعها', mw.rows.filter(r => r.k === 'review').length, 'محتاجة مراجع بديل')}</div>`
+    + (cust.length ? gBox('في عهدته', '', gTable([['العهدة'], ['المطلوب']], cust.map(c => `<tr><td><b>${c[0]}</b></td><td>${c[1]}</td></tr>`)) + '<div class="mv-wn">العهدة مابتتنقلش للبديل. بتتسلم منه، والبديل لو محتاج عهدة بياخد واحدة باسمه.</div>') : '')
+    + `<div class="mv-a">${all.length ? '<button type="button" class="g-b p" id="mwNext" onclick="mwNext()">التالي: البدايل المقترحة</button>' : mw.ghost ? '' : '<button type="button" class="g-b p" id="mwDone" onclick="mwSave(this)">أكد الإيقاف</button>'}<button type="button" class="g-b" onclick="${mwBack}">إلغاء</button></div>${all.length ? '' : `<p class="m" style="font-size:14px;margin-top:10px">${mwScope() ? 'مفيش حاجة مفتوحة باسمه محتاجة بديل.' : 'الإيقاف ده مابيوقفش شغله، فمش محتاج بديل.'}</p>`}`;
+}
+const mwSet = (g, v) => { mw.s[g] = g === 'pay' ? v === '1' : v; mw.mode = ''; mwDraw(); };
+const mwItem = (k, on) => { mw.s.items = mw.s.items.filter(x => x !== k).concat(on ? [k] : []); mw.mode = ''; mwDraw(); };
+function mwCheck() {
+  if (mw.ghost) return '';
+  const s = mw.s, temp = s.term === 'temp';
+  return temp && s.kind === 'partial' && !s.items.length ? 'اختار موقوف عن إيه' : !s.reason.trim() ? 'اكتب سبب الإيقاف' : !s.from ? 'اكتب بداية الإيقاف' : temp && !s.noEnd && !s.to ? 'اكتب نهاية الإيقاف، أو علّم على «من غير مدة»' : temp && !s.noEnd && (s.to < s.from || s.to < cairoToday()) ? 'نهاية الإيقاف لازم تكون بعد بدايته ومن النهارده' : s.term !== 'left' && s.pay === null ? 'حدد: الراتب يقف ولا مستمر؟' : '';
+}
+function mwNext() { const e = mwCheck(); if (e) return showToast(e); if (!mw.mode) mwSpread(mwCands().ok.length > 1 ? 'two' : mwCands().ok.length ? 'one' : 'self'); mwGo(2); }
+function mwStep2(steps) {
+  const { L, ok, C, N } = mwCands(), a = ok[0], b = ok[1], G = {}, now = mw.mode;
+  const cnt = m => { const k = [mw.mode, mw.cl, mw.D]; mwSpread(m); const o = {}; mwRows().filter(r => r.k === 'task').forEach(r => { const d = mwDec(r); o[d] = (o[d] || 0) + 1; }); [mw.mode, mw.cl, mw.D] = k; return o; };
+  const op = (v, t, d) => `<label class="${now === v ? 'on' : ''}"><input type="radio" name="mwMode" ${now === v ? 'checked' : ''} onchange="mwSpread('${v}');mwDraw()"><b>${t}</b><small>${d}</small></label>`, two = b && cnt('two'), one = a && cnt('one'), say = (p, o) => `${esc(p.name)} ياخد ${mvTasksN(o[p.id] || 0).replace('مفيش مهمة', 'المسؤوليات بس')} ويبقى عليه ${p.open + (o[p.id] || 0)}`;
+  return gHead(`مين يحل محل ${esc(mw.name)}؟`, 'الترتيب حسب معرفته بالممولين، وخبرته في نفس نوع الشغل، والمهام اللي عليه دلوقتي', '') + steps
+    + gBox('البدايل بالترتيب', '', `<div class="mv-tw">${gTable([['الموظف'], ['الترشيح'], ['مهامه دلوقتي', 'n'], ['متأخر', 'n'], ['خلّص من نفس النوع', 'n hm'], [`لو شال الكل لوحده`, 'n hm']], L.map(x => `<tr class="${x.off ? 'off' : ''}"><td><b>${esc(x.name)}</b><small>${x.off ? `${x.off.w === 'sus' ? 'موقوف' : 'في إجازة'}${x.off.to ? ' لحد ' + gDay(x.off.to) : ''}` : x.know.size ? `اشتغل قبل كده مع ${x.know.size} من الـ${C.length}` : 'ما اشتغلش مع الممولين دول قبل كده'}</small></td><td>${gDot(...x.tag)}</td><td class="n">${x.open}</td><td class="n">${x.late}</td><td class="n hm">${mvTasksN(x.exp)}</td><td class="n hm"><b>${x.off ? '—' : x.open + N}</b></td></tr>`), 'مفيش موظفين تانيين. اختار المدير العام في الخطوة الجاية')}</div>`)
+    + gBox('تحب توزع إزاي؟', '', `<div class="mv-o" id="mwMode">${b ? op('two', `على اتنين: ${esc(a.name)} و${esc(b.name)}`, `مقترح. ${say(a, two)}، و${say(b, two)}`) : ''}${a ? op('one', `كله على ${esc(a.name)}`, `شخص واحد مسؤول قدامك، وهيبقى عليه ${mvTasksN(a.open + (one[a.id] || 0))}${(one[a.id] || 0) < N ? `. ${mvTasksN(N - (one[a.id] || 0))} هتروح لحد تاني لأنه مراجع عليها` : ''}`) : ''}${op('self', 'أوزع بنفسي', 'تختار البديل لكل ممول، والمهمة الواحدة كمان')}</div>
+      <div class="mv-wn">الممول الواحد بيروح بكل مهامه لشخص واحد، عشان ملفه مايتقسمش. واللي بيراجع الممول مابيتقترحش محاسب عليه.</div>`)
+    + `<div class="mv-a"><button type="button" class="g-b p" id="mwNext" onclick="mwGo(3)">التالي: راجع التوزيع</button><button type="button" class="g-b" onclick="mwGo(1)">رجوع</button></div>`;
+}
+function mwStep3(steps) {
+  const R = mwRows(), s = mw.s, keep = s.term === 'temp' ? 'يفضل باسمه' : '', G = {}, rv = R.filter(mwRev), rest = R.filter(r => !mwAcc(r) && !mwRev(r) && r.k !== 'item'), it = R.filter(r => r.k === 'item');
+  R.filter(mwAcc).forEach(r => { (G[mwC(r)] = G[mwC(r)] || []).push(r); });
+  const what = l => [l.filter(r => r.k === 'task').length ? mvTasksN(l.filter(r => r.k === 'task').length) : '', l.some(r => r.k === 'resp') ? 'المحاسب المسؤول' : '', l.some(r => r.k === 'assign') ? 'الالتزامات الجديدة' : '', l.some(r => r.k === 'recur') ? 'مهام دورية' : '', l.some(r => r.k === 'stage') ? 'مرحلة فحص' : ''].filter(Boolean).join('، ');
+  const one = (r, v, same) => mwSel(mw.D[mwKey(r)] || '', x => { mw.D[mwKey(r)] = x; mwDraw(); }, { same, keep, bad: mwBad(r, v), l: mwLabel(r) }), nm = r => `${MV_K[r.k] || ''}${r.k === 'stage' ? ` (${(EP_PARTS.find(p => p[0] === r.st) || [])[1] || 'الفحص'})` : ''}: ${mwLabel(r) || r.c}`;
+  const kids = (l, k, same) => mw.open[k] ? l.map(r => `<tr class="kid"><td>${esc(nm(r))}</td><td>${r.due ? gDay(r.due) : '—'}</td><td>${one(r, mwDec(r), same)}</td><td class="hm"></td></tr>`).join('') : '', tog = (k, l) => l.length > 1 ? gLink(mw.open[k] ? 'اقفل التفاصيل' : 'بند بند', `mw.H[${mwOn(() => { mw.open[k] = !mw.open[k]; mwDraw(); })}]()`) : '';
+  const cl = Object.entries(G).sort((a, b) => b[1].length - a[1].length).map(([c, l]) => { const due = l.map(r => r.k === 'task' && mwT(r)).filter(t => t && t.due_date).sort((x, y) => x.due_date < y.due_date ? -1 : 1)[0], v = mw.cl[c] || '', bad = v && l.filter(r => !mw.D[mwKey(r)]).map(r => mwBad(r, v)).find(Boolean);
+    return `<tr><td><b>${esc(l[0].c || 'من غير ممول')}</b><small>${esc(what(l))} ${tog('c' + c, l)}</small></td><td>${due ? `${esc(tName(due))}<small${isLate(due) ? ' class="neg"' : ''}>${isLate(due) ? 'متأخرة من ' : ''}${gDay(due.due_date)}</small>` : '—'}</td><td>${mwSel(v, x => { mw.cl[c] = x; mwDraw(); }, { keep, bad, l: 'بديل ' + (l[0].c || '') })}</td><td class="hm m">${esc(v === 'keep' ? 'اختيارك' : mwWhy(l, v))}</td></tr>${kids(l, 'c' + c, 'زي الممول')}`; });
+  const K = r => r.k === 'sent' ? ['مهمة سلّمها ومستنية ' + (r.st === ST_FIN ? 'الاعتماد' : 'المراجعة'), 'اللي خلّصه بيفضل باسمه'] : r.k === 'role' ? [MV_ROLE[r.ref.split('|')[0]] || 'مسؤولية', r.cid ? '' : 'لكل الممولين'] : r.k === 'fin' || r.k === 'fin_rev' ? [`${MV_K[r.k]}: ${r.c}`, +r.st ? `ومعاها ${mvN(+r.st, 'مطالبة مفتوحة', 'مطالبتين مفتوحتين', 'مطالبات مفتوحة', 'مطالبة مفتوحة')}` : ''] : r.k === 'perm' ? [`طلب إذن ${PM_KIND[r.st] || ''} يوم ${gDay(r.due)}`, 'مابيتحولش لحد، محتاج ردك'] : r.k === 'job' ? [`استكمال بيانات: ${r.l}`, r.due ? 'ميعادها ' + gDay(r.due) : ''] : [MV_K[r.k] || r.k, ''];
+  const dot = ok => ok ? gDot('good', 'اتحدد') : gDot('bad', 'مستني قرارك');
+  const rs = rest.map(r => { const v = mwDec(r), [t, d] = K(r), set = x => { mw.D[mwKey(r)] = x; mwDraw(); };
+    return `<tr><td><b>${esc(t)}</b><small>${esc([['sent', 'role'].includes(r.k) ? [r.k === 'sent' ? mwLabel(r) : '', r.c].filter(Boolean).join('، ') : '', d].filter(Boolean).join('. '))}</small></td><td>${r.k === 'perm' ? mwSel(v, set, { opts: [['ok', 'موافقة'], ['no', 'رفض']], l: t }) + (v === 'no' ? `<input class="mv-in" maxlength="300" placeholder="سبب الرفض" aria-label="سبب الرفض" value="${esc(mw.pn[r.ref] || '')}" onchange="mw.H[${mwOn(x => { mw.pn[r.ref] = x; mwDraw(); })}](this.value)">` : '') : mwSel(v, set, { keep: r.k === 'sent' ? 'تفضل باسمه' : keep, bad: mwBad(r, v), l: t })}</td><td>${dot(mwOk(r))}</td></tr>`; });
+  if (rv.length) rs.unshift(`<tr><td><b>مراجعة: ${mvN(rv.length, 'بند واحد', 'بندين', 'بنود', 'بند')}</b><small>المهام والممولين اللي هو مراجعهم ${tog('rv', rv)}</small></td><td>${mwSel(mw.rv, x => { mw.rv = x; mwDraw(); }, { keep, l: 'المراجع البديل', bad: rv.filter(r => !mw.D[mwKey(r)]).map(r => mwBad(r, mw.rv)).find(Boolean) })}</td><td>${dot(rv.every(mwOk))}</td></tr>${mw.open.rv ? rv.map(r => `<tr class="kid"><td>${esc(nm(r))}<small>${esc(r.c)}</small></td><td>${one(r, mwDec(r), 'زي الباقي')}</td><td></td></tr>`).join('') : ''}`);
+  if (it.length || Math.abs(mw.cash) > 0.005) rs.push(`<tr><td><b>عهدة لسه عنده</b><small>${esc([...it.map(r => r.st === 'laptop' ? 'لابتوب' : 'فيزا'), Math.abs(mw.cash) > 0.005 ? fmtMoney(mw.cash) + ' جنيه' : ''].filter(Boolean).join('، '))}</small></td><td>تتسلم للمكتب، مابتتنقلش للبديل</td><td>${dot(true)}</td></tr>`);
+  const ok = R.filter(mwOk).length, mvd = R.filter(r => !['keep', 'ok', 'no', ''].includes(mwDec(r))), to = new Set(mvd.map(mwDec)), nT = mvd.filter(r => r.k === 'task').length;
+  return gHead(`كل حاجة مفتوحة باسم ${esc(mw.name)}`, 'غيّر أي اسم قبل التأكيد. مفيش حاجة بتتنقل غير لما تأكد، والتأكيد بيتفتح لما كل بند ياخد قرار', '') + steps
+    + `<div class="g-k">${gKpi('بنود اتحددت', `${ok} من ${R.length}`, ok === R.length ? 'جاهز للتأكيد' : `فاضل ${mvN(R.length - ok, 'بند', 'بندين', 'بنود', 'بند')}`)}${gKpi('مهام هتتنقل', nT, to.size ? `على ${mvN(to.size, 'شخص واحد', 'اتنين', 'أشخاص', 'شخص')}` : '—')}${gKpi('ممولين', cl.length, 'كل ممول لبديل واحد')}${gKpi(mw.ghost ? 'النقل' : 'الإيقاف', mw.ghost ? 'نهائي' : MV_TERM[s.term].replace('إيقاف ', ''), s.term === 'temp' ? (s.noEnd ? 'لحد ما ترفعه' : 'لحد ' + gDay(s.to)) : mw.ghost ? 'مش تبع المكتب' : 'من ' + gDay(s.from))}</div>`
+    + (cl.length ? gBox('الممولين ومهامهم', '', `<div class="mv-tb">${gTable([['الممول'], ['أقرب ميعاد'], ['البديل'], ['سبب الترشيح', 'hm']], cl)}</div>`) : '') + (rs.length ? gBox('باقي البنود', '', `<div class="mv-tb three">${gTable([['البند'], ['القرار'], ['']], rs)}</div>`) : '')
+    + `<div class="mv-a"><button type="button" class="g-b p" id="mwDone" ${ok === R.length ? '' : 'disabled'} onclick="mwSave(this)">${mw.ghost ? 'أكد وانقل الشغل' : 'أكد الإيقاف وانقل الشغل'}</button><button type="button" class="g-b" onclick="mwGo(2)">رجوع</button></div>`;
+}
+async function mwSave(btn) {
+  const e = mwCheck(); if (e) { showToast(e); return mw.step > 1 ? mwGo(1) : undefined; }
+  const s = mw.s, R = mwRows(), D = R.map(r => [r, mwDec(r)]), temp = s.term === 'temp', nm = mw.name; if (!R.every(mwOk)) return showToast('فيه بنود لسه من غير قرار');
+  const gh = mw.ghost;
+  if (s.term !== 'temp' && !confirm(`${gh ? `توزيع شغل ${nm}؟` : `تأكيد ${MV_TERM[s.term]} لـ ${nm} من ${gDay(s.from)}؟`} الشغل هيتنقل للبديل نهائي.`)) return;
+  btn.disabled = true;
+  const { data, error } = await db.rpc('mv_apply', { p: { user: mw.id, sus: gh ? null : { term: s.term, kind: temp ? s.kind : 'full', items: temp && s.kind === 'partial' ? s.items : [], reason: s.reason.trim(), from: s.from, to: temp && !s.noEnd ? s.to : null, pay: s.term === 'left' ? true : s.pay },
+    items: D.filter(([, d]) => !['keep', 'ok', 'no'].includes(d)).map(([r, d]) => ({ k: r.k, ref: r.ref, to: d })), keep: D.filter(([, d]) => d === 'keep').map(([r]) => mwKey(r)), perms: D.filter(([r]) => r.k === 'perm').map(([r, d]) => ({ id: +r.ref, ok: d === 'ok', note: d === 'no' ? mw.pn[r.ref] : null })) } });
+  btn.disabled = false;
+  if (error) return showToast('خطأ: ' + error.message);
+  mw = null; msPing(); await logActivity('user', gh ? 'توزيع شغل حد مش تبع المكتب' : MV_TERM[s.term], nm);
+  showToast(gh ? 'الشغل اتوزع، والبديل وصله إشعار ✓' : data && data.n ? 'تم الإيقاف، والشغل اتنقل والبديل وصله إشعار ✓' : 'تم الإيقاف ✓'); await susLoadRows(); await mvReload(data && data.n ? 'moves' : 'hr-employees'); refreshGmAlerts(); bnAskNext();
+}
+
+/* ── مكافأة الموقوف أو اللي ساب المكتب: مفيش صرف من غير تأكيد المدير العام ── */
+const BN_HOLD = { wait: 'مستنية تأكيدك', hold: 'موقوفة لحد ما يرجع', no: 'لم تُصرف' };
+const bnSt = b => b.hold && b.hold !== 'ok' ? b.hold === 'no' ? BN_HOLD.no : isGM() ? BN_HOLD[b.hold] : 'تحت المراجعة' : BONUS_STATUS[b.status] || b.status;
+const bnWhy = b => { const n = b.need || {}; return n.w === 'move' ? `بدأها ${n.name}، وكمّلها ${b.name}` : n.w === 'left' ? `${b.name} ساب المكتب` : n.w === 'sus' ? `${n.term === 'perm' ? 'إيقاف دائم' : 'إيقاف مؤقت'} من ${gDay(n.from)}${n.to ? ' لحد ' + gDay(n.to) : ''}` : `${b.name} رجع الشغل`; };
+const bnTxt = b => { const t = b.task && taskFind(b.task); return t ? `${tName(t)}، ${t.client}` : b.reason; };
+async function mvHoldsLoad() { if (!mvOn() || !isGM()) return; const r = await db.rpc('bonus_holds'); if (!r.error) mv.holds = Array.isArray(r.data) ? r.data : []; buildSidebar(); }
+async function bnAskNext(f = () => true) { await mvHoldsLoad(); const b = mvHolds().find(f); if (b && !document.querySelector('.modal.show')) bnAsk(b.id); return !!b; }
+function bonusHoldsHtml() {
+  const L = mv.holds, W = L.filter(b => b.hold === 'wait'), H = L.filter(b => b.hold === 'hold'), X = L.filter(b => b.hold === 'no'), sum = l => fmtMoney(l.reduce((a, b) => a + (+b.amount || 0), 0));
+  const tb = (l, e) => gTable([['المكافأة'], ['الموظف'], ['المستحق', 'n'], ['', 'n']], l.map(b => `<tr><td><b>${esc(bnTxt(b))}</b><small>${esc([b.task ? (b.role === 'reviewer' ? 'مكافأة مراجعة' : 'مكافأة إجراء') : gDay(b.day), b.done ? 'خلصت ' + gDay(b.done) : ''].filter(Boolean).join('، '))}${b.note ? `<br>${esc(b.note)}` : ''}</small></td><td>${esc(b.name)}<small>${esc(bnWhy(b))}</small></td><td class="n"><b>${fmtMoney(b.amount)}</b></td><td class="n"><button type="button" class="g-b ${b.hold === 'wait' ? 'p' : ''}" onclick="bnAsk('${esc(b.id)}')">${b.hold === 'wait' ? 'قرر' : 'غيّر القرار'}</button></td></tr>`), e);
+  return `<div class="g mv"><div class="g-k">${gKpi('مستنية تأكيدك', sum(W), `${mvN(W.length, 'مكافأة واحدة', 'مكافأتين', 'مكافآت', 'مكافأة')}، بالجنيه`)}${gKpi('موقوفة لحد ما يرجع', sum(H), 'محفوظة ومش داخلة المرتب')}${gKpi('لم تُصرف', X.length, 'بسبب مكتوب')}${gKpi('موظفين', new Set(W.map(b => b.emp)).size, 'مستنيين قرارك')}</div>
+    ${gBox('مكافآت مستنية تأكيدك', '', `<div class="mv-tw">${tb(W, 'مفيش مكافآت مستنية تأكيدك')}</div><div class="mv-wn">مكافآت الموظفين الموقوفين أو اللي سابوا المكتب، والمهام اللي اتحولت منهم. مابتدخلش المرتب غير لما تأكد عليها.</div>`)}
+    ${H.length ? gBox('موقوفة لحد ما يرجع', '', `<div class="mv-tw">${tb(H)}</div>`) : ''}${X.length ? gBox('قررت إنها لا تُصرف', '', `<div class="mv-tw">${tb(X)}</div>`) : ''}</div>`;
+}
+let bnA = null;
+function bnAsk(id) {
+  const b = mv.holds.find(x => x.id === id); if (!b) return; const n = b.need || {}, moved = n.w === 'move', alt = moved ? n.id : b.alt || '';
+  bnA = { id, act: '' }; const op = (v, t, d) => `<label><input type="radio" name="bnAct" value="${v}" onchange="bnDraw()"><b>${t}</b><small>${d}</small></label>`;
+  openVModal('bnAskM', n.w === 'left' ? `${esc(b.name)} ساب المكتب. تأكد صرف مكافأته؟` : n.w === 'sus' ? `${esc(b.name)} موقوف. تأكد صرف مكافأته؟` : 'تأكد صرف المكافأة؟', `<div class="g mv"><p class="m" style="margin:0 0 4px">${esc(bnWhy(b))}</p><div class="mv-bn"><div><b>${esc(bnTxt(b))}</b><small>${esc(b.name)}${b.done ? `، خلصت ${gDay(b.done)}` : ''}</small></div><strong>${fmtMoney(b.amount)} جنيه</strong></div>
+    <div class="mv-o two">${op('pay', `أصرفها لـ ${esc(b.name)}`, 'تدخل مرتب الشهر عادي')}${op('hold', n.w === 'move' ? 'أوقفها دلوقتي' : 'أوقفها لحد ما يرجع', 'تفضل محفوظة ومستنية قرارك')}${op('split', moved ? `أقسمها مع ${esc(n.name)}` : 'أقسمها أو أحولها للبديل', 'تحدد نصيب كل واحد')}${op('no', 'مش هتتصرف', 'بتكتب السبب ويتحفظ')}</div>
+    <div id="bnSp" hidden class="mv-2"><label class="mv-f">يتقسم مع<select id="bnTo"><option value="">اختار</option>${hrPeople().filter(u => u.id !== b.emp).map(u => `<option value="${esc(u.id)}" ${u.id === alt ? 'selected' : ''}>${esc(u.name)}</option>`).join('')}</select></label><label class="mv-f">نصيب ${esc(b.name)} %<input type="number" id="bnPc" min="0" max="99" step="1" value="50" oninput="bnDraw()"></label><p class="m" id="bnPv" style="grid-column:1/-1;margin:0"></p></div>
+    <label class="mv-f" id="bnNoB" hidden>السبب<input id="bnNo" maxlength="300"></label><div class="mv-a"><button type="button" class="g-b p" id="bnOk" disabled onclick="bnDecide(this)">أكد القرار</button><button type="button" class="g-b" onclick="document.getElementById('bnAskM').remove()">بعدين</button></div></div>`, 640);
+}
+function bnDraw() {
+  const b = mv.holds.find(x => x.id === bnA.id), v = (document.querySelector('[name=bnAct]:checked') || {}).value, p = Math.min(99, Math.max(0, +document.getElementById('bnPc').value || 0)), a = Math.round(b.amount * p) / 100; bnA.act = v;
+  document.querySelectorAll('#bnAskM .mv-o label').forEach(l => l.classList.toggle('on', l.querySelector('input').checked));
+  document.getElementById('bnSp').hidden = v !== 'split'; document.getElementById('bnNoB').hidden = v !== 'no'; document.getElementById('bnOk').disabled = !v;
+  document.getElementById('bnPv').textContent = `${b.name}: ${fmtMoney(a)} جنيه، والتاني: ${fmtMoney(b.amount - a)} جنيه. اكتب 0 لو كلها تتحول.`;
+}
+async function bnDecide(btn) {
+  const v = bnA.act, note = document.getElementById('bnNo').value.trim(), to = document.getElementById('bnTo').value, pc = document.getElementById('bnPc').value;
+  if (v === 'no' && !note) return showToast('اكتب السبب'); if (v === 'split' && !to) return showToast('اختار هتتقسم مع مين'); if (v === 'split' && (pc === '' || !(+pc >= 0 && +pc <= 99))) return showToast('النسبة من 0 لحد 99');
+  btn.disabled = true; const { error } = await db.rpc('bonus_decide', { p_id: bnA.id, p_action: v, p_note: v === 'no' ? note : null, p_to: v === 'split' ? to : null, p_pct: v === 'split' ? +pc : null }); btn.disabled = false;
+  if (error) return showToast('خطأ: ' + error.message);
+  document.getElementById('bnAskM')?.remove(); showToast({ pay: 'اتأكدت، وهتدخل المرتب ✓', hold: 'اتوقفت، وتفضل محفوظة ✓', split: 'اتقسمت، وهتدخل المرتب ✓', no: 'اتسجّل إنها لا تُصرف ✓' }[v]);
+  await mvHoldsLoad(); drawGmAlerts(); if (currentView === 'hr' && hrTab === 'hr-bonuses') { await fetchBonuses(); keepScroll(drawBonuses); }
+}
+const bnGo = "bonusTab='hold';navigateTo('hr-bonuses')";
+const bnPayAsk = L => { const x = mvOn() && isGM() ? L.filter(r => susRow(r.employee_id) && +r.bonus > 0) : []; return !x.length || confirm(`${x.map(r => `${r.employee_name} موقوف، ومرتبه فيه مكافأة ${fmtMoney(r.bonus)} ج.م`).join('\n')}\nتأكد صرف المكافأة؟`); };
 const attLockBox = () => !attLocked() ? '' : `<div class="panel" style="border-right:4px solid var(--gold);margin-bottom:14px"><h2 style="margin:0 0 6px">🔒 سجّل حضورك الأول</h2>
   <p style="margin:0;line-height:1.9">${attGate.status ? `اليوم متسجّل «${esc(ATT_STATUS[attGate.status] || attGate.status)}»، فالبرنامج مقفول النهارده. لو إنت شغال كلّم المدير يعدّل الحضور.` : 'مش هتقدر تفتح أي صفحة أو تحفظ أي شغل غير بعد ما تسجّل حضور المكتب أو المأمورية.'}</p></div>`;
 /* ── الرسائل (sql/messages.sql): خاص بين اتنين + «المكتب كله». السيرفر بيرجّع رسايل صاحب الحساب نفسه بس ── */
@@ -7388,7 +7711,7 @@ const can = p => p === 'revenue' ? isGM() : p === 'vouchers' ? pcan('vouchers-ma
 const roleLabel = u => u.is_gm ? 'مدير عام' : u.role === 'admin' ? 'مدير' : 'موظف';
 const ROUTE_ALIAS = { employees: 'hr-employees', approvals: 'hr-approvals', receipts: 'invoices', reports: 'rep-home', 'daily-report': 'rep-done' };
 const hrTabs = () => HR_TABS.filter(t => t[0] === 'hr-home' ? isGM() || pcan('hr-attendance') : t[0] === 'hr-docs' ? hqCan() : t[0] === 'hr-reg' || t[0] === 'hr-permits' ? isGM() : pcan(t[0]));
-const routeAllowed = v => susFull() ? false : v === 'my-reg' || v === 'my-perm' ? regReady() && !isGM() : !attLocked() && regLocked() && !REG_FREE.includes(v) ? false : attLocked() ? v === 'my-attendance' : v === 'messages' ? !!currentUser && !isActing() && (msReady === true || isGM()) : v === 'fin-home' || v === 'gm-daily' || v === 'dup-review' || v === 'resp' || v === 'resp-fin' || v === 'resp-report' || v === 'rep-fill' ? isGM() : v.startsWith('fo-') ? foOn() : v.startsWith('hr-') ? hrTabs().some(t => t[0] === v) : v === 'tasks-home' ? pcan('tasks-all') : v === 'clients-home' ? pcan('clients-data') : v === 'rep-tasks' ? pcan('reports') && pcan('tasks-all') : v.startsWith('rep-') ? pcan('reports') : v === 'tax-home' ? pcan('reports') || (canAssignTax() && (hasTax === true || isGM())) : v === 'tax-position' ? pcan('reports') || tpmAny('pos') : v === 'tax-amounts' ? (pcan('reports') || tpmAny('amt')) && hasTax === true : v === 'exam-sessions' ? pcan(v) || (tpmAny('sess') && !(susOn() && susHas(SUS_PAGES[v]))) : v === 'client-obligations' ? canAssignTax() && (hasTax === true || isGM()) : v === 'obligations' ? !!currentUser && (hasTax === true || hasOb === true) : v === 'ratings' || v === 'required-exams' || v === 'data-check' ? !!currentUser : v === 'sap-check' ? !!currentUser && (isGM() || sapdOn() || (sapReady === true && sapFiles.length > 0)) : v === 'hr' ? hrTabs().length > 0 : v === 'my-docs' ? !!currentUser && !isGM() && hq.ready === true : v === 'guides' ? hasGuides !== false && !!currentUser : v === 'task-review' ? !!hasReview && (pcan('tasks-all') || tasks.some(isReviewer)) : v === 'chart-accounts' ? pcan(v) || tpfMine().length > 0 : v === 'taxpayer-card' ? !!currentUser && (isGM() || tpfFiles.some(f => f.client_id && tcdSee(f))) : pcan(v);
+const routeAllowed = v => susFull() ? false : v === 'my-reg' || v === 'my-perm' ? regReady() && !isGM() : !attLocked() && regLocked() && !REG_FREE.includes(v) ? false : attLocked() ? v === 'my-attendance' : v === 'messages' ? !!currentUser && !isActing() && (msReady === true || isGM()) : v === 'my-moves' ? mvOn() && !isGM() && mv.mine.length > 0 : v === 'moves' || v === 'suspend' ? mvOn() && isGM() && (v === 'moves' || !!mw) : v === 'fin-home' || v === 'gm-daily' || v === 'dup-review' || v === 'resp' || v === 'resp-fin' || v === 'resp-report' || v === 'rep-fill' ? isGM() : v.startsWith('fo-') ? foOn() : v.startsWith('hr-') ? hrTabs().some(t => t[0] === v) : v === 'tasks-home' ? pcan('tasks-all') : v === 'clients-home' ? pcan('clients-data') : v === 'rep-tasks' ? pcan('reports') && pcan('tasks-all') : v.startsWith('rep-') ? pcan('reports') : v === 'tax-home' ? pcan('reports') || (canAssignTax() && (hasTax === true || isGM())) : v === 'tax-position' ? pcan('reports') || tpmAny('pos') : v === 'tax-amounts' ? (pcan('reports') || tpmAny('amt')) && hasTax === true : v === 'exam-sessions' ? pcan(v) || (tpmAny('sess') && !(susOn() && susHas(SUS_PAGES[v]))) : v === 'client-obligations' ? canAssignTax() && (hasTax === true || isGM()) : v === 'obligations' ? !!currentUser && (hasTax === true || hasOb === true) : v === 'ratings' || v === 'required-exams' || v === 'data-check' ? !!currentUser : v === 'sap-check' ? !!currentUser && (isGM() || sapdOn() || (sapReady === true && sapFiles.length > 0)) : v === 'hr' ? hrTabs().length > 0 : v === 'my-docs' ? !!currentUser && !isGM() && hq.ready === true : v === 'guides' ? hasGuides !== false && !!currentUser : v === 'task-review' ? !!hasReview && (pcan('tasks-all') || tasks.some(isReviewer)) : v === 'chart-accounts' ? pcan(v) || tpfMine().length > 0 : v === 'taxpayer-card' ? !!currentUser && (isGM() || tpfFiles.some(f => f.client_id && tcdSee(f))) : pcan(v);
 function homeView() { return susFull() ? 'suspended' : attLocked() ? 'my-attendance' : regLocked() ? 'my-reg' : pcan('dashboard') ? 'dashboard' : pcan('my-tasks') ? 'my-tasks' : (navList()[0] || { pages: [['settings']] }).pages[0][0]; }
 const ownTask = t => !!t && t.assignee === currentUser.name;
 const canEditTask = t => !outLocked() && !(ownTask(t) && susHas('cur_tasks')) && (pcan('tasks-all', 'e') || (ownTask(t) && pcan('my-tasks', 'e')));
@@ -7432,10 +7755,10 @@ async function refreshGmAlerts(ensure = false) {
   if (ensure && cairoToday().slice(0, 7) >= AUTO_INVOICE_START) await db.rpc('hr_ensure_invoices');
   const [d, b] = await Promise.all([
     db.from('invoices').select('id', { count: 'exact', head: true }).eq('status', 'draft').or(`period_key.gte.${AUTO_INVOICE_START},period_label.like."مطالبات*"`),
-    pageAll(() => db.from('achievement_bonuses').select('task_id,id').eq('status', 'potential').not('base_amount', 'is', null).order('id'))]);
+    pageAll(() => db.from('achievement_bonuses').select('task_id,id').eq('status', 'potential').not('base_amount', 'is', null).is('quality', null).order('id'))]);
   const done = new Set(tasks.filter(t => t.status === 'مكتمل').map(t => String(t.id)));
   gmAlerts = { drafts: d.count || 0, quality: new Set((b.data || []).map(x => String(x.task_id)).filter(id => done.has(id))).size };
-  Object.assign(gmAlerts, await ecAlerts(), await ctAlerts());
+  Object.assign(gmAlerts, await ecAlerts(), await ctAlerts()); await mvGhostLoad();
   if (!currentUser || isActing()) return;
   buildSidebar(); drawGmAlerts();
 }
@@ -7443,7 +7766,7 @@ function drawGmAlerts() {
   const box = document.getElementById('gmAlerts'); if (!box) return;
   const card = (n, txt, go) => n ? `<div class="panel" style="border-right:4px solid var(--gold);display:flex;align-items:center;gap:12px;flex-wrap:wrap"><b>${txt}: ${n}</b><button class="btn-gold btn-sm" style="margin-right:auto" onclick="${go}">مراجعة</button></div>` : '';
   const rev = tasks.filter(t => t.status === ST_REV && isReviewer(t)).length;
-  box.innerHTML = reviewNotice() + card(rev, '🔍 مهام بانتظار مراجعتك', "navigateTo('task-review')") + (isGM() ? card(tasks.filter(canFinal).length, '✅ مهام بانتظار تقييمك واعتمادك النهائي', "navigateTo('task-review')") + card(gmAlerts.exClaim, '💰 فحوصات انتهت ومحتاجة مطالبة', "ecGo('claim')") + card(gmAlerts.exConfirm, '✋ مطالبات بانتظار تأكيدك', "ecGo('confirm')") + card(reg && reg.pend, '📨 طلبات إذن في انتظار ردك', "hrTab='hr-permits';navigateTo('hr')") + card(hq.pend, '📂 مسوغات تعيين بانتظار مراجعتك', "hqShow='review';hqOpen('')") + card(hq.soon, '📂 مستندات موظفين انتهت أو قربت تنتهي', "hqShow='soon';hqOpen('')") + card(gmAlerts.promises, '📞 وعود سداد فات ميعادها', 'ctGo()') + card(gmAlerts.drafts, '🧾 فواتير بانتظار تأكيدك', "navigateTo('invoices')") + card(gmAlerts.quality, '🏆 إجراءات مكتملة بانتظار تقييم الجودة', "bonusTab='tasks';bonusTaskFilter='rate';navigateTo('hr-bonuses')") : '');
+  box.innerHTML = reviewNotice() + card(rev, '🔍 مهام بانتظار مراجعتك', "navigateTo('task-review')") + (isGM() ? card(tasks.filter(canFinal).length, '✅ مهام بانتظار تقييمك واعتمادك النهائي', "navigateTo('task-review')") + card(gmAlerts.exClaim, '💰 فحوصات انتهت ومحتاجة مطالبة', "ecGo('claim')") + card(gmAlerts.exConfirm, '✋ مطالبات بانتظار تأكيدك', "ecGo('confirm')") + card(reg && reg.pend, '📨 طلبات إذن في انتظار ردك', "hrTab='hr-permits';navigateTo('hr')") + card(hq.pend, '📂 مسوغات تعيين بانتظار مراجعتك', "hqShow='review';hqOpen('')") + card(hq.soon, '📂 مستندات موظفين انتهت أو قربت تنتهي', "hqShow='soon';hqOpen('')") + card(gmAlerts.promises, '📞 وعود سداد فات ميعادها', 'ctGo()') + card(gmAlerts.drafts, '🧾 فواتير بانتظار تأكيدك', "navigateTo('invoices')") + card(mvHolds().length, '✋ مكافآت مستنية تأكيدك', bnGo) + card(mvGhosts.length, '👤 ناس مش تبع المكتب ولسه باسمهم شغل مفتوح', "navigateTo('hr-employees')") + card(mvAsks().length, '❓ أسئلة على شغل محوّل', "navigateTo('moves')") + card(mvLate().length, '📥 شغل محوّل عدّى عليه يوم ولسه ما اتسلمش', "navigateTo('moves')") + card(mvOver().length, '↩ إيقاف خلص ومحتاج تحدد الشغل يروح لمين', "navigateTo('moves')") + card(gmAlerts.quality, '🏆 إجراءات مكتملة بانتظار تقييم الجودة', "bonusTab='tasks';bonusTaskFilter='rate';navigateTo('hr-bonuses')") : '');
 }
 
 /* ═══════════════════ الموارد البشرية ═══════════════════ */
@@ -8292,10 +8615,10 @@ function hqSheet(id) {
 }
 
 async function renderEmployees(el) {
-  await Promise.all([susLoadRows(), phLoad(), hqLoadPeople()]);
+  await Promise.all([susLoadRows(), phLoad(), hqLoadPeople(), mvGhostLoad()]);
   const list = hrPeople(), gm = isGM();
   const mayPerm = u => !u.is_gm && u.id !== currentUser.id && pcan('hr-perms') && (gm || u.role === 'worker');
-  el.innerHTML = `<div class="panel">
+  el.innerHTML = `${mvGhostHtml()}<div class="panel">
       <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:14px">
         <h2 style="margin:0"><span class="icon">👤</span> الموظفون (${list.length})</h2>
         ${pcan('hr-employees', 'e') ? '<button class="btn-gold btn-sm" onclick="openAddEmployee()">＋ إضافة موظف</button>' : ''}</div>
@@ -8361,6 +8684,14 @@ async function changeRole(id, role) {
 async function removeEmployee(id) {
   const u = users.find(x => x.id === id);
   if (!u || u.is_gm || !pcan('hr-employees', 'd')) return denied();
+  if (tasks.some(t => t.assignee === u.name && isOpen(t) && t.status !== ST_REV && t.status !== ST_FIN) && !(isGM() && mv.ready !== true)) {
+    if (!isGM()) return showToast('لسه عليه مهام مفتوحة. المدير العام ينقلها لبديل الأول');
+    showToast(`${u.name} لسه باسمه شغل مفتوح، حدد مين يستلمه الأول`); return mwOpen(id, 'left');
+  }
+  if (mvOn() && isGM()) {
+    const inv = await db.rpc('mv_inv', { p_user: String(id) }); if (inv.error) return showToast('خطأ: ' + inv.error.message);
+    if ((inv.data.rows || []).some(r => !['sent', 'item'].includes(r.k))) { showToast(`${u.name} لسه باسمه مسؤوليات، حدد مين يستلمها الأول`); return mwOpen(id, 'left'); }
+  }
   if (!confirm(`إزالة ${u.name}؟ مش هيقدر يدخل البرنامج، وسجلاته هتفضل محفوظة.`)) return;
   const { error } = await db.from('app_users').update({ status: 'rejected' }).eq('id', id);
   if (error) return showToast('خطأ: ' + error.message);
@@ -9356,7 +9687,7 @@ async function payFetch() {
 }
 async function renderPayroll(el) {
   payMonth = payMonth || cairoToday().slice(0, 7);
-  await payFetch(); if (!el.isConnected) return; rvData = null; payDraw(el);
+  await Promise.all([payFetch(), mvHoldsLoad(), isGM() ? susLoadRows() : null]); if (!el.isConnected) return; rvData = null; payDraw(el);
 }
 const payGo = () => navigateTo('hr');
 function payDraw(el) {
@@ -9388,7 +9719,7 @@ function paySheetHtml() {
   const { S, sum, I, O } = paySum(), z = v => Math.abs(v) < 0.005 ? '<s>0</s>' : fmtMoney(v);
   const X = payRows.map(payExp), w = X.reduce((a, L) => a + payExpSum(L, 'w'), 0), o = X.reduce((a, L) => a + payExpSum(L, 'o'), 0), sent = payRows.reduce((a, r, i) => a + (r.status === 'paid' ? S[i].net : 0), 0), blank = payRows.map(r => [r.employee_name, payBlank(r)]).filter(b => b[1]);
   const td = (s, L) => L.map(([k, l]) => `<td data-l="${l}">${z(s[k])}</td>`).join(''), cells = (s, L = []) => { const e = payExpSum(L, 'w'); return I.map(([k, l]) => `<td data-l="${l}">${z(s[k])}${k === 'proc' && e ? `<small>+ ${fmtMoney(e)} متوقعة</small>` : ''}</td>`).join('') + `<td class="in" data-l="إجمالي الاستحقاقات">${z(s.inn)}</td>${td(s, O)}<td class="out" data-l="إجمالي الاستقطاعات">${z(s.out)}</td><td class="net" data-l="الصافي">${fmtMoney(s.net)}</td>`; };
-  return `${payRows.some(payStale) ? '<div class="py-ask"><div><b>فيه تغييرات في الحضور أو الإجازات بعد آخر احتساب</b><p>دوس زرار الاحتساب عشان المسودات تتحدّث.</p></div></div>' : ''}<div class="py-sh">${paySheetHead()}
+  return `${mvHolds().length ? `<div class="py-ask"><div><b>${mvN(mvHolds().length, 'مكافأة واحدة مستنية', 'مكافأتين مستنيين', 'مكافآت مستنية', 'مكافأة مستنية')} تأكيدك</b><p>لموظفين موقوفين أو سابوا المكتب. مش داخلة في المرتبات غير لما تأكد عليها.</p></div><button type="button" class="btn-gold" onclick="${bnGo}">راجعها</button></div>` : ''}${payRows.some(payStale) ? '<div class="py-ask"><div><b>فيه تغييرات في الحضور أو الإجازات بعد آخر احتساب</b><p>دوس زرار الاحتساب عشان المسودات تتحدّث.</p></div></div>' : ''}<div class="py-sh">${paySheetHead()}
     <section class="py-eq2"><div><span>إجمالي الاستحقاقات</span><b>${fmtMoney(sum('inn'))}</b></div><em>−</em><div><span>إجمالي الاستقطاعات</span><b class="r">${fmtMoney(sum('out'))}</b></div><em>=</em><div class="n"><span>صافي المرتبات${payNow() ? ' لحد دلوقتي' : ''}</span><b>${fmtMoney(sum('net'))}<small>جنيه</small></b></div>
       ${w + o ? `<div class="ex"><span>مكافآت متوقعة، مش داخلة في الصافي</span><p>مستنية اعتمادك<b>${fmtMoney(w)}</b></p><p>تحت التنفيذ وميعادها الشهر ده<b>${fmtMoney(o)}</b></p></div>` : `<div class="dn"><span>اتحوّل لحد دلوقتي</span><b>${fmtMoney(sent)}</b><div class="py-bar"><i style="width:${sum('net') > 0 ? Math.min(100, sent / sum('net') * 100).toFixed(1) : 0}%"></i></div></div>`}</section>
     <div class="py-tw"><table class="py-tb"><thead><tr class="g"><th rowspan="2">الموظف</th><th colspan="${I.length + 1}" class="gi">الاستحقاقات</th><th colspan="${O.length + 1}" class="go">الاستقطاعات</th><th rowspan="2" class="gn">الصافي</th><th rowspan="2">المرحلة</th><th rowspan="2"><span class="sr-only">تفاصيل</span></th></tr><tr>${I.map(c => `<th>${c[1]}</th>`).join('')}<th class="in">الإجمالي</th>${O.map(c => `<th>${c[1]}</th>`).join('')}<th class="out">الإجمالي</th></tr></thead>
@@ -9580,7 +9911,7 @@ function payRtDraw() {
 }
 async function payRtSave(btn) {
   btn.disabled = true; const bad = await payRtPut(payRtNum('prA'), payRtNum('prS')); if (bad) { btn.disabled = false; return showToast('خطأ: ' + bad); }
-  document.getElementById('payRt').remove(); await generatePayroll(null, 'اتضافت المكافآت للمرتبات ✓', true);
+  document.getElementById('payRt').remove(); await generatePayroll(null, 'اتضافت المكافآت للمرتبات ✓', true); bnAskNext();
 }
 async function payRtPut(a, s) {       // بيرجّع نص الخطأ، أو فاضي لو تمام
   const end = monthEnd(payMonth), jobs = [], mon = payMon(payMonth);
@@ -9626,6 +9957,7 @@ const payEarly = () => payNow() ? 'الشهر لسه ما خلصش، والمر�
 async function setPayroll(id, status) {
   const r = payRows.find(x => x.id === id), w = payWait(r).length, nm = r.employee_name;
   if (status === 'paid' && !confirm(`${payInfo && !payFlow(r).seen ? `${nm} لسه ما سجّلش «تم الاطلاع». ` : ''}تأكيد إن مرتب ${nm} (${fmtMoney(r.net)} ج.م) اتحوّل فعلاً؟`)) return;
+  if (status === 'paid' && !bnPayAsk([r])) return;
   if (status === 'approved' && r.status === 'draft') {
     if (payStale(r)) return showToast('فيه تغييرات بعد آخر احتساب. احسب المرتبات من كشف الشهر الأول');
     const q = payEarly() + (w ? `فيه ${w === 1 ? 'جزاء' : w + ' جزاءات'} مستنية قرارك، ومش هتتخصم في المرتب ده. ` : ''); if (q && !confirm(q + 'تعتمد المرتب؟')) return;
@@ -9638,6 +9970,7 @@ async function payBulk(status, btn) {      // اعتماد كل المسودات
   const ap = status === 'approved', L = ap ? payDrafts() : payReady(), w = ap ? L.reduce((a, r) => a + payWait(r).length, 0) : 0, tot = fmtMoney(L.reduce((a, r) => a + (+r.net || 0), 0)); if (!L.length) return;
   if (ap && L.some(payStale)) return showToast('فيه تغييرات بعد آخر احتساب. دوس زرار الاحتساب الأول');
   if (!confirm(ap ? `${payEarly()}${w ? `فيه جزاءات مستنية قرارك (${w}) ومش هتتخصم. ` : ''}اعتماد ${L.length === 1 ? 'مرتب واحد' : `${L.length} مرتبات`} بإجمالي ${tot} ج.م؟ هتظهر للموظفين على طول.` : `تأكيد إن المرتبات الجاهزة (${L.length}) بإجمالي ${tot} ج.م اتحوّلت فعلاً؟`)) return;
+  if (!ap && !bnPayAsk(L)) return;
   btn.disabled = true; let n = 0;
   for (const r of L) {
     if (ap && payX(r)) { const c = await db.from('hr_payslips').update({ pay_calc: -1 }).eq('id', r.id); if (c.error) { showToast('خطأ: ' + c.error.message); break; } }
@@ -9795,15 +10128,16 @@ function bonusTablesHtml(rows) {
   if (!list.length) return '<div class="panel empty">لا توجد مكافآت</div>';
   return list.map(g => { const t = bonusTotals(g.rows);
     return `<div class="panel" style="margin-top:14px"><h2>👤 ${esc(g.name)}</h2>${vTable(['التاريخ', 'الإجراء / السبب', 'رقم الإجراء', 'قيمة المكافأة', 'جودة الإنجاز', 'المستحق', 'الحالة', ...(all ? [''] : [])],
-      g.rows.map(b => `<tr><td>${esc(b.award_date || '—')}</td><td style="text-align:right">${esc(b.reason)}${taskMore(b.task_id, b.procedure_no)}${shareLabel(b) ? `<div class="muted">${shareLabel(b)}</div>` : ''}${b.notes ? `<div class="muted">${esc(b.notes)}</div>` : ''}</td><td>${esc(b.procedure_no || '—')}</td><td>${fmtMoney(b.base_amount ?? b.amount)}</td><td>${b.base_amount == null ? '—' : b.quality == null ? 'لم تُقيّم' : Number(b.quality) + '%'}</td><td><b>${b.status === 'potential' ? '—' : fmtMoney(b.amount)}</b></td><td>${BONUS_STATUS[b.status] || esc(b.status)}</td>${all ? `<td style="white-space:nowrap">${b.base_amount == null && !b.payroll_id && ed(b) ? `<button class="btn-ghost btn-sm" onclick="openBonusForm('${esc(b.id)}')">✏️</button> ` : ''}${b.base_amount == null && b.status !== 'paid' && !b.payroll_id && dl(b) ? `<button class="btn-danger btn-sm" onclick="deleteBonus('${esc(b.id)}')">🗑</button>` : ''}</td>` : ''}</tr>`)
+      g.rows.map(b => `<tr><td>${esc(b.award_date || '—')}</td><td style="text-align:right">${esc(b.reason)}${taskMore(b.task_id, b.procedure_no)}${shareLabel(b) ? `<div class="muted">${shareLabel(b)}</div>` : ''}${b.notes ? `<div class="muted">${esc(b.notes)}</div>` : ''}</td><td>${esc(b.procedure_no || '—')}</td><td>${fmtMoney(b.base_amount ?? b.amount)}</td><td>${b.base_amount == null ? '—' : b.quality == null ? 'لم تُقيّم' : Number(b.quality) + '%'}</td><td><b>${b.status === 'potential' ? '—' : fmtMoney(b.amount)}</b></td><td>${esc(bnSt(b))}</td>${all ? `<td style="white-space:nowrap">${b.base_amount == null && !b.payroll_id && ed(b) ? `<button class="btn-ghost btn-sm" onclick="openBonusForm('${esc(b.id)}')">✏️</button> ` : ''}${b.base_amount == null && b.status !== 'paid' && !b.payroll_id && dl(b) ? `<button class="btn-danger btn-sm" onclick="deleteBonus('${esc(b.id)}')">🗑</button>` : ''}</td>` : ''}</tr>`)
         .concat(`<tr class="stages-total"><td colspan="5">إجمالي ${esc(g.name)}</td><td>${fmtMoney(t.approved + t.paid)}</td><td colspan="${all ? 2 : 1}">محتملة ${fmtMoney(t.potential)}</td></tr>`), '')}</div>`; }).join('');
 }
-async function renderBonuses(el) { bonusEl = el; await fetchBonuses(); drawBonuses(); }
+async function renderBonuses(el) { bonusEl = el; await Promise.all([fetchBonuses(), mvHoldsLoad()]); drawBonuses(); }
 async function renderMyBonuses(el) { bonusFilter = { employee: '', status: '', from: '', to: '' }; return renderBonuses(el); }
 function drawBonuses() {
   const el = bonusEl, all = bonusAll(); if (!el) return;
-  const tabs = all ? `<div class="report-tabs"><button class="${bonusTab === 'tasks' ? 'active' : ''}" onclick="bonusTab='tasks';drawBonuses()">مكافأة كل إجراء وتقييم الجودة</button><button class="${bonusTab === 'list' ? 'active' : ''}" onclick="bonusTab='list';drawBonuses()">كشف المكافآت</button></div>` : '<div class="section-title"><span class="accent">🏆</span> مكافآتي</div>';
-  if (all && bonusTab === 'tasks') { el.innerHTML = tabs + bonusTaskTable(); return; }
+  const tabs = all ? `<div class="report-tabs"><button class="${bonusTab === 'tasks' ? 'active' : ''}" onclick="bonusTab='tasks';drawBonuses()">مكافأة كل إجراء وتقييم الجودة</button><button class="${bonusTab === 'list' ? 'active' : ''}" onclick="bonusTab='list';drawBonuses()">كشف المكافآت</button>${mvOn() && isGM() ? `<button class="${bonusTab === 'hold' ? 'active' : ''}" onclick="bonusTab='hold';drawBonuses()">مستنية تأكيدك${mvHolds().length ? ` <span class="badge">${mvHolds().length}</span>` : ''}</button>` : ''}</div>` : '<div class="section-title"><span class="accent">🏆</span> مكافآتي</div>';
+  if (all && bonusTab === 'hold' && mvOn() && isGM()) { el.innerHTML = tabs + bonusHoldsHtml(); return; }
+  if (all && (bonusTab === 'tasks' || bonusTab === 'hold')) { el.innerHTML = tabs + bonusTaskTable(); return; }
   const rows = bonusRows(), t = bonusTotals(rows), emps = all ? hrPeople() : [];
   const sel = (id, cur, opts, allL) => `<select id="${id}" onchange="bonusFilterChange()"><option value="">${allL}</option>${opts.map(([v, l]) => `<option value="${esc(v)}" ${cur === v ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select>`;
   el.innerHTML = `${tabs}<div class="panel"><div class="formgrid">${all ? `<div class="form-group"><label>الموظف</label>${sel('bnEmp', bonusFilter.employee, emps.map(u => [u.id, u.name]), 'كل الموظفين')}</div>` : ''}
@@ -9835,7 +10169,7 @@ async function saveTaskBonusRow(btn) {
   if (q !== '' && !base) return showToast('اكتب قيمة المكافأة الأول');
   btn.disabled = true; const { error } = await saveTaskBonus(t.id, base, clampPct(p), q !== '' ? +q : taskBonus(t.id)?.quality == null ? undefined : null); btn.disabled = false;
   if (error) return showToast('خطأ: ' + error.message + (sqlMissing(error) ? ' — شغّل sql/review.sql' : ''));
-  showToast('تم الحفظ ✓'); await fetchBonuses(); keepScroll(drawBonuses); refreshGmAlerts();
+  showToast('تم الحفظ ✓'); await fetchBonuses(); keepScroll(drawBonuses); refreshGmAlerts(); bnAskNext(b => String(b.task) === String(t.id));
 }
 function bonusFilterChange() { const v = id => document.getElementById(id)?.value || ''; bonusFilter = { employee: v('bnEmp'), status: v('bnStatus'), from: v('bnFrom'), to: v('bnTo') }; drawBonuses(); }
 function bonusReport() {
@@ -9844,7 +10178,7 @@ function bonusReport() {
     ['محتملة', fmtMoney(t.potential) + ' ج.م'], ['مستحقة', fmtMoney(t.approved) + ' ج.م'], ['مصروفة', fmtMoney(t.paid) + ' ج.م']]) + bonusTablesHtml(rows).replace(/<button[^>]*>.*?<\/button>/g, '') };
 }
 function printBonuses() { const r = bonusReport(); printFinancial(r.title, r.html); }
-function exportBonuses() { exportRowsExcel('مكافآت_الإنجاز_الفعال', ['الموظف', 'التاريخ', 'السبب', 'الصفة والنسبة', 'رقم الإجراء', 'قيمة المكافأة', 'الجودة %', 'المستحق', 'الحالة'], bonusRows().slice().sort((a, b) => String(a.employee_name).localeCompare(String(b.employee_name), 'ar')).map(b => [b.employee_name, b.award_date, [b.reason, taskRef(b.task_id, b.procedure_no)].filter(Boolean).join(' — '), shareLabel(b), b.procedure_no, Number(b.base_amount ?? b.amount), b.quality == null ? '' : Number(b.quality), b.status === 'potential' ? '' : Number(b.amount), BONUS_STATUS[b.status] || b.status])); }
+function exportBonuses() { exportRowsExcel('مكافآت_الإنجاز_الفعال', ['الموظف', 'التاريخ', 'السبب', 'الصفة والنسبة', 'رقم الإجراء', 'قيمة المكافأة', 'الجودة %', 'المستحق', 'الحالة'], bonusRows().slice().sort((a, b) => String(a.employee_name).localeCompare(String(b.employee_name), 'ar')).map(b => [b.employee_name, b.award_date, [b.reason, taskRef(b.task_id, b.procedure_no)].filter(Boolean).join(' — '), shareLabel(b), b.procedure_no, Number(b.base_amount ?? b.amount), b.quality == null ? '' : Number(b.quality), b.status === 'potential' ? '' : Number(b.amount), bnSt(b)])); }
 function openBonusForm(id = '') {
   if (!pcan('hr-bonuses', 'e')) return denied();
   const old = id ? bonuses.find(x => x.id === id) : null, emps = hrPeople().filter(u => !hrSelf(u.id));
@@ -9859,7 +10193,7 @@ async function saveBonus(id = '') {
   const row = { employee_id: emp.id, employee_name: emp.name, reason, amount, status: document.getElementById('bfStatus').value, award_date: document.getElementById('bfDate').value || cairoToday(), notes: document.getElementById('bfNotes').value.trim() }, btn = document.getElementById('bfSave'); btn.disabled = true;
   const { error } = id ? await db.from('achievement_bonuses').update(row).eq('id', id) : await db.from('achievement_bonuses').insert({ id: genId('BON'), ...row, created_by: currentUser.name }); btn.disabled = false;
   if (error) return showToast('خطأ: ' + error.message);
-  document.getElementById('bnForm').remove(); showToast('تم حفظ المكافأة ✓'); await fetchBonuses(); drawBonuses();
+  document.getElementById('bnForm').remove(); showToast('تم حفظ المكافأة ✓'); await fetchBonuses(); drawBonuses(); bnAskNext(b => b.emp === emp.id && b.reason === reason);
 }
 async function deleteBonus(id) {
   if (!pcan('hr-bonuses', 'd')) return denied(); if (!confirm('حذف المكافأة؟')) return;
@@ -12676,7 +13010,7 @@ function recurFill(t) {
 const recurTag = t => !t ? '' : RECUR[t.recur] && !t.recur_parent ? ` <span class="pill p-open" style="font-size:11px" title="مهمة دورية: بتنزل منها نسخة جديدة لوحدها ${RECUR_WHEN[t.recur]}">🔁 ${RECUR[t.recur]}</span>` : t.recur_parent ? ' <span class="muted" title="نازلة لوحدها من مهمة دورية">🔁</span>' : '';
 
 function recurRow(r, start) {            // نسخة الفترة الجديدة من المهمة الأصلية
-  const o = { id: recurId(r, start), client: r.client, category: r.category, title: r.title, assignee: r.assignee, created_date: start, due_date: null,
+  const o = { id: recurId(r, start), client: r.client, category: r.category, title: r.title, assignee: (r.recur_to && r.recur_to.a) || r.assignee, created_date: start, due_date: null,
     priority: r.priority || 'متوسطة', status: 'جديد', completed_date: null, notes: getCleanNotes(r), updated_date: todayStr(), created_by: r.created_by || '', recur_parent: r.id };
   if (r.due_date) {                      // الاستحقاق بنفس البعد عن أول الفترة: شهور + نفس اليوم (أو آخر الشهر لو أقصر)، والأسبوعي بالأيام
     const p = rD(recurStart(r.recur, r.created_date)), q = rD(r.due_date), s0 = rD(start);
@@ -12687,6 +13021,7 @@ function recurRow(r, start) {            // نسخة الفترة الجديدة
     }
   }
   ['reviewer', 'legal_entity', 'weight', 'eisenhower'].forEach(k => { if (r[k] !== null && r[k] !== undefined && r[k] !== '') o[k] = r[k]; });
+  if (r.recur_to && r.recur_to.r) o.reviewer = r.recur_to.r;      // المراجع البديل بعد نقل الشغل
   if (hasStagesColumn === true) o.stages = [];
   if (r.exam && r.exam.method) o.exam = { method: r.exam.method };
   return o;
@@ -14134,6 +14469,7 @@ async function sendReview(id, action, btn) {
   ecSent.delete(id);
   await fetchTasks(); buildSidebar(); navigateTo(routeAllowed(currentView) ? currentView : homeView()); refreshGmAlerts();
   if (action === 'final' && isExamTask(t.title)) await ecAfterClose(id);
+  if (action === 'final') bnAskNext(b => String(b.task) === String(id));
 }
 
 async function reopenTask(id) {
@@ -14352,6 +14688,7 @@ const SQL_CHECKS = [
   ['link-ids.sql', 'الربط بالكود جنب الاسم', ['col:tasks.assignee_id', 'col:tasks.client_id', 'col:taxpayer_files.accountant_id', 'trg:tasks_link_ids', 'fn:app_unlinked_names']],
   ['taxpayer-perms.sql', 'صلاحيات الممولين: لكل موظف على كل ممول', ['tbl:taxpayer_perms', 'fn:tpm_list', 'fn:tpm_save', 'fn:tps_mine', 'fn:tps_save', 'trg:tpm_tasks_guard']],
   ['responsibility.sql', 'توزيع المسؤولية ومراحل الفحص', ['tbl:resp_roles', 'fn:resp_list', 'fn:resp_save', 'fn:resp_fill', 'trg:resp_fill', 'trg:exam_people_move']],
+  ['replacement.sql', 'بديل الموظف الموقوف وتأكيد مكافأته', ['tbl:staff_moves', 'tbl:staff_move_items', 'col:tasks.recur_to', 'col:achievement_bonuses.hold', 'fn:mv_apply', 'fn:mv_state', 'fn:mv_return', 'fn:mv_ghosts', 'fn:bonus_decide', 'trg:zz_bonus_hold']],
   ['exam-old.sql', 'قفل الفحوصات القديمة وتكملة ورقها بعدين', ['fn:exam_old_ok']],
   ['taxpayer-card.sql', 'وثيقة بيانات الممول', ['col:taxpayer_files.card', 'col:taxpayer_files.reviewer', 'fn:tpf_card_save', 'fn:tpf_card_ids', 'fn:tpf_card_v2']],
   ['card-fill.sql', 'متابعة استكمال خانات الممولين بالتاريخ', ['tbl:card_fill_log', 'tbl:card_fill_state', 'fn:card_fill_list', 'trg:z_card_fill']],

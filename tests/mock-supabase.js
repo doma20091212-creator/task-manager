@@ -102,6 +102,21 @@
     if (name === 'sus_mine') return { data: JSON.parse(localStorage.getItem('__mock_sus') || 'null'), error: null };
     if (name === 'sus_list') return { data: JSON.parse(localStorage.getItem('__mock_sus_list') || '[]'), error: null };
     if (name === 'sus_lift') { localStorage.setItem('__mock_sus_list', '[]'); return { data: null, error: null }; }
+    if (/^(mv|bonus)_/.test(name)) {      // بديل الموظف الموقوف: شغالة بس لو الاختبار حط __mock_mv = { inv, state, holds }
+      const raw = localStorage.getItem('__mock_mv'); if (!raw) return { data: null, error: { message: 'Could not find the function' } };
+      const S = JSON.parse(raw), a = args || {}, done = data => { localStorage.setItem('__mock_mv', JSON.stringify(S)); return { data, error: null }; }, find = id => [...S.state.mine, ...S.state.moves.flatMap(m => m.items)].filter(i => i.id === id);
+      if (name === 'mv_inv') return { data: S.inv, error: null };
+      if (name === 'mv_ghosts') return { data: S.ghosts || [], error: null };
+      if (name === 'mv_state') return { data: S.state, error: null };
+      if (name === 'bonus_holds') return { data: S.holds || [], error: null };
+      if (name === 'mv_got') a.p_ids.forEach(id => find(id).forEach(i => { i.got_at = at; }));
+      if (name === 'mv_ask') find(a.p_id).forEach(i => { i.ask = a.p_text; i.ask_at = at; });
+      if (name === 'mv_answer') find(a.p_id).forEach(i => { i.answer = a.p_text; });
+      if (name === 'mv_apply') { S.state = S.after || S.state; return done({ id: 1, n: a.p.items.length, lost: 0 }); }
+      if (name === 'mv_return') { S.state.moves = []; return done({ back: 3, stay: 0, errors: [] }); }
+      if (name === 'bonus_decide') S.holds = S.holds.filter(b => b.id !== a.p_id);
+      return done(null);
+    }
     if (name === 'hw_state') return { data: JSON.parse(localStorage.getItem('__mock_hw') || 'null'), error: null };
     if (name.startsWith('msg_')) {
       if (localStorage.getItem('__mock_nomsg')) return { data: null, error: { message: 'Could not find the function' } };
