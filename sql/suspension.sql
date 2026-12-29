@@ -39,7 +39,7 @@ revoke all on function public.sus_of(text) from public;
 
 create or replace function public.sus_json(s public.hr_suspensions) returns jsonb language sql stable as $$
   select case when s.id is null then null else jsonb_build_object('employee_id', s.employee_id, 'kind', s.kind, 'items', to_jsonb(s.items), 'pay_stop', s.pay_stop,
-    'reason', s.reason, 'from', s.date_from, 'to', s.date_to, 'by', s.created_by) end $$;
+    'reason', s.reason, 'from', s.date_from, 'to', s.date_to, 'by', s.created_by, 'term', to_jsonb(s)->>'term') end $$;
 
 -- اللي بيظهر للموظف نفسه
 create or replace function public.sus_mine() returns jsonb
