@@ -1573,7 +1573,7 @@ body:has(.ms) #hwBar{bottom:auto;top:78px}
 .g-b,.g-h input{font:inherit;font-size:14px;font-weight:500;height:42px;padding:0 16px;border:1px solid var(--line);border-radius:5px;background:var(--card);color:var(--strong);white-space:nowrap;cursor:pointer;width:auto;margin:0;display:inline-flex;align-items:center;gap:7px}.g-b:hover{background:var(--raised)}.g-b.p{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
 .g-menu{position:relative}.g-menu summary{list-style:none}.g-menu summary::-webkit-details-marker{display:none}.g-menu>div{position:absolute;z-index:45;top:48px;inset-inline-end:0;min-width:180px;background:var(--card);border:1px solid var(--line);border-radius:6px;box-shadow:var(--sh-lg);padding:6px}.g-menu>div button{display:block;width:100%;text-align:right;font:inherit;font-size:14.5px;padding:10px 12px;border:0;border-radius:4px;background:none;color:var(--ink);cursor:pointer}.g-menu>div button:hover{background:var(--raised)}
 .g-k{display:grid;grid-template-columns:1.35fr 1fr 1fr 1fr;background:var(--card);border:1px solid var(--line);border-radius:6px;overflow:hidden;margin-bottom:18px}.g-k>div{padding:18px 24px 17px;border-inline-start:1px solid var(--line);min-width:0}.g-k>div:first-child{background:var(--chrome);border:0}
-.g-k span{font-size:14px;color:var(--muted);display:block}.g-k b{display:block;font-size:27px;font-weight:600;color:var(--strong);line-height:1.5}.g-k small{font-size:13px;color:var(--muted)}.g-k>div:first-child :is(span,small){color:var(--chrome-muted)}.g-k>div:first-child b{color:var(--chrome-ink);font-size:33px;line-height:1.35}
+.g-k span{font-size:14px;color:var(--muted);display:block}.g-k small .cl-v{font-size:14px;line-height:1.9}.g-k b{display:block;font-size:27px;font-weight:600;color:var(--strong);line-height:1.5}.g-k small{font-size:13px;color:var(--muted)}.g-k>div:first-child :is(span,small){color:var(--chrome-muted)}.g-k>div:first-child b{color:var(--chrome-ink);font-size:33px;line-height:1.35}
 .g-r{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:18px;margin-bottom:18px}.g-r.e{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
 .g-p{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:18px 24px 14px;min-width:0}.g-p h2{margin:0 0 10px;font-size:16px;font-weight:600;color:var(--strong);display:flex;justify-content:space-between;align-items:baseline;gap:6px 16px;flex-wrap:wrap;line-height:1.7}.g-l{font:inherit;font-size:13.5px;font-weight:500;color:var(--accent-ink);background:none;border:0;padding:3px 0;cursor:pointer;text-align:inherit}.g-l:hover{text-decoration:underline;text-underline-offset:4px}
 .g table{width:100%;border-collapse:collapse;font-size:14.5px;background:none}.g tr,.g tr:hover,.g tr:hover td{background:none}.g th{background:none;font-size:13px;font-weight:500;color:var(--muted);text-align:right;padding:7px 0;border:0;border-bottom:1px solid var(--line);white-space:nowrap}.g td{text-align:right;padding:11px 0;border:0;border-bottom:1px solid var(--line-soft);vertical-align:baseline;background:none}.g th+th,.g td+td{padding-inline-start:12px}.g tr:last-child td{border-bottom:0}.g .n{text-align:left;white-space:nowrap}.g .c{text-align:center}.g td b{font-weight:600;color:var(--strong)}.g td small{display:block;color:var(--muted);font-size:13px;margin-top:2px}.g .m{color:var(--muted)}.g .neg{color:var(--bad)}.g tr.t td{border-top:1px solid var(--muted);font-weight:600;color:var(--strong)}
@@ -3968,17 +3968,41 @@ async function runGenerateInvoices() {
 
 /* ── جدول أتعاب الممولين ── */
 const myBC = () => myAllTp() ? billingClients : billingClients.filter(myTpC);      // ممولين الموظف بس
+/* تصنيف الممولين = «حالة الملف» (مستمر، ترك المكتب، وأي حالة تانية في القوائم). هو نفسه اللي بينزل على البورتال مع portalSync */
+const TP_NOCLS = 'من غير تصنيف'; let tpClsF = '';
+const tpCls = c => tpfTrim((tpfByClient(c.id) || {}).file_status) || TP_NOCLS;
+function tpClsCounts(list) {      // بترتيب القوائم، وبعدها أي حالة قديمة مش في القوائم، والناقص في الآخر
+  const n = {}; list.forEach(c => { const k = tpCls(c); n[k] = (n[k] || 0) + 1; });
+  const order = tpfList('status').map(x => tpfTrim(x.value)), at = k => k === TP_NOCLS ? 1e6 : order.includes(k) ? order.indexOf(k) : 1e5;
+  return Object.entries(n).sort((a, b) => at(a[0]) - at(b[0]) || b[1] - a[1]);
+}
+const tpClsJs = k => `tpClsGo(decodeURIComponent('${encodeURIComponent(k).replace(/'/g, '%27')}'))`;
+function tpClsGo(k) { tpClsF = k; navigateTo('clients-data'); }
+async function saveTpCls(id, v) {      // المدير العام بس. لو الممول ملوش ملف بيتعمله واحد
+  if (!isGM()) return denied();
+  const c = billingClients.find(x => x.id === id), f = tpfByClient(id); if (!c) return;
+  const row = { ...(f || { serial: Math.max(0, ...tpfFiles.map(x => x.serial || 0)) + 1, approved_name: c.name, task_name: c.name, portal_name: c.name, client_id: id, extra: {} }), file_status: v || null };
+  const up = { file_status: row.file_status, code: tpfCode(row), updated_by: currentUser.name, updated_at: new Date().toISOString() };
+  const { error } = f ? await db.from('taxpayer_files').update(up).eq('id', f.id) : await db.from('taxpayer_files').insert({ id: genId('TPF'), ...row, ...up });
+  if (error) showToast('خطأ: ' + error.message);
+  else { await logActivity('user', 'تعديل تصنيف ممول', `${c.name} — ${v || TP_NOCLS}`); showToast('تم حفظ التصنيف ✓'); portalSync(); }
+  if (currentView === 'clients-data') keepScroll(() => renderClientsData(document.getElementById('mainContent')));
+}
 async function renderClientsData(el) {
   if (!pcan('clients-data')) return;
   const gm = isGM(), ed = pcan('clients-data', 'e');
-  await fetchBilling();
+  await Promise.all([fetchBilling(), fetchTaxpayerFiles()]); if (currentView !== 'clients-data') return;
+  const all = myBC(), cls = tpClsCounts(all); if (tpClsF && !cls.some(x => x[0] === tpClsF)) tpClsF = '';
+  const list = tpClsF ? all.filter(c => tpCls(c) === tpClsF) : all;
+  const chip = (k, l, n) => `<button type="button" class="${tpClsF === k ? 'btn-primary' : 'btn-ghost'} btn-sm" aria-pressed="${tpClsF === k}" onclick="${tpClsJs(k)}">${esc(l)} (${n})</button>`;
+  const clsCell = c => gm && tpfReady === true ? `<select aria-label="تصنيف ${esc(c.name)}" style="min-width:140px;margin:0" onchange="saveTpCls('${esc(c.id)}',this.value)">${tpCls(c) === TP_NOCLS ? `<option value="">${TP_NOCLS}</option>` : ''}${[...new Set([...tpfList('status').map(x => tpfTrim(x.value)), ...(tpCls(c) === TP_NOCLS ? [] : [tpCls(c)])])].map(v => `<option value="${esc(v)}" ${v === tpCls(c) ? 'selected' : ''}>${esc(v)}</option>`).join('')}</select>` : esc(tpCls(c));
   const by = {}; billingServices.forEach(s => { (by[s.client_id] = by[s.client_id] || {})[s.service_code] = s; });
   const labelFor = code => BILLING_SERVICE_COLS.find(x => x.code === code)?.label || code;
   const serviceSummary = c => Object.values(by[c.id] || {}).map(s => `${labelFor(s.service_code)} (${fmtMoney(s.amount)} ج.م — ${FREQ_LABEL[s.frequency] || '—'})`).join('، ') || (can('revenue') ? 'لا توجد خدمات مسجلة' : '🔒');
   el.innerHTML = `<div class="section-title"><span class="accent">👥</span> ${gm ? 'بيانات الممولين وجدول الأتعاب' : 'بيانات الممولين'}
     <span style="margin-right:auto;display:flex;gap:6px;flex-wrap:wrap">${ed ? `<button class="btn-success btn-sm" onclick="openBillingClientForm()">＋ ممول جديد</button>` : ''}${gm ? `<button class="btn-ghost btn-sm" onclick="document.getElementById('billingImportFileClients').click()">📥 استيراد Excel</button>` : ''}<input type="file" id="billingImportFileClients" accept=".xlsx,.xls" style="display:none" onchange="handleBillingImport(this)"></span></div>
     ${billingReady===false?'<div class="panel" style="border-right:4px solid var(--red);margin-bottom:14px">شغّل <code>sql/billing.sql</code> في Supabase لإتاحة بيانات الممولين.</div>':''}
-    ${planStrip()}<div class="panel">${myBC().length?`<div class="tablewrap"><table><thead><tr><th>الممول</th><th>الكيان</th><th>الحساب المركزي</th>${gm ? '<th>الخدمات والأتعاب</th><th>الإيراد المخطط سنوياً</th>' : ''}${ed ? '<th>إجراء</th>' : ''}</tr></thead><tbody>${myBC().map(c=>`<tr${c.active?'':' style="opacity:.5"'}><td><b>${esc(c.name)}</b></td><td>${esc(c.legal_entity||'—')}</td><td>${esc(c.central_account||'—')}</td>${gm ? `<td>${esc(serviceSummary(c))}</td><td><b>${fmtMoney(planClientAnnual(c.id))}</b></td>` : ''}${ed ? `<td><button class="btn-ghost btn-sm" onclick="openBillingClientForm('${c.id}')">تعديل</button></td>` : ''}</tr>`).join('')}</tbody></table></div>`:'<div class="empty">لا توجد بيانات ممولين بعد — أضف ممولاً أو استورد ملف Excel.</div>'}</div>`;
+    ${planStrip()}<div class="panel">${all.length?`<div id="tpClsBar" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px">${chip('', 'إجمالي الممولين', all.length)}${cls.map(([k, n]) => chip(k, k, n)).join('')}</div><div class="tablewrap"><table><thead><tr><th>الممول</th><th>التصنيف</th><th>الكيان</th><th>الحساب المركزي</th>${gm ? '<th>الخدمات والأتعاب</th><th>الإيراد المخطط سنوياً</th>' : ''}${ed ? '<th>إجراء</th>' : ''}</tr></thead><tbody>${list.map(c=>`<tr${c.active?'':' style="opacity:.5"'}><td><b>${esc(c.name)}</b></td><td>${clsCell(c)}</td><td>${esc(c.legal_entity||'—')}</td><td>${esc(c.central_account||'—')}</td>${gm ? `<td>${esc(serviceSummary(c))}</td><td><b>${fmtMoney(planClientAnnual(c.id))}</b></td>` : ''}${ed ? `<td><button class="btn-ghost btn-sm" onclick="openBillingClientForm('${c.id}')">تعديل</button></td>` : ''}</tr>`).join('')}</tbody></table></div>`:'<div class="empty">لا توجد بيانات ممولين بعد — أضف ممولاً أو استورد ملف Excel.</div>'}</div>`;
 }
 
 function renderScheduleTab() {
@@ -17380,18 +17404,20 @@ function renderTasksHome(el) {      // مهام تجديد المستندات ا
 /* ── الممولين: نظرة عامة ── */
 async function renderClientsHome(el) {
   const gm = isGM(); if (!el.querySelector('.g[data-p="cl"]')) el.innerHTML = '<div class="empty">جاري التحميل…</div>';
-  if (gm) { await fetchVoucherData(); await fetchFinancialData(); } else await fetchBilling();
+  if (gm) { await Promise.all([fetchVoucherData(), fetchTaxpayerFiles()]); await fetchFinancialData(); } else await Promise.all([fetchBilling(), fetchTaxpayerFiles()]);
   if (currentView !== 'clients-home') return;
   const BC = myBC(), act = BC.filter(c => c.active), has = k => billingClients.some(c => k in c), today = cairoToday(), cen = c => (c.central_account || '').trim(), fees = new Set(billingServices.map(s => s.client_id));
   const groups = {}; act.forEach(c => { const z = cen(c); if (z) (groups[z] = groups[z] || { n: 0, debt: 0 }).n++; });
   const debt = gm ? accountsSummaryData() : null; if (debt) debt.rows.forEach(r => { if (groups[r.central] && r.balance > 0) groups[r.central].debt += r.balance; });
   const top = Object.entries(groups).sort((a, b) => b[1].debt - a[1].debt || b[1].n - a[1].n), miss = f => act.filter(f).length;
   const gaps = [['الكيان القانوني', miss(c => !c.legal_entity)], ['الحساب المركزي', miss(c => !cen(c))], ...(has('activity_start') ? [['تاريخ بداية النشاط', miss(c => !c.activity_start)]] : []), ...(has('report_email') ? [['بيانات إرسال التقارير', miss(c => !c.report_email && !c.report_whatsapp)]] : []), ...(gm ? [['الأتعاب', miss(c => !fees.has(c.id))]] : [])].filter(x => x[1]).sort((a, b) => b[1] - a[1]);
+  const cls = tpClsCounts(BC), clsGo = routeAllowed('clients-data');
   const fresh = has('created_at') ? BC.filter(c => String(c.created_at || '').startsWith(today.slice(0, 7))).length : null, bad = act.filter(c => !c.legal_entity || !cen(c) || (has('activity_start') && !c.activity_start)).length;
   el.innerHTML = `<div class="g" data-p="cl">${gHead('الممولين', `موقف الممولين حتى ${gDay(today)}`, `<button class="g-b" onclick="gExport('الممولين')">تصدير</button>${gm ? '<button class="g-b" onclick="navigateTo(\'revenue-plan\')">خطة الإيراد</button>' : ''}${pcan('clients-data', 'e') ? '<button class="g-b p" onclick="openBillingClientForm()">إضافة ممول</button>' : ''}`)}
-    ${gK4([['الممولين النشطين', act.length, `الحسابات المركزية: ${top.length}`], fresh === null ? ['ممولين موقوفين', BC.length - act.length, 'غير نشطين'] : ['ممولين جدد', fresh, `في ${gMonth(today.slice(0, 7))}`], ['ملفات ناقصة', bad, 'ناقصها بيان أساسي أو أكثر'], gm ? ['الإيراد المخطط سنويًا', fmtMoney(act.reduce((n, c) => n + planClientAnnual(c.id), 0)), 'من جدول الأتعاب'] : ['بدون حساب مركزي', miss(c => !cen(c)), 'من النشطين']])}
-    <div class="g-r e">${gBox('الحسابات المركزية', gLink('بيانات الممولين', "navigateTo('clients-data')"), gTable([['الحساب المركزي'], ['عدد الممولين', 'c'], ...(gm ? [['المستحق', 'n']] : [])], top.slice(0, 8).map(([z, x]) => gRow(`<b>${esc(z)}</b>`, [x.n, 'c'], ...(gm ? [[x.debt > 0.005 ? fmtMoney(x.debt) : '—', 'n']] : []))), 'لا توجد حسابات مركزية مسجلة'))}
-      ${gBox('بيانات ناقصة في ملفات الممولين', gaps.length ? gLink('استكمال البيانات', "navigateTo('clients-data')") : '', gBars(gaps, 'كل البيانات الأساسية مكتملة'))}</div></div>`;
+    ${gK4([['إجمالي الممولين', BC.length, cls.map(([k, n]) => `<span class="cl-v">${esc(k)}: ${n}</span>`).join(' ') || 'لا يوجد ممولين'], fresh === null ? ['ممولين موقوفين', BC.length - act.length, 'غير نشطين'] : ['ممولين جدد', fresh, `في ${gMonth(today.slice(0, 7))}`], ['ملفات ناقصة', bad, 'ناقصها بيان أساسي أو أكثر'], gm ? ['الإيراد المخطط سنويًا', fmtMoney(act.reduce((n, c) => n + planClientAnnual(c.id), 0)), 'من جدول الأتعاب'] : ['بدون حساب مركزي', miss(c => !cen(c)), 'من النشطين']])}
+    <div class="g-r e">${gBox('تصنيف الممولين', clsGo ? gLink('كل الممولين', tpClsJs('')) : '', gBars(cls.map(([k, n]) => [k, n, clsGo ? tpClsJs(k) : '']), 'لا يوجد ممولين'))}
+      ${gBox('الحسابات المركزية', gLink('بيانات الممولين', "navigateTo('clients-data')"), gTable([['الحساب المركزي'], ['عدد الممولين', 'c'], ...(gm ? [['المستحق', 'n']] : [])], top.slice(0, 8).map(([z, x]) => gRow(`<b>${esc(z)}</b>`, [x.n, 'c'], ...(gm ? [[x.debt > 0.005 ? fmtMoney(x.debt) : '—', 'n']] : []))), 'لا توجد حسابات مركزية مسجلة'))}
+      </div>${gBox('بيانات ناقصة في ملفات الممولين', gaps.length ? gLink('استكمال البيانات', "navigateTo('clients-data')") : '', gBars(gaps, 'كل البيانات الأساسية مكتملة'))}</div>`;
 }
 
 /* ── الموارد البشرية: نظرة عامة ── */
