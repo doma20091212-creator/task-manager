@@ -3153,7 +3153,7 @@ function navigateTo(view) {
     default: main.innerHTML = '<div class="empty">صفحة غير موجودة</div>';
   }
   if (['dashboard', 'tasks-all', 'tasks-today', 'my-tasks', 'my-today'].includes(view))
-    Promise.resolve(pending).then(() => { const b = sapBanner(); if (b && !main.querySelector('.sap-banner')) main.insertAdjacentHTML('afterbegin', b.replace('class="panel"', 'class="panel sap-banner"')); });
+    Promise.resolve(pending).then(() => { const b = sapBanner(); if (b && !main.querySelector('.sap-banner')) main.insertAdjacentHTML('afterbegin', b.replaceAll('class="panel"', 'class="panel sap-banner"')); });
   if (view === 'my-tasks') Promise.resolve(pending).then(() => { if (currentView === view && !main.querySelector('.hq-note')) main.insertAdjacentHTML('afterbegin', hqBanner()); });
   if (susOn() && ['dashboard', 'tasks-all', 'tasks-today', 'my-tasks', 'my-today', 'my-attendance'].includes(view))
     Promise.resolve(pending).then(() => { if (currentView === view && !main.querySelector('.sus-card')) main.insertAdjacentHTML('afterbegin', susCard()); });
