@@ -10069,7 +10069,7 @@ document.addEventListener('keydown', e => {
 function payWhy(r, x, sheet) {
   const s = paySplit(r, x), dv = payDiv(r.month), day = s.dayb / dv, T = (x && x.tot) || {}, M = fmtMoney, R = v => Math.round((+v || 0) * 100) / 100;
   const days = (x && x.days) || [], ev = ((x && x.ev) || []).filter(e => e.s === 'ok'), gr = (x && x.grace) || [], bon = (x && x.bon) || [];
-  const sub = `${r.employee_name} · مرتب ${payMon(r.month)}`, src = 'سجل الحضور والانصراف';
+  const sub = [r.employee_name, r.month ? 'مرتب ' + payMon(r.month) : ''].filter(Boolean).join(' · '), src = 'سجل الحضور والانصراف';
   const dayF = [`قيمة اليوم = ${s.inc ? `(الأساسي ${M(s.base)} + حافز الالتزام ${M(s.inc)})` : `الأساسي ${M(s.base)}`} ÷ ${dv}`, M(day)];
   const dayOf = d => days.find(z => z.d === d) || {}, wk = d => regDt(d + 'T12:00:00Z', { weekday: 'long', day: 'numeric', month: 'long' });
   const attGo = d => () => { if (routeAllowed('hr-attendance')) { attMode = 'day'; attDate = d; navigateTo('hr-attendance'); } else { attMonth = d.slice(0, 7); navigateTo('my-attendance'); } };
