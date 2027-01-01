@@ -2408,7 +2408,7 @@ test('بيان المرتب المتوزّع فيه «حافز الالتزام�
   await page.addInitScript(s => { if (!localStorage.getItem('__mock_pay')) localStorage.setItem('__mock_pay', s); }, JSON.stringify(seed));
   const errors = await openApp(page, 'gm'); await goPay(page);
   await page.click('.py-tb tr:has-text("محاسب تجريبي") button');
-  await expect(page.locator('#hrBody')).toContainText('حافز الالتزام'); await expect(page.locator('#hrBody')).toContainText('قيمة اليوم 266.67');
+  await expect(page.locator('#hrBody')).toContainText('حافز الالتزام'); await expect(page.locator('#hrBody')).toContainText('قيمة اليوم 307.69 (الإجمالي ÷ 26)');      // من يناير 2027 المرتب ÷ 26
   expect(errors, errors.join('\n')).toHaveLength(0);
 });
 
@@ -2433,5 +2433,20 @@ test('المدير العام بيأكد حضور الموظف الجديد من
   const g = page.locator('.nb-g'); await expect(g).toContainText('تأكيد حضور الموظفين الجدد'); await expect(g).toContainText('تأخير');
   await g.locator('button', { hasText: 'تأكيد الكل (2)' }).click(); await expect(page.locator('.nb-g')).toHaveCount(0);
   expect(await page.evaluate(() => window.__rpc.filter(r => r[0] === 'nb_decide').map(r => r[1]))).toEqual([{ p_ids: [1, 2], p_do: 'ok' }]);
+  expect(errors, errors.join('\n')).toHaveLength(0);
+});
+
+/* ── الموظفون السابقون (sql/staff-left.sql) ── */
+test('الموظفون السابقون: النقل بتاريخ وسبب، والقايمة، والرجوع للعمل', async ({ page }) => {
+  await page.addInitScript(() => { if (!localStorage.getItem('__mock_staff')) localStorage.setItem('__mock_staff', JSON.stringify([{ id: 'u-old', name: 'موظف سابق', role: 'worker', hire: '2025-03-03', left: '2026-12-15', set: true, reason: 'استقالة', docs: [] }, { id: 'u-old2', name: 'اتشال قديم', role: 'worker', hire: null, left: '2026-08-10', set: false, reason: null, docs: [] }])); });
+  const errors = await openApp(page, 'gm'); await page.evaluate(() => { hrTab = 'hr-employees'; empTab = 'cur'; navigateTo('hr'); });
+  await expect(page.locator('#hrBody')).toContainText('السابقون (2)'); await expect(page.locator('#hrBody')).toContainText('نقل للسابقين');
+  await page.evaluate(() => leaveOpen('u-w1')); await page.fill('#lvWhy', 'استقالة'); await page.click('#lvForm >> text=نقل للسابقين');
+  expect(await page.evaluate(() => window.__rpc.filter(r => r[0] === 'staff_leave').map(r => [r[1].p_user, r[1].p_reason]))).toEqual([['u-w1', 'استقالة']]);
+  await page.click('.report-tabs >> text=السابقون');
+  await expect(page.locator('#hrBody')).toContainText('موظف سابق'); await expect(page.locator('#hrBody')).toContainText('آخر يوم حضور');
+  page.removeAllListeners('dialog'); page.on('dialog', d => d.accept());
+  await page.locator('tr:has-text("موظف سابق") button', { hasText: 'رجوع للعمل' }).click();
+  await expect.poll(() => page.evaluate(() => window.__rpc.filter(r => r[0] === 'staff_back').map(r => r[1].p_user))).toEqual(['u-old']);
   expect(errors, errors.join('\n')).toHaveLength(0);
 });

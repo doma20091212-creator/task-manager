@@ -117,6 +117,13 @@
       if (name === 'bonus_decide') S.holds = S.holds.filter(b => b.id !== a.p_id);
       return done(null);
     }
+    if (/^staff_/.test(name)) {      // الموظفون السابقون: شغالة بس لو الاختبار حط __mock_staff = [قايمة السابقين]
+      const raw = localStorage.getItem('__mock_staff'); if (!raw) return { data: null, error: { message: 'Could not find the function' } };
+      const L = JSON.parse(raw), a = args || {};
+      if (name === 'staff_former_list') return { data: L, error: null };
+      if (name === 'staff_back') localStorage.setItem('__mock_staff', JSON.stringify(L.filter(u => u.id !== a.p_user)));
+      return { data: null, error: null };
+    }
     if (/^nb_/.test(name)) {      // حضور الموظف الجديد بأثر رجعي: شغالة بس لو الاختبار حط __mock_nb = { state, list }
       const raw = localStorage.getItem('__mock_nb'); if (!raw) return { data: null, error: { message: 'Could not find the function' } };
       const S = JSON.parse(raw), a = args || {}, done = data => { localStorage.setItem('__mock_nb', JSON.stringify(S)); return { data, error: null }; };

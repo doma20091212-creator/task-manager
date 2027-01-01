@@ -8640,19 +8640,83 @@ function hqSheet(id) {
 }
 
 async function renderEmployees(el) {
-  await Promise.all([susLoadRows(), phLoad(), hqLoadPeople(), mvGhostLoad()]);
+  if (empTab === 'old') return renderFormer(el);
+  await Promise.all([susLoadRows(), phLoad(), hqLoadPeople(), mvGhostLoad(), formerLoad()]);
   const list = hrPeople(), gm = isGM();
   const mayPerm = u => !u.is_gm && u.id !== currentUser.id && pcan('hr-perms') && (gm || u.role === 'worker');
   el.innerHTML = `${mvGhostHtml()}<div class="panel">
       <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:14px">
-        <h2 style="margin:0"><span class="icon">👤</span> الموظفون (${list.length})</h2>
+        <h2 style="margin:0"><span class="icon">👤</span> الموظفون</h2>${empTabs(list.length)}
         ${pcan('hr-employees', 'e') ? '<button class="btn-gold btn-sm" onclick="openAddEmployee()">＋ إضافة موظف</button>' : ''}</div>
       <div class="tablewrap"><table><thead><tr><th>الاسم</th><th>البريد</th><th>الموبايل / واتساب</th><th>التصنيف</th><th>المهام المفتوحة</th><th>تاريخ الانضمام</th><th>إجراء</th></tr></thead>
       <tbody>${list.map(u => `<tr><td><div class="ep"><span class="ms-av" data-ph="${esc(u.id)}"${phHas(u.id) ? ' title="تكبير الصورة"' : ''}>${esc(u.name.charAt(0))}</span><div><b>${esc(u.name)}</b>${u.id === currentUser.id ? ' <span class="muted">(أنت)</span>' : ''}${susTag(u)}${gm && !isActing() ? `<button type="button" class="ep-l" onclick="phEdit('${esc(u.id)}')">${phHas(u.id) ? 'تغيير الصورة' : 'إضافة صورة'}</button>` : ''}${hqEmpLink(u)}</div></div></td><td>${esc(u.email)}</td><td style="white-space:nowrap" dir="ltr">${esc(u.phone || '—')}${pcan('hr-employees', 'e') && (gm || !u.is_gm) ? ` <button class="btn-ghost btn-sm" title="تعديل رقم الموبايل / الواتساب" onclick="editEmpPhone('${esc(u.id)}')">✏️</button>` : ''}</td>
         <td>${gm ? `<select data-u="${esc(u.id)}" onchange="changeRole(this.dataset.u,this.value)">${[['worker', 'موظف'], ['admin', 'مدير'], ['gm', 'مدير عام']].map(([v, l]) => `<option value="${v}" ${(u.is_gm ? 'gm' : u.role) === v ? 'selected' : ''}>${l}</option>`).join('')}</select>` : `<span class="pill ${u.role === 'admin' ? 'p-admin' : 'p-approved'}">${roleLabel(u)}</span>`}</td>
         <td>${tasks.filter(t => t.assignee === u.name && isOpen(t)).length}</td><td>${esc(String(u.created_at || '').slice(0, 10))}</td>
-        <td style="white-space:nowrap">${mayPerm(u) ? `<button class="btn-gold btn-sm" onclick="permUser='${esc(u.id)}';hrTab='hr-perms';navigateTo('hr')">🔐 الصلاحيات</button> ` : ''}${susBtns(u)}${mayPass(u) ? `<button class="btn-ghost btn-sm" onclick="empPassOpen('${esc(u.id)}')">🔑 تغيير الباسورد</button> ` : ''}${u.id !== currentUser.id && !u.is_gm && pcan('hr-employees', 'd') && (gm || u.role === 'worker') ? `<button class="btn-danger btn-sm" onclick="removeEmployee('${esc(u.id)}')">إزالة</button>` : ''}</td></tr>`).join('')}</tbody></table></div></div>`;
+        <td style="white-space:nowrap">${mayPerm(u) ? `<button class="btn-gold btn-sm" onclick="permUser='${esc(u.id)}';hrTab='hr-perms';navigateTo('hr')">🔐 الصلاحيات</button> ` : ''}${susBtns(u)}${mayPass(u) ? `<button class="btn-ghost btn-sm" onclick="empPassOpen('${esc(u.id)}')">🔑 تغيير الباسورد</button> ` : ''}${u.id !== currentUser.id && !u.is_gm && pcan('hr-employees', 'd') && (gm || u.role === 'worker') ? `<button class="btn-danger btn-sm" onclick="removeEmployee('${esc(u.id)}')">${formerOn !== false ? 'نقل للسابقين' : 'إزالة'}</button>` : ''}</td></tr>`).join('')}</tbody></table></div>
+      <p class="muted" style="margin-top:8px">الموظفين الحاليين بس هم المطلوب منهم الحضور وتوقيع اللائحة، وبيظهروا في المهام والتقارير والمرتبات.</p></div>`;
 }
+/* ── الموظفون السابقون (sql/staff-left.sql) ── */
+// الموظف السابق حسابه مقفول (زي «إزالة» القديمة)، ومعاه تاريخ ترك المكتب والسبب. سجلاته كلها بتفضل باسمه.
+let empTab = 'cur', former = null, formerOn = null;
+async function formerLoad() {
+  if (!pcan('hr-employees')) { former = null; return; }
+  const r = await db.rpc('staff_former_list');
+  if (r.error) { former = null; formerOn = sqlMissing(r.error) ? false : formerOn; return; }
+  formerOn = true; former = Array.isArray(r.data) ? r.data : [];
+}
+function empTabs(n) {
+  if (formerOn === false && empTab !== 'old') return '';
+  const b = (k, l) => `<button type="button" class="${empTab === k ? 'active' : ''}" onclick="empTab='${k}';navigateTo('hr')">${l}</button>`;
+  return `<div class="report-tabs" style="margin:0 12px 0 auto">${b('cur', `الحاليون (${n})`)}${b('old', `السابقون (${former ? former.length : 0})`)}</div>`;
+}
+const fmrDate = d => d ? new Date(String(d).slice(0, 10) + 'T12:00:00Z').toLocaleDateString('ar-EG-u-nu-latn', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }) : '—';
+async function renderFormer(el) {
+  await formerLoad();
+  if (formerOn === false) { empTab = 'cur'; return renderEmployees(el); }
+  const L = former || [], ed = pcan('hr-employees', 'd'), gm = isGM();
+  const open = u => tasks.filter(t => t.assignee === u.name && isOpen(t)).length;
+  el.innerHTML = `<div class="panel"><div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:14px">
+      <h2 style="margin:0"><span class="icon">👤</span> الموظفون</h2>${empTabs(hrPeople().length)}</div>
+    ${L.length ? `<div class="tablewrap"><table><thead><tr><th>الموظف</th><th>بدأ العمل</th><th>ساب المكتب</th><th>السبب</th><th>الشغل المفتوح باسمه</th><th></th></tr></thead><tbody>${L.map(u => { const n = open(u), mine = gm || u.role === 'worker';
+      return `<tr><td><b>${esc(u.name)}</b><div class="muted" style="font-size:12px">${esc(roleLabel(u))}</div></td><td>${fmrDate(u.hire)}</td><td>${fmrDate(u.left)}${u.set ? '' : '<div class="muted" style="font-size:11px">آخر يوم حضور</div>'}</td><td>${u.reason ? esc(u.reason) : u.set ? '—' : '<span class="muted">اتشال قبل كده</span>'}</td>
+        <td>${n ? `<span class="pill" style="background:var(--warn-soft,#faf0d6);color:var(--warn-ink,#805a0b)">${n} مهمة لسه باسمه</span>` : '<span class="muted">مفيش</span>'}</td>
+        <td style="white-space:nowrap">${gm && (u.docs || []).length ? `<button class="btn-ghost btn-sm" onclick="formerReg('${esc(u.id)}')">اللائحة الموقّعة</button> ` : ''}${ed && mine ? `<button class="btn-ghost btn-sm" onclick="formerDateOpen('${esc(u.id)}')">تعديل التاريخ</button> <button class="btn-ghost btn-sm" onclick="formerBack('${esc(u.id)}',this)">رجوع للعمل</button>` : ''}</td></tr>`; }).join('')}</tbody></table></div>`
+      : '<div class="empty">مفيش موظفين سابقين</div>'}
+    <p class="muted" style="margin-top:8px">الموظف السابق مايقدرش يدخل البرنامج، ومش مطلوب منه حضور ولا توقيع لائحة، ومش بيظهر في الساب والتقييم والتقارير الجديدة. مهامه القديمة ومرتباته وحضوره وتوقيعاته بتفضل محفوظة باسمه.</p></div>`;
+}
+function leaveOpen(id) {
+  const u = users.find(x => x.id === id); if (!u) return;
+  openVModal('lvForm', `نقل «${esc(u.name)}» للموظفين السابقين`, `<div class="form-group"><label for="lvDate">تاريخ ترك المكتب *</label><input type="date" id="lvDate" value="${cairoToday()}"></div>
+    <div class="form-group"><label for="lvWhy">السبب (اختياري)</label><input id="lvWhy" list="lvWhyL" maxlength="120" placeholder="استقالة، إنهاء خدمة، انقطاع عن العمل…"><datalist id="lvWhyL"><option value="استقالة"><option value="إنهاء خدمة"><option value="انقطاع عن العمل"><option value="انتهاء التدريب"></datalist></div>
+    <div class="form-group"><label for="lvNote">ملاحظة (اختياري)</label><input id="lvNote" maxlength="300"></div>
+    <p class="muted" style="line-height:1.9;margin-bottom:12px">حسابه هيتقفل، ومش هيتطلب منه حضور ولا توقيع لائحة. مرتب شهر ترك المكتب لازم يكون اتحسب الأول، وسجلاته كلها بتفضل محفوظة. وتقدر ترجّعه للعمل من تبويب «السابقون».</p>
+    <button class="btn-danger" onclick="leaveSave('${esc(id)}',this)">نقل للسابقين</button>`, 500);
+}
+async function leaveSave(id, btn) {
+  const u = users.find(x => x.id === id), d = document.getElementById('lvDate').value; if (!d) return showToast('اكتب تاريخ ترك المكتب');
+  btn.disabled = true; const { error } = await db.rpc('staff_leave', { p_user: id, p_date: d, p_reason: document.getElementById('lvWhy').value.trim(), p_note: document.getElementById('lvNote').value.trim() }); btn.disabled = false;
+  if (error) return showToast(error.message);
+  document.getElementById('lvForm')?.remove(); showToast(`اتنقل ${u ? u.name : 'الموظف'} للموظفين السابقين ✓`); await logActivity('user', 'نقل للموظفين السابقين', `${u ? u.name : id} ← ${d}`);
+  await fetchUsers(); navigateTo('hr');
+}
+function formerDateOpen(id) {
+  const u = (former || []).find(x => x.id === id); if (!u) return;
+  openVModal('lvDateF', `تاريخ ترك المكتب — ${esc(u.name)}`, `<div class="form-group"><label for="fmD">تاريخ ترك المكتب</label><input type="date" id="fmD" value="${esc(String(u.left || '').slice(0, 10))}"></div>
+    <div class="form-group"><label for="fmW">السبب</label><input id="fmW" maxlength="120" value="${esc(u.reason || '')}"></div><button class="btn-primary" onclick="formerDateSave('${esc(id)}',this)">حفظ</button>`, 440);
+}
+async function formerDateSave(id, btn) {
+  const d = document.getElementById('fmD').value; if (!d) return showToast('اكتب التاريخ');
+  btn.disabled = true; const { error } = await db.rpc('staff_left_set', { p_user: id, p_date: d, p_reason: document.getElementById('fmW').value.trim() }); btn.disabled = false;
+  if (error) return showToast(error.message);
+  document.getElementById('lvDateF')?.remove(); showToast('اتحفظ ✓'); navigateTo('hr');
+}
+async function formerBack(id, btn) {
+  const u = (former || []).find(x => x.id === id); if (!u || !confirm(`رجوع ${u.name} للعمل؟ حسابه هيتفتح تاني، وهيوقّع على آخر نسخة من اللائحة ويرجع يسجّل حضور. الشغل اللي اتسلّم لبديل مش بيرجع لوحده.`)) return;
+  btn.disabled = true; const { error } = await db.rpc('staff_back', { p_user: id }); btn.disabled = false;
+  if (error) return showToast(error.message);
+  showToast(`${u.name} رجع للموظفين الحاليين ✓`); await logActivity('user', 'رجوع موظف للعمل', u.name); await fetchUsers(); empTab = 'cur'; navigateTo('hr');
+}
+function formerReg(id) { const u = (former || []).find(x => x.id === id); if (u) regPdfPerson(u.name, u.docs); }
 // رقم الموبايل / الواتساب بتاع الموظف: هو اللي بيتملي في نافذة إرسال التقارير
 function editEmpPhone(id) {
   const u = users.find(x => x.id === id); if (!u || !pcan('hr-employees', 'e')) return denied();
@@ -8717,6 +8781,7 @@ async function removeEmployee(id) {
     const inv = await db.rpc('mv_inv', { p_user: String(id) }); if (inv.error) return showToast('خطأ: ' + inv.error.message);
     if ((inv.data.rows || []).some(r => !['sent', 'item'].includes(r.k))) { showToast(`${u.name} لسه باسمه مسؤوليات، حدد مين يستلمها الأول`); return mwOpen(id, 'left'); }
   }
+  if (formerOn !== false) return leaveOpen(id);      // staff-left.sql: نقل للموظفين السابقين بتاريخ وسبب
   if (!confirm(`إزالة ${u.name}؟ مش هيقدر يدخل البرنامج، وسجلاته هتفضل محفوظة.`)) return;
   const { error } = await db.from('app_users').update({ status: 'rejected' }).eq('id', id);
   if (error) return showToast('خطأ: ' + error.message);
@@ -9761,6 +9826,8 @@ const payWait = r => r.status !== 'draft' ? [] : ((payX(r) || {}).ev || []).filt
 // بنود المرتب: مجموعها دايماً = الصافي المتسجّل
 // قيمة اليوم في الخصم: الأساسي، أو الإجمالي (أساسي + حافز الالتزام) لو المرتب متوزّع
 const payDB = r => (+r.base || 0) + (r.pay_split ? +r.allowances || 0 : 0);
+// عدد أيام الشهر في قيمة اليوم: من مرتب يناير 2027 المرتب ÷ 26، وقبل كده ÷ 30 (pay_div في SQL)
+const payDiv = m => String(m || '') >= '2027-01' ? 26 : 30;
 function paySplit(r, x) {
   const n = k => Number(r[k]) || 0, b = { proc: 0, rating: 0, star: 0, other: 0 };
   ((x && x.bon) || []).forEach(i => { b[b[i.k] === undefined ? 'other' : i.k] += +i.a || 0; });
@@ -9845,9 +9912,9 @@ function payCount(x) {
 }
 /* ── مفردات مرتب موظف: نفس البنود للمدير والموظف ── */
 function payLines(r, x, mine) {
-  const s = paySplit(r, x), bon = k => ((x && x.bon) || []).filter(b => b.k === k), nt = k => esc([...new Set(bon(k).map(b => b.n).filter(Boolean))].join('، ')), un = +r.leave_days || 0, T = (x && x.tot) || {}, pre = +T.pre || 0, day = s.dayb / 30, out = [], inn = [];
+  const s = paySplit(r, x), bon = k => ((x && x.bon) || []).filter(b => b.k === k), nt = k => esc([...new Set(bon(k).map(b => b.n).filter(Boolean))].join('، ')), un = +r.leave_days || 0, T = (x && x.tot) || {}, pre = +T.pre || 0, dv = payDiv(r.month), day = s.dayb / dv, out = [], inn = [];
   const add = (a, t, v, sub, always) => { if (always || Math.abs(v) >= 0.005 || (sub && !mine)) a.push(payLn(t, payM(v), sub)); };
-  add(inn, 'المرتب الأساسي', s.base, mine ? '' : `قيمة اليوم ${fmtMoney(s.dayb / 30)}${s.inc ? ' (الإجمالي ÷ 30)' : ''}`, true);
+  add(inn, 'المرتب الأساسي', s.base, mine ? '' : `قيمة اليوم ${fmtMoney(s.dayb / dv)} (${s.inc ? 'الإجمالي' : 'الأساسي'} ÷ ${dv})`, true);
   if (r.pay_split) add(inn, 'حافز الالتزام', s.inc, 'يسقط عن شهر ترك العمل لو الموظف مالتزمش بمهلة الإخطار (مادة 40 مكرراً)', true); else add(inn, 'البدلات', s.all, '');
   const np = bon('proc').length; add(inn, 'مكافأة الإجراءات', s.proc, s.proc && np ? (np === 1 ? 'إجراء واحد معتمد' : np === 2 ? 'إجرائين معتمدين' : `${np} ${np <= 10 ? 'إجراءات معتمدة' : 'إجراء معتمد'}`) : '', !mine);
   add(inn, 'مكافأة التقييم الشهري', s.rating, s.rating ? nt('rating') : '', !mine); add(inn, 'مكافأة محاسب الشهر', s.star, '');
@@ -9933,7 +10000,7 @@ function payPerson(r) {
   const acts = !ed ? '' : r.status === 'draft' ? b('btn-ghost', `openPayrollForm('${id}')`, 'تعديل') + (pcan('hr-payroll', 'd') ? b('btn-ghost', `deletePayroll('${id}')`, 'حذف') : '') + b('btn-gold', `setPayroll('${id}','approved')`, 'اعتماد المرتب')
     : (isGM() ? b('btn-ghost', `setPayroll('${id}','${r.status === 'paid' ? 'approved' : 'draft'}')`, r.status === 'paid' ? 'رجوع عن التحويل' : 'رجوع لمسودة') : '') + (r.status === 'approved' ? b('btn-gold', `setPayroll('${id}','paid')`, 'تم التحويل') : '');
   return `<div class="py"><div class="py-h"><div><h1>مرتب ${esc(r.employee_name)}</h1><p>${payStage(r)[1]}، ${payStage(r)[2]}</p></div><div class="sp">${b('btn-ghost', "payView='';payDraw()", 'كل الموظفين')}${acts}</div></div>
-    ${wait.map(e => `<div class="py-ask"><div><b>جزاء مستني قرارك: ${payPen(e.x)}${+e.x ? ` (${fmtMoney(e.x * payDB(r) / 30)} جنيه)` : ''}</b><p>${payEvT(e)} يوم ${regDay(e.d)}، ${PAY_NTH[e.n]}${e.n > 1 ? ' خلال 6 شهور' : ''}${e.g === 'sap' ? `<br>${e.note ? `رد الموظف: ${esc(e.note)}` : 'الموظف لسه ماكتبش رده'}` : ''}</p></div><div class="sp">${b('btn-ghost', `payAsk('${id}','${e.d}','${e.g}','waive')`, 'إعفاء بسبب')}${b('btn-gold', `payAsk('${id}','${e.d}','${e.g}','ok')`, 'موافقة على الجزاء')}</div></div>`).join('')}
+    ${wait.map(e => `<div class="py-ask"><div><b>جزاء مستني قرارك: ${payPen(e.x)}${+e.x ? ` (${fmtMoney(e.x * payDB(r) / payDiv(r.month))} جنيه)` : ''}</b><p>${payEvT(e)} يوم ${regDay(e.d)}، ${PAY_NTH[e.n]}${e.n > 1 ? ' خلال 6 شهور' : ''}${e.g === 'sap' ? `<br>${e.note ? `رد الموظف: ${esc(e.note)}` : 'الموظف لسه ماكتبش رده'}` : ''}</p></div><div class="sp">${b('btn-ghost', `payAsk('${id}','${e.d}','${e.g}','waive')`, 'إعفاء بسبب')}${b('btn-gold', `payAsk('${id}','${e.d}','${e.g}','ok')`, 'موافقة على الجزاء')}</div></div>`).join('')}
     ${payStale(r) ? '<div class="py-ask"><div><b>فيه تغييرات بعد آخر حساب</b><p>دوس زرار الاحتساب من كشف الشهر عشان المرتب يتحدّث.</p></div></div>' : ''}
     ${payDoc(r, x, payFlow(r), 'gm')}${payExpHtml(r)}${x ? `<div class="py-2 py-low"><div class="py-c py-p"><h3>أيام الشهر</h3>${payCal(x, r.month)}</div><div class="py-c py-p"><h3>حركة الشهر</h3><div class="py-evs">${payTimeline(r, x, r.status === 'draft' && isGM())}</div></div></div>` : ''}</div>`;
 }
@@ -9962,7 +10029,7 @@ function payBaseHtml() {
   const ed = pcan('hr-payroll', 'e'), by = Object.fromEntries(salaries.map(x => [x.employee_id, x])), num = v => v === null || v === undefined || v === '' ? '' : v;
   return `<div class="py-c py-b"><div class="py-r hd"><div>الموظف</div><div>الراتب المتفق عليه</div><div>المرتب الأساسي</div><div>حافز الالتزام</div><div></div></div>${hrPeople().map(u => { const x = by[u.id] || {}, off = !ed || hrSelf(u.id) ? 'disabled' : '', sp = x.agreed !== null && x.agreed !== undefined;
     return `<div class="py-r" data-emp="${esc(u.id)}">${payWho(u.id, u.name, roleLabel(u))}<div data-l="الراتب المتفق عليه"><input type="number" min="0" step="0.01" class="sl-t" value="${esc(num(x.agreed))}" placeholder="لسه ماتوزعش" aria-label="المتفق عليه ${esc(u.name)}" oninput="salCalc(this)" ${off}></div><div data-l="المرتب الأساسي"><input type="number" min="0" step="0.01" class="sl-b" value="${esc(x.base ?? '')}" placeholder="0" aria-label="أساسي ${esc(u.name)}" oninput="salCalc(this)" ${off}></div><div data-l="${sp || !+x.allowances ? 'حافز الالتزام' : 'بدلات قديمة'}"><div class="sl-i"${sp || !+x.allowances ? '' : ' hidden'}>${sp ? fmtMoney(+x.allowances || 0) : '—'}</div>${!sp && +x.allowances ? `<input type="number" min="0" step="0.01" class="sl-a" value="${esc(x.allowances)}" aria-label="بدلات ${esc(u.name)}" ${off}>` : ''}<small class="sl-m"></small></div><div>${off ? '' : '<button class="btn-ghost btn-sm" onclick="saveSalary(this)">حفظ</button>'}</div></div>`; }).join('')}</div>
-    <p class="py-foot">اكتب الراتب المتفق عليه والأساسي، وحافز الالتزام بيتحسب لوحده (المتفق عليه − الأساسي). الموظف اللي مرتبه متوزّع الخصم بتاعه على الإجمالي ÷ 30، واللي لسه ماتوزعش زي الأول. التعديل هنا بيمشي على الكشوف الجديدة. المسودة الموجودة بتتعدّل من «تفاصيل» ← «تعديل».</p>`;
+    <p class="py-foot">اكتب الراتب المتفق عليه والأساسي، وحافز الالتزام بيتحسب لوحده (المتفق عليه − الأساسي). الموظف اللي مرتبه متوزّع الخصم بتاعه على الإجمالي، واللي لسه ماتوزعش على الأساسي زي الأول. قيمة اليوم من مرتب يناير 2027 = ÷ 26. التعديل هنا بيمشي على الكشوف الجديدة. المسودة الموجودة بتتعدّل من «تفاصيل» ← «تعديل».</p>`;
 }
 function salParse(tr) {
   const tv = tr.querySelector('.sl-t').value.trim(), t = tv === '' ? null : toAmount(tv), b = toAmount(tr.querySelector('.sl-b').value);
@@ -14812,9 +14879,10 @@ const SQL_CHECKS = [
   ['task-lock.sql', 'قفل المهام بعد الانصراف', ['tbl:task_tries', 'tbl:task_lock_days', 'fn:task_gate', 'fn:task_try', 'fn:task_leaving', 'trg:a_1_out']],
   ['emp-photos.sql', 'صور الموظفين', ['tbl:emp_photos', 'fn:emp_photos_list', 'fn:emp_photo_get', 'fn:emp_photo_set', 'trg:emp_photo_drop']],
   ['hire-docs.sql', 'مسوغات التعيين', ['tbl:hire_docs', 'tbl:hire_files', 'tbl:hire_reviewers', 'fn:hire_state', 'fn:hire_list', 'fn:hire_put', 'fn:hire_review']],
-  ['pay-split.sql', 'توزيع المرتب: الأساسي + حافز الالتزام', ['col:hr_pay_rates.agreed', 'col:hr_payslips.pay_split', 'fn:pay_dbase', 'trg:a_3_rate_split', 'trg:a_3_slip_split']],
+  ['pay-split.sql', 'توزيع المرتب (الأساسي + حافز الالتزام) وقيمة اليوم ÷ 26', ['col:hr_pay_rates.agreed', 'col:hr_payslips.pay_split', 'fn:pay_dbase', 'fn:pay_div', 'trg:a_3_rate_split', 'trg:a_3_slip_split']],
   ['new-staff-att.sql', 'حضور الموظف الجديد بأثر رجعي وتأكيد المدير', ['tbl:nb_days', 'tbl:nb_open', 'fn:nb_state', 'fn:nb_save', 'fn:nb_decide', 'trg:a_3_nb_slip']],
-  ['reg-leave.sql', 'اللائحة: مادة 40 مكرراً و41 مكرراً (نسخة جديدة يوقّع عليها الموظفين)', ['reg:**مادة 41 مكرراً.']],
+  ['reg-leave.sql', 'اللائحة: مادة 40 مكرراً و41 مكرراً (نسخة جديدة يوقّع عليها الموظفين)', ['reg:**مادة 41 مكرراً.', 'reg:ستة وعشرين يوماً']],
+  ['staff-left.sql', 'الموظفون السابقون', ['tbl:staff_left', 'fn:staff_leave', 'fn:staff_back', 'fn:staff_former_list']],
   ['regulation.sql', 'اللائحة والإقرارات وطلبات الإذن', ['tbl:reg_docs', 'tbl:reg_signs', 'tbl:reg_items', 'tbl:perm_requests', 'fn:reg_state', 'fn:reg_sign', 'fn:perm_decide', 'fn:perm_days', 'trg:a_reg_need']],
   ['payroll.sql', 'كشف المرتبات والجزاءات ورصيد الإجازات', ['tbl:pay_people', 'tbl:pay_penalties', 'tbl:pay_details', 'col:hr_payslips.late_deduction', 'col:achievement_bonuses.pay_kind', 'fn:pay_month', 'fn:pay_mine', 'fn:pay_decide', 'tbl:pay_ratings', 'fn:pay_missed', 'fn:pay_rating_set', 'fn:pay_blank', 'tbl:pay_flow', 'col:pay_flow.ok_by', 'fn:pay_ack', 'fn:pay_expect', 'trg:z_pay_flow', 'trg:a_2_pay_calc']],
   ['data-check.sql', 'استكمال البيانات: غير منطبق ووقف التقارير الناقصة', ['tbl:data_na', 'fn:data_check_state', 'fn:data_na_set', 'fn:data_check_from_set']],

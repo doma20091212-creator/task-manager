@@ -2,7 +2,7 @@
 -- المدير العام يوقف موظف إيقاف كامل (البرنامج كله) أو عن حاجات معينة، بسبب ومدة. الموظف بيشوف هو موقوف عن إيه.
 -- السيرفر نفسه بيرفض الحفظ، مش الشاشة بس. الإيقاف اللي له مدة بيترفع لوحده بعد آخر يوم.
 --   • في كل إيقاف المدير بيحدد: يشمل إيقاف الراتب ولا لأ. لو نعم، أيام الإيقاف بتتخصم في مسودة المرتب
---     (الأساسي + البدلات) ÷ 30 لكل يوم، وقت الضغط على «إعداد / إعادة حساب المسودات»، وبتظهر جوه «خصومات أخرى».
+--     (الأساسي + البدلات) ÷ 26 لكل يوم من يناير 2027 (÷ 30 قبل كده)، وقت الضغط على «إعداد / إعادة حساب المسودات»، وبتظهر جوه «خصومات أخرى».
 --   • مهام الالتزامات الضريبية والمهام الدورية بتفضل تنزل باسم المحاسب المسؤول حتى وهو موقوف، عشان المواعيد ماتضيعش.
 -- شغّل الملف كله مرة واحدة في Supabase → SQL Editor. آمن لو اتشغّل أكتر من مرة، ومش بيغيّر أي بيانات قديمة ولا بيوقف حد لوحده.
 
@@ -191,19 +191,20 @@ do $$ begin
 end $$;
 
 -- ───── إيقاف الراتب ─────
--- أيام الإيقاف اللي شامل الراتب في شهر (YYYY-MM). يوم رفع الإيقاف مش محسوب، واليوم المتسجّل غياب مش بيتخصم مرتين، والشهر كله = 30.
+-- أيام الإيقاف اللي شامل الراتب في شهر (YYYY-MM). يوم رفع الإيقاف مش محسوب، واليوم المتسجّل غياب مش بيتخصم مرتين.
+-- من يناير 2027: أيام عمل من غير الجمعة والشهر كله = 26 (قيمة اليوم ÷ 26). قبل كده أيام تقويم والشهر كله = 30.
 create or replace function public.sus_pay_days(p_uid text, p_month text) returns int
 language plpgsql stable security definer set search_path = public as $$
 declare a date := (p_month || '-01')::date; b date := (a + interval '1 month - 1 day')::date; n int; ab int;
 begin
   with d as (
     select g::date as day from generate_series(a, b, interval '1 day') g
-     where exists (select 1 from hr_suspensions s where s.employee_id = p_uid and s.pay_stop and not s.replaced
+     where (p_month < '2027-01' or extract(dow from g) <> 5) and exists (select 1 from hr_suspensions s where s.employee_id = p_uid and s.pay_stop and not s.replaced
                     and g::date >= s.date_from and (s.date_to is null or g::date <= s.date_to)
                     and (s.lifted_at is null or g::date < (s.lifted_at at time zone 'Africa/Cairo')::date)))
   select count(*), count(*) filter (where exists (select 1 from hr_attendance_log l where l.employee_id::text = p_uid
            and left(l.work_date::text, 10) = d.day::text and l.status::text = 'absent')) into n, ab from d;
-  if n > b - a then n := 30; end if;
+  if p_month >= '2027-01' then n := least(n, 26); elsif n > b - a then n := 30; end if;
   return greatest(0, n - ab);
 end $$;
 revoke all on function public.sus_pay_days(text, text) from public;
@@ -220,7 +221,7 @@ begin
   if new.sus_days is distinct from -1 then return new; end if;
   if new.status::text <> 'draft' then new.sus_days := old.sus_days; return new; end if;
   d := sus_pay_days(new.employee_id::text, new.month::text);
-  v := round((coalesce(new.base, 0) + coalesce(new.allowances, 0)) / 30.0 * d, 2);
+  v := round((coalesce(new.base, 0) + coalesce(new.allowances, 0)) / (case when new.month::text >= '2027-01' then 26.0 else 30.0 end) * d, 2);
   new.other_deductions := greatest(0, coalesce(new.other_deductions, 0) - coalesce(old.sus_deduction, 0)) + v;
   new.sus_days := d; new.sus_deduction := v;
   return new;
