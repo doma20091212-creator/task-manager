@@ -81,7 +81,7 @@ end $$;
 create or replace function public.pay_data(p_user text, p_month text, p_base numeric, p_slip text, p_fix int) returns jsonb
 language plpgsql stable security definer set search_path = public as $$
 declare a date := (p_month || '-01')::date; b date := least((a + interval '1 month - 1 day')::date, reg_day()); v numeric := coalesce(p_base, 0) / pay_div(p_month); used numeric := 0; x numeric;
-  mi int := 0; mr numeric := 0; h date := pay_hire(p_user); pre int := 0; r record; ev jsonb := '[]'::jsonb; lt numeric := 0; pn numeric := 0; sp numeric := 0; un jsonb; ln int; dd jsonb;
+  mi int := 0; mr numeric := 0; h date := pay_hire(p_user); pre int := 0; r record; ev jsonb := '[]'::jsonb; lt numeric := 0; pn numeric := 0; sp numeric := 0; un jsonb; ln int; dd jsonb; gr jsonb;
 begin
   for r in select * from pay_events(p_user, a, b) loop
     x := case when r.status = 'ok' then least(r.days, 5 - used) else 0 end; used := used + x;
@@ -102,7 +102,10 @@ begin
   select coalesce(jsonb_agg(jsonb_build_object('d', z.day, 's', z.st, 'b', z.st = 'absent' and not exists (select 1 from hr_attendance_log l where l.employee_id::text = p_user and left(l.work_date::text, 10) = z.day::text), 'l', z.late, 'e', z.early, 'm', z.mis, 'p', to_jsonb(z.perm), 'i', z.ci, 'o', z.co) order by z.day), '[]'::jsonb) into dd from pay_days(p_user, a, b) z;
   select coalesce(jsonb_agg(z.day order by z.day), '[]'::jsonb) into un from pay_days(p_user, a, b) z where z.st = 'leave' and pay_unpaid(p_user, z.day);
   ln := coalesce(p_fix, jsonb_array_length(un));
-  return jsonb_build_object('days', dd, 'ev', ev, 'unpaid', un, 'miss', pay_missed(p_user, p_month), 'bal', pay_leave_json(p_user, b),
+  if to_regprocedure('public.pay_grace(text,date,date)') is not null then      -- أيام السماح والتأخير بعدها (sql/late-grace.sql)
+    execute 'select coalesce(jsonb_agg(jsonb_build_object(''d'', g.day, ''m'', g.mins, ''k'', g.k, ''n'', g.n) order by g.day), ''[]''::jsonb) from pay_grace($1, $2, $3) g' into gr using p_user, a, b;
+  end if;
+  return jsonb_build_object('days', dd, 'ev', ev, 'unpaid', un, 'grace', coalesce(gr, '[]'::jsonb), 'miss', pay_missed(p_user, p_month), 'bal', pay_leave_json(p_user, b),
     'tot', jsonb_build_object('late', lt, 'pen', pn, 'sap', sp, 'ln', ln, 'leave', round((ln + pre) * v, 2), 'pre', pre, 'lm', mi, 'lr', mr),
     'bon', (select coalesce(jsonb_agg(jsonb_build_object('k', case when j->>'base_amount' is not null then 'proc' else coalesce(j->>'pay_kind', 'other') end, 'r', j->>'reason', 'n', j->>'notes', 'a', (j->>'amount')::numeric)), '[]'::jsonb)
               from (select to_jsonb(q) j from achievement_bonuses q where q.employee_id::text = p_user) q

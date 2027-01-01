@@ -117,6 +117,10 @@
       if (name === 'bonus_decide') S.holds = S.holds.filter(b => b.id !== a.p_id);
       return done(null);
     }
+    if (/^pay_grace_/.test(name)) {      // سماح التأخير: شغالة بس لو الاختبار حط __mock_grace = { mine, range }
+      const raw = localStorage.getItem('__mock_grace'); if (!raw) return { data: null, error: { message: 'Could not find the function' } };
+      const S = JSON.parse(raw); return { data: name === 'pay_grace_mine' ? S.mine : S.range || [], error: null };
+    }
     if (/^staff_/.test(name)) {      // الموظفون السابقون: شغالة بس لو الاختبار حط __mock_staff = [قايمة السابقين]
       const raw = localStorage.getItem('__mock_staff'); if (!raw) return { data: null, error: { message: 'Could not find the function' } };
       const L = JSON.parse(raw), a = args || {};
