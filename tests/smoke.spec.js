@@ -2468,3 +2468,60 @@ test('سماح التأخير: الموظف بيشوف مرات السماح، �
   await expect(w.locator('#mainContent')).toContainText('استخدمت 2 من 3');
   expect(errors, errors.join('\n')).toHaveLength(0); expect(errors2, errors2.join('\n')).toHaveLength(0);
 });
+
+/* ── «الرقم ده جاي منين» + شرح الصفحات (طلب حمادة 1 يناير 2027) ── */
+test('جاي منين: كارت التأخير في بيان المرتب، ولوحة التفاصيل، وخانات الكشف', async ({ page }) => {
+  const seed = paySeed('draft'), P = seed.slips.p1;
+  Object.assign(seed.rows[0], { late_deduction: 1.92, other_deductions: 1.92, net: 3748.08 });
+  P.grace = [{ d: '2027-01-03', m: 7, k: 'g', n: 1 }, { d: '2027-01-05', m: 13, k: 'g', n: 2 }, { d: '2027-01-06', m: 9, k: 'g', n: 3 }, { d: '2027-01-10', m: 9, k: 'w', n: 4 }, { d: '2027-01-14', m: 6, k: 'm', n: 5 }];
+  P.days.push({ d: '2027-01-14', s: 'present', l: 0, e: 0, i: '10:11', o: '18:00', m: false, p: [] });
+  P.ev.push({ d: '2027-01-14', g: 'late', k: 'lmin', m: 6, n: 1, x: 0.0125, s: 'ok', amt: 1.92 });
+  await page.addInitScript(s => { if (!localStorage.getItem('__mock_pay')) localStorage.setItem('__mock_pay', s); }, JSON.stringify(seed));
+  const errors = await openApp(page, 'gm'); await goPay(page);
+  expect(await page.locator('.py-tb tbody .sx').count()).toBeGreaterThan(3);      // خانات الكشف عليها خط منقط
+  await page.click('.py-tb tr:has-text("محاسب تجريبي") button');
+  await page.locator('#hrBody .rp-2 .py-l .sx', { hasText: /^1\.92$/ }).first().click();
+  await expect(page.locator('#sxTip')).toContainText('قيمة الدقيقة');
+  await expect(page.locator('#sxTip')).toContainText('مرات سماح');
+  await page.locator('#sxTip [data-det]').click();
+  await expect(page.locator('#sxDr')).toContainText('اتحسب إزاي');
+  await expect(page.locator('#sxDr')).toContainText('إنذار بعد السماح');
+  await expect(page.locator('#sxDr')).toContainText('الرقم ده بيدخل في');
+  await page.keyboard.press('Escape'); await expect(page.locator('#sxDr')).toHaveCount(0);
+  await page.locator('#hrBody .py-net .sx').click();
+  await expect(page.locator('#sxTip')).toContainText('ناقص إجمالي الاستقطاعات');
+  expect(errors, errors.join('\n')).toHaveLength(0);
+});
+
+test('شرح الصفحة: الزرار فوق، ودليل الاستخدام بالبحث، والجولة التعريفية', async ({ page }) => {
+  const errors = await openApp(page, 'worker');
+  await page.evaluate(() => navigateTo('my-tasks'));
+  await expect(page.locator('#helpBtn')).toBeVisible();
+  await page.click('#helpBtn');
+  await expect(page.locator('#sxDr')).toContainText('إزاي أستخدم «مهامي»');
+  await expect(page.locator('#sxDr')).toContainText('إنهاء');
+  await page.keyboard.press('Escape');
+  await page.evaluate(() => navigateTo('help'));
+  await expect(page.locator('#mainContent')).toContainText('دليل الاستخدام');
+  await page.fill('#hpQ', 'إذن');
+  await expect(page.locator('#hpList')).toContainText('طلب إذن');
+  await expect(page.locator('#hpList')).not.toContainText('المرتبات');      // شرح المدير العام مش ظاهر للمحاسب
+  await page.getByRole('button', { name: /الجولة التعريفية/ }).click();
+  await expect(page.locator('.hp-tour')).toContainText('خطوة 1 من');
+  await page.locator('.hp-tour [data-nx]').click();
+  await expect(page.locator('.hp-tour')).toContainText('خطوة 2 من');
+  await page.locator('.hp-tour [data-sk]').click();
+  await expect(page.locator('.hp-tour')).toHaveCount(0);
+  expect(await page.evaluate(() => localStorage.getItem('haa_tour_u-w1'))).toBe('skip');
+  expect(errors, errors.join('\n')).toHaveLength(0);
+});
+
+test('شرح الصفحة: المدير العام بيشوف شرح المرتبات، وطلب تشغيل help.sql لمتابعة الجولة', async ({ page }) => {
+  const errors = await openApp(page, 'gm');
+  await page.evaluate(() => navigateTo('help'));
+  await expect(page.locator('#hpList')).toContainText('المرتبات');
+  await expect(page.locator('#hpTour')).toContainText('help.sql');
+  await page.evaluate(() => { hrTab = 'hr-payroll'; navigateTo('hr'); });
+  await expect(page.locator('#helpBtn')).toBeVisible();
+  expect(errors, errors.join('\n')).toHaveLength(0);
+});

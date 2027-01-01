@@ -1461,6 +1461,49 @@ td,.stat .num{font-variant-numeric:tabular-nums}
 @media(max-width:800px){.py h1{font-size:22px}.py .sp{margin:0}.py-r.hd{display:none}.py-r,.py-b .py-r,.py-lv .py-r{grid-template-columns:1fr 1fr;padding:16px 18px;gap:12px}.py-r>:first-child{grid-column:1/-1}.py-r [data-l]:before{content:attr(data-l);display:block;color:var(--muted);font-size:12.5px;font-weight:400}.py-p{padding:20px 18px}.py-foot{flex-direction:column}.py-cal{gap:4px}.py-cal small{font-size:10px}}
 .py-doc{direction:rtl;font-variant-numeric:tabular-nums;color:#1b2430;--strong:#141c28;--ink:#1b2430;--muted:#5b6472;--line:#d5dae1;--line-soft:#e6e9ee;--good:#1c7a4b;--accent-soft:#e8ecf3;--accent-ink:#1F3B63}
 @media print{#pdfPrintArea .py-rp{border:0;border-radius:0;max-width:none}#pdfPrintArea .py-rp header{background:#12233f!important;color:#fff!important;border-radius:8px;flex-wrap:nowrap;padding:12px 18px;-webkit-print-color-adjust:exact;print-color-adjust:exact}#pdfPrintArea .py-rp header b{color:#fff!important}#pdfPrintArea .py-rp header span{color:#c3ccda!important}#pdfPrintArea .py-rp header img{height:38px;filter:none}#pdfPrintArea .py-rp header>div:nth-child(2){flex:none}#pdfPrintArea .py-rp .no{display:block;width:auto;margin-inline-start:auto;padding:0;border:0}#pdfPrintArea .py-rp section{padding:14px 18px;break-inside:avoid}#pdfPrintArea .py-rp .top{display:flex}#pdfPrintArea .py-rp .nt{text-align:left;margin:0}#pdfPrintArea .py-rp .py-net{font-size:32px}#pdfPrintArea .rp-2{grid-template-columns:1fr 1fr;gap:22px}#pdfPrintArea .rp-2 h2{padding:8px 14px;-webkit-print-color-adjust:exact;print-color-adjust:exact}#pdfPrintArea .rp-2 .i{background:#e4f2ea!important}#pdfPrintArea .rp-2 .o{background:#f9e9e7!important;color:#b3362c!important}#pdfPrintArea .rp-2 .py-l{padding:8px 14px}#pdfPrintArea .py-rp .att{grid-template-columns:repeat(5,1fr);padding-block:12px}}
+/* ═══ «الرقم ده جاي منين» + شرح الصفحات ═══ */
+.sx{border-bottom:1.5px dotted var(--second);cursor:help;border-radius:3px;outline:none;transition:background .15s}
+.sx:hover,.sx:focus-visible,.sx.on{background:var(--warn-soft);border-bottom-style:solid}
+.sx-tip{position:fixed;z-index:420;width:min(470px,calc(100vw - 24px));background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:14px;box-shadow:0 14px 40px rgba(15,27,51,.22);padding:14px 16px 12px;font-size:14px;line-height:1.75;font-family:'Cairo','Inter',system-ui,sans-serif;text-align:right}
+.sx-tip h4{display:flex;justify-content:space-between;align-items:baseline;gap:12px;font-size:15px;color:var(--strong);border-bottom:1px solid var(--line-soft);padding-bottom:7px;margin:0 0 6px}
+.sx-tip h4 em{font-style:normal;color:var(--second-ink);white-space:nowrap}
+.sx-m{color:var(--muted);margin:0 0 6px;font-size:13.5px}
+.sx-f{display:flex;justify-content:space-between;gap:14px;padding:3px 0}.sx-f span{color:var(--ink)}.sx-f b{white-space:nowrap;color:var(--strong)}
+.sx-f.t{border-top:1px dashed var(--line);margin-top:4px;padding-top:6px}.sx-f.t b{font-size:15.5px;color:var(--second-ink)}
+.sx-n{background:var(--raised);border-radius:9px;padding:7px 11px;margin-top:9px;color:var(--ink);font-size:13.5px;line-height:1.75}
+.sx-ft{display:flex;align-items:center;gap:8px;justify-content:space-between;margin-top:10px;flex-wrap:wrap}.sx-ft small{color:var(--muted);font-size:12.5px}.sx-ft span{display:flex;gap:6px;margin-inline-start:auto}
+.sx-tip.sheet{left:0!important;right:0!important;bottom:0;top:auto!important;width:100%;max-height:78vh;overflow:auto;border-radius:18px 18px 0 0;padding:18px 18px calc(16px + env(safe-area-inset-bottom))}
+.sx-bg{position:fixed;inset:0;background:rgba(15,27,51,.42);z-index:415}
+.sx-dr{position:fixed;top:0;bottom:0;left:0;width:min(700px,100vw);background:var(--card);color:var(--ink);z-index:421;display:flex;flex-direction:column;box-shadow:0 0 40px rgba(15,27,51,.25);font-family:'Cairo','Inter',system-ui,sans-serif;line-height:1.7;text-align:right}
+.sx-dr header{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding:16px 22px 12px;border-bottom:1px solid var(--line)}
+.sx-dr header h3{font-size:18.5px;color:var(--strong);margin:0}.sx-dr header p{color:var(--muted);margin:2px 0 0;font-size:14px}
+.sx-x{width:34px;height:34px;border-radius:9px;border:0;background:var(--raised);color:var(--ink);font-size:16px;cursor:pointer;flex:none}
+.sx-bd{flex:1;overflow:auto;padding:14px 22px 18px}
+.sx-dr footer{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:12px 22px;border-top:1px solid var(--line)}.sx-dr footer small{margin-inline-start:auto;color:var(--muted);font-size:12.5px}
+.sx-chips{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}.sx-chips span{background:var(--raised);border-radius:10px;padding:5px 12px;font-size:13.5px;color:var(--muted)}.sx-chips b{color:var(--strong);font-size:15px;margin-inline-start:5px}
+.sx-chips span.r{background:var(--bad-soft);color:var(--bad)}.sx-chips span.r b{color:var(--bad)}
+.sx-tb td,.sx-tb th{text-align:right;white-space:nowrap}.sx-tb td:nth-last-child(2),.sx-tb th:nth-last-child(2){font-weight:700}
+.sx-op{background:none;border:0;color:var(--accent-ink);font-weight:700;cursor:pointer;text-decoration:underline;font-family:inherit;font-size:13.5px}
+.sx-chain{margin-top:16px}.sx-chain h4{font-size:13.5px;color:var(--muted);margin:0 0 6px;font-weight:600}.sx-chain div{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.sx-chain span{border:1px solid var(--line);border-radius:10px;padding:5px 12px;font-size:13px;color:var(--muted)}.sx-chain span b{display:block;color:var(--strong);font-size:15.5px}.sx-chain span.k{background:var(--accent-soft)}.sx-chain i{font-style:normal;color:var(--muted)}
+.help-btn{display:inline-flex;align-items:center;gap:6px}
+.hp-dr .sx-bd h4{font-size:15px;color:var(--strong);margin:14px 0 6px}
+.hp-what{background:var(--raised);border-radius:10px;padding:10px 14px;color:var(--ink)}
+.hp-q{border:1px solid var(--line);border-radius:10px;margin-bottom:8px;background:var(--card)}.hp-q summary{cursor:pointer;padding:9px 14px;font-weight:700;color:var(--strong);list-style:none}.hp-q summary::-webkit-details-marker{display:none}
+.hp-q summary::after{content:'+';float:left;color:var(--muted);font-weight:400}.hp-q[open] summary::after{content:'−'}.hp-q[open]{border-color:var(--accent-ring)}
+.hp-q ol{margin:0 30px 6px 14px;padding:0;color:var(--ink)}.hp-q ol li{padding:2px 0}.hp-q .hp-show{margin:2px 14px 10px}
+.hp-mk{background:var(--warn-soft);color:var(--warn-ink);border-radius:5px;padding:0 5px;font-weight:600}
+.hp-hl{outline:3px solid var(--second)!important;outline-offset:3px;border-radius:8px;position:relative;z-index:431;animation:hpPulse 1.2s ease-in-out 3}
+@keyframes hpPulse{50%{outline-color:transparent}}
+.hp-tour{position:fixed;z-index:432;width:min(420px,calc(100vw - 24px));background:var(--card);color:var(--ink);border:1.5px solid var(--second);border-radius:14px;padding:16px 18px;box-shadow:0 14px 40px rgba(15,27,51,.3);font-family:'Cairo','Inter',system-ui,sans-serif;line-height:1.75;text-align:right}
+.hp-tour .n{color:var(--second-ink);font-weight:700;font-size:13px}.hp-tour h3{font-size:17px;color:var(--strong);margin:2px 0 6px}.hp-tour p{margin:0}
+.hp-dots{display:flex;gap:5px;margin:12px 0 10px}.hp-dots i{width:22px;height:5px;border-radius:3px;background:var(--line)}.hp-dots i.on{background:var(--second)}
+.hp-tour .bb{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.hp-tour .sk{margin-inline-start:auto;background:none;border:0;color:var(--muted);text-decoration:underline;cursor:pointer;font-family:inherit;font-size:13px}
+.hp-dim{position:fixed;inset:0;background:rgba(15,27,51,.5);z-index:430}
+.hp-list .hp-sec{margin-top:18px}.hp-list .hp-sec h3{font-size:16px;color:var(--strong);margin:0 0 8px}
+.hp-ent{border:1px solid var(--line);border-radius:12px;background:var(--card);margin-bottom:8px}.hp-ent>summary{cursor:pointer;padding:11px 16px;font-weight:700;color:var(--strong);list-style:none;display:flex;gap:10px;align-items:center}.hp-ent>summary::-webkit-details-marker{display:none}
+.hp-ent>summary small{color:var(--muted);font-weight:400}.hp-ent>div{padding:0 16px 14px}
+@media print{.sx{border:0!important;background:none!important}.sx-tip,.sx-dr,.sx-bg,.hp-tour,.hp-dim{display:none!important}}
 @page pyland{size:A4 landscape;margin:10mm}
 @media print{.py-doc.land{page:pyland}.py-doc .py-av{display:none}}
 /* الكشف الرسمي: ورقة بيضا بألوان ثابتة في كل الثيمات. :is(#rv_) بترفع الأولوية فوق قواعد جداول الطباعة */
@@ -1722,6 +1765,10 @@ body:has(.ms) #hwBar{bottom:auto;top:78px}
       <div class="tb-search-list" id="tbSearchList" role="listbox"></div>
     </div>
     <div class="tb-actions">
+      <button class="tb-btn portal-btn help-btn" id="helpBtn" type="button" onclick="helpOpen()" title="شرح الصفحة دي بخطوات بسيطة" aria-label="شرح الصفحة" hidden>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.3a2.5 2.5 0 0 1 4.8.9c0 1.7-2.4 2.2-2.4 3.8"/><path d="M12 17.2v.1"/></svg>
+        <span>شرح الصفحة</span>
+      </button>
       <button class="tb-btn portal-btn" id="portalBtn" type="button" onclick="openPortal()" title="فتح بوابة المستندات بنفس حسابك" aria-label="بوابة المستندات">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M12 11v5m-2.5-2.5L12 16l2.5-2.5"/></svg>
         <span>بوابة المستندات</span>
@@ -2886,6 +2933,7 @@ async function enterApp() {
   if (!attLocked() && !regLocked() && !susFull() && !outLocked()) { ensureTaxTasks(); ensureRecurTasks(); ensureObTasks(); }
   gmDailyAuto();
   backupReminder().catch(() => {});
+  helpLoad().then(() => setTimeout(helpTourAuto, 1200)).catch(() => {});      // شرح الصفحات وجولة أول دخول (sql/help.sql)
 }
 
 /* ═══════════════════ SIDEBAR / NAVIGATION ═══════════════════ */
@@ -2932,6 +2980,7 @@ const SECTIONS = [
   { key: 'fo-bal', group: 'fo', personal: true, icon: '📄', label: 'أرصدة الممولين', pages: [['fo-bal', 'أرصدة الممولين'], ['fo-stmt', 'كشف حساب ممول', '', '', 'in']] },
   { key: 'fo-claims', group: 'fo', personal: true, icon: '💰', label: 'المطالبات', pages: [['fo-claims', 'المطالبات']] },
   { key: 'fo-docs', group: 'fo', personal: true, icon: '🧾', label: 'الفواتير والتوريدات', pages: [['fo-docs', 'الفواتير والتوريدات']] },
+  { key: 'help', icon: '❓', label: 'دليل الاستخدام', pages: [['help', 'دليل الاستخدام']] },
   { key: 'settings', icon: '⚙️', label: 'الإعدادات', pages: [['settings', 'الإعدادات', 'الإعدادات', '⚙️'], ['guides', 'دليل الإجراءات', 'دليل الإجراءات', '📘']] },
 ];
 // صفحات مشتركة: بتروح لقسم الإدارة لو المستخدم عنده صفحات تانية فيه، وإلا بتتحط مع صفحاته الشخصية
@@ -3094,7 +3143,7 @@ function navigateTo(view) {
   if (view === 'hr' && !routeAllowed(hrTab)) hrTab = (hrTabs()[0] || [''])[0];
   currentView = view; syncRepLang();
   const dq0 = document.getElementById('dqBar'); if (dq0) dq0.hidden = true;      // بيرجع بعد ما الصفحة تتحمّل
-  markNav();
+  markNav(); helpSync();
   const main = document.getElementById('mainContent');
   let pending = null;
   refreshMyPerms();
@@ -3122,6 +3171,7 @@ function navigateTo(view) {
     case 'task-review': renderTaskReview(main); break;
     case 'settings': renderSettings(main); break;
     case 'guides': renderGuides(main); break;
+    case 'help': renderHelpPage(main); break;
     case 'obligations': renderObligations(main); break;
     case 'client-obligations': renderObSetup(main); break;
     case 'my-tasks': renderWorkerTasks(main); break;
@@ -3168,6 +3218,8 @@ function navigateTo(view) {
     case 'my-custody': pending = renderCustodyEmployee(main, currentUser); break;
     default: main.innerHTML = '<div class="empty">صفحة غير موجودة</div>';
   }
+  sxHide(); sxClose(); helpSync();      // «جاي منين» وزرار «شرح الصفحة»
+  if (helpReady && tourI < 0) setTimeout(helpTourAuto, 900);
   if (['dashboard', 'tasks-all', 'tasks-today', 'my-tasks', 'my-today'].includes(view))
     Promise.resolve(pending).then(() => { const b = sapBanner(); if (b && !main.querySelector('.sap-banner')) main.insertAdjacentHTML('afterbegin', b.replaceAll('class="panel"', 'class="panel sap-banner"')); });
   if (view === 'my-tasks') Promise.resolve(pending).then(() => { if (currentView === view && !main.querySelector('.hq-note')) main.insertAdjacentHTML('afterbegin', hqBanner()); });
@@ -7736,7 +7788,7 @@ const can = p => p === 'revenue' ? isGM() : p === 'vouchers' ? pcan('vouchers-ma
 const roleLabel = u => u.is_gm ? 'مدير عام' : u.role === 'admin' ? 'مدير' : 'موظف';
 const ROUTE_ALIAS = { employees: 'hr-employees', approvals: 'hr-approvals', receipts: 'invoices', reports: 'rep-home', 'daily-report': 'rep-done' };
 const hrTabs = () => HR_TABS.filter(t => t[0] === 'hr-home' ? isGM() || pcan('hr-attendance') : t[0] === 'hr-docs' ? hqCan() : t[0] === 'hr-reg' || t[0] === 'hr-permits' ? isGM() : pcan(t[0]));
-const routeAllowed = v => susFull() ? false : v === 'my-reg' || v === 'my-perm' ? regReady() && !isGM() : !attLocked() && regLocked() && !REG_FREE.includes(v) ? false : attLocked() ? v === 'my-attendance' : v === 'messages' ? !!currentUser && !isActing() && (msReady === true || isGM()) : v === 'my-moves' ? mvOn() && !isGM() && mv.mine.length > 0 : v === 'moves' || v === 'suspend' ? mvOn() && isGM() && (v === 'moves' || !!mw) : v === 'fin-home' || v === 'gm-daily' || v === 'dup-review' || v === 'resp' || v === 'resp-fin' || v === 'resp-report' || v === 'rep-fill' ? isGM() : v.startsWith('fo-') ? foOn() : v.startsWith('hr-') ? hrTabs().some(t => t[0] === v) : v === 'tasks-home' ? pcan('tasks-all') : v === 'clients-home' ? pcan('clients-data') : v === 'rep-tasks' ? pcan('reports') && pcan('tasks-all') : v.startsWith('rep-') ? pcan('reports') : v === 'tax-home' ? pcan('reports') || (canAssignTax() && (hasTax === true || isGM())) : v === 'tax-position' ? pcan('reports') || tpmAny('pos') : v === 'tax-amounts' ? (pcan('reports') || tpmAny('amt')) && hasTax === true : v === 'exam-sessions' ? pcan(v) || (tpmAny('sess') && !(susOn() && susHas(SUS_PAGES[v]))) : v === 'client-obligations' ? canAssignTax() && (hasTax === true || isGM()) : v === 'obligations' ? !!currentUser && (hasTax === true || hasOb === true) : v === 'ratings' || v === 'required-exams' || v === 'data-check' ? !!currentUser : v === 'sap-check' ? !!currentUser && (isGM() || sapdOn() || (sapReady === true && sapFiles.length > 0)) : v === 'hr' ? hrTabs().length > 0 : v === 'my-docs' ? !!currentUser && !isGM() && hq.ready === true : v === 'guides' ? hasGuides !== false && !!currentUser : v === 'task-review' ? !!hasReview && (pcan('tasks-all') || tasks.some(isReviewer)) : v === 'chart-accounts' ? pcan(v) || tpfMine().length > 0 : v === 'taxpayer-card' ? !!currentUser && (isGM() || tpfFiles.some(f => f.client_id && tcdSee(f))) : pcan(v);
+const routeAllowed = v => susFull() ? false : v === 'my-reg' || v === 'my-perm' ? regReady() && !isGM() : !attLocked() && regLocked() && !REG_FREE.includes(v) ? false : attLocked() ? v === 'my-attendance' : v === 'help' ? !!currentUser : v === 'messages' ? !!currentUser && !isActing() && (msReady === true || isGM()) : v === 'my-moves' ? mvOn() && !isGM() && mv.mine.length > 0 : v === 'moves' || v === 'suspend' ? mvOn() && isGM() && (v === 'moves' || !!mw) : v === 'fin-home' || v === 'gm-daily' || v === 'dup-review' || v === 'resp' || v === 'resp-fin' || v === 'resp-report' || v === 'rep-fill' ? isGM() : v.startsWith('fo-') ? foOn() : v.startsWith('hr-') ? hrTabs().some(t => t[0] === v) : v === 'tasks-home' ? pcan('tasks-all') : v === 'clients-home' ? pcan('clients-data') : v === 'rep-tasks' ? pcan('reports') && pcan('tasks-all') : v.startsWith('rep-') ? pcan('reports') : v === 'tax-home' ? pcan('reports') || (canAssignTax() && (hasTax === true || isGM())) : v === 'tax-position' ? pcan('reports') || tpmAny('pos') : v === 'tax-amounts' ? (pcan('reports') || tpmAny('amt')) && hasTax === true : v === 'exam-sessions' ? pcan(v) || (tpmAny('sess') && !(susOn() && susHas(SUS_PAGES[v]))) : v === 'client-obligations' ? canAssignTax() && (hasTax === true || isGM()) : v === 'obligations' ? !!currentUser && (hasTax === true || hasOb === true) : v === 'ratings' || v === 'required-exams' || v === 'data-check' ? !!currentUser : v === 'sap-check' ? !!currentUser && (isGM() || sapdOn() || (sapReady === true && sapFiles.length > 0)) : v === 'hr' ? hrTabs().length > 0 : v === 'my-docs' ? !!currentUser && !isGM() && hq.ready === true : v === 'guides' ? hasGuides !== false && !!currentUser : v === 'task-review' ? !!hasReview && (pcan('tasks-all') || tasks.some(isReviewer)) : v === 'chart-accounts' ? pcan(v) || tpfMine().length > 0 : v === 'taxpayer-card' ? !!currentUser && (isGM() || tpfFiles.some(f => f.client_id && tcdSee(f))) : pcan(v);
 function homeView() { return susFull() ? 'suspended' : attLocked() ? 'my-attendance' : regLocked() ? 'my-reg' : pcan('dashboard') ? 'dashboard' : pcan('my-tasks') ? 'my-tasks' : (navList()[0] || { pages: [['settings']] }).pages[0][0]; }
 const ownTask = t => !!t && t.assignee === currentUser.name;
 const canEditTask = t => !outLocked() && !(ownTask(t) && susHas('cur_tasks')) && (pcan('tasks-all', 'e') || (ownTask(t) && pcan('my-tasks', 'e')));
@@ -9913,12 +9965,13 @@ function paySheetHtml() {
   if (!payRows.length) return `<div class="py-sh">${paySheetHead()}<div class="empty">${pcan('hr-payroll', 'e') ? `اكتب المرتبات في «توزيع المرتب»، وبعدها دوس «${payNow() ? 'احتساب لحد دلوقتي' : 'احتساب المرتبات'}»` : 'لسه مفيش كشف للشهر ده'}</div></div>`;
   const { S, sum, I, O } = paySum(), z = v => Math.abs(v) < 0.005 ? '<s>0</s>' : fmtMoney(v);
   const X = payRows.map(payExp), w = X.reduce((a, L) => a + payExpSum(L, 'w'), 0), o = X.reduce((a, L) => a + payExpSum(L, 'o'), 0), sent = payRows.reduce((a, r, i) => a + (r.status === 'paid' ? S[i].net : 0), 0), blank = payRows.map(r => [r.employee_name, payBlank(r)]).filter(b => b[1]);
-  const td = (s, L) => L.map(([k, l]) => `<td data-l="${l}">${z(s[k])}</td>`).join(''), cells = (s, L = []) => { const e = payExpSum(L, 'w'); return I.map(([k, l]) => `<td data-l="${l}">${z(s[k])}${k === 'proc' && e ? `<small>+ ${fmtMoney(e)} متوقعة</small>` : ''}</td>`).join('') + `<td class="in" data-l="إجمالي الاستحقاقات">${z(s.inn)}</td>${td(s, O)}<td class="out" data-l="إجمالي الاستقطاعات">${z(s.out)}</td><td class="net" data-l="الصافي">${fmtMoney(s.net)}</td>`; };
+  const zw = (s, k, W, v = z(s[k])) => W && W[k] && Math.abs(s[k]) >= 0.005 ? sx(v, W[k]) : v;      // «جاي منين» على كل خانة في الكشف
+  const td = (s, L, W) => L.map(([k, l]) => `<td data-l="${l}">${zw(s, k, W)}</td>`).join(''), cells = (s, L = [], r) => { const e = payExpSum(L, 'w'), W = r ? payWhy(r, payX(r), true) : null; return I.map(([k, l]) => `<td data-l="${l}">${zw(s, k, W)}${k === 'proc' && e ? `<small>+ ${fmtMoney(e)} متوقعة</small>` : ''}</td>`).join('') + `<td class="in" data-l="إجمالي الاستحقاقات">${zw(s, 'inn', W)}</td>${td(s, O, W)}<td class="out" data-l="إجمالي الاستقطاعات">${zw(s, 'out', W)}</td><td class="net" data-l="الصافي">${zw(s, 'net', W, fmtMoney(s.net))}</td>`; };
   return `${mvHolds().length ? `<div class="py-ask"><div><b>${mvN(mvHolds().length, 'مكافأة واحدة مستنية', 'مكافأتين مستنيين', 'مكافآت مستنية', 'مكافأة مستنية')} تأكيدك</b><p>لموظفين موقوفين أو سابوا المكتب. مش داخلة في المرتبات غير لما تأكد عليها.</p></div><button type="button" class="btn-gold" onclick="${bnGo}">راجعها</button></div>` : ''}${payRows.some(payStale) ? '<div class="py-ask"><div><b>فيه تغييرات في الحضور أو الإجازات بعد آخر احتساب</b><p>دوس زرار الاحتساب عشان المسودات تتحدّث.</p></div></div>' : ''}<div class="py-sh">${paySheetHead()}
     <section class="py-eq2"><div><span>إجمالي الاستحقاقات</span><b>${fmtMoney(sum('inn'))}</b></div><em>−</em><div><span>إجمالي الاستقطاعات</span><b class="r">${fmtMoney(sum('out'))}</b></div><em>=</em><div class="n"><span>صافي المرتبات${payNow() ? ' لحد دلوقتي' : ''}</span><b>${fmtMoney(sum('net'))}<small>جنيه</small></b></div>
       ${w + o ? `<div class="ex"><span>مكافآت متوقعة، مش داخلة في الصافي</span><p>مستنية اعتمادك<b>${fmtMoney(w)}</b></p><p>تحت التنفيذ وميعادها الشهر ده<b>${fmtMoney(o)}</b></p></div>` : `<div class="dn"><span>اتحوّل لحد دلوقتي</span><b>${fmtMoney(sent)}</b><div class="py-bar"><i style="width:${sum('net') > 0 ? Math.min(100, sent / sum('net') * 100).toFixed(1) : 0}%"></i></div></div>`}</section>
     <div class="py-tw"><table class="py-tb"><thead><tr class="g"><th rowspan="2">الموظف</th><th colspan="${I.length + 1}" class="gi">الاستحقاقات</th><th colspan="${O.length + 1}" class="go">الاستقطاعات</th><th rowspan="2" class="gn">الصافي</th><th rowspan="2">المرحلة</th><th rowspan="2"><span class="sr-only">تفاصيل</span></th></tr><tr>${I.map(c => `<th>${c[1]}</th>`).join('')}<th class="in">الإجمالي</th>${O.map(c => `<th>${c[1]}</th>`).join('')}<th class="out">الإجمالي</th></tr></thead>
-    <tbody>${payRows.map((r, i) => `<tr><td>${payWho(r.employee_id, r.employee_name, payRole(r.employee_id))}</td>${cells(S[i], X[i])}<td class="sg">${paySt(r)}</td><td><button type="button" class="btn-ghost btn-sm" onclick="payView='${esc(r.id)}';payDraw();window.scrollTo(0,0)">تفاصيل</button></td></tr>`).join('')}</tbody><tfoot><tr><td>الإجمالي</td>${cells(Object.fromEntries([...I, ...O].map(c => c[0]).concat('inn', 'out', 'net').map(k => [k, sum(k)])))}<td></td><td></td></tr></tfoot></table></div></div>
+    <tbody>${payRows.map((r, i) => `<tr><td>${payWho(r.employee_id, r.employee_name, payRole(r.employee_id))}</td>${cells(S[i], X[i], r)}<td class="sg">${paySt(r)}</td><td><button type="button" class="btn-ghost btn-sm" onclick="payView='${esc(r.id)}';payDraw();window.scrollTo(0,0)">تفاصيل</button></td></tr>`).join('')}</tbody><tfoot><tr><td>الإجمالي</td>${cells(Object.fromEntries([...I, ...O].map(c => c[0]).concat('inn', 'out', 'net').map(k => [k, sum(k)])))}<td></td><td></td></tr></tfoot></table></div></div>
     ${blank.length ? `<p class="py-foot">أيام من غير تسجيل حضور، واتحسبت غياب: ${blank.map(([n, c]) => `${esc(n)} (${pmN(c)})`).join('، ')}. لو حد فيهم كان موجود أو بدأ الشغل بعدها، عدّل حضوره أو تاريخ بدء العمل واحسب تاني.</p>` : ''}`;
 }
 function payCount(x) {
@@ -9926,33 +9979,418 @@ function payCount(x) {
   x.days.forEach(d => { o[d.s]++; if (d.l) o.late++; }); return o;
 }
 /* ── مفردات مرتب موظف: نفس البنود للمدير والموظف ── */
+/* ═══════════════════ «الرقم ده جاي منين»: كارت التفسير ولوحة التفاصيل ═══════════════════ */
+// للعرض بس: مابيكتبش ولا بيعدّل أي بيانات. أي رقم أو بيان يتلف في sx(...) بيبقى تحته خط منقط،
+// والوقوف عليه بالماوس (أو الدوس عليه في الموبايل) بيطلّع كارت فيه الحساب بالأرقام الحقيقية ومصدره.
+// o = { t: العنوان، v: القيمة، m: يعني إيه، f: [[الشرح، القيمة]]، tot: [الشرح، القيمة]، n: ملحوظة، src: المصدر،
+//       det: () => ({ t, sub, chips: [[اسم، قيمة، 'r']]، head: [...]، rows: [{ c: [...]، go: fn }]، foot: [...]، calc، chain: [[اسم، قيمة]]، open: [[اسم، fn]] })، go: [اسم، fn] }
+const SX = new Map(); let sxN = 0, sxOff = 0, sxCur = null, sxT = 0;
+function sx(val, o) {
+  if (sxOff || !o) return val;
+  if (SX.size > 3000) SX.clear();
+  SX.set(++sxN, o);
+  return `<span class="sx" data-sx="${sxN}" tabindex="0" role="button" aria-label="${esc(o.t)}: الرقم ده جاي منين">${val}</span>`;
+}
+const sxTouch = () => !!(window.matchMedia && matchMedia('(hover: none)').matches);
+function sxHide() {
+  clearTimeout(sxT); document.getElementById('sxTip')?.remove(); document.getElementById('sxTipBg')?.remove();
+  document.querySelectorAll('.sx.on').forEach(e => e.classList.remove('on')); sxCur = null;
+}
+function sxClose() { document.getElementById('sxDr')?.remove(); document.getElementById('sxBg')?.remove(); }
+const sxRow = ([a, b], cls = '') => `<div class="sx-f${cls}"><span>${a}</span><b><bdi>${b}</bdi></b></div>`;
+function sxTipHtml(o) {
+  return `<h4><span>${esc(o.t)}، جاي منين؟</span>${o.v !== undefined && o.v !== '' ? `<em><bdi>${o.v}</bdi></em>` : ''}</h4>
+    ${o.m ? `<p class="sx-m">${o.m}</p>` : ''}${(o.f || []).map(r => sxRow(r)).join('')}${o.tot ? sxRow(o.tot, ' t') : ''}
+    ${o.n ? `<div class="sx-n">${o.n}</div>` : ''}
+    <div class="sx-ft"><small>${o.src ? 'المصدر: ' + o.src : ''}</small><span>${o.go ? `<button type="button" class="btn-ghost btn-sm" data-go>${esc(o.go[0])}</button> ` : ''}${o.det ? '<button type="button" class="btn-primary btn-sm" data-det>عرض التفاصيل ←</button>' : ''}</span></div>`;
+}
+function sxShow(el, pin) {
+  const o = SX.get(+el.dataset.sx); if (!o) return;
+  const old = document.getElementById('sxTip');
+  if (sxCur === el && old) { if (pin) old.dataset.pin = '1'; return; }
+  sxHide(); sxCur = el; el.classList.add('on');
+  const tip = document.createElement('div'), sheet = sxTouch();
+  tip.id = 'sxTip'; tip.className = 'sx-tip' + (sheet ? ' sheet' : ''); tip.setAttribute('role', 'dialog'); tip.setAttribute('aria-label', o.t); if (pin) tip.dataset.pin = '1';
+  tip.innerHTML = sxTipHtml(o);
+  if (sheet) { const bg = document.createElement('div'); bg.id = 'sxTipBg'; bg.className = 'sx-bg'; bg.onclick = sxHide; document.body.appendChild(bg); }
+  document.body.appendChild(tip);
+  if (!sheet) {
+    const r = el.getBoundingClientRect(), w = tip.offsetWidth, h = tip.offsetHeight;
+    let top = r.bottom + 8; if (top + h > innerHeight - 8) top = Math.max(8, r.top - h - 8);
+    tip.style.top = top + 'px'; tip.style.left = Math.min(Math.max(8, r.left + r.width / 2 - w / 2), innerWidth - w - 8) + 'px';
+  }
+  tip.querySelector('[data-det]')?.addEventListener('click', () => sxOpen(o));
+  tip.querySelector('[data-go]')?.addEventListener('click', () => { sxHide(); sxClose(); o.go[1](); });
+  tip.addEventListener('mouseenter', () => clearTimeout(sxT));
+  tip.addEventListener('mouseleave', () => { if (!tip.dataset.pin) sxT = setTimeout(sxHide, 250); });
+}
+const sxTxt = c => String(c === undefined || c === null ? '' : c).replace(/<br\s*\/?>/g, ' ').replace(/<[^>]+>/g, '').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").trim();
+function sxOpen(o) {
+  const d = o.det && o.det(); if (!d) return;
+  sxHide(); sxClose();
+  const rows = d.rows || [], table = rows.length ? `<div class="tablewrap"><table class="sx-tb"><thead><tr>${(d.head || []).map(h => `<th>${h}</th>`).join('')}${rows.some(r => r.go) ? '<th></th>' : ''}</tr></thead>
+    <tbody>${rows.map((r, i) => `<tr>${r.c.map(c => `<td>${c}</td>`).join('')}${rows.some(x => x.go) ? `<td>${r.go ? `<button type="button" class="sx-op" data-row="${i}">فتح</button>` : ''}</td>` : ''}</tr>`).join('')}</tbody>
+    ${d.foot ? `<tfoot><tr>${d.foot.map(c => `<td>${c}</td>`).join('')}${rows.some(r => r.go) ? '<td></td>' : ''}</tr></tfoot>` : ''}</table></div>` : '<p class="muted">مفيش حركات تتعرض.</p>';
+  const body = `${(d.chips || []).length ? `<div class="sx-chips">${d.chips.map(([a, b, r]) => `<span class="${r ? 'r' : ''}">${a}<b><bdi>${b}</bdi></b></span>`).join('')}</div>` : ''}${table}
+    ${d.calc ? `<div class="sx-n">${d.calc}</div>` : ''}
+    ${(d.chain || []).length > 1 ? `<div class="sx-chain"><h4>الرقم ده بيدخل في</h4><div>${d.chain.map(([a, b], i) => `${i ? '<i aria-hidden="true">←</i>' : ''}<span class="${i === d.chain.length - 1 ? 'k' : ''}">${a}<b><bdi>${b}</bdi></b></span>`).join('')}</div></div>` : ''}`;
+  const bg = document.createElement('div'); bg.id = 'sxBg'; bg.className = 'sx-bg'; bg.onclick = sxClose;
+  const dr = document.createElement('div'); dr.id = 'sxDr'; dr.className = 'sx-dr'; dr.setAttribute('role', 'dialog'); dr.setAttribute('aria-modal', 'true'); dr.setAttribute('aria-label', d.t);
+  dr.innerHTML = `<header><div><h3>${esc(d.t)}</h3>${d.sub ? `<p>${esc(d.sub)}</p>` : ''}</div><button type="button" class="sx-x" aria-label="إغلاق" onclick="sxClose()">✕</button></header>
+    <div class="sx-bd">${body}</div>
+    <footer>${(d.open || []).map((b, i) => `<button type="button" class="btn-primary btn-sm" data-open="${i}">${esc(b[0])}</button>`).join('')}${rows.length ? '<button type="button" class="btn-ghost btn-sm" data-xl>📊 Excel</button>' : ''}<button type="button" class="btn-ghost btn-sm" data-pr>🖨 طباعة</button><small>للعرض بس، مفيش أي تعديل من هنا</small></footer>`;
+  document.body.append(bg, dr);
+  const shut = fn => () => { sxClose(); fn(); };
+  dr.querySelectorAll('[data-row]').forEach(b => b.onclick = shut(rows[+b.dataset.row].go));
+  dr.querySelectorAll('[data-open]').forEach(b => b.onclick = shut(d.open[+b.dataset.open][1]));
+  const xl = dr.querySelector('[data-xl]'); if (xl) xl.onclick = () => exportRowsExcel(String(d.t).slice(0, 28), (d.head || []).map(sxTxt), rows.map(r => r.c.map(sxTxt)).concat(d.foot ? [d.foot.map(sxTxt)] : []));
+  dr.querySelector('[data-pr]').onclick = () => printFinancial(d.t, `${d.sub ? `<p>${esc(d.sub)}</p>` : ''}${body}`);
+  dr.querySelector('.sx-x').focus();
+}
+document.addEventListener('mouseover', e => {
+  if (sxTouch()) return; const el = e.target.closest && e.target.closest('.sx'); if (!el) return;
+  clearTimeout(sxT); if (sxCur === el) return; sxT = setTimeout(() => sxShow(el), 220);
+});
+document.addEventListener('mouseout', e => {
+  const el = e.target.closest && e.target.closest('.sx'); if (!el || el.contains(e.relatedTarget)) return;
+  clearTimeout(sxT); const tip = document.getElementById('sxTip'); if (!tip || !tip.dataset.pin) sxT = setTimeout(sxHide, 300);
+});
+document.addEventListener('click', e => {
+  const el = e.target.closest && e.target.closest('.sx');
+  if (el) { e.preventDefault(); e.stopPropagation(); sxShow(el, true); return; }
+  if (document.getElementById('sxTip') && !(e.target.closest && e.target.closest('#sxTip'))) sxHide();
+}, true);
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') { if (document.getElementById('sxTip')) sxHide(); else sxClose(); return; }
+  if ((e.key === 'Enter' || e.key === ' ') && e.target && e.target.classList && e.target.classList.contains('sx')) { e.preventDefault(); sxShow(e.target, true); }
+});
+
+/* ── تفسير أرقام المرتب: من نفس البيانات اللي البيان بيتحسب منها (pay_data). sheet = من كشف الشهر ── */
+function payWhy(r, x, sheet) {
+  const s = paySplit(r, x), dv = payDiv(r.month), day = s.dayb / dv, T = (x && x.tot) || {}, M = fmtMoney, R = v => Math.round((+v || 0) * 100) / 100;
+  const days = (x && x.days) || [], ev = ((x && x.ev) || []).filter(e => e.s === 'ok'), gr = (x && x.grace) || [], bon = (x && x.bon) || [];
+  const sub = `${r.employee_name} · مرتب ${payMon(r.month)}`, src = 'سجل الحضور والانصراف';
+  const dayF = [`قيمة اليوم = ${s.inc ? `(الأساسي ${M(s.base)} + حافز الالتزام ${M(s.inc)})` : `الأساسي ${M(s.base)}`} ÷ ${dv}`, M(day)];
+  const dayOf = d => days.find(z => z.d === d) || {}, wk = d => regDt(d + 'T12:00:00Z', { weekday: 'long', day: 'numeric', month: 'long' });
+  const attGo = d => () => { if (routeAllowed('hr-attendance')) { attMode = 'day'; attDate = d; navigateTo('hr-attendance'); } else { attMonth = d.slice(0, 7); navigateTo('my-attendance'); } };
+  const go = sheet ? ['فتح بيان المرتب', () => { payView = r.id; payDraw(); window.scrollTo(0, 0); }] : null;
+  const chain = (t, v, side) => [[t, M(v)], [side === 'in' ? 'إجمالي الاستحقاقات' : 'إجمالي الاستقطاعات', M(side === 'in' ? s.inn : s.out)], ['صافي المرتب', M(s.net)]];
+  const pill = (t, c) => `<span class="pill ${c}">${t}</span>`;
+  const W = {};
+  W.base = { t: 'المرتب الأساسي', v: M(s.base), m: 'الأساسي الشهري قبل أي خصم أو مكافأة.', f: [['الأساسي المتسجّل في «توزيع المرتب»', M(s.base)], dayF], src: 'توزيع المرتب', go,
+    n: s.inc ? `المرتب متوزّع: الإجمالي المتفق عليه ${M(s.base + s.inc)} = الأساسي + حافز الالتزام، وقيمة اليوم في أي خصم بتتحسب على الإجمالي.` : `قيمة اليوم في أي خصم بتتحسب على الأساسي ÷ ${dv}${dv === 26 ? '، من مرتب يناير 2027' : ''}.` };
+  W.inc = { t: 'حافز الالتزام', v: M(s.inc), m: 'جزء من الإجمالي المتفق عليه، بيتصرف مع المرتب طول ما الموظف ملتزم.', f: [['الإجمالي المتفق عليه', M(s.base + s.inc)], ['ناقص الأساسي', M(s.base)]], tot: ['حافز الالتزام', M(s.inc)],
+    n: 'بيسقط عن شهر ترك العمل لو الموظف مالتزمش بمهلة الإخطار (مادة 40 مكرراً).', src: 'توزيع المرتب', go };
+  W.all = W.oal = { t: 'البدلات', v: M(s.oal), f: [['البدلات المتسجّلة في «توزيع المرتب»', M(s.oal)]], src: 'توزيع المرتب', go };
+  const BN = { proc: 'مكافأة الإجراءات', rating: 'مكافأة التقييم الشهري', star: 'مكافأة محاسب الشهر', other: 'مكافآت أخرى' };
+  Object.keys(BN).forEach(k => {
+    const L = bon.filter(b => k === 'other' ? !['proc', 'rating', 'star'].includes(b.k) : b.k === k), lbl = b => esc(b.r || b.n || BN[k]);
+    const sum = R(L.reduce((a, b) => a + (+b.a || 0), 0));
+    W[k] = { t: BN[k], v: M(s[k]), m: 'مكافآت اعتمدها المدير العام وداخلة مرتب الشهر ده.', f: L.slice(0, 5).map(b => [lbl(b), M(b.a)]).concat(L.length > 5 ? [[`و${L.length - 5} كمان، في التفاصيل`, '']] : []),
+      tot: [BN[k], M(s[k])], src: 'المكافآت المعتمدة', go, n: Math.abs(sum - s[k]) > 0.01 ? 'جزء من المبلغ مالوش تفاصيل متسجّلة (مكافآت قديمة)، فبيظهر الإجمالي بس.' : '',
+      det: L.length ? () => ({ t: BN[k], sub, head: ['المكافأة', 'ملاحظات', 'المبلغ'], rows: L.map(b => ({ c: [esc(b.r || BN[k]), esc(b.n || ''), M(b.a)] })), foot: ['الإجمالي', '', M(s[k])], chain: chain(BN[k], s[k], 'in'),
+        open: routeAllowed('hr-bonuses') ? [['فتح المكافآت', () => navigateTo('hr-bonuses')]] : routeAllowed('my-bonuses') ? [['فتح مكافآتي', () => navigateTo('my-bonuses')]] : [] }) : null };
+  });
+  const A = days.filter(z => z.s === 'absent'), nA = +r.absence_days || A.length;
+  W.abs = { t: 'غياب بدون إذن', v: M(s.abs), m: 'الأيام اللي مافيهاش حضور ولا إذن ولا إجازة.', f: [dayF, ['أيام الغياب', pmN(nA)]], tot: [`المبلغ = ${nA} × ${M(day)}`, M(s.abs)], src, go,
+    n: A.some(z => z.b) ? 'اليوم اللي مالوش أي تسجيل حضور بيتحسب غياب. لو الموظف كان موجود، صحّح الحضور واحسب تاني.' : '',
+    det: A.length ? () => ({ t: 'تفاصيل: غياب بدون إذن', sub, chips: [['أيام الغياب', pmN(nA)], ['قيمة اليوم', M(day)], ['الخصم', M(s.abs), 1]], head: ['اليوم', 'السبب', 'المبلغ'],
+      rows: A.map(z => ({ c: [wk(z.d), z.b ? 'مفيش أي تسجيل في اليوم ده' : 'غياب من غير إذن', M(day)], go: attGo(z.d) })), foot: ['الإجمالي', '', M(s.abs)], calc: `قيمة اليوم ${M(day)} = ${s.inc ? 'الإجمالي' : 'الأساسي'} ${M(s.dayb)} ÷ ${dv}.`, chain: chain('غياب بدون إذن', s.abs, 'out') }) : null };
+  const un = +r.leave_days || 0, pre = +T.pre || 0, UL = (x && x.unpaid) || [], lv = Math.max(0, s.leave - pre * day);
+  W.leave = { t: 'إجازة بدون أجر', v: M(lv), m: 'إجازات بإذن فوق رصيد الإجازات، أو قبل ما الرصيد ينزل.', f: [dayF, ['أيام الإجازة بدون أجر', pmN(un)]], tot: [`المبلغ = ${un} × ${M(day)}`, M(lv)], src: 'طلبات الإجازة ورصيد الإجازات', go,
+    det: UL.length ? () => ({ t: 'تفاصيل: إجازة بدون أجر', sub, head: ['اليوم', 'المبلغ'], rows: UL.map(d => ({ c: [wk(d), M(day)], go: attGo(d) })), foot: ['الإجمالي', M(lv)], chain: chain('إجازة بدون أجر', lv, 'out') }) : null };
+  W.pre = { t: 'أيام قبل بدء العمل', v: M(pre * day), m: 'الموظف بدأ الشغل في نص الشهر، فالأيام اللي قبل بدايته بتتخصم.', f: [dayF, ['أيام قبل بدء العمل', pmN(pre)]], tot: [`المبلغ = ${pre} × ${M(day)}`, M(pre * day)], src: 'تاريخ بدء العمل', go,
+    n: dv === 26 ? 'من يناير 2027 بتتعد أيام العمل بس من غير الجمعة.' : '' };
+  // التأخير: مرات السماح والإنذار ببلاش، وبعدها بالدقيقة، والأكتر من 15 دقيقة بجدول الجزاءات
+  const gl = gr.filter(g => g.k === 'g'), gw = gr.filter(g => g.k === 'w'), lm = ev.filter(e => e.g === 'late' && e.k === 'lmin'), lp = ev.filter(e => (e.g === 'late' && e.k !== 'lmin' && e.k !== 'gwarn') || e.g === 'early');
+  const m1 = lm.find(e => +e.x > 0 && +e.m > 0), dm = m1 ? Math.round(m1.m / m1.x) : 0, rate = dm ? day / dm : 0, mins = lm.reduce((a, e) => a + (+e.m || 0), 0), minAmt = R(lm.reduce((a, e) => a + (+e.amt || 0), 0));
+  const kindTxt = e => `${e.g === 'early' ? 'انصراف مبكر' : 'تأخير'}${e.m ? ` ${e.m} د` : ''}`;
+  const lf = [dayF];
+  if (lm.length && dm) lf.push([`قيمة الدقيقة = ${M(day)} ÷ ${dm} دقيقة (يوم الشغل)`, rate.toFixed(3)], [`الدقايق المحسوبة: ${lm.map(e => `${payDay(e.d)} (${e.m} د)`).join(' + ')}`, `${mins} دقيقة`], [`خصم الدقايق = ${mins} × ${rate.toFixed(3)}`, M(minAmt)]);
+  lp.slice(0, 4).forEach(e => lf.push([`${payDay(e.d)}: ${kindTxt(e)}، ${payPen(e.x)}${e.n ? ` (المرة ${e.n})` : ''}`, M(e.amt)]));
+  if (lp.length > 4) lf.push([`و${lp.length - 4} مرات تانية بجدول الجزاءات`, M(R(lp.slice(4).reduce((a, e) => a + (+e.amt || 0), 0)))]);
+  if (+T.lm) lf.push([`${T.lm} دقيقة × ${(+T.lr || 0).toFixed(3)} (قبل يناير 2027 كان بالدقيقة)`, M(R(T.lm * T.lr))]);
+  const freeN = gl.length ? `${gl.length === 1 ? 'مرة سماح' : gl.length === 2 ? 'مرتين سماح' : gl.length + ' مرات سماح'} (${gl.map(g => payDay(g.d)).join('، ')})` : '';
+  const lateRows = () => {
+    const L = gr.map(g => { const e = lm.find(q => q.d === g.d); return { d: g.d, m: g.m, how: g.k === 'g' ? pill(`سماح (المرة ${g.n})`, 'p-done') : g.k === 'w' ? pill('إنذار بعد السماح', 'p-wait') : pill(`بالدقيقة: ${g.m} × ${rate.toFixed(3)}`, 'p-late'), amt: g.k === 'm' && e ? +e.amt || 0 : 0 }; })
+      .concat(lp.map(e => ({ d: e.d, m: e.m, how: pill(`${e.g === 'early' ? 'انصراف مبكر' : 'جزاء'}: ${payPen(e.x)}${e.n ? ` (المرة ${e.n})` : ''}`, 'p-late'), amt: +e.amt || 0 })))
+      .concat(lm.filter(e => !gr.some(g => g.d === e.d)).map(e => ({ d: e.d, m: e.m, how: pill(`بالدقيقة: ${e.m} × ${rate.toFixed(3)}`, 'p-late'), amt: +e.amt || 0 })));
+    return L.sort((a, b) => a.d < b.d ? -1 : 1);
+  };
+  W.late = { t: 'التأخير والانصراف المبكر', v: M(s.late), m: 'التأخير عن ميعاد الحضور، والانصراف قبل الميعاد، بعد مرات السماح.', f: lf, tot: ['الإجمالي', M(s.late)], src, go,
+    n: [freeN || gw.length ? `مش محسوب عليه فلوس: ${[freeN, gw.length ? `${payDay(gw[0].d)} إنذار بعد ما مرات السماح خلصت` : ''].filter(Boolean).join('، و')}. حسب المادة 10 من اللائحة.` : '', ev.some(e => e.cap) ? 'الجزاءات وقفت عند الحد الأقصى: أجر 5 أيام في الشهر.' : ''].filter(Boolean).join(' '),
+    det: gr.length || lp.length || lm.length ? () => { const L = lateRows(); return { t: 'تفاصيل: التأخير والانصراف المبكر', sub,
+      chips: [['مرات التأخير', L.length], ['سماح', gl.length], ['إنذار', gw.length], ['دقايق محسوبة', mins], ['الخصم', M(s.late), 1]],
+      head: ['اليوم', 'وقت الحضور', 'التأخير', 'اتحسب إزاي', 'المبلغ'], rows: L.map(z => ({ c: [wk(z.d), esc(dayOf(z.d).i || '—'), z.m ? `${z.m} د` : '—', z.how, z.amt ? M(z.amt) : '<span class="muted">0.00</span>'], go: attGo(z.d) })),
+      foot: ['الإجمالي', '', mins ? `${mins} د` : '', '', M(s.late)],
+      calc: [dm ? `قيمة الدقيقة ${rate.toFixed(3)} = قيمة اليوم ${M(day)} ÷ ${dm} دقيقة.` : '', 'التأخير أكتر من 15 دقيقة والانصراف المبكر بيتحسبوا بجدول الجزاءات في اللائحة.'].filter(Boolean).join(' '), chain: chain('التأخير والانصراف المبكر', s.late, 'out'),
+      open: [['فتح سجل الحضور للشهر', () => { if (routeAllowed('hr-attendance')) { attMode = 'month'; attMonth = r.month; navigateTo('hr-attendance'); } else { attMonth = r.month; navigateTo('my-attendance'); } }]] }; } : null };
+  const penRows = (g, t) => { const L = ev.filter(e => e.g === g); return L.length ? () => ({ t: 'تفاصيل: ' + t, sub, head: ['اليوم', 'الجزاء', 'ملاحظات', 'المبلغ'], rows: L.map(e => ({ c: [wk(e.d), `${payPen(e.x)}${e.n ? ` (المرة ${e.n})` : ''}`, esc(e.note || ''), M(e.amt)], go: g === 'absent' ? attGo(e.d) : null })), foot: ['الإجمالي', '', '', M(R(L.reduce((a, e) => a + (+e.amt || 0), 0)))], calc: `الجزاء بالأيام × قيمة اليوم ${M(day)}.`, chain: chain(t, L.reduce((a, e) => a + (+e.amt || 0), 0), 'out') }) : null; };
+  const sapA = R(ev.filter(e => e.g === 'sap').reduce((a, e) => a + (+e.amt || 0), 0)), penA = Math.max(0, s.pen - sapA);
+  const penF = g => ev.filter(e => e.g === g).slice(0, 5).map(e => [`${payDay(e.d)}: ${payPen(e.x)}${e.n ? ` (المرة ${e.n})` : ''} × ${M(day)}`, M(e.amt)]);
+  W.pen = { t: 'جزاء الغياب', v: M(penA), m: 'جزاء الغياب من غير إذن حسب جدول الجزاءات، غير خصم اليوم نفسه.', f: [dayF, ...penF('absent')], tot: ['الإجمالي', M(penA)], src: 'جدول الجزاءات في اللائحة', go, det: penRows('absent', 'جزاء الغياب'),
+    n: ev.some(e => e.cap) ? 'الجزاءات وقفت عند الحد الأقصى: أجر 5 أيام في الشهر.' : '' };
+  W.sap = { t: 'خصم عدم متابعة الساب', v: M(sapA), m: 'ملف مستمر ماتعلّمش في متابعة الساب قبل الميعاد.', f: [dayF, ...penF('sap')], tot: ['الإجمالي', M(sapA)], src: 'متابعة منظومة الساب', go, det: penRows('sap', 'خصم عدم متابعة الساب') };
+  W.sus = { t: 'أيام الإيقاف', v: M(s.sus), f: [dayF, ['أيام الإيقاف', pmN(+r.sus_days || 0)]], tot: [`المبلغ = ${+r.sus_days || 0} × ${M(day)}`, M(s.sus)], src: 'إيقاف الموظف', go };
+  W.misc = { t: 'سلف وخصومات أخرى', v: M(s.misc), m: 'سلف أو خصومات اتكتبت بالإيد في المرتب.', f: [['إجمالي الخصومات الأخرى المتسجّلة', M(+r.other_deductions || 0)], ['ناقص الإجازة والتأخير والجزاءات والإيقاف', M(R((+r.other_deductions || 0) - s.misc))]], tot: ['السلف والخصومات الأخرى', M(s.misc)], src: 'بيانات المرتب', go, n: r.notes ? 'ملاحظات المرتب: ' + esc(r.notes) : '' };
+  const parts = (L, side) => L.filter(([, v]) => Math.abs(v) >= 0.005).map(([t, v]) => [t, M(v)]);
+  const INN = [['المرتب الأساسي', s.base], [r.pay_split ? 'حافز الالتزام' : 'البدلات', s.all], ['مكافأة الإجراءات', s.proc], ['مكافأة التقييم الشهري', s.rating], ['مكافأة محاسب الشهر', s.star], ['مكافآت أخرى', s.other]];
+  const OUT = [['غياب بدون إذن', s.abs], ['أيام قبل بدء العمل', pre * day], ['إجازة بدون أجر', lv], ['التأخير والانصراف المبكر', s.late], ['جزاء الغياب', penA], ['خصم عدم متابعة الساب', sapA], ['أيام الإيقاف', s.sus], ['سلف وخصومات أخرى', s.misc]];
+  W.inn = { t: 'إجمالي الاستحقاقات', v: M(s.inn), f: parts(INN), tot: ['الإجمالي', M(s.inn)], go };
+  W.out = { t: 'إجمالي الاستقطاعات', v: M(s.out), f: parts(OUT), tot: ['الإجمالي', M(s.out)], go, m: parts(OUT).length ? '' : 'مفيش استقطاعات في الشهر ده.' };
+  const diff = R(s.inn - s.out - s.net);
+  W.net = { t: 'صافي المرتب', v: M(s.net), m: 'اللي بيتحوّل للموظف.', f: [['إجمالي الاستحقاقات', M(s.inn)], ['ناقص إجمالي الاستقطاعات', M(s.out)]], tot: ['صافي المرتب', M(s.net)], go,
+    n: Math.abs(diff) > 0.01 ? `الصافي المتسجّل مختلف عن الحساب بـ ${M(diff)}. لو لسه مسودة، دوس إعادة الاحتساب.` : '' };
+  // أعمدة كشف الشهر المجمّعة
+  const V = { rating: s.rating, star: s.star, oal: s.oal, other: s.other, abs: s.abs, pre: pre * day, leave: lv, late: s.late, pen: penA, sap: sapA, misc: s.misc, sus: s.sus };
+  const combo = (t, keys) => { const L = keys.filter(k => Math.abs(V[k] || 0) >= 0.005); return L.length === 1 ? W[L[0]] : { t, v: M(keys.reduce((a, k) => a + (V[k] || 0), 0)), f: L.map(k => [W[k].t, M(V[k])]), go }; };
+  W.rt = combo('مكافأة التقييم', ['rating', 'star']); W.ot = combo('أخرى', ['oal', 'other']); W.ab = combo('الغياب', ['abs', 'pre', 'leave']);
+  W.lt = combo('التأخير والجزاءات', ['late', 'pen', 'sap']); W.ms = combo('سلف وأخرى', ['misc', 'sus']);
+  return W;
+}
+/* ═══════════════════ شرح الصفحات، جولة أول دخول، ودليل الاستخدام (sql/help.sql) ═══════════════════ */
+// الشرح الأصلي هنا في الكود. المدير العام يقدر يعدّل أي شرح من الشاشة، والتعديل بيتحفظ في help_texts ويغلب على الأصلي.
+// how: [[السؤال، [الخطوات]، نص الزرار اللي «ورّيني» بيشاور عليه]]. أي كلام بين «» بيتلوّن في الشرح.
+const HELP = {
+  'my-attendance': { t: 'الحضور والانصراف', r: 'staff', what: 'هنا بتسجّل حضورك وانصرافك كل يوم. البرنامج بيفضل مقفول لحد ما تسجّل حضورك، والتأخير بيتحسب من ميعاد الحضور.', how: [
+    ['أسجّل حضوري وأنا في المكتب', ['أول ما توصل المكتب دوس «🏢 حضور مكتب».', 'الوقت بيتسجّل من السيرفر، مش من ساعة جهازك.', 'بعدها البرنامج بيفتح وتقدر تشتغل.'], 'حضور مكتب'],
+    ['رايح مأمورية قبل المكتب', ['دوس «🚗 حضور مأمورية».', 'اكتب مكان الجهة ودوس «✓ حفظ الجهة».', 'لما توصل المكتب دوس «تسجيل حضور المكتب».'], 'حضور مأمورية'],
+    ['أسجّل انصرافي', ['قبل ما تمشي دوس «تسجيل انصراف».', 'الانصراف مابيتعدّلش بعد تسجيله، فاتأكد إنك سجّلت شغل اليوم الأول.'], 'تسجيل انصراف'],
+    ['هتأخر أو مش جاي النهارده', ['قبل ما تسجّل حضور، دوس «دخول لعمل إذن» في صفحة الحضور.', 'اختار نوع الإذن واكتب الساعة أو اليوم والسبب، ودوس «إرسال الطلب».', 'رد المدير العام بيظهرلك في «طلب إذن».'], 'دخول لعمل إذن'],
+    ['يعني إيه «سماح التأخير»؟', ['التأخير لحد 15 دقيقة مسموح 3 مرات في الشهر من غير خصم.', 'بعد ما المرات دي تخلص، أول مرة إنذار، وبعدها بيتخصم أجر دقايق التأخير.', 'التأخير أكتر من 15 دقيقة بيتحسب بجدول الجزاءات في اللائحة (مادة 10).']]] },
+  'my-tasks': { t: 'مهامي', r: 'staff', what: 'هنا كل المهام اللي عليك. كل مهمة ليها مراحل بتسجّلها أول ما تخلّصها، ولما المهمة تخلص بتبعتها للمراجع.', how: [
+    ['أسجّل إني خلّصت مرحلة', ['في سطر المهمة دوس «📋 المراحل».', 'تحت «＋ إضافة مرحلة جديدة» اكتب الإجراء اللي عملته، والمستندات، وأي مصروف أو رسوم دفعتها.', 'دوس «＋ إضافة للجدول»، وبعدها «💾 حفظ مراحل الإجراء».', 'المصروفات والرسوم بتنزل في عهدتك لوحدها.'], 'المراحل'],
+    ['خلّصت المهمة، أبعتها للمراجعة إزاي؟', ['دوس «إنهاء» في سطر المهمة.', 'المهمة بتروح للمراجع وحالتها بتبقى «بانتظار المراجعة».', 'لو المراجع وافق، بتروح للمدير العام للاعتماد النهائي.'], 'إنهاء'],
+    ['المراجع رجّعلي المهمة', ['المهمة بترجع عندك ومعاها ملاحظة المراجع تحت اسمها.', 'صلّح اللي في الملاحظة وسجّل المرحلة، وبعدها دوس «إنهاء» تاني.']],
+    ['يعني إيه «متأخرة»؟', ['ميعاد التسليم عدّى والمهمة لسه مش مكتملة.', 'كمّل المرحلة الجاية، ولو محتاج وقت أكتر كلّم المراجع أو المدير العام.']],
+    ['خطوات الإجراء نفسه', ['خطوات كل إجراء ضريبي ومستنداته موجودة في «دليل الإجراءات».']]] },
+  'my-today': { t: 'متابعة اليوم', r: 'staff', same: 'my-tasks', what: 'المهام اللي ميعادها النهارده والمتأخرة، عشان تبدأ بيها. باقي الشرح زي «مهامي».' },
+  'my-daily': { t: 'أعمالي اليومية', r: 'staff', what: 'هنا بتسجّل أي شغل عملته برا المهام المفتوحة، زي مكالمة مع ممول أو مشوار أو متابعة، عشان يتحسب في ساعات شغلك.', how: [
+    ['أسجّل عمل', ['اختار التاريخ ونوع العمل، والممول لو فيه.', 'اكتب من الساعة لحد الساعة وتفاصيل بسيطة.', 'دوس «تسجيل».'], 'تسجيل'],
+    ['ليه لازم أسجّل؟', ['كل ساعة شغل لازم يبان فيها حاجة: مرحلة في مهمة، أو عمل يومي، أو شغل على البوابة.', 'الساعة اللي مفيهاش أي حاجة بتظهر للمدير العام في ملخص كل ساعة.']]] },
+  'my-perm': { t: 'طلب إذن', r: 'staff', what: 'هنا بتطلب إذن تأخير أو انصراف مبكر أو غياب، وبتشوف رد المدير العام ورصيدك.', how: [
+    ['أطلب إذن', ['اختار نوع الإذن.', 'اكتب اليوم والساعة (أو «لحد يوم» لو الغياب أكتر من يوم) والسبب.', 'دوس «إرسال الطلب»، وهتلاقيه تحت في «طلباتي» لحد ما المدير العام يرد.'], 'إرسال الطلب'],
+    ['التأخير بإذن بيتخصم؟', ['التأخير اللي ليه إذن متوافق عليه مابيتحسبش تأخير لحد الساعة اللي في الإذن.', 'عدد أذون التأخير والانصراف في الشهر محدود، والرصيد ظاهر في الصفحة.']]] },
+  'my-payroll': { t: 'مرتبي', r: 'staff', what: 'هنا بيان مرتبك بعد ما المدير العام يعتمده: الاستحقاقات والاستقطاعات والصافي.', how: [
+    ['أعرف الرقم ده جاي منين', ['أي رقم عليه خط منقط، قف عليه بالماوس أو دوس عليه في الموبايل.', 'هيظهرلك الحساب بالأرقام ومصدره.', 'دوس «عرض التفاصيل» عشان تشوف الأيام أو الحركات اللي طلع منها.']],
+    ['اطّلعت على البيان، أعمل إيه؟', ['راجع البيان ودوس «تم الاطلاع».', 'لو عندك سؤال دوس «عندي استفسار» واكتبه، والرد بيوصلك في الرسائل.', 'لما المرتب يوصلك دوس «تم الاستلام».'], 'تم الاطلاع']] },
+  'my-custody': { t: 'عهدتي', r: 'staff', what: 'رصيد العهدة اللي معاك: اللي استلمته من المكتب، واللي صرفته على الإجراءات، والباقي.', how: [
+    ['المصروف بيتسجّل إزاي؟', ['المصروفات والرسوم اللي بتكتبها في مراحل المهمة بتنزل هنا لوحدها.', 'الصرف اللي مش على مهمة بيتسجّل من «أذون الصرف».']],
+    ['الرصيد بالسالب', ['يعني صرفت أكتر من العهدة اللي معاك. كلّم المدير العام عشان إيداع عهدة.']]] },
+  'taxpayer-card': { t: 'وثيقة بيانات الممول', r: 'staff', what: 'هنا بيانات كل ممول مسؤول عنه: البيانات الأساسية والمستندات وتواريخها. كل ما البيانات تكمل، الشغل بيبقى أسهل وأدق.', how: [
+    ['أكمّل بيانات ناقصة', ['اختار الممول.', 'الخانات الناقصة جنبها زرار «استكمال».', 'اكتب البيان واحفظ.'], 'استكمال']] },
+  'sap-check': { t: 'متابعة منظومة الساب', r: 'staff', what: 'هنا الملفات المستمرة اللي لازم تتابعها على منظومة الساب في أيام المتابعة.', how: [
+    ['أتابع ملفاتي', ['في يوم المتابعة علّم على كل ملف من ملفاتك قبل الميعاد.', 'الميعاد: السبت الساعة 1 الضهر، والتلات الساعة 4 العصر.', 'بعد الميعاد مش هتقدر تعلّم، والملف ممكن يتحوّل لزميل.']],
+    ['خصم عدم المتابعة', ['الملف المستمر اللي ماتعلّمش عليه قبل الميعاد بيتحسب عليه خصم حسب اللائحة.', 'تقدر تكتب ردك في نفس الصفحة، والمدير العام بيقرر يأكد الخصم أو يعفيك.']]] },
+  'messages': { t: 'الرسائل', r: 'staff', what: 'رسائل بينك وبين زمايلك والمدير العام جوه البرنامج.', how: [
+    ['أبعت رسالة', ['اختار الشخص من القايمة.', 'اكتب رسالتك وابعتها.', 'لو الكلام عن مهمة، ابعت الرسالة من زرار الرسائل اللي جنب المهمة عشان تتربط بيها.']]] },
+  'task-review': { t: 'المراجعة والاعتماد', r: 'rev', what: 'هنا المهام اللي المحاسبين خلّصوها ومستنية مراجعتك.', how: [
+    ['أراجع مهمة', ['افتح المهمة وشوف المراحل والمستندات.', 'لو تمام دوس «✓ اعتماد ورفع للمدير العام».', 'لو فيها حاجة ناقصة دوس «↩ إرجاع للمحاسب» واكتب الملاحظة بوضوح.']],
+    ['الاعتماد النهائي (المدير العام)', ['بعد المراجع، المهمة بتوصل للمدير العام.', 'بيقيّم الجودة ويدوس «✓ اعتماد نهائي»، أو يرجّعها للمحاسب.']]] },
+  'hr-payroll': { t: 'المرتبات', r: 'gm', what: 'كشف الشهر وبيان كل موظف، والاحتساب والاعتماد والتحويل.', how: [
+    ['أعرف أي رقم جاي منين', ['أي رقم عليه خط منقط في الكشف أو البيان، قف عليه بالماوس.', 'الكارت بيوري الحساب بالأرقام، وإيه اللي اتساب وليه (زي مرات السماح).', '«عرض التفاصيل» بيفتح الأيام أو الحركات، وكل سطر بيفتح مصدره.']],
+    ['أحسب وأعتمد المرتبات', ['اكتب المرتبات في «توزيع المرتب».', 'دوس «احتساب المرتبات»، أو «إعادة الاحتساب» بعد أي تعديل في الحضور أو الإجازات.', 'افتح «تفاصيل» أي موظف وقرر في الجزاءات المستنية.', 'اعتمد، وبعد اطلاع الموظف حوّل المرتب.']]] }
+};
+const HELP_ROLE = { staff: 'للمحاسب', rev: 'للمراجع', gm: 'للمدير العام' };
+const TOUR = [
+  { v: 'my-attendance', t: 'أول حاجة كل يوم: سجّل حضورك', p: 'أول ما توصل المكتب دوس «حضور مكتب». لو رايح مأمورية الأول دوس «حضور مأمورية» واكتب مكان الجهة. البرنامج بيفضل مقفول لحد ما تسجّل.', find: 'حضور مكتب' },
+  { v: 'my-tasks', t: 'مهامي: كل الشغل اللي عليك', p: 'هنا المهام المسندة ليك، وميعاد تسليم كل واحدة. المتأخرة مكتوب جنبها «متأخرة».' },
+  { v: 'my-tasks', t: 'سجّل كل مرحلة أول ما تخلّصها', p: 'دوس «📋 المراحل» في سطر المهمة واكتب اللي عملته. المصروفات والرسوم اللي تكتبها بتنزل في عهدتك لوحدها.', find: 'المراحل' },
+  { v: 'my-tasks', t: 'خلّصت المهمة؟ دوس «إنهاء»', p: 'المهمة بتروح للمراجع. لو رجّعها، هتلاقي ملاحظته تحت اسم المهمة.', find: 'إنهاء' },
+  { v: 'my-daily', t: 'أعمالي اليومية', p: 'أي شغل برا المهام، زي مكالمة أو مشوار أو متابعة، سجّله هنا بالساعة، عشان كل ساعة شغل يبان فيها حاجة.', find: 'تسجيل' },
+  { v: 'my-perm', t: 'محتاج إذن؟', p: 'هتتأخر أو تمشي بدري أو تغيب؟ اطلب الإذن من هنا قبلها، والمدير العام بيرد عليك.', find: 'إرسال الطلب' },
+  { v: 'my-payroll', t: 'مرتبك وكل رقم فيه', p: 'بعد ما المدير العام يعتمد المرتب، البيان بيظهر هنا. أي رقم عليه خط منقط، قف عليه أو دوس عليه يقولك جاي منين. وفي أي صفحة فيه زرار «شرح الصفحة» فوق.' }
+];
+let helpS = null, helpReady = null, tourI = -1, tourL = [];
+const helpKey = () => currentView === 'hr' ? hrTab : currentView;
+function helpGet(k) {
+  const d = HELP[k], o = helpS && helpS.texts && helpS.texts[k]; if (!d && !o) return null;
+  const base = d && d.same ? { ...HELP[d.same], ...d, how: HELP[d.same].how } : d || {};
+  return o ? { ...base, t: o.t || base.t, what: o.what !== undefined ? o.what : base.what, how: Array.isArray(o.how) ? o.how.map(q => { const old = (base.how || []).find(b => b[0] === q[0]); return [q[0], q[1] || [], old && old[2]]; }) : base.how, by: o.by, at: o.at, edited: true } : base;
+}
+async function helpLoad() {
+  try { const { data, error } = await db.rpc('help_state'); helpS = !error && data && typeof data === 'object' ? data : null; } catch (e) { helpS = null; }
+  helpReady = !!helpS; helpSync();
+}
+function helpSync() {
+  const b = document.getElementById('helpBtn'); if (!b) return;
+  b.hidden = !currentUser || susFull() || !helpGet(helpKey());
+}
+const helpMk = s => esc(s).replace(/«([^»]+)»/g, '<span class="hp-mk">«$1»</span>');
+function helpFind(txt) {
+  if (!txt) return null; const main = document.getElementById('mainContent'); if (!main) return null;
+  return [...main.querySelectorAll('button, a, label, .btn-stages')].find(e => e.offsetParent !== null && (e.textContent || '').replace(/\s+/g, ' ').includes(txt)) || null;
+}
+function helpShow(txt) {
+  const el = helpFind(txt); sxClose();
+  if (!el) return showToast('الزرار ده مش ظاهر في الصفحة دلوقتي');
+  el.scrollIntoView({ block: 'center', behavior: 'smooth' }); el.classList.add('hp-hl'); setTimeout(() => el.classList.remove('hp-hl'), 4000);
+}
+function helpHowHtml(h, live) {
+  return (h.how || []).map(([q, steps, find], i) => `<details class="hp-q"${i ? '' : ' open'}><summary>${esc(q)}</summary><ol>${(steps || []).map(s => `<li>${helpMk(s)}</li>`).join('')}</ol>${live && find ? `<button type="button" class="btn-ghost btn-sm hp-show" data-find="${esc(find)}">ورّيني على الشاشة ←</button>` : ''}</details>`).join('');
+}
+function helpOpen(k = helpKey()) {
+  const h = helpGet(k); if (!h) return; sxHide(); sxClose();
+  const bg = document.createElement('div'); bg.id = 'sxBg'; bg.className = 'sx-bg'; bg.onclick = sxClose;
+  const dr = document.createElement('div'); dr.id = 'sxDr'; dr.className = 'sx-dr hp-dr'; dr.setAttribute('role', 'dialog'); dr.setAttribute('aria-modal', 'true'); dr.setAttribute('aria-label', 'شرح ' + h.t);
+  const gm = isGM() && helpReady;
+  dr.innerHTML = `<header><div><h3>إزاي أستخدم «${esc(h.t)}»</h3><p>شرح ${HELP_ROLE[h.r] || ''}${h.edited && h.at ? ` · آخر تعديل ${esc(h.by || '')} ${esc(cairoTime(h.at))}` : ''}</p></div><button type="button" class="sx-x" aria-label="إغلاق" onclick="sxClose()">✕</button></header>
+    <div class="sx-bd">${h.what ? `<div class="hp-what">${helpMk(h.what)}</div>` : ''}${(h.how || []).length ? `<h4>أعمل إيه؟</h4>${helpHowHtml(h, k === helpKey())}` : ''}
+      ${k === 'my-tasks' || k === 'my-today' ? (routeAllowed('guides') ? '<p class="muted" style="margin-top:12px">خطوات الإجراء الضريبي نفسه في <button type="button" class="sx-op" onclick="sxClose();navigateTo(\'guides\')">دليل الإجراءات</button>.</p>' : '') : ''}</div>
+    <footer><button type="button" class="btn-ghost btn-sm" onclick="sxClose();navigateTo('help')">📘 دليل الاستخدام كامل</button><button type="button" class="btn-ghost btn-sm" data-pr>🖨 طباعة</button>${gm ? `<button type="button" class="btn-gold btn-sm" onclick="helpEdit('${esc(k)}')">✏️ تعديل الشرح</button>${h.edited ? `<button type="button" class="btn-ghost btn-sm" onclick="helpReset('${esc(k)}')">↺ الشرح الأصلي</button>` : ''}` : ''}<small>الشرح بيتكتب بلغة بسيطة عشان أي محاسب جديد يفهم</small></footer>`;
+  document.body.append(bg, dr);
+  dr.querySelectorAll('[data-find]').forEach(b => b.onclick = () => helpShow(b.dataset.find));
+  dr.querySelector('[data-pr]').onclick = () => printFinancial('شرح ' + h.t, helpPrintOne(h));
+  dr.querySelector('.sx-x').focus();
+}
+const helpPrintOne = h => `<h2>${esc(h.t)}</h2>${h.what ? `<p>${esc(h.what)}</p>` : ''}${(h.how || []).map(([q, st]) => `<h3>${esc(q)}</h3><ol>${(st || []).map(s => `<li>${esc(s)}</li>`).join('')}</ol>`).join('')}`;
+function helpEdit(k) {
+  const h = helpGet(k); if (!h || !isGM()) return;
+  const how = (h.how || []).map(([q, st]) => `# ${q}\n${(st || []).map(s => '- ' + s).join('\n')}`).join('\n\n');
+  openVModal('helpEditM', `✏️ تعديل شرح «${esc(h.t)}»`, `<div class="form-group"><label for="hpT">اسم الصفحة في الشرح</label><input id="hpT" value="${esc(h.t)}" maxlength="80"></div>
+    <div class="form-group"><label for="hpW">الصفحة دي بتعمل إيه (سطرين)</label><textarea id="hpW" rows="3" maxlength="600">${esc(h.what || '')}</textarea></div>
+    <div class="form-group"><label for="hpH">الشغل المتكرر: كل سؤال في سطر أوله #، وتحته الخطوات كل خطوة في سطر أوله -</label><textarea id="hpH" rows="12" maxlength="6000" style="direction:rtl">${esc(how)}</textarea></div>
+    <p class="muted">الكلام اللي بين «» بيتلوّن عند الموظف، استخدمه لأسماء الزراير.</p>
+    <div class="actions"><button class="btn-primary" onclick="helpSave('${esc(k)}', this)">حفظ الشرح</button></div>`, 640);
+}
+function helpParse(txt) {
+  const out = []; String(txt || '').split('\n').map(l => l.trim()).filter(Boolean).forEach(l => {
+    if (l.startsWith('#')) out.push([l.replace(/^#+\s*/, '').slice(0, 160), []]);
+    else { if (!out.length) out.push(['خطوات', []]); out[out.length - 1][1].push(l.replace(/^[-•*\d.)\s]+/, '').slice(0, 400)); }
+  });
+  return out.filter(q => q[0]);
+}
+async function helpSave(k, btn) {
+  const g = id => (document.getElementById(id) || {}).value || '', body = { t: g('hpT').trim(), what: g('hpW').trim(), how: helpParse(g('hpH')) };
+  if (!body.t) return showToast('اكتب اسم الصفحة');
+  btn.disabled = true; const { error } = await db.rpc('help_save', { p_key: k, p_body: body }); btn.disabled = false;
+  if (error) return showToast(sqlMissing(error) ? 'شغّل ملف help.sql الأول من «حالة النظام» في الإعدادات' : 'خطأ: ' + error.message);
+  document.getElementById('helpEditM')?.remove(); showToast('اتحفظ الشرح ✓'); await helpLoad(); helpOpen(k);
+}
+async function helpReset(k) {
+  if (!confirm('ترجّع الشرح الأصلي وتمسح تعديلك؟')) return;
+  const { error } = await db.rpc('help_save', { p_key: k, p_body: null });
+  if (error) return showToast('خطأ: ' + error.message);
+  showToast('رجع الشرح الأصلي ✓'); await helpLoad(); helpOpen(k);
+}
+/* ── صفحة «دليل الاستخدام» ── */
+let helpQ = '';
+function helpKeys() {
+  const rev = !!hasReview && (isGM() || tasks.some(isReviewer) || pcan('tasks-all'));
+  return Object.keys(HELP).filter(k => HELP[k].r === 'staff' || (HELP[k].r === 'rev' && rev) || (HELP[k].r === 'gm' && isGM()));
+}
+function helpListHtml() {
+  const q = helpQ.trim(), hit = h => !q || [h.t, h.what, ...(h.how || []).flatMap(([a, b]) => [a, ...(b || [])])].join(' ').includes(q);
+  const groups = ['staff', 'rev', 'gm'].map(r => [r, helpKeys().filter(k => HELP[k].r === r).map(k => [k, helpGet(k)]).filter(([, h]) => hit(h))]).filter(([, L]) => L.length);
+  return groups.length ? groups.map(([r, L]) => `<div class="hp-sec"><h3>${HELP_ROLE[r]}</h3>${L.map(([k, h]) => `<details class="hp-ent"${q ? ' open' : ''}><summary>${esc(h.t)}<small>${esc((h.what || '').slice(0, 70))}${(h.what || '').length > 70 ? '…' : ''}</small></summary><div>${h.what ? `<div class="hp-what">${helpMk(h.what)}</div>` : ''}${helpHowHtml(h, false)}${routeAllowed(k) ? `<button type="button" class="btn-primary btn-sm" style="margin-top:6px" onclick="navigateTo('${esc(k)}')">فتح الصفحة</button>` : ''}</div></details>`).join('')}</div>`).join('')
+    : '<div class="empty">مفيش شرح فيه الكلمة دي. جرّب كلمة تانية.</div>';
+}
+function renderHelpPage(el) {
+  el.innerHTML = `<div class="section-title"><span class="accent">❓</span> دليل الاستخدام
+      <span style="margin-inline-start:auto"></span><button class="btn-gold btn-sm" onclick="tourStart(true)">▶ الجولة التعريفية</button><button class="btn-primary btn-sm" onclick="helpPrintAll()">🖨 طباعة الدليل</button></div>
+    <div class="panel"><p class="muted" style="margin-bottom:10px">شرح كل صفحة بتستخدمها، بخطوات بسيطة. وفي أي صفحة تقدر تدوس «شرح الصفحة» فوق، وأي رقم عليه خط منقط بيقولك جاي منين.</p>
+      <input type="search" id="hpQ" placeholder="دوّر: حضور، مرحلة، إذن، مرتب…" value="${esc(helpQ)}" oninput="helpQ=this.value;document.getElementById('hpList').innerHTML=helpListHtml()" aria-label="دوّر في الشرح">
+      <div id="hpList" class="hp-list">${helpListHtml()}</div></div>
+    ${isGM() ? '<div class="panel" style="margin-top:14px"><h2><span class="icon">🧭</span> مين خلّص الجولة التعريفية</h2><div id="hpTour"><p class="muted">جاري التحميل… <span class="spinner"></span></p></div></div>' : ''}`;
+  if (isGM()) helpTourList();
+}
+function helpPrintAll() { printFinancial('دليل الاستخدام', helpKeys().map(k => helpPrintOne(helpGet(k))).join('<hr>')); }
+async function helpTourList() {
+  const box = document.getElementById('hpTour'); if (!box) return;
+  const { data, error } = await db.rpc('help_tour_list'); if (!document.getElementById('hpTour')) return;
+  if (error || !Array.isArray(data)) { box.innerHTML = `<p class="muted">عشان تشوف مين خلّص الجولة، شغّل ملف <b>help.sql</b> مرة واحدة.</p><div class="actions" style="margin-top:8px"><button class="btn-gold" onclick="copySqlFile('help.sql')">📋 نسخ كود help.sql</button></div>`; return; }
+  const st = { done: ['خلّصها', 'p-done'], skip: ['اتخطّاها', 'p-wait'], start: ['بدأها ومكمّلهاش', 'p-work'] };
+  box.innerHTML = data.length ? `<div class="tablewrap"><table><thead><tr><th>الموظف</th><th>الحالة</th><th>إمتى</th></tr></thead><tbody>${data.map(u => { const s = st[u.state] || ['لسه ماشافهاش', 'p-late']; return `<tr><td>${esc(u.name || '')}</td><td><span class="pill ${s[1]}">${s[0]}</span></td><td>${esc(cairoTime(u.at) || '—')}</td></tr>`; }).join('')}</tbody></table></div>` : '<p class="muted">مفيش موظفين.</p>';
+}
+/* ── جولة أول دخول: 7 خطوات بتشاور على الحاجات اللي المحاسب بيستخدمها كل يوم ── */
+const tourSeen = () => { const k = 'haa_tour_' + (currentUser && currentUser.id); return localStorage.getItem(k) || (helpS && helpS.tour && helpS.tour.state !== 'start' ? helpS.tour.state : ''); };
+function helpTourAuto() {
+  if (!helpReady || !currentUser || isGM() || (typeof isActing === 'function' && isActing()) || attLocked() || regLocked() || susFull() || tourI >= 0) return;
+  if (tourSeen() || sessionStorage.getItem('haa_tour_auto')) return;
+  sessionStorage.setItem('haa_tour_auto', '1'); tourStart(false);
+}
+function tourStart(manual) {
+  tourL = TOUR.filter(s => routeAllowed(s.v)); if (!tourL.length) return showToast('مفيش صفحات للجولة في صلاحياتك');
+  tourI = 0; tourMark('start'); tourGo(manual);
+}
+function tourMark(st) {
+  if (!currentUser) return; if (st !== 'start') localStorage.setItem('haa_tour_' + currentUser.id, st);
+  if (helpReady) db.rpc('help_tour_mark', { p_state: st }).then(() => {}, () => {});
+}
+function tourClear() { document.querySelectorAll('.hp-tour,.hp-dim,.hp-hole').forEach(e => e.remove()); window.removeEventListener('resize', tourPlace); window.removeEventListener('scroll', tourPlace, true); }
+function tourEnd(st) { tourClear(); tourI = -1; tourMark(st); if (st === 'done') showToast('خلصت الجولة ✓ وفي أي وقت تلاقيها في «دليل الاستخدام»'); }
+async function tourGo() {
+  tourClear(); const s = tourL[tourI]; if (!s) return tourEnd('done');
+  if (currentView !== s.v && !(currentView === 'hr' && hrTab === s.v)) { await Promise.resolve(navigateTo(s.v)); await new Promise(r => setTimeout(r, 450)); }
+  if (tourI < 0) return;
+  const box = document.createElement('div'); box.className = 'hp-tour'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-label', s.t);
+  box.innerHTML = `<div class="n">خطوة ${tourI + 1} من ${tourL.length}</div><h3>${esc(s.t)}</h3><p>${helpMk(s.p)}</p><div class="hp-dots">${tourL.map((_, i) => `<i class="${i === tourI ? 'on' : ''}"></i>`).join('')}</div>
+    <div class="bb"><button type="button" class="btn-primary btn-sm" data-nx>${tourI === tourL.length - 1 ? 'خلصت ✓' : 'التالي ←'}</button>${tourI ? '<button type="button" class="btn-ghost btn-sm" data-pv>رجوع</button>' : ''}<button type="button" class="sk" data-sk>تخطّي الجولة، هرجعلها بعدين</button></div>`;
+  document.body.appendChild(box);
+  box.querySelector('[data-nx]').onclick = () => { tourI++; if (tourI >= tourL.length) tourEnd('done'); else tourGo(); };
+  box.querySelector('[data-pv]')?.addEventListener('click', () => { tourI--; tourGo(); });
+  box.querySelector('[data-sk]').onclick = () => tourEnd('skip');
+  const el = helpFind(s.find); if (el) el.scrollIntoView({ block: 'center' });
+  tourPlace(); window.addEventListener('resize', tourPlace); window.addEventListener('scroll', tourPlace, true);
+  box.querySelector('[data-nx]').focus();
+}
+function tourPlace() {
+  const s = tourL[tourI], box = document.querySelector('.hp-tour'); if (!s || !box) return;
+  document.querySelectorAll('.hp-dim,.hp-hole').forEach(e => e.remove());
+  const el = helpFind(s.find), W = box.offsetWidth, H = box.offsetHeight;
+  if (!el) { const d = document.createElement('div'); d.className = 'hp-dim'; document.body.appendChild(d); box.style.top = Math.max(70, innerHeight / 2 - H / 2) + 'px'; box.style.left = Math.max(12, innerWidth / 2 - W / 2) + 'px'; return; }
+  const r = el.getBoundingClientRect(), hole = document.createElement('div'); hole.className = 'hp-hole';
+  Object.assign(hole.style, { position: 'fixed', zIndex: 430, top: r.top - 6 + 'px', left: r.left - 6 + 'px', width: r.width + 12 + 'px', height: r.height + 12 + 'px', borderRadius: '12px', border: '3px solid var(--second)', boxShadow: '0 0 0 9999px rgba(15,27,51,.5)', pointerEvents: 'none' });
+  document.body.appendChild(hole);
+  let top = r.bottom + 14; if (top + H > innerHeight - 10) top = Math.max(10, r.top - H - 14);
+  box.style.top = top + 'px'; box.style.left = Math.min(Math.max(12, r.left + r.width / 2 - W / 2), innerWidth - W - 12) + 'px';
+}
+/* ── سجل تغييرات البيانات اللي مش مالية (sql/field-history.sql): للمدير العام بس ── */
+const FIELD_AR = { assignee: 'المحاسب', reviewer: 'المراجع', due_date: 'ميعاد التسليم', status: 'الحالة', priority: 'الأولوية', client: 'الممول', client_name: 'الممول', title: 'الإجراء', category: 'الخدمة', notes: 'ملاحظات',
+  check_in: 'وقت الحضور', check_out: 'وقت الانصراف', office_in: 'حضور المكتب', mission_entity: 'مكان الجهة', accountant: 'المحاسب المسؤول', central_account: 'الحساب المركزي', name: 'الاسم', phone: 'الموبايل', email: 'الإيميل',
+  file_status: 'حالة الملف', legal_entity: 'الكيان القانوني', approved_name: 'الاسم المعتمد', base: 'الأساسي', agreed: 'الإجمالي المتفق عليه', allowances: 'البدلات', hire_date: 'تاريخ بدء العمل', role: 'الدور', is_gm: 'مدير عام', perms: 'الصلاحيات', quality: 'الجودة', work_date: 'اليوم' };
+async function showFieldLog() {
+  const box = document.getElementById('trashBox'); if (!box) return;
+  trashMode = 'fields'; box.innerHTML = '<p class="muted">جاري التحميل... <span class="spinner"></span></p>';
+  const { data, error } = await db.from('field_log').select('*').order('at', { ascending: false }).limit(200);
+  if (error) { box.innerHTML = sqlMissing(error) ? `<p>لازم تشغّل ملف <b>field-history.sql</b> مرة واحدة الأول. التسجيل بيبدأ من يوم التشغيل.</p><div class="actions" style="margin-top:8px"><button class="btn-gold" onclick="copySqlFile('field-history.sql')">📋 نسخ كود field-history.sql</button></div>` : `<p style="color:var(--red)">تعذّر الفتح: ${esc(error.message)}</p>`; return; }
+  const rows = data || [], show = v => v === null || v === undefined || v === '' ? '—' : typeof v === 'object' ? JSON.stringify(v).slice(0, 80) : String(v).slice(0, 80);
+  const ch = r => r.op === 'INSERT' ? 'اتسجّل جديد' : r.op === 'DELETE' ? 'اتمسح (نسخته في السلة)' : Object.entries(r.changes || {}).slice(0, 6).map(([k, v]) => `<div><b>${esc(FIELD_AR[k] || k)}</b>: ${esc(show(v.old))} ← ${esc(show(v.new))}</div>`).join('');
+  box.innerHTML = rows.length ? `<div class="tablewrap"><table><thead><tr><th>المكان</th><th>الكود</th><th>اللي اتغيّر</th><th>بواسطة</th><th>إمتى</th></tr></thead><tbody>
+    ${rows.map(r => `<tr><td>${esc(tblAr(r.tbl))}</td><td style="direction:ltr">${esc(r.row_id || '')}</td><td style="text-align:right;font-size:12px">${ch(r)}</td><td>${esc(r.by_name || '')}</td><td style="direction:ltr">${esc(cairoTime(r.at))}</td></tr>`).join('')}
+    </tbody></table></div>` : '<p class="muted">لسه مفيش تغييرات متسجّلة. التسجيل بدأ من يوم تشغيل الملف.</p>';
+}
 function payLines(r, x, mine) {
   const s = paySplit(r, x), bon = k => ((x && x.bon) || []).filter(b => b.k === k), nt = k => esc([...new Set(bon(k).map(b => b.n).filter(Boolean))].join('، ')), un = +r.leave_days || 0, T = (x && x.tot) || {}, pre = +T.pre || 0, dv = payDiv(r.month), day = s.dayb / dv, out = [], inn = [];
-  const add = (a, t, v, sub, always) => { if (always || Math.abs(v) >= 0.005 || (sub && !mine)) a.push(payLn(t, payM(v), sub)); };
-  add(inn, 'المرتب الأساسي', s.base, mine ? '' : `قيمة اليوم ${fmtMoney(s.dayb / dv)} (${s.inc ? 'الإجمالي' : 'الأساسي'} ÷ ${dv})`, true);
-  if (r.pay_split) add(inn, 'حافز الالتزام', s.inc, 'يسقط عن شهر ترك العمل لو الموظف مالتزمش بمهلة الإخطار (مادة 40 مكرراً)', true); else add(inn, 'البدلات', s.all, '');
-  const np = bon('proc').length; add(inn, 'مكافأة الإجراءات', s.proc, s.proc && np ? (np === 1 ? 'إجراء واحد معتمد' : np === 2 ? 'إجرائين معتمدين' : `${np} ${np <= 10 ? 'إجراءات معتمدة' : 'إجراء معتمد'}`) : '', !mine);
-  add(inn, 'مكافأة التقييم الشهري', s.rating, s.rating ? nt('rating') : '', !mine); add(inn, 'مكافأة محاسب الشهر', s.star, '');
-  add(inn, 'مكافآت أخرى', s.other, s.other ? esc([...new Set(bon('other').map(b => b.r).filter(Boolean))].join('، ')) : '');
+  const W = payWhy(r, x), add = (a, t, v, sub, always, k) => { if (always || Math.abs(v) >= 0.005 || (sub && !mine)) a.push(payLn(t, k && Math.abs(v) >= 0.005 ? sx(payM(v), W[k]) : payM(v), sub)); };
+  add(inn, 'المرتب الأساسي', s.base, mine ? '' : `قيمة اليوم ${fmtMoney(s.dayb / dv)} (${s.inc ? 'الإجمالي' : 'الأساسي'} ÷ ${dv})`, true, 'base');
+  if (r.pay_split) add(inn, 'حافز الالتزام', s.inc, 'يسقط عن شهر ترك العمل لو الموظف مالتزمش بمهلة الإخطار (مادة 40 مكرراً)', true, 'inc'); else add(inn, 'البدلات', s.all, '', false, 'all');
+  const np = bon('proc').length; add(inn, 'مكافأة الإجراءات', s.proc, s.proc && np ? (np === 1 ? 'إجراء واحد معتمد' : np === 2 ? 'إجرائين معتمدين' : `${np} ${np <= 10 ? 'إجراءات معتمدة' : 'إجراء معتمد'}`) : '', !mine, 'proc');
+  add(inn, 'مكافأة التقييم الشهري', s.rating, s.rating ? nt('rating') : '', !mine, 'rating'); add(inn, 'مكافأة محاسب الشهر', s.star, '', false, 'star');
+  add(inn, 'مكافآت أخرى', s.other, s.other ? esc([...new Set(bon('other').map(b => b.r).filter(Boolean))].join('، ')) : '', false, 'other');
   const ev = ((x && x.ev) || []).filter(e => e.s === 'ok'), pens = g => ev.filter(e => g.includes(e.g)).map(payPenE).join('، ثم '), cap = ev.some(e => e.cap);
   const abD = ((x && x.days) || []).filter(d => d.s === 'absent').map(d => payDay(d.d)).join('، ');
-  add(out, 'غياب بدون إذن', s.abs, r.absence_days ? `${pmN(+r.absence_days)}، اليوم بيوم${abD ? `<br>${abD}` : ''}` : '', !mine);
-  if (pre) out.push(payLn('أيام قبل بدء العمل', payM(pre * day), `${pmN(pre)}، بدأ ${payDay(x.bal.hire)}`));
-  add(out, 'إجازة بدون أجر', Math.max(0, s.leave - pre * day), un ? `${pmN(un)}، ${x && x.bal && x.bal.due && x.unpaid && x.unpaid[0] < x.bal.due ? 'قبل نزول رصيد الإجازات' : 'فوق رصيد الإجازات'}` : '');
-  add(out, 'التأخير والانصراف المبكر', s.late, T.lm ? `${T.lm} دقيقة، بالدقيقة` : pens(['late', 'early']), !mine); const sapA = Math.round(ev.filter(e => e.g === 'sap').reduce((a, e) => a + (+e.amt || 0), 0) * 100) / 100;      // خصم عدم متابعة الساب جوه penalty_deduction
+  add(out, 'غياب بدون إذن', s.abs, r.absence_days ? `${pmN(+r.absence_days)}، اليوم بيوم${abD ? `<br>${abD}` : ''}` : '', !mine, 'abs');
+  if (pre) out.push(payLn('أيام قبل بدء العمل', sx(payM(pre * day), W.pre), `${pmN(pre)}، بدأ ${payDay(x.bal.hire)}`));
+  add(out, 'إجازة بدون أجر', Math.max(0, s.leave - pre * day), un ? `${pmN(un)}، ${x && x.bal && x.bal.due && x.unpaid && x.unpaid[0] < x.bal.due ? 'قبل نزول رصيد الإجازات' : 'فوق رصيد الإجازات'}` : '', false, 'leave');
+  add(out, 'التأخير والانصراف المبكر', s.late, T.lm ? `${T.lm} دقيقة، بالدقيقة` : pens(['late', 'early']), !mine, 'late'); const sapA = Math.round(ev.filter(e => e.g === 'sap').reduce((a, e) => a + (+e.amt || 0), 0) * 100) / 100;      // خصم عدم متابعة الساب جوه penalty_deduction
   const grc = ((x && x.grace) || []).filter(g => g.k === 'g'); if (grc.length) out.push(payLn('سماح التأخير (لحد 15 دقيقة)', `${grc.length === 1 ? 'مرة واحدة' : grc.length === 2 ? 'مرتين' : grc.length + ' مرات'}`, grc.map(g => `${payDay(g.d)} (${g.m} د)`).join('، ')));
-  add(out, 'جزاء الغياب', Math.max(0, s.pen - sapA), pens(['absent']), !mine); add(out, 'خصم عدم متابعة الساب', sapA, pens(['sap']));
-  if (s.sus) out.push(payLn('أيام الإيقاف', payM(s.sus), pmN(+r.sus_days || 0)));
-  add(out, 'سلف وخصومات أخرى', s.misc, '', !mine);
-  return `<section class="rp-2"><div><h2 class="i">الاستحقاقات<b>${fmtMoney(s.inn)}</b></h2>${inn.join('')}</div><div><h2 class="o">الاستقطاعات<b>${fmtMoney(s.out)}</b></h2>${out.join('') || '<p class="py-note">مفيش استقطاعات في الشهر ده.</p>'}${cap ? '<p class="py-note">الجزاءات وقفت عند الحد الأقصى: أجر 5 أيام في الشهر.</p>' : ''}</div></section>${r.notes ? `<section class="rp-n"><b>ملاحظات</b><p>${esc(r.notes)}</p></section>` : ''}`;
+  add(out, 'جزاء الغياب', Math.max(0, s.pen - sapA), pens(['absent']), !mine, 'pen'); add(out, 'خصم عدم متابعة الساب', sapA, pens(['sap']), false, 'sap');
+  if (s.sus) out.push(payLn('أيام الإيقاف', sx(payM(s.sus), W.sus), pmN(+r.sus_days || 0)));
+  add(out, 'سلف وخصومات أخرى', s.misc, '', !mine, 'misc');
+  return `<section class="rp-2"><div><h2 class="i">الاستحقاقات<b>${sx(fmtMoney(s.inn), W.inn)}</b></h2>${inn.join('')}</div><div><h2 class="o">الاستقطاعات<b>${sx(fmtMoney(s.out), W.out)}</b></h2>${out.join('') || '<p class="py-note">مفيش استقطاعات في الشهر ده.</p>'}${cap ? '<p class="py-note">الجزاءات وقفت عند الحد الأقصى: أجر 5 أيام في الشهر.</p>' : ''}</div></section>${r.notes ? `<section class="rp-n"><b>ملاحظات</b><p>${esc(r.notes)}</p></section>` : ''}`;
 }
 /* ── بيان المرتب: نفس الورقة عند الموظف وعند المدير وفي الطباعة ── */
 const payFact = (t, v) => `<div><span>${t}</span><b>${v}</b></div>`;
 function payDoc(r, x, f, mode) {            // mode: mine الموظف، gm المدير، print الطباعة
+  if (mode === 'print') { sxOff++; try { return payDocIn(r, x, f, mode); } finally { sxOff--; } }      // الورق من غير خطوط التفسير
+  return payDocIn(r, x, f, mode);
+}
+function payDocIn(r, x, f, mode) {
   const mine = mode === 'mine', c = payCount(x), b = x && x.bal, hire = b && b.hire, left = b && b.quota !== null && !(b.due && b.due > monthEnd(r.month)) ? `${Math.max(0, b.quota - b.taken)} من ${b.quota}` : '—', n = payStage(r, f)[0];
   const steps = [['اعتماد المدير العام', f.ok ? payAt(f.ok) : n ? 'تم' : mine ? '' : 'مستني اعتمادك'], [mine ? 'اطلاعك على البيان' : 'اطلاع الموظف', f.seen ? payAt(f.seen) : n > 1 ? 'اتحوّل من غير اطلاع' : n ? (mine ? 'مستني منك' : 'مستني الموظف') : 'بعد الاعتماد'], ['تحويل المرتب', f.sent ? payAt(f.sent) : n > 2 ? 'تم' : n === 2 ? (mine ? 'جاري التحويل' : 'جاهز للتحويل') : 'بعد الاطلاع'], ['تأكيد الاستلام', f.got ? payAt(f.got) : n === 3 ? (mine ? 'مستني منك' : 'مستني الموظف') : 'بعد التحويل']];
   return `<div class="py-rp"><header><img src="${LOGO_URL}" alt=""><div><b>مكتب المحاسب القانوني حمادة أحمد علي</b><span>للمحاسبة والمراجعة والضرائب</span></div><div class="no"><b>بيان مرتب</b><span>${payMon(r.month)}</span></div></header>
-    <section class="top">${payWho(r.employee_id, r.employee_name, `${payRole(r.employee_id)}${hire ? `، بدأ العمل ${regDate(hire + 'T12:00:00Z')}` : ''}`, true)}<div class="nt"><span>صافي المرتب</span><b class="py-net">${fmtMoney(r.net)}<small>جنيه</small></b><p>${amountWords(r.net)}</p></div></section>
+    <section class="top">${payWho(r.employee_id, r.employee_name, `${payRole(r.employee_id)}${hire ? `، بدأ العمل ${regDate(hire + 'T12:00:00Z')}` : ''}`, true)}<div class="nt"><span>صافي المرتب</span><b class="py-net">${sx(fmtMoney(r.net), payWhy(r, x).net)}<small>جنيه</small></b><p>${amountWords(r.net)}</p></div></section>
     ${payLines(r, x, mode !== 'gm')}
     ${c ? `<section class="att">${payFact('أيام الحضور', c.present) + payFact('إجازة بإذن', c.leave) + payFact('غياب بدون إذن', c.absent) + payFact('مرات التأخير', c.late) + payFact('رصيد الإجازات', left)}</section>` : ''}
     ${mode === 'print' ? '' : payImpact(r, x, mine) + (mine ? payAckHtml(r, f, n) : f.ask && !f.got ? `<section class="ask"><b>استفسار من الموظف، ${payAt(f.ask_at)}</b><p>${esc(f.ask)}</p><button type="button" class="btn-ghost btn-sm" onclick="navigateTo('messages')">الرد في الرسائل</button></section>` : '')}
@@ -14904,6 +15342,8 @@ const SQL_CHECKS = [
   ['reg-table.sql', 'سطر مادة 10 في جدول الجزاءات (نسخة صياغة، من غير توقيع جديد)', ['reg:بعد استنفاد مرات السماح']],
   ['late-grace.sql', 'سماح التأخير 3 مرات في الشهر وبعدها بالدقايق', ['fn:pay_grace', 'fn:pay_grace_mine', 'fn:pay_grace_range', 'fn:pay_grace_dm']],
   ['staff-left.sql', 'الموظفون السابقون', ['tbl:staff_left', 'fn:staff_leave', 'fn:staff_back', 'fn:staff_former_list']],
+  ['help.sql', 'شرح الصفحات وجولة أول دخول (تعديل الشرح من الشاشة)', ['tbl:help_texts', 'tbl:help_tour', 'fn:help_state', 'fn:help_save', 'fn:help_tour_mark', 'fn:help_tour_list']],
+  ['field-history.sql', 'سجل تغييرات البيانات (مين غيّر إيه في المهام والممولين والحضور)', ['tbl:field_log', 'fn:field_log_write', 'trg:field_log']],
   ['regulation.sql', 'اللائحة والإقرارات وطلبات الإذن', ['tbl:reg_docs', 'tbl:reg_signs', 'tbl:reg_items', 'tbl:perm_requests', 'fn:reg_state', 'fn:reg_sign', 'fn:perm_decide', 'fn:perm_days', 'trg:a_reg_need']],
   ['payroll.sql', 'كشف المرتبات والجزاءات ورصيد الإجازات', ['tbl:pay_people', 'tbl:pay_penalties', 'tbl:pay_details', 'col:hr_payslips.late_deduction', 'col:achievement_bonuses.pay_kind', 'fn:pay_month', 'fn:pay_mine', 'fn:pay_decide', 'tbl:pay_ratings', 'fn:pay_missed', 'fn:pay_rating_set', 'fn:pay_blank', 'tbl:pay_flow', 'col:pay_flow.ok_by', 'fn:pay_ack', 'fn:pay_expect', 'trg:z_pay_flow', 'trg:a_2_pay_calc']],
   ['data-check.sql', 'استكمال البيانات: غير منطبق ووقف التقارير الناقصة', ['tbl:data_na', 'fn:data_check_state', 'fn:data_na_set', 'fn:data_check_from_set']],
@@ -15031,6 +15471,7 @@ function trashPanel() {
       <div class="actions">
         <button class="btn-primary" onclick="showTrash()">🗑️ سلة المحذوفات</button>
         <button class="btn-ghost" onclick="showAuditLog()">📝 سجل التعديلات المالية</button>
+        <button class="btn-ghost" onclick="showFieldLog()">🧾 سجل تغييرات البيانات</button>
       </div>
       <div id="trashBox" style="margin-top:12px"></div>
     </div>`;
