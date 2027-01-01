@@ -243,9 +243,16 @@ begin
   end loop;
 end $$;
 
+-- قيمة اليوم: من مرتب يناير 2027 المرتب ÷ 26 (طلب حمادة 1 يناير 2027)، وقبل كده ÷ 30. الشهور المعتمدة مابتتغيّرش.
+create or replace function public.pay_div(p_month text) returns numeric
+language sql immutable as $$ select case when coalesce(p_month, '') >= '2027-01' then 26.0 else 30.0 end $$;
+-- أيام العمل (من غير الجمعة) بين يومين، الاتنين محسوبين
+create or replace function public.pay_wdays(p_from date, p_to date) returns int
+language sql immutable as $$ select count(*)::int from generate_series(p_from, p_to, interval '1 day') g where extract(dow from g) <> 5 $$;
+
 create or replace function public.pay_data(p_user text, p_month text, p_base numeric, p_slip text, p_fix int) returns jsonb
 language plpgsql stable security definer set search_path = public as $$
-declare a date := (p_month || '-01')::date; b date := least((a + interval '1 month - 1 day')::date, reg_day()); v numeric := coalesce(p_base, 0) / 30.0; used numeric := 0; x numeric;
+declare a date := (p_month || '-01')::date; b date := least((a + interval '1 month - 1 day')::date, reg_day()); v numeric := coalesce(p_base, 0) / pay_div(p_month); used numeric := 0; x numeric;
   mi int := 0; mr numeric := 0; h date := pay_hire(p_user); pre int := 0; r record; ev jsonb := '[]'::jsonb; lt numeric := 0; pn numeric := 0; sp numeric := 0; un jsonb; ln int; dd jsonb;
 begin
   for r in select * from pay_events(p_user, a, b) loop
@@ -261,7 +268,9 @@ begin
       from (select (select value from hr_settings where key = 'work' limit 1) w) q;
     lt := lt + round(mi * mr, 2);
   end if;
-  if h > a and h <= (a + interval '1 month - 1 day')::date then pre := least(30, h - a); end if;      -- بدأ الشغل في نص الشهر
+  if h > a and h <= (a + interval '1 month - 1 day')::date then      -- بدأ الشغل في نص الشهر: من يناير 2027 أيام عمل من غير الجمعة (بحد أقصى 26)
+    pre := case when pay_div(p_month) = 26 then least(26, pay_wdays(a, h - 1)) else least(30, h - a) end;
+  end if;
   select coalesce(jsonb_agg(jsonb_build_object('d', z.day, 's', z.st, 'b', z.st = 'absent' and not exists (select 1 from hr_attendance_log l where l.employee_id::text = p_user and left(l.work_date::text, 10) = z.day::text), 'l', z.late, 'e', z.early, 'm', z.mis, 'p', to_jsonb(z.perm), 'i', z.ci, 'o', z.co) order by z.day), '[]'::jsonb) into dd from pay_days(p_user, a, b) z;
   select coalesce(jsonb_agg(z.day order by z.day), '[]'::jsonb) into un from pay_days(p_user, a, b) z where z.st = 'leave' and pay_unpaid(p_user, z.day);
   ln := coalesce(p_fix, jsonb_array_length(un));

@@ -1,14 +1,20 @@
--- توزيع المرتب: الراتب المتفق عليه = الأساسي + حافز الالتزام (طلب حمادة 1 يناير 2027)
--- شغّل الملف كله مرة واحدة في Supabase → SQL Editor بعد payroll.sql. آمن لو اتشغّل أكتر من مرة، ومش بيغيّر أي مرتب متسجّل.
+-- توزيع المرتب + قيمة اليوم على 26 يوم (طلب حمادة 1 يناير 2027)
+-- شغّل الملف كله مرة واحدة في Supabase → SQL Editor بعد payroll.sql (وsuspension.sql وsap-move.sql لو متشغّلين). آمن لو اتشغّل أكتر من مرة، ومش بيغيّر أي مرتب متسجّل.
 --   • hr_pay_rates.agreed: الراتب المتفق عليه. فاضي = المرتب مش متوزّع وكل حاجة زي الأول.
 --     لو مكتوب: الأساسي لازم يكون أكبر من صفر ومايزيدش عنه، وحافز الالتزام (خانة allowances) = المتفق عليه − الأساسي، والسيرفر بيحسبه لوحده.
 --   • hr_payslips.pay_split: بيتحط لوحده لما كشف جديد يتعمل لموظف مرتبه متوزّع. الكشوف القديمة والمعتمدة مابتتغيّرش.
---   • الخصم (الغياب والتأخير والجزاءات والساب والإجازة بدون أجر) قيمة اليوم فيه = الإجمالي ÷ 30 للمرتب المتوزّع بس.
---     الموظف اللي مرتبه مش متوزّع (حتى لو ليه بدلات قديمة) الخصم بتاعه على الأساسي زي الأول.
--- الدالتين pay_slip_calc وpay_month هنا نفس اللي في payroll.sql بالظبط (خليهم متطابقين).
+--   • الخصم (الغياب والتأخير والجزاءات والساب والإجازة بدون أجر) على الإجمالي للمرتب المتوزّع بس، والموظف اللي لسه ماتوزعش (حتى لو ليه بدلات قديمة) على الأساسي زي الأول.
+--   • قيمة اليوم من مرتب يناير 2027 = ÷ 26 بدل ÷ 30 (الغياب والتأخير والجزاءات والساب والإجازة بدون أجر والإيقاف).
+--     أيام الإيقاف وأيام أول شهر قبل بدء العمل بتتعدّ أيام عمل من غير الجمعة، بحد أقصى 26. الشهور المعتمدة مابتتغيّرش، والمسودات بتتحسب تاني.
+-- الدوال هنا نفس اللي في payroll.sql وsap-move.sql وsuspension.sql بالظبط (خليهم متطابقين).
 
 alter table public.hr_pay_rates add column if not exists agreed numeric(12,2);
 alter table public.hr_payslips  add column if not exists pay_split boolean not null default false;
+
+create or replace function public.pay_div(p_month text) returns numeric
+language sql immutable as $$ select case when coalesce(p_month, '') >= '2027-01' then 26.0 else 30.0 end $$;
+create or replace function public.pay_wdays(p_from date, p_to date) returns int
+language sql immutable as $$ select count(*)::int from generate_series(p_from, p_to, interval '1 day') g where extract(dow from g) <> 5 $$;
 
 create or replace function public.pay_dbase(p_base numeric, p_all numeric, p_split boolean) returns numeric
 language sql immutable as $$ select coalesce(p_base, 0) + case when coalesce(p_split, false) then coalesce(p_all, 0) else 0 end $$;
@@ -72,6 +78,68 @@ begin
                  from app_users u where u.status = 'approved' and not coalesce(u.is_gm, false)));
 end $$;
 
+create or replace function public.pay_data(p_user text, p_month text, p_base numeric, p_slip text, p_fix int) returns jsonb
+language plpgsql stable security definer set search_path = public as $$
+declare a date := (p_month || '-01')::date; b date := least((a + interval '1 month - 1 day')::date, reg_day()); v numeric := coalesce(p_base, 0) / pay_div(p_month); used numeric := 0; x numeric;
+  mi int := 0; mr numeric := 0; h date := pay_hire(p_user); pre int := 0; r record; ev jsonb := '[]'::jsonb; lt numeric := 0; pn numeric := 0; sp numeric := 0; un jsonb; ln int; dd jsonb;
+begin
+  for r in select * from pay_events(p_user, a, b) loop
+    x := case when r.status = 'ok' then least(r.days, 5 - used) else 0 end; used := used + x;
+    if r.grp in ('absent', 'sap') then pn := pn + round(x * v, 2); else lt := lt + round(x * v, 2); end if;      -- خصم الساب بيدخل مع الجزاءات (penalty_deduction)
+    if r.grp = 'sap' then sp := sp + round(x * v, 2); end if;
+    ev := ev || jsonb_build_object('d', r.day, 'g', r.grp, 'k', r.kind, 'm', r.mins, 'n', r.step, 'x', r.days, 's', r.status, 'note', r.note, 'by', r.by_name, 'at', r.at, 'amt', round(x * v, 2), 'cap', r.status = 'ok' and x < r.days);
+  end loop;
+  -- قبل 1/1/2027 مفيش جزاءات: التأخير بالدقيقة بس
+  if a >= pay_att_start() and a < pay_start() then
+    select coalesce(sum(z.late), 0) into mi from pay_days(p_user, a, b) z;
+    select v / greatest(1, extract(epoch from coalesce(q.w->>'end', '18:00')::time - coalesce(q.w->>'start', '10:00')::time) / 60) into mr
+      from (select (select value from hr_settings where key = 'work' limit 1) w) q;
+    lt := lt + round(mi * mr, 2);
+  end if;
+  if h > a and h <= (a + interval '1 month - 1 day')::date then      -- بدأ الشغل في نص الشهر: من يناير 2027 أيام عمل من غير الجمعة (بحد أقصى 26)
+    pre := case when pay_div(p_month) = 26 then least(26, pay_wdays(a, h - 1)) else least(30, h - a) end;
+  end if;
+  select coalesce(jsonb_agg(jsonb_build_object('d', z.day, 's', z.st, 'b', z.st = 'absent' and not exists (select 1 from hr_attendance_log l where l.employee_id::text = p_user and left(l.work_date::text, 10) = z.day::text), 'l', z.late, 'e', z.early, 'm', z.mis, 'p', to_jsonb(z.perm), 'i', z.ci, 'o', z.co) order by z.day), '[]'::jsonb) into dd from pay_days(p_user, a, b) z;
+  select coalesce(jsonb_agg(z.day order by z.day), '[]'::jsonb) into un from pay_days(p_user, a, b) z where z.st = 'leave' and pay_unpaid(p_user, z.day);
+  ln := coalesce(p_fix, jsonb_array_length(un));
+  return jsonb_build_object('days', dd, 'ev', ev, 'unpaid', un, 'miss', pay_missed(p_user, p_month), 'bal', pay_leave_json(p_user, b),
+    'tot', jsonb_build_object('late', lt, 'pen', pn, 'sap', sp, 'ln', ln, 'leave', round((ln + pre) * v, 2), 'pre', pre, 'lm', mi, 'lr', mr),
+    'bon', (select coalesce(jsonb_agg(jsonb_build_object('k', case when j->>'base_amount' is not null then 'proc' else coalesce(j->>'pay_kind', 'other') end, 'r', j->>'reason', 'n', j->>'notes', 'a', (j->>'amount')::numeric)), '[]'::jsonb)
+              from (select to_jsonb(q) j from achievement_bonuses q where q.employee_id::text = p_user) q
+             where j->>'status' in ('approved', 'paid') and (j->>'payroll_id' = p_slip or (coalesce(j->>'payroll_id', '') = '' and left(j->>'award_date', 7) = p_month))));
+end $$;
+
+-- الإيقاف (suspension.sql): من يناير 2027 أيام عمل و÷ 26
+create or replace function public.sus_pay_days(p_uid text, p_month text) returns int
+language plpgsql stable security definer set search_path = public as $$
+declare a date := (p_month || '-01')::date; b date := (a + interval '1 month - 1 day')::date; n int; ab int;
+begin
+  with d as (
+    select g::date as day from generate_series(a, b, interval '1 day') g
+     where (p_month < '2027-01' or extract(dow from g) <> 5) and exists (select 1 from hr_suspensions s where s.employee_id = p_uid and s.pay_stop and not s.replaced
+                    and g::date >= s.date_from and (s.date_to is null or g::date <= s.date_to)
+                    and (s.lifted_at is null or g::date < (s.lifted_at at time zone 'Africa/Cairo')::date)))
+  select count(*), count(*) filter (where exists (select 1 from hr_attendance_log l where l.employee_id::text = p_uid
+           and left(l.work_date::text, 10) = d.day::text and l.status::text = 'absent')) into n, ab from d;
+  if p_month >= '2027-01' then n := least(n, 26); elsif n > b - a then n := 30; end if;
+  return greatest(0, n - ab);
+end $$;
+revoke all on function public.sus_pay_days(text, text) from public;
+
+create or replace function public.sus_payslip() returns trigger
+language plpgsql security definer set search_path = public as $$
+declare d int; v numeric;
+begin
+  if new.sus_days is distinct from -1 then return new; end if;
+  if new.status::text <> 'draft' then new.sus_days := old.sus_days; return new; end if;
+  d := sus_pay_days(new.employee_id::text, new.month::text);
+  v := round((coalesce(new.base, 0) + coalesce(new.allowances, 0)) / (case when new.month::text >= '2027-01' then 26.0 else 30.0 end) * d, 2);
+  new.other_deductions := greatest(0, coalesce(new.other_deductions, 0) - coalesce(old.sus_deduction, 0)) + v;
+  new.sus_days := d; new.sus_deduction := v;
+  return new;
+end $$;
+
 -- للتأكد
 select (select count(*) from information_schema.columns where table_schema = 'public' and table_name = 'hr_pay_rates' and column_name = 'agreed') = 1 as "خانة المتفق عليه",
-       (select count(*) from information_schema.columns where table_schema = 'public' and table_name = 'hr_payslips' and column_name = 'pay_split') = 1 as "نوع المرتب في الكشف";
+       (select count(*) from information_schema.columns where table_schema = 'public' and table_name = 'hr_payslips' and column_name = 'pay_split') = 1 as "نوع المرتب في الكشف",
+       public.pay_div('2027-01') = 26 as "قيمة اليوم ÷ 26";
