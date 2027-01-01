@@ -14901,6 +14901,7 @@ const SQL_CHECKS = [
   ['pay-split.sql', 'توزيع المرتب (الأساسي + حافز الالتزام) وقيمة اليوم ÷ 26', ['col:hr_pay_rates.agreed', 'col:hr_payslips.pay_split', 'fn:pay_dbase', 'fn:pay_div', 'trg:a_3_rate_split', 'trg:a_3_slip_split']],
   ['new-staff-att.sql', 'حضور الموظف الجديد بأثر رجعي وتأكيد المدير', ['tbl:nb_days', 'tbl:nb_open', 'fn:nb_state', 'fn:nb_save', 'fn:nb_decide', 'trg:a_3_nb_slip']],
   ['reg-leave.sql', 'اللائحة: مادة 40 مكرراً و41 مكرراً (نسخة جديدة يوقّع عليها الموظفين)', ['reg:**مادة 41 مكرراً.', 'reg:ستة وعشرين يوماً', 'reg:ما يعادل دقائق تأخيره']],
+  ['reg-table.sql', 'سطر مادة 10 في جدول الجزاءات (نسخة صياغة، من غير توقيع جديد)', ['reg:بعد استنفاد مرات السماح']],
   ['late-grace.sql', 'سماح التأخير 3 مرات في الشهر وبعدها بالدقايق', ['fn:pay_grace', 'fn:pay_grace_mine', 'fn:pay_grace_range', 'fn:pay_grace_dm']],
   ['staff-left.sql', 'الموظفون السابقون', ['tbl:staff_left', 'fn:staff_leave', 'fn:staff_back', 'fn:staff_former_list']],
   ['regulation.sql', 'اللائحة والإقرارات وطلبات الإذن', ['tbl:reg_docs', 'tbl:reg_signs', 'tbl:reg_items', 'tbl:perm_requests', 'fn:reg_state', 'fn:reg_sign', 'fn:perm_decide', 'fn:perm_days', 'trg:a_reg_need']],
