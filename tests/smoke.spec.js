@@ -2450,3 +2450,21 @@ test('الموظفون السابقون: النقل بتاريخ وسبب، وا
   await expect.poll(() => page.evaluate(() => window.__rpc.filter(r => r[0] === 'staff_back').map(r => r[1].p_user))).toEqual(['u-old']);
   expect(errors, errors.join('\n')).toHaveLength(0);
 });
+
+/* ── سماح التأخير 3 مرات في الشهر وبعدها بالدقايق (sql/late-grace.sql) ── */
+test('سماح التأخير: الموظف بيشوف مرات السماح، والمرتب فيه أيام السماح والخصم بالدقايق', async ({ page }) => {
+  const seed = paySeed('draft'), P = seed.slips.p1;
+  P.grace = [{ d: '2027-01-03', m: 7, k: 'g', n: 1 }, { d: '2027-01-05', m: 13, k: 'g', n: 2 }, { d: '2027-01-06', m: 9, k: 'g', n: 3 }, { d: '2027-01-10', m: 9, k: 'w', n: 4 }, { d: '2027-01-14', m: 6, k: 'm', n: 5 }];
+  P.days.push({ d: '2027-01-03', s: 'present', l: 0, e: 0, i: '10:12', o: '18:00', m: false, p: [] }, { d: '2027-01-14', s: 'present', l: 0, e: 0, i: '10:11', o: '18:00', m: false, p: [] });
+  P.ev.push({ d: '2027-01-14', g: 'late', k: 'lmin', m: 6, n: 1, x: 0.0125, s: 'ok', amt: 1.92 });
+  await page.addInitScript(([s, g]) => { if (!localStorage.getItem('__mock_pay')) localStorage.setItem('__mock_pay', s); if (!localStorage.getItem('__mock_grace')) localStorage.setItem('__mock_grace', g); },
+    [JSON.stringify(seed), JSON.stringify({ mine: { on: true, max: 3, days: [{ d: '2027-01-03', m: 7, k: 'g', n: 1 }, { d: '2027-01-05', m: 13, k: 'g', n: 2 }] } })]);
+  const errors = await openApp(page, 'gm'); await goPay(page);
+  await page.click('.py-tb tr:has-text("محاسب تجريبي") button');
+  await expect(page.locator('#hrBody')).toContainText('سماح التأخير (لحد 15 دقيقة)'); await expect(page.locator('#hrBody')).toContainText('خصم 6 دقيقة');
+  await expect(page.locator('#hrBody')).toContainText('سماح تأخير 7 دقيقة');
+  await page.evaluate(() => { localStorage.setItem('__mock_role', 'worker'); }); const w = await page.context().newPage();
+  const errors2 = await openApp(w, 'worker'); await w.evaluate(() => { attMonth = '2027-01'; navigateTo('my-attendance'); });
+  await expect(w.locator('#mainContent')).toContainText('استخدمت 2 من 3');
+  expect(errors, errors.join('\n')).toHaveLength(0); expect(errors2, errors2.join('\n')).toHaveLength(0);
+});

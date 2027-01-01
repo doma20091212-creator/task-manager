@@ -22,7 +22,7 @@ create table if not exists public.pay_penalties (
   user_id text not null,
   day     date not null,
   grp     text not null check (grp in ('late', 'early', 'absent', 'sap')),
-  kind    text not null check (kind in ('late', 'late60', 'early', 'absent', 'sap')),
+  kind    text not null check (kind in ('late', 'late60', 'early', 'absent', 'sap', 'gwarn', 'lmin')),
   mins    int  not null default 0,
   step    int  not null,
   days    numeric(4,2) not null,          -- الجزاء بالأيام، وصفر = إنذار
@@ -176,7 +176,7 @@ create or replace function public.pay_events(p_user text, p_from date, p_to date
 returns table (day date, grp text, kind text, mins int, step int, days numeric, status text, note text, by_name text, at timestamptz)
 language plpgsql stable security definer set search_path = public as $$
 declare r record; c pay_penalties; last jsonb := '{}'::jsonb; n int; q text;
-  tbl constant jsonb := '{"late":[0,0.25,0.5,1],"late60":[0.25,0.5,1,2],"early":[0,0.25,0.5,1],"absent":[0,0.5,1,2],"sap":[1,1.5,2,2]}'::jsonb;
+  tbl constant jsonb := '{"late":[0,0.25,0.5,1],"late60":[0.25,0.5,1,2],"early":[0,0.25,0.5,1],"absent":[0,0.5,1,2],"sap":[1,1.5,2,2],"gwarn":[0,0,0,0],"lmin":[0,0,0,0]}'::jsonb;
 begin
   if p_to < pay_start() then return; end if;
   q := 'select x.d, x.g, x.k, x.m, null::text rp from pay_days($1, pay_start(), $2) z
@@ -187,11 +187,16 @@ begin
   if to_regprocedure('public.sap_pen_days(text,date,date)') is not null then
     q := q || ' union all select s.day, ''sap'', ''sap'', s.files, s.reply from sap_pen_days($1, pay_start(), $2) s';
   end if;
+  -- سماح التأخير (sql/late-grace.sql): بعد ما مرات السماح في الشهر تخلص، أول تأخير جوه السماح إنذار (gwarn) والباقي بالدقايق (lmin)
+  if to_regprocedure('public.pay_grace(text,date,date)') is not null then
+    q := q || ' union all select g.day, ''late'', case when g.k = ''w'' then ''gwarn'' else ''lmin'' end, g.mins, null::text from pay_grace($1, pay_start(), $2) g where g.k in (''w'', ''m'')';
+  end if;
   for r in execute q || ' order by 1, 2 desc' using p_user, p_to loop
     select * into c from pay_penalties q where q.user_id = p_user and q.day = r.d and q.grp = r.g and q.kind = r.k;   -- لو الحضور اتعدّل والنوع اتغيّر، القرار القديم مايمشيش
     n := case when (last->r.k->>'d')::date + interval '6 months' >= r.d then least(4, (last->r.k->>'n')::int + 1) else 1 end;
     n := least(n, coalesce(c.step, n));      -- اللي الموظف اتبلّغ بيه مايزيدش، ويقل لو مخالفة قبله اتعفى منها
     day := r.d; grp := r.g; kind := r.k; mins := r.m; step := n; days := (tbl->r.k->>(n - 1))::numeric;
+    if r.k in ('gwarn', 'lmin') then step := 1; days := case when r.k = 'gwarn' then 0 else round(r.m::numeric / pay_grace_dm(), 6) end; end if;      -- الدقايق: دقايق التأخير ÷ دقايق يوم العمل
     status := coalesce(c.status, 'wait'); note := coalesce(c.note, r.rp); at := c.at; by_name := (select u.name from app_users u where u.id::text = c.by_user);
     if status <> 'waive' then last := last || jsonb_build_object(r.k, jsonb_build_object('d', r.d, 'n', n)); end if;
     if r.d >= p_from then return next; end if;
@@ -225,7 +230,7 @@ language sql stable security definer set search_path = public as $$
 create or replace function public.pay_data(p_user text, p_month text, p_base numeric, p_slip text, p_fix int) returns jsonb
 language plpgsql stable security definer set search_path = public as $$
 declare a date := (p_month || '-01')::date; b date := least((a + interval '1 month - 1 day')::date, reg_day()); v numeric := coalesce(p_base, 0) / pay_div(p_month); used numeric := 0; x numeric;
-  mi int := 0; mr numeric := 0; h date := pay_hire(p_user); pre int := 0; r record; ev jsonb := '[]'::jsonb; lt numeric := 0; pn numeric := 0; sp numeric := 0; un jsonb; ln int; dd jsonb;
+  mi int := 0; mr numeric := 0; h date := pay_hire(p_user); pre int := 0; r record; ev jsonb := '[]'::jsonb; lt numeric := 0; pn numeric := 0; sp numeric := 0; un jsonb; ln int; dd jsonb; gr jsonb;
 begin
   for r in select * from pay_events(p_user, a, b) loop
     x := case when r.status = 'ok' then least(r.days, 5 - used) else 0 end; used := used + x;
@@ -246,7 +251,10 @@ begin
   select coalesce(jsonb_agg(jsonb_build_object('d', z.day, 's', z.st, 'b', z.st = 'absent' and not exists (select 1 from hr_attendance_log l where l.employee_id::text = p_user and left(l.work_date::text, 10) = z.day::text), 'l', z.late, 'e', z.early, 'm', z.mis, 'p', to_jsonb(z.perm), 'i', z.ci, 'o', z.co) order by z.day), '[]'::jsonb) into dd from pay_days(p_user, a, b) z;
   select coalesce(jsonb_agg(z.day order by z.day), '[]'::jsonb) into un from pay_days(p_user, a, b) z where z.st = 'leave' and pay_unpaid(p_user, z.day);
   ln := coalesce(p_fix, jsonb_array_length(un));
-  return jsonb_build_object('days', dd, 'ev', ev, 'unpaid', un, 'miss', pay_missed(p_user, p_month), 'bal', pay_leave_json(p_user, b),
+  if to_regprocedure('public.pay_grace(text,date,date)') is not null then      -- أيام السماح والتأخير بعدها (sql/late-grace.sql)
+    execute 'select coalesce(jsonb_agg(jsonb_build_object(''d'', g.day, ''m'', g.mins, ''k'', g.k, ''n'', g.n) order by g.day), ''[]''::jsonb) from pay_grace($1, $2, $3) g' into gr using p_user, a, b;
+  end if;
+  return jsonb_build_object('days', dd, 'ev', ev, 'unpaid', un, 'grace', coalesce(gr, '[]'::jsonb), 'miss', pay_missed(p_user, p_month), 'bal', pay_leave_json(p_user, b),
     'tot', jsonb_build_object('late', lt, 'pen', pn, 'sap', sp, 'ln', ln, 'leave', round((ln + pre) * v, 2), 'pre', pre, 'lm', mi, 'lr', mr),
     'bon', (select coalesce(jsonb_agg(jsonb_build_object('k', case when j->>'base_amount' is not null then 'proc' else coalesce(j->>'pay_kind', 'other') end, 'r', j->>'reason', 'n', j->>'notes', 'a', (j->>'amount')::numeric)), '[]'::jsonb)
               from (select to_jsonb(q) j from achievement_bonuses q where q.employee_id::text = p_user) q
@@ -399,10 +407,12 @@ begin
     insert into pay_penalties(user_id, day, grp, kind, mins, step, days, status, note, by_user) values (p_user, p_day, p_grp, e.kind, e.mins, e.step, e.days, p_do, r, me);
   end if;
   w := case e.kind when 'absent' then 'غياب بدون إذن' when 'early' then 'انصراف مبكر ' || e.mins || ' دقيقة بدون إذن'
-         when 'sap' then 'عدم إنجاز متابعة منظومة الساب في موعدها (' || e.mins || ' ممول)' else 'تأخير ' || e.mins || ' دقيقة بدون إذن' end || ' يوم ' || p_day;
+         when 'sap' then 'عدم إنجاز متابعة منظومة الساب في موعدها (' || e.mins || ' ممول)'
+         when 'gwarn' then 'تأخير ' || e.mins || ' دقيقة بعد ما مرات السماح في الشهر خلصت' when 'lmin' then 'تأخير ' || e.mins || ' دقيقة بعد ما مرات السماح في الشهر خلصت'
+         else 'تأخير ' || e.mins || ' دقيقة بدون إذن' end || ' يوم ' || p_day;
   if p_do = 'ok' and old.status is distinct from 'ok' then
     perform reg_tell(me, p_user, w || ': ' || case when e.kind = 'sap' then 'خصم عدم متابعة الساب، ' else '' end
-      || case e.days when 0 then 'إنذار' when 0.25 then 'خصم أجر ربع يوم' when 0.5 then 'خصم أجر نصف يوم' when 1 then 'خصم أجر يوم' when 1.5 then 'خصم أجر يوم ونصف' else 'خصم أجر يومين' end
+      || case when e.kind = 'lmin' then 'خصم أجر ' || e.mins || ' دقيقة' else case e.days when 0 then 'إنذار' when 0.25 then 'خصم أجر ربع يوم' when 0.5 then 'خصم أجر نصف يوم' when 1 then 'خصم أجر يوم' when 1.5 then 'خصم أجر يوم ونصف' else 'خصم أجر يومين' end end
       || case when e.kind = 'sap' then ' حسب جدول الجزاءات في اللائحة.' else ' حسب جدول الجزاءات في اللائحة. لك أن تتظلم إلى المدير العام خلال 7 أيام.' end);
   elsif p_do <> 'ok' and old.status = 'ok' then perform reg_tell(me, p_user, w || ': اتلغى الجزاء.');
   end if;
