@@ -1429,7 +1429,8 @@ td,.stat .num{font-variant-numeric:tabular-nums}
 .py-tabs{margin-bottom:20px}
 .py-c{background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden}.py-p{padding:24px 28px}.py-p h3{margin:0 0 4px;font-size:18px;color:var(--strong)}
 .py-r{display:grid;grid-template-columns:2.1fr 1.1fr 1fr 1fr 1.2fr 1.25fr 28px;gap:14px;align-items:center;padding:16px 26px;border-top:1px solid var(--line-soft);width:100%}button.py-r{background:none!important;border-width:1px 0 0!important;border-radius:0!important;box-shadow:none!important;font:inherit;font-size:15.5px;color:var(--ink)!important;text-align:right;transform:none!important}button.py-r:hover,button.py-r.on{background:var(--raised)!important}.py-r.hd{border:0;color:var(--muted);font-size:13.5px;padding:14px 26px}.py-r .net{font-size:18px;font-weight:700;color:var(--strong)}.py-r .ch{color:var(--muted);font-size:18px}
-.py-b .py-r{grid-template-columns:2fr 1.2fr 1.2fr 90px}.py-lv .py-r{grid-template-columns:1.6fr 1.25fr 1.1fr 1.7fr .8fr .8fr .8fr}.py-r input{height:42px;margin:0;width:100%;max-width:170px}.py-r .lv-q{max-width:76px;text-align:center}
+.nb-st{display:inline-block;font-size:12px;font-weight:600;padding:2px 10px;border-radius:99px;white-space:nowrap}.nb-st.ok{background:var(--good-soft,#e4f2ea);color:var(--good,var(--green))}.nb-st.bad{background:var(--bad-soft,#f9e9e7);color:var(--bad,var(--red))}.nb-st.wait{background:var(--warn-soft,#faf0d6);color:var(--warn-ink,#805a0b)}.nb-st.gr{background:var(--raised,#eee);color:var(--muted)}.nb-p input[type=time]{width:auto;margin:0}.nb-off td{color:var(--muted)}
+.py-b .py-r{grid-template-columns:2fr 1.2fr 1.2fr 1.2fr 90px}.py-b .sl-i{height:42px;display:flex;align-items:center;padding:0 12px;border:1px dashed var(--line);border-radius:10px;font-weight:600;max-width:170px;color:var(--muted)}.py-b .sl-i.ok{border-style:solid;background:var(--good-soft,#e4f2ea);color:var(--good,var(--green))}.py-b .sl-m{display:block;font-size:12px;color:var(--good,var(--green));min-height:0}.py-b .sl-m.bad{color:var(--bad,var(--red))}.py-lv .py-r{grid-template-columns:1.6fr 1.25fr 1.1fr 1.7fr .8fr .8fr .8fr}.py-r input{height:42px;margin:0;width:100%;max-width:170px}.py-r .lv-q{max-width:76px;text-align:center}
 .py-w{display:flex;align-items:center;gap:13px;min-width:0}.py-w b{display:block;color:var(--strong);font-size:15.5px;font-weight:700}.py-w small{color:var(--muted);font-size:13px;font-weight:400}.py-av{width:42px;height:42px;border-radius:50%;background:var(--accent-soft);color:var(--accent-ink);display:grid;place-items:center;font-weight:700;font-size:16px;flex:none}.py-av.big{width:56px;height:56px;font-size:21px}.py-av.big+div small{font-size:14.5px}
 .py-st{display:inline-flex;align-items:center;gap:8px;font-size:14px;color:var(--ink);font-weight:400;white-space:nowrap}.py-st:before{content:"";width:8px;height:8px;border-radius:50%;background:var(--c)}
 .py-sh,.py-rp{background:var(--card);border:1px solid var(--line);border-radius:18px;overflow:hidden;color:var(--ink)}.py-sh header,.py-rp header{background:var(--chrome);color:var(--chrome-ink);display:flex;align-items:center;gap:16px 18px;padding:22px 28px;flex-wrap:wrap}.py-sh header img,.py-rp header img{height:46px;width:auto}.py-sh header h1{color:var(--chrome-ink);font-size:23px}.py-sh header p{margin:2px 0 0;color:var(--chrome-muted);font-size:14px}
@@ -9440,13 +9441,13 @@ async function fetchAttendance(from, to, emp) {
 }
 async function renderAttendance(el) {
   attDate = attDate || cairoToday(); attMonth = attMonth || cairoToday().slice(0, 7);
-  const day = attMode === 'day'; await Promise.all([fetchWorkHours(), fetchBackfill(), fetchAttMis()]);
+  const day = attMode === 'day'; await Promise.all([fetchWorkHours(), fetchBackfill(), fetchAttMis(), nbListFetch()]);
   attRows = await fetchAttendance(day ? attDate : attMonth + '-01', day ? attDate : monthEnd(attMonth));
   const ed = pcan('hr-attendance', 'e'), dl = pcan('hr-attendance', 'd');
   const head = `<div class="panel"><div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
     <button class="${day ? 'btn-primary' : 'btn-ghost'} btn-sm" onclick="attMode='day';navigateTo('hr')">سجل يوم</button><button class="${day ? 'btn-ghost' : 'btn-primary'} btn-sm" onclick="attMode='month';navigateTo('hr')">ملخص شهر</button>
     ${day ? `<input type="date" value="${attDate}" style="width:auto" onchange="attDate=this.value;navigateTo('hr')">` : `<input type="month" value="${attMonth}" style="width:auto" onchange="attMonth=this.value;navigateTo('hr')"><button class="btn-gold btn-sm" onclick="exportAttendance()">📊 Excel</button>${attMis ? '<button class="btn-ghost btn-sm" onclick="printMissions()">🖨 كشف المأموريات</button>' : ''}`}
-    <span class="muted" style="margin-right:auto">مواعيد العمل: ${hm(workHours.start)} – ${hm(workHours.end)} · سماح ${workHours.grace} دقيقة · فتح الجهاز ${workHours.setup ?? 5}</span>${ed ? `<button class="btn-ghost btn-sm" onclick="openWorkHours()">⚙ المواعيد</button><button class="btn-ghost btn-sm" onclick="openBackfill()">⏪ أثر رجعي${backfill.open ? ` <b style="color:var(--green)">(مفتوح ${esc(backfill.from)} ← ${esc(backfill.to)})</b>` : ''}</button>` : ''}</div></div>`;
+    <span class="muted" style="margin-right:auto">مواعيد العمل: ${hm(workHours.start)} – ${hm(workHours.end)} · سماح ${workHours.grace} دقيقة · فتح الجهاز ${workHours.setup ?? 5}</span>${ed ? `<button class="btn-ghost btn-sm" onclick="openWorkHours()">⚙ المواعيد</button><button class="btn-ghost btn-sm" onclick="openBackfill()">⏪ أثر رجعي${backfill.open ? ` <b style="color:var(--green)">(مفتوح ${esc(backfill.from)} ← ${esc(backfill.to)})</b>` : ''}</button>` : ''}${nbGmBtn()}</div></div>` + nbGmPanel();
   if (day) {
     const by = Object.fromEntries(attRows.map(r => [r.employee_id, r])), list = hrPeople();
     const n = s => attRows.filter(r => r.status === s).length;
@@ -9578,8 +9579,93 @@ function myBackfillPanel() {
       <div class="form-group full"><label>ملاحظات</label><input id="mbNotes" maxlength="300"></div></div>
     <div class="actions"><button class="btn-success" onclick="saveMyBackfill(this)">✓ تسجيل اليوم</button></div></div>`;
 }
+/* ── حضور الموظف الجديد بأثر رجعي + تأكيد المدير العام (sql/new-staff-att.sql) ── */
+// الموظف: من تاريخ بدء العمل لحد يوم عمل حسابه، مرة واحدة، والأيام بتستنى تأكيد المدير العام
+let nbS = null, nbL = null;
+const nbDay = d => `${new Date(d + 'T12:00:00Z').toLocaleDateString('ar-EG-u-nu-latn', { weekday: 'long', timeZone: 'UTC' })} ${d.slice(8, 10)}/${d.slice(5, 7)}`;
+const nbLong = d => new Date(String(d).slice(0, 10) + 'T12:00:00Z').toLocaleDateString('ar-EG-u-nu-latn', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+async function nbFetch() { nbS = null; if (isGM() || isActing()) return; try { const r = await db.rpc('nb_state'); if (!r.error && r.data) nbS = r.data; } catch (e) { /* الملف لسه ماتشغّلش */ } }
+function nbPanel() {
+  const S = nbS; if (!S || !S.on) return '';
+  const box = b => `<div class="panel nb-p" style="margin-top:14px;border-right:4px solid var(--gold)"><h2 style="margin:0 0 6px">⏪ أيام من أول شغلك لحد تسجيلك في البرنامج</h2>${b}</div>`;
+  if (S.need_hire) return box('<p class="muted" style="margin:0">تاريخ بدء شغلك لسه مش متسجّل في البرنامج. كلّم الإدارة عشان تكتبه، وبعدها تقدر تسجّل حضورك في الأيام اللي اشتغلتها قبل ما حسابك يتعمل.</p>');
+  const days = S.days || [], work = days.filter(d => !d.busy), done = work.filter(d => d.req).length, open = !!S.open;
+  const lbl = { fri: 'راحة أسبوعية', hol: 'عطلة رسمية' }, tag = (t, c) => `<span class="nb-st ${c}">${t}</span>`;
+  const rows = days.map(d => {
+    const q = d.req, ed = open && !d.busy && (!q || q.s === 'wait');
+    if (d.busy) return `<tr class="nb-off"><td>${nbDay(d.d)}</td><td colspan="${attMis ? 4 : 2}" class="muted">${lbl[d.busy] || `${ATT_STATUS[d.busy] || 'متسجّل'}، متسجّل قبل كده ومابيتغيّرش`}</td><td>${tag(lbl[d.busy] ? 'مفيش' : 'متسجّل قبل كده', 'gr')}</td></tr>`;
+    if (!ed) return `<tr><td>${nbDay(d.d)}</td><td>${q ? hm(q.i) : '—'}</td><td>${q ? hm(q.o) : '—'}</td>${attMis ? `<td colspan="2">${esc((q && q.e) || 'مكتب')}</td>` : ''}<td>${!q ? tag('ماتسجّلش', 'gr') : q.s === 'ok' ? tag('اتأكد ✓', 'ok') : q.s === 'no' ? tag('اترفض', 'bad') : q.s === 'had' ? tag('متسجّل قبل كده', 'gr') : tag('مستني تأكيد المدير', 'wait')}</td></tr>`;
+    return `<tr data-d="${esc(d.d)}"><td><label style="display:flex;gap:6px;align-items:center;margin:0"><input type="checkbox" class="nb-c" checked> ${nbDay(d.d)}</label></td>
+      <td><input type="time" class="nb-i" value="${esc(q ? hm(q.i) : hm(workHours.start))}"></td><td><input type="time" class="nb-o" value="${esc(q ? hm(q.o) : hm(workHours.end))}"></td>
+      ${attMis ? `<td><input class="nb-e" maxlength="200" placeholder="مكتب" value="${esc((q && q.e) || '')}" style="min-width:150px"></td><td><input type="time" class="nb-f" title="وصول المكتب بعد المأمورية" value="${esc(q && q.f ? hm(q.f) : '')}"></td>` : ''}
+      <td>${q ? tag('مستني تأكيد المدير', 'wait') : tag('لسه', 'gr')}</td></tr>`;
+  }).join('');
+  return box(`<p class="muted" style="margin:0 0 10px;line-height:1.9">من <b>${nbLong(S.hire)}</b> (تاريخ بدء العمل) لحد <b>${nbLong(S.reg)}</b> (يوم عمل حسابك). ${open ? `الفرصة دي مرة واحدة، ومفتوحة لحد <b>${nbLong(S.until)}</b>. علّم الأيام اللي اشتغلتها وعدّل الوقت اللي اختلف، وشيل العلامة من اليوم اللي ماجيتش فيه.` : 'مدة التسجيل خلصت، ولو محتاج تعديل كلّم الإدارة.'} الأيام بتستنى تأكيد المدير العام، والتأخير بيتحسب زي أي يوم عادي.</p>
+    <p class="muted" style="margin:0 0 8px">اتسجّل ${done} من ${work.length} ${work.length === 1 ? 'يوم عمل' : 'أيام عمل'}.</p>
+    <div class="tablewrap"><table><thead><tr><th>اليوم</th><th>الحضور</th><th>الانصراف</th>${attMis ? '<th>🚗 مأمورية؟ (مكان الجهة)</th><th>وصول المكتب</th>' : ''}<th>الحالة</th></tr></thead><tbody>${rows}</tbody></table></div>
+    ${open && work.some(d => !d.req || d.req.s === 'wait') ? '<div class="actions" style="margin-top:10px"><button class="btn-success" onclick="nbSave(this)">✓ حفظ الأيام</button></div>' : ''}`);
+}
+async function nbSave(btn) {
+  const out = [];
+  for (const tr of document.querySelectorAll('.nb-p tr[data-d]')) {
+    if (!tr.querySelector('.nb-c').checked) continue;
+    const g = c => { const x = tr.querySelector(c); return x ? x.value.trim() : ''; }, d = tr.dataset.d, i = g('.nb-i'), o = g('.nb-o'), e = g('.nb-e'), f = e ? g('.nb-f') : '';
+    if (!i || !o) return showToast(`اكتب الحضور والانصراف يوم ${nbDay(d)}`);
+    if (toMin(o) <= toMin(i)) return showToast(`يوم ${nbDay(d)}: الانصراف لازم يكون بعد الحضور`);
+    if (f && (toMin(f) <= toMin(i) || toMin(f) >= toMin(o))) return showToast(`يوم ${nbDay(d)}: وقت وصول المكتب لازم يكون بين الحضور والانصراف`);
+    out.push({ d, i, o, e, f });
+  }
+  if (!out.length) return showToast('علّم الأيام اللي اشتغلتها الأول');
+  btn.disabled = true; const { data, error } = await db.rpc('nb_save', { p_days: out }); btn.disabled = false;
+  if (error) return showToast(error.message);
+  nbS = data; showToast(`اتبعت ${out.length === 1 ? 'يوم واحد' : out.length + ' أيام'} للمدير العام يأكدها ✓`); navigateTo('my-attendance');
+}
+// المدير العام: تأكيد الأيام، أو تعديلها، أو رفضها
+async function nbListFetch() { nbL = null; if (!isGM()) return; try { const r = await db.rpc('nb_list'); if (!r.error && r.data) nbL = r.data; } catch (e) { /* الملف لسه ماتشغّلش */ } }
+const nbWait = () => ((nbL && nbL.rows) || []).filter(r => r.s === 'wait');
+function nbGmBtn() { if (!nbL) return ''; const n = nbWait().length; return `<button class="btn-ghost btn-sm" onclick="nbCfgOpen()">🆕 الموظفين الجدد${n ? ` <b style="color:var(--red)">(${n} يوم مستني)</b>` : ''}</button>`; }
+function nbGmPanel() {
+  const W = nbWait(); if (!W.length) return '';
+  const by = {}; W.forEach(r => { (by[r.u] = by[r.u] || []).push(r); });
+  return `<div class="panel nb-g" style="margin-top:14px;border-right:4px solid var(--gold)"><h2 style="margin:0 0 4px">🆕 تأكيد حضور الموظفين الجدد</h2><p class="muted" style="margin:0 0 10px">الأيام اللي الموظف الجديد سجّلها من تاريخ بدء العمل لحد تسجيله على البرنامج. مرتبه للشهر مايتعتمدش قبل ما تأكدها أو ترفضها، وبعد التأكيد الكشف بيتحسب تاني. اليوم المرفوض بيتعامل زي ما البرنامج بيعامله النهارده.</p>
+    ${Object.values(by).map(L => `<div class="nb-u" data-u="${esc(L[0].u)}" style="margin-bottom:14px"><h3 style="margin:0 0 6px;font-size:16px">${esc(L[0].name || '')} <small class="muted">· ${L[0].hire ? nbLong(L[0].hire) : ''} ← ${L[0].reg ? nbLong(L[0].reg) : ''}</small></h3>
+      <div class="tablewrap"><table><thead><tr><th></th><th>اليوم</th><th>الحضور</th><th>الانصراف</th><th>المكان</th><th>ملاحظات</th><th></th></tr></thead><tbody>${L.map(r => { const late = Math.max(0, toMin(r.i) - toMin(workHours.start) - (+workHours.grace || 0));
+        return `<tr><td><input type="checkbox" class="nb-k" value="${esc(r.id)}" checked></td><td>${nbDay(String(r.d).slice(0, 10))}</td><td>${hm(r.i)}${late ? ` <small style="color:var(--red)">تأخير ${late} د</small>` : ''}</td><td>${hm(r.o)}</td><td>${esc(r.e ? r.e + (r.f ? ` (وصول المكتب ${hm(r.f)})` : '') : 'مكتب')}</td><td>${esc(r.n || '')}</td>
+          <td style="white-space:nowrap"><button class="btn-ghost btn-sm" onclick="nbEditOpen(${+r.id})">تعديل</button> <button class="btn-ghost btn-sm" style="color:var(--red)" onclick="nbDecide([${+r.id}],'no',this)">رفض</button></td></tr>`; }).join('')}</tbody></table></div>
+      <div class="actions" style="margin-top:8px"><button class="btn-ghost btn-sm" onclick="nbDecideMarked(this)">تأكيد المعلّم</button><button class="btn-success btn-sm" onclick="nbDecide([${L.map(r => +r.id).join(',')}],'ok',this)">تأكيد الكل (${L.length})</button></div></div>`).join('')}</div>`;
+}
+function nbDecideMarked(btn) { const ids = [...btn.closest('.nb-u').querySelectorAll('.nb-k:checked')].map(x => +x.value); if (!ids.length) return showToast('علّم الأيام الأول'); nbDecide(ids, 'ok', btn); }
+async function nbDecide(ids, what, btn) {
+  if (what === 'no' && !confirm('رفض اليوم ده؟ هيتعامل زي ما البرنامج بيعامله النهارده.')) return;
+  btn.disabled = true; const { data, error } = await db.rpc('nb_decide', { p_ids: ids, p_do: what }); btn.disabled = false;
+  if (error) return showToast(error.message);
+  nbL = data; showToast(what === 'ok' ? 'اتأكدت الأيام ودخلت سجل الحضور ✓' : 'اترفض اليوم ✓'); navigateTo(currentView);
+}
+function nbEditOpen(id) {
+  const r = nbWait().find(x => +x.id === id); if (!r) return;
+  openVModal('nbEd', `تعديل يوم ${nbDay(String(r.d).slice(0, 10))} · ${esc(r.name || '')}`, `<div class="grid2"><div class="form-group"><label>الحضور</label><input type="time" id="nbEi" value="${esc(hm(r.i))}"></div><div class="form-group"><label>الانصراف</label><input type="time" id="nbEo" value="${esc(hm(r.o))}"></div></div>
+    <div class="grid2"><div class="form-group"><label>مكان الجهة (لو مأمورية)</label><input id="nbEe" maxlength="200" placeholder="مكتب" value="${esc(r.e || '')}"></div><div class="form-group"><label>وصول المكتب</label><input type="time" id="nbEf" value="${esc(r.f ? hm(r.f) : '')}"></div></div>
+    <button class="btn-primary" onclick="nbEditSave(${id},this)">حفظ</button>`, 480);
+}
+async function nbEditSave(id, btn) {
+  const v = k => document.getElementById(k).value.trim();
+  btn.disabled = true; const { data, error } = await db.rpc('nb_edit', { p_id: id, p_in: v('nbEi'), p_out: v('nbEo'), p_entity: v('nbEe'), p_office: v('nbEe') ? v('nbEf') : '' }); btn.disabled = false;
+  if (error) return showToast(error.message);
+  nbL = data; document.getElementById('nbEd').remove(); showToast('اتعدّل اليوم ✓'); navigateTo(currentView);
+}
+function nbCfgOpen() {
+  const c = (nbL && nbL.cfg) || {};
+  openVModal('nbCfg', '🆕 حضور الموظفين الجدد بأثر رجعي', `<p class="muted" style="line-height:1.9">الموظف الجديد بيسجّل حضوره من تاريخ بدء العمل (اللي بتكتبه في المرتبات ← «بدء العمل والإجازات») لحد يوم ما حسابه اتعمل على البرنامج، من صفحة «حضوري وانصرافي». الأيام بتيجي لك تأكدها.</p>
+    <div class="grid2"><div class="form-group"><label>يشمل الحسابات اللي اتعملت من</label><input type="date" id="nbCs" value="${esc(c.since || cairoToday())}" max="${cairoToday()}"></div><div class="form-group"><label>مدة الشاشة من أول فتح (أيام)</label><input type="number" id="nbCd" min="1" max="60" value="${esc(c.days || 7)}"></div></div>
+    <button class="btn-primary" onclick="nbCfgSave(this)">حفظ</button>`, 480);
+}
+async function nbCfgSave(btn) {
+  btn.disabled = true; const { data, error } = await db.rpc('nb_cfg_set', { p_since: document.getElementById('nbCs').value || null, p_days: Math.round(+document.getElementById('nbCd').value) || null }); btn.disabled = false;
+  if (error) return showToast(error.message);
+  nbL = data; document.getElementById('nbCfg').remove(); showToast('اتحفظ ✓');
+}
 async function renderMyAttendance(el) {
-  const today = cairoToday(); attMonth = attMonth || today.slice(0, 7); await Promise.all([fetchWorkHours(), fetchBackfill(), fetchAttMis(), fetchPunchPc()]);
+  const today = cairoToday(); attMonth = attMonth || today.slice(0, 7); await Promise.all([fetchWorkHours(), fetchBackfill(), fetchAttMis(), fetchPunchPc(), nbFetch()]);
   const rows = await fetchAttendance(attMonth + '-01', monthEnd(attMonth), currentUser.id), t = (await fetchAttendance(today, today, currentUser.id))[0], acting = isActing();
   const mis = !!(t && t.is_mission), open = t && t.status === 'present' && !t.check_out, entBox = open && mis && (!t.mission_entity || attEditEnt);
   const noPc = punchPc && !isGM() && onPhone(), away = mis && !t.office_in;      // away = في مأمورية ولسه ما وصلش المكتب
@@ -9602,7 +9688,7 @@ async function renderMyAttendance(el) {
     <div class="panel" style="text-align:center"><p class="muted">${today} · مواعيد العمل ${hm(workHours.start)} – ${hm(workHours.end)}</p>
       <p style="margin:12px 0;font-size:16px;line-height:1.9">${st}</p>${mis && open && !t.office_in && !entBox && !noPc ? `<p class="muted" style="margin:-6px 0 10px">${hwOn() ? 'لما توصل المكتب اضغط «تسجيل حضور المكتب». أول ساعة بعدها التسجيل مفتوح، وبعد كده ساعة بساعة.' : 'لما توصل المكتب اضغط «تسجيل حضور المكتب»'}</p>` : ''}
       ${act}</div>
-    ${myBackfillPanel()}
+    ${nbPanel()}${myBackfillPanel()}
     <div class="panel" style="margin-top:14px"><div style="display:flex;align-items:center;gap:10px;margin-bottom:12px"><h2 style="margin:0">سجل الشهر</h2><input type="month" value="${attMonth}" style="width:auto;margin-right:auto" onchange="attMonth=this.value;navigateTo('my-attendance')"></div>
       ${vTable(['التاريخ', 'الحالة', 'الحضور', ...(attMis ? ['المأمورية'] : []), 'الانصراف', 'التأخير', 'ساعات العمل', 'ملاحظات'], rows.slice().reverse().map(r => { const c = attCalc(r); return `<tr><td>${esc(r.work_date)}</td><td>${ATT_STATUS[r.status]}${r.source === 'backfill' ? ' <span class="pill" style="font-size:11px">أثر رجعي</span>' : ''}</td><td>${hm(r.check_in) || '—'}</td>${attMis ? `<td>${r.is_mission ? esc(attMisTxt(r).replace(/^مأمورية: ?/, '')) : '—'}</td>` : ''}<td>${hm(r.check_out) || '—'}</td><td>${attLate(c)}</td><td>${c.mins ? dwFmt(c.mins) : '—'}</td><td>${esc(r.notes || '')}</td></tr>`; }), 'لا توجد تسجيلات في الشهر ده')}</div>`;
 }
@@ -9673,6 +9759,8 @@ const payM = n => Math.abs(+n || 0) < 0.005 ? '—' : fmtMoney(n);
 const payX = r => (payInfo && payInfo.slips && payInfo.slips[r.id]) || null;
 const payWait = r => r.status !== 'draft' ? [] : ((payX(r) || {}).ev || []).filter(e => e.s === 'wait');
 // بنود المرتب: مجموعها دايماً = الصافي المتسجّل
+// قيمة اليوم في الخصم: الأساسي، أو الإجمالي (أساسي + حافز الالتزام) لو المرتب متوزّع
+const payDB = r => (+r.base || 0) + (r.pay_split ? +r.allowances || 0 : 0);
 function paySplit(r, x) {
   const n = k => Number(r[k]) || 0, b = { proc: 0, rating: 0, star: 0, other: 0 };
   ((x && x.bon) || []).forEach(i => { b[b[i.k] === undefined ? 'other' : i.k] += +i.a || 0; });
@@ -9680,6 +9768,7 @@ function paySplit(r, x) {
   b.other = Math.round((n('bonus') - b.proc - b.rating - b.star) * 100) / 100;
   const o = { base: n('base'), all: n('allowances'), ...b, abs: n('absence_deduction'), leave: n('leave_deduction'), late: n('late_deduction'), pen: n('penalty_deduction'), sus: n('sus_deduction') };
   o.misc = Math.round((n('other_deductions') - o.leave - o.late - o.pen - o.sus) * 100) / 100;
+  o.inc = r.pay_split ? o.all : 0; o.oal = o.all - o.inc; o.dayb = o.base + o.inc;      // حافز الالتزام (pay-split.sql): الخصم على الإجمالي
   o.fix = o.base + o.all; o.bonus = n('bonus'); o.inn = o.fix + o.bonus; o.out = o.abs + n('other_deductions'); o.net = n('net'); return o;
 }
 const payStale = r => { const x = payX(r), off = (k, v) => Math.abs(v - (+r[k] || 0)) > 0.005; return r.status === 'draft' && !!x && (off('late_deduction', x.tot.late) || off('penalty_deduction', x.tot.pen) || off('leave_deduction', x.tot.leave) || off('absence_days', x.days.filter(d => d.s === 'absent').length)); };
@@ -9719,7 +9808,7 @@ function payDraw(el) {
   const v = payView && payRows.find(r => r.id === payView);
   if (v) { el.innerHTML = payPerson(v); return; } payView = '';
   if (payTab === 'leave' && !isGM()) payTab = 'sheet';
-  const tabs = [['sheet', 'كشف الشهر'], ['reg', 'الكشف الرسمي'], ...(isGM() ? [['leave', 'بدء العمل والإجازات']] : []), ['base', 'المرتب الأساسي']];
+  const tabs = [['sheet', 'كشف الشهر'], ['reg', 'الكشف الرسمي'], ...(isGM() ? [['leave', 'بدء العمل والإجازات']] : []), ['base', 'توزيع المرتب']];
   el.innerHTML = `<div class="py">${paySqlNote()}${payTab === 'sheet' || payTab === 'reg' ? '' : `<div class="py-h"><div><h1>المرتبات</h1><p>${payTab === 'leave' ? 'الغياب بيتحسب من تاريخ بدء العمل، والرصيد بينزل بعده بـ6 شهور' : 'المرتب الثابت لكل موظف'}</p></div></div>`}
     <div class="report-tabs py-tabs">${tabs.map(([k, l]) => `<button class="${payTab === k ? 'active' : ''}" onclick="payTab='${k}';payDraw()">${l}</button>`).join('')}</div>${payTab === 'leave' ? payLeaveHtml() : payTab === 'base' ? payBaseHtml() : payTab === 'reg' ? rvHtml() : paySheetHtml()}</div>`;
   if (payTab === 'leave') payArt19();
@@ -9735,11 +9824,11 @@ function paySheetHead() {
 }
 // أعمدة كشف الشهر وقيمها: للكشف على الشاشة وللكشف الرسمي
 function paySum() {
-  const S = payRows.map(r => { const s = paySplit(r, payX(r)); return { ...s, rt: s.rating + s.star, ot: s.all + s.other, ab: s.abs + s.leave, lt: s.late + s.pen, ms: s.misc + s.sus }; }), sum = k => S.reduce((a, s) => a + s[k], 0);
-  return { S, sum, I: [['base', 'الأساسي'], ['proc', 'مكافأة الإجراءات'], ['rt', 'مكافأة التقييم'], ...(sum('ot') > 0.005 ? [['ot', 'أخرى']] : [])], O: [['ab', 'الغياب'], ['lt', 'التأخير والجزاءات'], ['ms', 'سلف وأخرى']] };
+  const S = payRows.map(r => { const s = paySplit(r, payX(r)); return { ...s, rt: s.rating + s.star, ot: s.oal + s.other, ab: s.abs + s.leave, lt: s.late + s.pen, ms: s.misc + s.sus }; }), sum = k => S.reduce((a, s) => a + s[k], 0);
+  return { S, sum, I: [['base', 'الأساسي'], ...(sum('inc') > 0.005 ? [['inc', 'حافز الالتزام']] : []), ['proc', 'مكافأة الإجراءات'], ['rt', 'مكافأة التقييم'], ...(sum('ot') > 0.005 ? [['ot', 'أخرى']] : [])], O: [['ab', 'الغياب'], ['lt', 'التأخير والجزاءات'], ['ms', 'سلف وأخرى']] };
 }
 function paySheetHtml() {
-  if (!payRows.length) return `<div class="py-sh">${paySheetHead()}<div class="empty">${pcan('hr-payroll', 'e') ? `اكتب المرتبات في «المرتب الأساسي»، وبعدها دوس «${payNow() ? 'احتساب لحد دلوقتي' : 'احتساب المرتبات'}»` : 'لسه مفيش كشف للشهر ده'}</div></div>`;
+  if (!payRows.length) return `<div class="py-sh">${paySheetHead()}<div class="empty">${pcan('hr-payroll', 'e') ? `اكتب المرتبات في «توزيع المرتب»، وبعدها دوس «${payNow() ? 'احتساب لحد دلوقتي' : 'احتساب المرتبات'}»` : 'لسه مفيش كشف للشهر ده'}</div></div>`;
   const { S, sum, I, O } = paySum(), z = v => Math.abs(v) < 0.005 ? '<s>0</s>' : fmtMoney(v);
   const X = payRows.map(payExp), w = X.reduce((a, L) => a + payExpSum(L, 'w'), 0), o = X.reduce((a, L) => a + payExpSum(L, 'o'), 0), sent = payRows.reduce((a, r, i) => a + (r.status === 'paid' ? S[i].net : 0), 0), blank = payRows.map(r => [r.employee_name, payBlank(r)]).filter(b => b[1]);
   const td = (s, L) => L.map(([k, l]) => `<td data-l="${l}">${z(s[k])}</td>`).join(''), cells = (s, L = []) => { const e = payExpSum(L, 'w'); return I.map(([k, l]) => `<td data-l="${l}">${z(s[k])}${k === 'proc' && e ? `<small>+ ${fmtMoney(e)} متوقعة</small>` : ''}</td>`).join('') + `<td class="in" data-l="إجمالي الاستحقاقات">${z(s.inn)}</td>${td(s, O)}<td class="out" data-l="إجمالي الاستقطاعات">${z(s.out)}</td><td class="net" data-l="الصافي">${fmtMoney(s.net)}</td>`; };
@@ -9756,9 +9845,10 @@ function payCount(x) {
 }
 /* ── مفردات مرتب موظف: نفس البنود للمدير والموظف ── */
 function payLines(r, x, mine) {
-  const s = paySplit(r, x), bon = k => ((x && x.bon) || []).filter(b => b.k === k), nt = k => esc([...new Set(bon(k).map(b => b.n).filter(Boolean))].join('، ')), un = +r.leave_days || 0, T = (x && x.tot) || {}, pre = +T.pre || 0, day = s.base / 30, out = [], inn = [];
+  const s = paySplit(r, x), bon = k => ((x && x.bon) || []).filter(b => b.k === k), nt = k => esc([...new Set(bon(k).map(b => b.n).filter(Boolean))].join('، ')), un = +r.leave_days || 0, T = (x && x.tot) || {}, pre = +T.pre || 0, day = s.dayb / 30, out = [], inn = [];
   const add = (a, t, v, sub, always) => { if (always || Math.abs(v) >= 0.005 || (sub && !mine)) a.push(payLn(t, payM(v), sub)); };
-  add(inn, 'المرتب الأساسي', s.base, mine ? '' : `قيمة اليوم ${fmtMoney(s.base / 30)}`, true); add(inn, 'البدلات', s.all, '');
+  add(inn, 'المرتب الأساسي', s.base, mine ? '' : `قيمة اليوم ${fmtMoney(s.dayb / 30)}${s.inc ? ' (الإجمالي ÷ 30)' : ''}`, true);
+  if (r.pay_split) add(inn, 'حافز الالتزام', s.inc, 'يسقط عن شهر ترك العمل لو الموظف مالتزمش بمهلة الإخطار (مادة 40 مكرراً)', true); else add(inn, 'البدلات', s.all, '');
   const np = bon('proc').length; add(inn, 'مكافأة الإجراءات', s.proc, s.proc && np ? (np === 1 ? 'إجراء واحد معتمد' : np === 2 ? 'إجرائين معتمدين' : `${np} ${np <= 10 ? 'إجراءات معتمدة' : 'إجراء معتمد'}`) : '', !mine);
   add(inn, 'مكافأة التقييم الشهري', s.rating, s.rating ? nt('rating') : '', !mine); add(inn, 'مكافأة محاسب الشهر', s.star, '');
   add(inn, 'مكافآت أخرى', s.other, s.other ? esc([...new Set(bon('other').map(b => b.r).filter(Boolean))].join('، ')) : '');
@@ -9843,7 +9933,7 @@ function payPerson(r) {
   const acts = !ed ? '' : r.status === 'draft' ? b('btn-ghost', `openPayrollForm('${id}')`, 'تعديل') + (pcan('hr-payroll', 'd') ? b('btn-ghost', `deletePayroll('${id}')`, 'حذف') : '') + b('btn-gold', `setPayroll('${id}','approved')`, 'اعتماد المرتب')
     : (isGM() ? b('btn-ghost', `setPayroll('${id}','${r.status === 'paid' ? 'approved' : 'draft'}')`, r.status === 'paid' ? 'رجوع عن التحويل' : 'رجوع لمسودة') : '') + (r.status === 'approved' ? b('btn-gold', `setPayroll('${id}','paid')`, 'تم التحويل') : '');
   return `<div class="py"><div class="py-h"><div><h1>مرتب ${esc(r.employee_name)}</h1><p>${payStage(r)[1]}، ${payStage(r)[2]}</p></div><div class="sp">${b('btn-ghost', "payView='';payDraw()", 'كل الموظفين')}${acts}</div></div>
-    ${wait.map(e => `<div class="py-ask"><div><b>جزاء مستني قرارك: ${payPen(e.x)}${+e.x ? ` (${fmtMoney(e.x * r.base / 30)} جنيه)` : ''}</b><p>${payEvT(e)} يوم ${regDay(e.d)}، ${PAY_NTH[e.n]}${e.n > 1 ? ' خلال 6 شهور' : ''}${e.g === 'sap' ? `<br>${e.note ? `رد الموظف: ${esc(e.note)}` : 'الموظف لسه ماكتبش رده'}` : ''}</p></div><div class="sp">${b('btn-ghost', `payAsk('${id}','${e.d}','${e.g}','waive')`, 'إعفاء بسبب')}${b('btn-gold', `payAsk('${id}','${e.d}','${e.g}','ok')`, 'موافقة على الجزاء')}</div></div>`).join('')}
+    ${wait.map(e => `<div class="py-ask"><div><b>جزاء مستني قرارك: ${payPen(e.x)}${+e.x ? ` (${fmtMoney(e.x * payDB(r) / 30)} جنيه)` : ''}</b><p>${payEvT(e)} يوم ${regDay(e.d)}، ${PAY_NTH[e.n]}${e.n > 1 ? ' خلال 6 شهور' : ''}${e.g === 'sap' ? `<br>${e.note ? `رد الموظف: ${esc(e.note)}` : 'الموظف لسه ماكتبش رده'}` : ''}</p></div><div class="sp">${b('btn-ghost', `payAsk('${id}','${e.d}','${e.g}','waive')`, 'إعفاء بسبب')}${b('btn-gold', `payAsk('${id}','${e.d}','${e.g}','ok')`, 'موافقة على الجزاء')}</div></div>`).join('')}
     ${payStale(r) ? '<div class="py-ask"><div><b>فيه تغييرات بعد آخر حساب</b><p>دوس زرار الاحتساب من كشف الشهر عشان المرتب يتحدّث.</p></div></div>' : ''}
     ${payDoc(r, x, payFlow(r), 'gm')}${payExpHtml(r)}${x ? `<div class="py-2 py-low"><div class="py-c py-p"><h3>أيام الشهر</h3>${payCal(x, r.month)}</div><div class="py-c py-p"><h3>حركة الشهر</h3><div class="py-evs">${payTimeline(r, x, r.status === 'draft' && isGM())}</div></div></div>` : ''}</div>`;
 }
@@ -9866,18 +9956,35 @@ async function payDecide(user, d, g, what, note, btn) {
   document.getElementById('payAsk')?.remove(); showToast(what === 'ok' ? (g === 'sap' ? 'اتسجّل الخصم، ووصل للموظف ✓' : 'اتسجّل الجزاء، ووصل للموظف ✓') : what === 'waive' ? 'اتسجّل الإعفاء ✓' : 'اترجع القرار ✓');
   await payFetch(); keepScroll(payDraw);
 }
-/* ── الأساسي والبدلات ── */
-function payBaseHtml() {      // البدلات اتلغت: الخانة بتظهر بس للي متسجّل له بدل قديم
-  const ed = pcan('hr-payroll', 'e'), by = Object.fromEntries(salaries.map(x => [x.employee_id, x]));
-  return `<div class="py-c py-b"><div class="py-r hd"><div>الموظف</div><div>المرتب الأساسي</div><div></div><div></div></div>${hrPeople().map(u => { const x = by[u.id] || {}, off = !ed || hrSelf(u.id) ? 'disabled' : '';
-    return `<div class="py-r" data-emp="${esc(u.id)}">${payWho(u.id, u.name, roleLabel(u))}<div data-l="المرتب الأساسي"><input type="number" min="0" step="0.01" class="sl-b" value="${esc(x.base ?? '')}" placeholder="0" aria-label="أساسي ${esc(u.name)}" ${off}></div><div${+x.allowances ? ' data-l="بدلات قديمة"' : ''}>${+x.allowances ? `<input type="number" min="0" step="0.01" class="sl-a" value="${esc(x.allowances)}" aria-label="بدلات ${esc(u.name)}" ${off}>` : ''}</div><div>${off ? '' : '<button class="btn-ghost btn-sm" onclick="saveSalary(this)">حفظ</button>'}</div></div>`; }).join('')}</div>
-    <p class="py-foot">التعديل هنا بيمشي على الكشوف الجديدة. المسودة الموجودة بتتعدّل من «تفاصيل» ← «تعديل».</p>`;
+/* ── توزيع المرتب: المتفق عليه = الأساسي + حافز الالتزام (pay-split.sql) ── */
+// المتفق عليه فاضي = المرتب مش متوزّع وكل حاجة زي الأول (والبدلات القديمة بتظهر بس للي متسجّل له بدل قديم)
+function payBaseHtml() {
+  const ed = pcan('hr-payroll', 'e'), by = Object.fromEntries(salaries.map(x => [x.employee_id, x])), num = v => v === null || v === undefined || v === '' ? '' : v;
+  return `<div class="py-c py-b"><div class="py-r hd"><div>الموظف</div><div>الراتب المتفق عليه</div><div>المرتب الأساسي</div><div>حافز الالتزام</div><div></div></div>${hrPeople().map(u => { const x = by[u.id] || {}, off = !ed || hrSelf(u.id) ? 'disabled' : '', sp = x.agreed !== null && x.agreed !== undefined;
+    return `<div class="py-r" data-emp="${esc(u.id)}">${payWho(u.id, u.name, roleLabel(u))}<div data-l="الراتب المتفق عليه"><input type="number" min="0" step="0.01" class="sl-t" value="${esc(num(x.agreed))}" placeholder="لسه ماتوزعش" aria-label="المتفق عليه ${esc(u.name)}" oninput="salCalc(this)" ${off}></div><div data-l="المرتب الأساسي"><input type="number" min="0" step="0.01" class="sl-b" value="${esc(x.base ?? '')}" placeholder="0" aria-label="أساسي ${esc(u.name)}" oninput="salCalc(this)" ${off}></div><div data-l="${sp || !+x.allowances ? 'حافز الالتزام' : 'بدلات قديمة'}"><div class="sl-i"${sp || !+x.allowances ? '' : ' hidden'}>${sp ? fmtMoney(+x.allowances || 0) : '—'}</div>${!sp && +x.allowances ? `<input type="number" min="0" step="0.01" class="sl-a" value="${esc(x.allowances)}" aria-label="بدلات ${esc(u.name)}" ${off}>` : ''}<small class="sl-m"></small></div><div>${off ? '' : '<button class="btn-ghost btn-sm" onclick="saveSalary(this)">حفظ</button>'}</div></div>`; }).join('')}</div>
+    <p class="py-foot">اكتب الراتب المتفق عليه والأساسي، وحافز الالتزام بيتحسب لوحده (المتفق عليه − الأساسي). الموظف اللي مرتبه متوزّع الخصم بتاعه على الإجمالي ÷ 30، واللي لسه ماتوزعش زي الأول. التعديل هنا بيمشي على الكشوف الجديدة. المسودة الموجودة بتتعدّل من «تفاصيل» ← «تعديل».</p>`;
+}
+function salParse(tr) {
+  const tv = tr.querySelector('.sl-t').value.trim(), t = tv === '' ? null : toAmount(tv), b = toAmount(tr.querySelector('.sl-b').value);
+  const err = t === null ? '' : t <= 0 ? 'اكتب الراتب المتفق عليه' : !(b > 0) ? 'اكتب المرتب الأساسي' : b > t ? 'الأساسي أكبر من الراتب المتفق عليه، ومش هيتحفظ' : '';
+  return { t, b, err };
+}
+function salCalc(el) {
+  const tr = el.closest('[data-emp]'), { t, b, err } = salParse(tr), i = tr.querySelector('.sl-i'), a = tr.querySelector('.sl-a'), m = tr.querySelector('.sl-m');
+  if (t !== null && a) { a.hidden = true; i.hidden = false; }
+  if (t === null && a) { a.hidden = false; i.hidden = true; }
+  i.textContent = t === null || err ? '—' : fmtMoney(Math.round((t - b) * 100) / 100);
+  i.classList.toggle('ok', t !== null && !err); m.textContent = err || (t !== null ? 'الإجمالي = المتفق عليه ✓' : ''); m.classList.toggle('bad', !!err);
 }
 async function saveSalary(btn) {
-  const tr = btn.closest('[data-emp]'), id = tr.dataset.emp, al = tr.querySelector('.sl-a'), row = { employee_id: id, base: toAmount(tr.querySelector('.sl-b').value), allowances: al ? toAmount(al.value) : 0, updated_by: currentUser.name, updated_at: new Date().toISOString() };
-  btn.disabled = true; const { error } = salaries.some(x => x.employee_id === id) ? await db.from('hr_pay_rates').update(row).eq('employee_id', id) : await db.from('hr_pay_rates').insert(row); btn.disabled = false;
-  if (error) return showToast('خطأ: ' + error.message);
-  salaries = salaries.filter(x => x.employee_id !== id).concat(row); showToast('تم حفظ المرتب ✓');
+  const tr = btn.closest('[data-emp]'), id = tr.dataset.emp, al = tr.querySelector('.sl-a'), old = salaries.find(x => x.employee_id === id), { t, b, err } = salParse(tr);
+  if (err) return showToast(err);
+  const wasSplit = !!old && old.agreed !== null && old.agreed !== undefined;
+  const row = { employee_id: id, base: b, allowances: t !== null ? Math.round((t - b) * 100) / 100 : wasSplit ? 0 : al && !al.hidden ? toAmount(al.value) : 0, updated_by: currentUser.name, updated_at: new Date().toISOString() };
+  if (t !== null || wasSplit || salaries.some(x => 'agreed' in x)) row.agreed = t;
+  btn.disabled = true; const { error } = old ? await db.from('hr_pay_rates').update(row).eq('employee_id', id) : await db.from('hr_pay_rates').insert(row); btn.disabled = false;
+  if (error) return showToast(/agreed/.test(error.message) ? 'لازم تشغّل ملف pay-split.sql الأول من «الإعدادات» ← «حالة النظام»' : 'خطأ: ' + error.message);
+  salaries = salaries.filter(x => x.employee_id !== id).concat(row); showToast(t !== null ? 'تم حفظ توزيع المرتب ✓' : 'تم حفظ المرتب ✓'); keepScroll(payDraw);
 }
 /* ── رصيد الإجازات ── */
 const payYears = (from, to) => { let m = (+to.slice(0, 4) - +from.slice(0, 4)) * 12 + +to.slice(5, 7) - +from.slice(5, 7) - (to.slice(8) < from.slice(8) ? 1 : 0); return Math.max(0, m); };
@@ -9968,7 +10075,7 @@ async function generatePayroll(btn, msg, rated) {
 }
 function openPayrollForm(id) {
   const r = payRows.find(x => x.id === id); if (!r) return; const x = payX(r), s = paySplit(r, x), f = (i, l, v) => `<div class="form-group"><label for="${i}">${l}</label><input type="number" min="0" step="0.01" id="${i}" value="${esc(v)}"></div>`;
-  openVModal('payForm', `تعديل مرتب ${esc(r.employee_name)}، ${payMon(r.month)}`, `<div class="pr-2">${f('pyB', 'الأساسي', r.base)}${+r.allowances ? f('pyA', 'بدلات قديمة', r.allowances) : ''}${f('pyX', `خصم الغياب بدون إذن (${r.absence_days || 0} يوم)`, r.absence_deduction)}${f('pyO', 'سلف وخصومات أخرى', Math.max(0, s.misc))}${x ? f('pyL', 'أيام إجازة بدون أجر', r.leave_days || 0).replace('step="0.01"', 'step="1" max="31"') : ''}</div>
+  openVModal('payForm', `تعديل مرتب ${esc(r.employee_name)}، ${payMon(r.month)}`, `<div class="pr-2">${f('pyB', 'الأساسي', r.base)}${+r.allowances || r.pay_split ? f('pyA', r.pay_split ? 'حافز الالتزام' : 'بدلات قديمة', r.allowances) : ''}${f('pyX', `خصم الغياب بدون إذن (${r.absence_days || 0} يوم)`, r.absence_deduction)}${f('pyO', 'سلف وخصومات أخرى', Math.max(0, s.misc))}${x ? f('pyL', 'أيام إجازة بدون أجر', r.leave_days || 0).replace('step="0.01"', 'step="1" max="31"') : ''}</div>
     <p class="muted" style="margin-bottom:12px;line-height:1.9">الجزاءات بتتغيّر من قرارك في التفاصيل، والمكافآت من «مكافآت الإنجاز الفعال» و«مكافأة التقييم».</p><div class="form-group"><label for="pyN">ملاحظات (تظهر للموظف)</label><textarea id="pyN">${esc(r.notes)}</textarea></div><button class="btn-primary" onclick="savePayroll('${esc(id)}')">حفظ</button>`, 560);
 }
 async function savePayroll(id) {
@@ -10005,7 +10112,7 @@ async function payBulk(status, btn) {      // اعتماد كل المسودات
 async function deletePayroll(id) { if (!confirm('حذف مسودة المرتب؟')) return; const { error } = await db.from('hr_payslips').delete().eq('id', id); if (error) return showToast('خطأ: ' + error.message); payGo(); }
 /* ── الطباعة وExcel ── */
 function exportPayroll() {
-  const al = payRows.some(r => +r.allowances), X = [['star', 'محاسب الشهر'], ['other', 'مكافآت أخرى'], ['inn', 'إجمالي الاستحقاقات'], ['abs', 'غياب بدون إذن'], ['leave', 'إجازة بدون أجر'], ['late', 'التأخير والانصراف'], ['pen', 'جزاء الغياب'], ['sus', 'الإيقاف'], ['misc', 'سلف وخصومات أخرى'], ['out', 'إجمالي الاستقطاعات'], ['net', 'الصافي']], C = [['base', 'الأساسي'], ...(al ? [['all', 'البدلات']] : []), ['proc', 'مكافأة الإجراءات'], ['rating', 'مكافأة التقييم'], ...X], S = payRows.map(r => paySplit(r, payX(r))), G = payRows.map(r => rvSig(r, payFlow(r), !!payInfo));
+  const X = [['star', 'محاسب الشهر'], ['other', 'مكافآت أخرى'], ['inn', 'إجمالي الاستحقاقات'], ['abs', 'غياب بدون إذن'], ['leave', 'إجازة بدون أجر'], ['late', 'التأخير والانصراف'], ['pen', 'جزاء الغياب'], ['sus', 'الإيقاف'], ['misc', 'سلف وخصومات أخرى'], ['out', 'إجمالي الاستقطاعات'], ['net', 'الصافي']], inc = payRows.some(r => r.pay_split && +r.allowances), oal = payRows.some(r => !r.pay_split && +r.allowances), C = [['base', 'الأساسي'], ...(inc ? [['inc', 'حافز الالتزام']] : []), ...(oal ? [['oal', 'البدلات']] : []), ['proc', 'مكافأة الإجراءات'], ['rating', 'مكافأة التقييم'], ...X], S = payRows.map(r => paySplit(r, payX(r))), G = payRows.map(r => rvSig(r, payFlow(r), !!payInfo));
   exportRowsExcel('مرتبات_' + payMonth, ['الموظف', ...C.map(c => c[1]), 'المرحلة', 'توقيع الموظف', 'وقت التوقيع'], [...payRows.map((r, i) => [r.employee_name, ...C.map(c => S[i][c[0]]), payStage(r)[1], G[i][1], G[i][3] || '']), ['الإجمالي', ...C.map(c => Math.round(S.reduce((a, s) => a + s[c[0]], 0) * 100) / 100), '', '', '']]);
 }
 function payPrint(html, title, land) {
@@ -14705,6 +14812,9 @@ const SQL_CHECKS = [
   ['task-lock.sql', 'قفل المهام بعد الانصراف', ['tbl:task_tries', 'tbl:task_lock_days', 'fn:task_gate', 'fn:task_try', 'fn:task_leaving', 'trg:a_1_out']],
   ['emp-photos.sql', 'صور الموظفين', ['tbl:emp_photos', 'fn:emp_photos_list', 'fn:emp_photo_get', 'fn:emp_photo_set', 'trg:emp_photo_drop']],
   ['hire-docs.sql', 'مسوغات التعيين', ['tbl:hire_docs', 'tbl:hire_files', 'tbl:hire_reviewers', 'fn:hire_state', 'fn:hire_list', 'fn:hire_put', 'fn:hire_review']],
+  ['pay-split.sql', 'توزيع المرتب: الأساسي + حافز الالتزام', ['col:hr_pay_rates.agreed', 'col:hr_payslips.pay_split', 'fn:pay_dbase', 'trg:a_3_rate_split', 'trg:a_3_slip_split']],
+  ['new-staff-att.sql', 'حضور الموظف الجديد بأثر رجعي وتأكيد المدير', ['tbl:nb_days', 'tbl:nb_open', 'fn:nb_state', 'fn:nb_save', 'fn:nb_decide', 'trg:a_3_nb_slip']],
+  ['reg-leave.sql', 'اللائحة: مادة 40 مكرراً و41 مكرراً (نسخة جديدة يوقّع عليها الموظفين)', ['reg:**مادة 41 مكرراً.']],
   ['regulation.sql', 'اللائحة والإقرارات وطلبات الإذن', ['tbl:reg_docs', 'tbl:reg_signs', 'tbl:reg_items', 'tbl:perm_requests', 'fn:reg_state', 'fn:reg_sign', 'fn:perm_decide', 'fn:perm_days', 'trg:a_reg_need']],
   ['payroll.sql', 'كشف المرتبات والجزاءات ورصيد الإجازات', ['tbl:pay_people', 'tbl:pay_penalties', 'tbl:pay_details', 'col:hr_payslips.late_deduction', 'col:achievement_bonuses.pay_kind', 'fn:pay_month', 'fn:pay_mine', 'fn:pay_decide', 'tbl:pay_ratings', 'fn:pay_missed', 'fn:pay_rating_set', 'fn:pay_blank', 'tbl:pay_flow', 'col:pay_flow.ok_by', 'fn:pay_ack', 'fn:pay_expect', 'trg:z_pay_flow', 'trg:a_2_pay_calc']],
   ['data-check.sql', 'استكمال البيانات: غير منطبق ووقف التقارير الناقصة', ['tbl:data_na', 'fn:data_check_state', 'fn:data_na_set', 'fn:data_check_from_set']],
@@ -14751,8 +14861,11 @@ async function checkSysStatus() {
   sysStatusCache = data || {};
   const have = new Set();
   ['fn', 'tbl', 'col', 'pol', 'trg'].forEach(k => (sysStatusCache[k] || []).forEach(v => have.add(k + ':' + v)));
+  // reg: = نص لازم يكون في آخر نسخة من اللائحة (ملفات البيانات اللي بتعمل نسخة جديدة)
+  let regTxt = '';
+  if (SQL_CHECKS.some(c => c[2].some(r => r.startsWith('reg:')))) { try { const q = await db.from('reg_docs').select('pages').eq('code', 'reg').order('version', { ascending: false }).limit(1); if (!q.error && q.data && q.data[0]) regTxt = JSON.stringify(q.data[0].pages); } catch (e) { /* مش مهم */ } }
   const rows = SQL_CHECKS.map(([file, label, reqs]) => {
-    const miss = reqs.filter(r => !have.has(r));
+    const miss = reqs.filter(r => r.startsWith('reg:') ? !regTxt.includes(r.slice(4)) : !have.has(r)).map(r => r.startsWith('reg:') ? 'نص اللائحة الجديد' : r);
     return { file, label, miss, ok: !miss.length };
   });
   const bad = rows.filter(r => !r.ok);

@@ -117,6 +117,15 @@
       if (name === 'bonus_decide') S.holds = S.holds.filter(b => b.id !== a.p_id);
       return done(null);
     }
+    if (/^nb_/.test(name)) {      // حضور الموظف الجديد بأثر رجعي: شغالة بس لو الاختبار حط __mock_nb = { state, list }
+      const raw = localStorage.getItem('__mock_nb'); if (!raw) return { data: null, error: { message: 'Could not find the function' } };
+      const S = JSON.parse(raw), a = args || {}, done = data => { localStorage.setItem('__mock_nb', JSON.stringify(S)); return { data, error: null }; };
+      if (name === 'nb_state') return { data: S.state, error: null };
+      if (name === 'nb_save') { a.p_days.forEach(x => { const d = S.state.days.find(y => y.d === x.d); d.req = { id: 9, i: x.i, o: x.o, e: x.e || null, f: x.f || null, s: 'wait' }; }); return done(S.state); }
+      if (name === 'nb_list') return { data: S.list, error: null };
+      if (name === 'nb_decide') { S.list.rows.forEach(r => { if (a.p_ids.includes(r.id)) r.s = a.p_do; }); return done(S.list); }
+      return done(S.list);
+    }
     if (name === 'hw_state') return { data: JSON.parse(localStorage.getItem('__mock_hw') || 'null'), error: null };
     if (name.startsWith('msg_')) {
       if (localStorage.getItem('__mock_nomsg')) return { data: null, error: { message: 'Could not find the function' } };

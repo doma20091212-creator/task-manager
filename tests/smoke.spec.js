@@ -2389,3 +2389,49 @@ test('إجمالي الممولين وتصنيفهم حسب حالة الملف�
   expect(await page.evaluate(() => { currentUser = { ...users.find(u => !u.is_gm) }; window.__w = []; return saveTpCls('1', 'مستمر').then(() => window.__w.length); })).toBe(0);
   expect(errors).toEqual([]);
 });
+
+/* ── توزيع المرتب: المتفق عليه = الأساسي + حافز الالتزام (sql/pay-split.sql) ── */
+test('توزيع المرتب: الحافز بيتحسب لوحده، ومفيش حفظ لو الأساسي أكبر من المتفق عليه', async ({ page }) => {
+  await page.addInitScript(() => { localStorage.setItem('__mock_tables', JSON.stringify({ hr_pay_rates: [{ employee_id: 'u-w1', base: 3000, allowances: 0 }] })); });
+  const errors = await openPay(page, 'gm', 'draft'); await goPay(page);
+  await page.click('.py-tabs >> text=توزيع المرتب');
+  const row = page.locator('.py-b [data-emp="u-w1"]');
+  await row.locator('.sl-t').fill('8000'); await expect(row.locator('.sl-i')).toHaveText('5,000'); await expect(row.locator('.sl-m')).toContainText('الإجمالي = المتفق عليه');
+  await row.locator('.sl-b').fill('9000'); await expect(row.locator('.sl-m')).toContainText('الأساسي أكبر');
+  await row.locator('button', { hasText: 'حفظ' }).click(); await expect(page.locator('#toast')).toContainText('الأساسي أكبر');
+  await row.locator('.sl-b').fill('3000'); await row.locator('button', { hasText: 'حفظ' }).click(); await expect(page.locator('#toast')).toContainText('تم حفظ توزيع المرتب');
+  expect(errors, errors.join('\n')).toHaveLength(0);
+});
+
+test('بيان المرتب المتوزّع فيه «حافز الالتزام»، وقيمة اليوم على الإجمالي', async ({ page }) => {
+  const seed = paySeed('draft'); Object.assign(seed.rows[0], { pay_split: true, allowances: 5000 });
+  await page.addInitScript(s => { if (!localStorage.getItem('__mock_pay')) localStorage.setItem('__mock_pay', s); }, JSON.stringify(seed));
+  const errors = await openApp(page, 'gm'); await goPay(page);
+  await page.click('.py-tb tr:has-text("محاسب تجريبي") button');
+  await expect(page.locator('#hrBody')).toContainText('حافز الالتزام'); await expect(page.locator('#hrBody')).toContainText('قيمة اليوم 266.67');
+  expect(errors, errors.join('\n')).toHaveLength(0);
+});
+
+/* ── حضور الموظف الجديد بأثر رجعي (sql/new-staff-att.sql) ── */
+const nbSeed = () => ({
+  state: { on: true, open: true, hire: '2026-12-19', reg: '2026-12-22', first: new Date().toISOString(), until: new Date(Date.now() + 6 * 864e5).toISOString(),
+    days: [{ d: '2026-12-19', busy: null, req: null }, { d: '2026-12-20', busy: null, req: { id: 1, i: '10:25', o: '18:00', s: 'wait' } }, { d: '2026-12-21', busy: 'hol', req: null }, { d: '2026-12-22', busy: 'leave', req: null }] },
+  list: { cfg: { since: '2026-12-01', days: 7 }, rows: [{ id: 1, u: 'u-w1', name: 'محاسب تجريبي', d: '2026-12-19', i: '10:00', o: '18:00', s: 'wait', hire: '2026-12-19', reg: '2026-12-22' },
+    { id: 2, u: 'u-w1', name: 'محاسب تجريبي', d: '2026-12-20', i: '10:25', o: '18:00', s: 'wait', hire: '2026-12-19', reg: '2026-12-22' }] }
+});
+test('الموظف الجديد بيسجّل أيامه من أول شغله لحد تسجيله، وبتستنى تأكيد المدير', async ({ page }) => {
+  await page.addInitScript(s => { if (!localStorage.getItem('__mock_nb')) localStorage.setItem('__mock_nb', s); }, JSON.stringify(nbSeed()));
+  const errors = await openApp(page, 'worker'); await page.evaluate(() => navigateTo('my-attendance'));
+  const p = page.locator('.nb-p'); await expect(p).toContainText('أيام من أول شغلك'); await expect(p).toContainText('عطلة رسمية'); await expect(p).toContainText('مستني تأكيد المدير');
+  await p.locator('button', { hasText: 'حفظ الأيام' }).click(); await expect(page.locator('#toast')).toContainText('للمدير العام');
+  expect(await page.evaluate(() => window.__rpc.filter(r => r[0] === 'nb_save').map(r => r[1].p_days.map(x => x.d)))).toEqual([['2026-12-19', '2026-12-20']]);
+  expect(errors, errors.join('\n')).toHaveLength(0);
+});
+test('المدير العام بيأكد حضور الموظف الجديد من صفحة الحضور', async ({ page }) => {
+  await page.addInitScript(s => { if (!localStorage.getItem('__mock_nb')) localStorage.setItem('__mock_nb', s); }, JSON.stringify(nbSeed()));
+  const errors = await openApp(page, 'gm'); await page.evaluate(() => { hrTab = 'hr-attendance'; navigateTo('hr'); });
+  const g = page.locator('.nb-g'); await expect(g).toContainText('تأكيد حضور الموظفين الجدد'); await expect(g).toContainText('تأخير');
+  await g.locator('button', { hasText: 'تأكيد الكل (2)' }).click(); await expect(page.locator('.nb-g')).toHaveCount(0);
+  expect(await page.evaluate(() => window.__rpc.filter(r => r[0] === 'nb_decide').map(r => r[1]))).toEqual([{ p_ids: [1, 2], p_do: 'ok' }]);
+  expect(errors, errors.join('\n')).toHaveLength(0);
+});
