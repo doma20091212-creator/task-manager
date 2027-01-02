@@ -5,6 +5,8 @@
 --   • أي محاسب فاضل عنده ممول واحد أو أكتر عند الميعاد عليه «خصم عدم متابعة الساب» (اتحوّل أو لأ): أول مرة يوم، تاني مرة يوم ونص، وبعدها يومين،
 --     والتكرار خلال 6 شهور من المرة اللي قبلها. مفيش خصم لو كان في إجازة أو عطلة اليوم ده. الخصم من 1/1/2027 بس، وجوه حد أجر 5 أيام في الشهر (مادة 37).
 --   • الموظف بيكتب رده من صفحة متابعة الساب، والخصم مابيدخلش المرتب غير لما المدير العام يوافق عليه من كشف المرتبات (أو يعفيه بسبب).
+--   • إعادة الفتح (طلب حمادة 2 يناير 2027): المدير العام يفتح متابعة أي يوم بعد ميعادها أو بعد القفل، لكل الموظفين أو لموظف واحد، لحد ميعاد
+--     بيحدده (آخره 7 أيام)، وبتتقفل لوحدها. الخصم والتأخير في التقييم بيفضلوا محسوبين على الميعاد الأصلي.
 --   • الملف بيحدّث 3 دوال في كشف المرتبات (pay_events وpay_data وpay_decide) بنفس اللي في payroll.sql، فأي جزاء قديم بيفضل زي ما هو.
 
 do $$ begin
@@ -52,12 +54,30 @@ create or replace function public.sap_mv_ok(p_day date, p_file text) returns boo
 language sql stable security definer set search_path = public as $$
   select exists (select 1 from sap_moves m where m.check_date = p_day and m.file_id = p_file and m.to_user = public.app_uid()::text) $$;
 
+-- ───── إعادة فتح المتابعة بعد الميعاد: سطر لكل الموظفين (*) أو لموظف، لحد until ─────
+create table if not exists public.sap_reopens (
+  check_date date not null references public.sap_checks(check_date) on delete cascade,
+  user_id    text not null,       -- * = كل الموظفين
+  until      timestamptz not null,
+  by_user    text not null,
+  at         timestamptz not null default now(),
+  primary key (check_date, user_id)
+);
+create or replace function public.sap_reopened(p_day date) returns boolean
+language sql stable security definer set search_path = public as $$
+  select public.app_uid() is not null
+     and exists (select 1 from sap_reopens o where o.check_date = p_day and o.user_id in ('*', public.app_uid()::text) and o.until > now()) $$;
+alter table public.sap_reopens enable row level security;
+drop policy if exists sapo_read on public.sap_reopens;
+create policy sapo_read on public.sap_reopens for select using (public.app_is_gm() or (public.app_uid() is not null and user_id in ('*', public.app_uid()::text)));
+
 alter table public.sap_moves enable row level security;
 alter table public.sap_replies enable row level security;
 do $$ declare r text; begin
   foreach r in array array['anon', 'authenticated'] loop
     continue when not exists (select 1 from pg_roles where rolname = r);
-    execute format('revoke insert, update, delete on public.sap_moves from %I', r);
+    execute format('revoke insert, update, delete on public.sap_moves, public.sap_reopens from %I', r);
+    execute format('grant select on public.sap_reopens to %I', r);
     execute format('revoke all on public.sap_replies from %I', r);
   end loop;
 end $$;
@@ -83,6 +103,7 @@ begin
   mv := public.sap_mv_ok(d, f);
   other := exists (select 1 from sap_moves m where m.check_date = d and m.file_id = f and m.to_user is distinct from public.app_uid()::text);
   if other then raise exception 'الممول ده اتحوّل لموظف تاني'; end if;
+  if public.sap_reopened(d) then if tg_op = 'DELETE' then return old; end if; return new; end if;      -- المدير العام فتحها تاني
   if now() >= public.sap_close(d) then raise exception 'متابعة منظومة الساب يوم % اتقفلت الساعة ٦ مساءً', d; end if;
   if now() > public.sap_deadline(d) and not mv then
     raise exception 'ميعاد متابعة يوم % خلص الساعة %، والمدير العام بس يقدر يحوّل اللي فاضل', d, to_char(public.sap_deadline(d) at time zone 'Africa/Cairo', 'HH24:MI');
@@ -93,13 +114,13 @@ end $$;
 drop trigger if exists sap_item_guard on public.sap_check_items;
 create trigger sap_item_guard before insert or update or delete on public.sap_check_items for each row execute function public.sap_item_guard();
 
--- ───── الممولين اللي اتحوّلوا للمستخدم النهارده، مع يوزر وباسورد منظومة الساب ─────
+-- ───── الممولين اللي اتحوّلوا للمستخدم النهارده (أو في يوم اتفتح له تاني)، مع يوزر وباسورد منظومة الساب ─────
 create or replace function public.sap_moved_files() returns table (check_date date, id text, code text, name text, task_name text, accountant text, sap_user text, sap_pass text)
 language sql stable security definer set search_path = public as $$
   select m.check_date, f.id, f.code, f.approved_name, f.task_name, f.accountant, s.sap_user, s.sap_pass
     from sap_moves m join taxpayer_files f on f.id = m.file_id left join taxpayer_secrets s on s.file_id = f.id
-   where public.app_uid() is not null and m.to_user = public.app_uid()::text and m.check_date = public.reg_day()
-   order by f.serial, f.id $$;
+   where public.app_uid() is not null and m.to_user = public.app_uid()::text and (m.check_date = public.reg_day() or public.sap_reopened(m.check_date))
+   order by m.check_date desc, f.serial, f.id $$;
 
 -- ───── التحويل (المدير العام بس، بعد الميعاد ولحد ٦ مساءً) ─────
 create or replace function public.sap_move(p_day date, p_files text[], p_to text) returns jsonb
@@ -151,6 +172,34 @@ begin
   perform reg_tell(me, m.to_user, 'اتلغى تحويل متابعة منظومة الساب يوم ' || p_day || ' لممول: ' || coalesce((select approved_name from taxpayer_files where id = p_file), p_file) || '.');
 end $$;
 
+-- ───── إعادة الفتح والقفل (المدير العام بس) ─────
+create or replace function public.sap_reopen(p_day date, p_user text, p_until timestamptz) returns void
+language plpgsql security definer set search_path = public as $$
+declare me text := reg_gm(); r record; u text := coalesce(nullif(btrim(coalesce(p_user, '')), ''), '*'); t text;
+begin
+  if not exists (select 1 from sap_checks where check_date = p_day) then raise exception 'مفيش متابعة اليوم ده'; end if;
+  if now() <= least(sap_deadline(p_day), sap_close(p_day)) then raise exception 'المتابعة لسه مفتوحة، وميعادها ماخلصش'; end if;
+  if p_until is null or p_until <= now() then raise exception 'اختار ميعاد قفل لسه ماجاش'; end if;
+  if p_until > now() + interval '7 days' then raise exception 'آخر ميعاد للقفل بعد 7 أيام من دلوقتي'; end if;
+  if u <> '*' and not exists (select 1 from app_users a where a.id::text = u and a.status = 'approved' and not coalesce(a.is_gm, false)) then raise exception 'اختار الموظف'; end if;
+  insert into sap_reopens(check_date, user_id, until, by_user) values (p_day, u, p_until, me)
+    on conflict (check_date, user_id) do update set until = excluded.until, by_user = excluded.by_user, at = now();
+  t := to_char(p_until at time zone 'Africa/Cairo', 'YYYY-MM-DD') || ' الساعة ' || to_char(p_until at time zone 'Africa/Cairo', 'HH24:MI');
+  -- الرسالة للموظف المختار، أو لكل موظف لسه فاضل عنده ممولين في اليوم ده
+  for r in select a.id::text id from app_users a
+            where a.status = 'approved' and not coalesce(a.is_gm, false)
+              and (a.id::text = u or (u = '*' and exists (
+                select 1 from taxpayer_files f left join sap_moves m on m.check_date = p_day and m.file_id = f.id
+                 where btrim(coalesce(f.file_status, '')) = 'مستمر' and not exists (select 1 from sap_check_items i where i.check_date = p_day and i.file_id = f.id)
+                   and case when m.to_user is not null then m.to_user = a.id::text else btrim(f.accountant) = btrim(a.name) end))) loop
+    perform reg_tell(me, r.id, 'المدير العام فتح متابعة منظومة الساب يوم ' || p_day || ' تاني لحد ' || t || '. افتح «متابعة منظومة الساب» وخلّص اللي فاضل.');
+  end loop;
+end $$;
+
+create or replace function public.sap_reopen_end(p_day date, p_user text) returns void
+language plpgsql security definer set search_path = public as $$
+begin perform reg_gm(); delete from sap_reopens where check_date = p_day and user_id = coalesce(nullif(btrim(coalesce(p_user, '')), ''), '*'); end $$;
+
 -- ───── أيام الخصم لموظف: يوم متابعة عدّى ميعاده وفيه ممول من ممولينه ما اتعلّمش عليه قبل الميعاد ─────
 create or replace function public.sap_pen_days(p_user text, p_from date, p_to date) returns table (day date, files int, reply text)
 language sql stable security definer set search_path = public as $$
@@ -191,7 +240,7 @@ end $$;
 create or replace function public.sap_rating2(p_from date, p_to date) returns jsonb
 language sql stable security definer set search_path = public as $$
   with b as (
-    select c.check_date d, btrim(f.accountant) who, m.to_user, btrim(coalesce(m.to_name, '')) to_name, i.done_at
+    select c.check_date d, btrim(f.accountant) who, m.to_user, btrim(coalesce(m.to_name, '')) to_name, coalesce(i.first_at, i.done_at) done_at      -- أول مرة: التعديل بعد إعادة الفتح مايخليش اللي خلّص في ميعاده متأخر
       from sap_checks c
       cross join taxpayer_files f
       left join sap_moves m on m.check_date = c.check_date and m.file_id = f.id
@@ -320,7 +369,7 @@ begin
 end $$;
 -- ───── الصلاحيات ─────
 do $$ declare f text; r text; begin
-  foreach f in array array['sap_deadline(date)', 'sap_close(date)', 'sap_mv_ok(date, text)', 'sap_moved_files()', 'sap_move(date, text[], text)', 'sap_unmove(date, text)', 'sap_my_pens()', 'sap_reply(date, text)', 'sap_rating2(date, date)', 'sap_pen_days(text, date, date)', 'sap_item_guard()'] loop
+  foreach f in array array['sap_deadline(date)', 'sap_close(date)', 'sap_mv_ok(date, text)', 'sap_moved_files()', 'sap_move(date, text[], text)', 'sap_unmove(date, text)', 'sap_reopened(date)', 'sap_reopen(date, text, timestamptz)', 'sap_reopen_end(date, text)', 'sap_my_pens()', 'sap_reply(date, text)', 'sap_rating2(date, date)', 'sap_pen_days(text, date, date)', 'sap_item_guard()'] loop
     execute 'revoke all on function public.' || f || ' from public';
     foreach r in array array['anon', 'authenticated'] loop
       continue when not exists (select 1 from pg_roles where rolname = r);
