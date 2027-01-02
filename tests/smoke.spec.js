@@ -1607,7 +1607,7 @@ test('متابعة الساب: بعد الميعاد المحاسب مايعلّ
   const r = await page.evaluate(() => {
     const day = cairoToday(), box = document.createElement('div'); document.getElementById('mainContent').innerHTML = ''; document.getElementById('mainContent').appendChild(box);
     sapEl = box; sapReady = true; sapChecks = [day]; sapDay = day; sapAllMe = false; sapTab = 'task'; sapItems = [];
-    sapFiles = [{ id: 'F1', name: 'ممول 1', accountant: 'محاسب تجريبي' }, { id: 'F9', name: 'ممول محوّل', accountant: 'محاسب تاني', mvOnly: true, mvDay: day }];
+    sapFiles = [{ id: 'F1', name: 'ممول 1', accountant: 'محاسب تجريبي' }, { id: 'F9', name: 'ممول محوّل', accountant: 'محاسب تاني', mvOnly: true, mvDays: [day] }];
     sapMoves = [{ check_date: day, file_id: 'F9', to_user: 'u-w1', to_name: 'محاسب تجريبي', from_name: 'محاسب تاني' }];
     sapPens = [{ d: day, n: 1, x: 1, s: 'wait', m: 1, reply: null }];
     drawSap();
@@ -1617,6 +1617,43 @@ test('متابعة الساب: بعد الميعاد المحاسب مايعلّ
   await page.locator('#sapRp0').fill('كنت في مأمورية');
   await page.getByRole('button', { name: 'إرسال الرد' }).click();
   expect(await page.evaluate(() => (window.__rpc || []).filter(x => x[0] === 'sap_reply').map(x => x[1]))).toEqual([{ p_day: '2027-01-02', p_text: 'كنت في مأمورية' }]);
+  expect(errors).toEqual([]);
+});
+
+test('متابعة الساب: المدير العام يفتح المتابعة بعد الميعاد، والموظف يعلّم لحد ميعاد القفل الجديد', async ({ page }) => {
+  await page.clock.setFixedTime(new Date('2027-01-02T17:30:00Z'));      // السبت ٧:٣٠ مساءً: بعد القفل
+  const errors = await openApp(page, 'gm');
+  await page.evaluate(() => navigateTo('sap-check'));
+  await expect(page.locator('#mainContent')).toContainText('مفيش ممولين مستمرين');
+  await page.evaluate(() => {
+    const day = cairoToday(); sapReady = true; sapChecks = [day]; sapDay = day; sapAllMe = true; sapTab = 'task'; sapItems = []; sapLoad = async () => {};
+    sapFiles = [{ id: 'F1', name: 'ممول 1', accountant: 'محاسب تجريبي' }]; drawSap();
+  });
+  await page.getByRole('button', { name: 'افتح المتابعة' }).click();
+  await expect(page.locator('#sapRoTo')).toContainText('محاسب تجريبي (فاضل 1)');
+  await page.locator('#sapRoTo').selectOption('u-w1'); await page.locator('#sapRoD').fill('2027-01-03'); await page.locator('#sapRoT').fill('14:00');
+  await page.locator('#sapRo').getByRole('button', { name: 'افتح' }).click();
+  const rpc = n => page.evaluate(n => (window.__rpc || []).filter(x => x[0] === n).map(x => x[1]), n);
+  expect(await rpc('sap_reopen')).toEqual([{ p_day: '2027-01-02', p_user: 'u-w1', p_until: '2027-01-03T12:00:00.000Z' }]);
+  await page.evaluate(() => { sapReops = [{ check_date: '2027-01-02', user_id: 'u-w1', until: '2027-01-03T12:00:00Z' }]; drawSap(); });
+  await expect(page.locator('#sapBody')).toContainText('المتابعة مفتوحة بعد الميعاد');
+  await page.getByRole('button', { name: 'اقفلها دلوقتي' }).click();
+  expect(await rpc('sap_reopen_end')).toEqual([{ p_day: '2027-01-02', p_user: 'u-w1' }]);
+  expect(errors).toEqual([]);
+});
+
+test('متابعة الساب: الموظف بعد إعادة الفتح', async ({ page }) => {
+  await page.clock.setFixedTime(new Date('2027-01-06T08:30:00Z'));      // الأربع: يوم السبت والتلات اتقفلوا
+  const errors = await openApp(page, 'worker');
+  const r = await page.evaluate(() => {
+    const day = '2027-01-02', F = { id: 'F1', name: 'ممول 1', accountant: 'محاسب تجريبي' }, other = { id: 'F2', name: 'ممول 2', accountant: 'محاسب تجريبي' };
+    sapReady = true; sapChecks = ['2027-01-05', day]; sapItems = []; sapFiles = [F, other]; sapPens = [];
+    sapMoves = [{ check_date: day, file_id: 'F2', to_user: 'x', to_name: 'زميل' }];
+    const st = list => { sapReops = list; return [sapOpenNow(F, day), sapOpenNow(other, day), sapOpenNow(F, '2027-01-05'), sapOldBanner().includes('فتحها تاني')]; }, o = (user_id, until) => [{ check_date: day, user_id, until }];
+    return [st([]), st(o('*', '2027-01-06T10:00:00Z')), st(o('u-w1', '2027-01-06T10:00:00Z')), st(o('x', '2027-01-06T10:00:00Z')), st(o('*', '2027-01-06T08:00:00Z'))];
+  });
+  const shut = [false, false, false, false], open = [true, false, false, true];      // المتحوّل لزميل بيفضل عند الزميل، والأيام التانية مقفولة
+  expect(r).toEqual([shut, open, open, shut, shut]);
   expect(errors).toEqual([]);
 });
 

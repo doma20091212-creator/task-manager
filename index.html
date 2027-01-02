@@ -10311,7 +10311,8 @@ const HELP = {
   'taxpayer-card': { t: 'وثيقة بيانات الممول', r: 'staff', what: 'هنا بيانات كل ممول مسؤول عنه: البيانات الأساسية والمستندات وتواريخها. كل ما البيانات تكمل، الشغل بيبقى أسهل وأدق.', how: [
     ['أكمّل بيانات ناقصة', ['اختار الممول.', 'الخانات الناقصة جنبها زرار «استكمال».', 'اكتب البيان واحفظ.'], 'استكمال']] },
   'sap-check': { t: 'متابعة منظومة الساب', r: 'staff', what: 'هنا الملفات المستمرة اللي لازم تتابعها على منظومة الساب في أيام المتابعة.', how: [
-    ['أتابع ملفاتي', ['في يوم المتابعة علّم على كل ملف من ملفاتك قبل الميعاد.', 'الميعاد: السبت الساعة 1 الضهر، والتلات الساعة 4 العصر.', 'بعد الميعاد مش هتقدر تعلّم، والملف ممكن يتحوّل لزميل.']],
+    ['أتابع ملفاتي', ['في يوم المتابعة علّم على كل ملف من ملفاتك قبل الميعاد.', 'الميعاد: السبت الساعة 1 الضهر، والتلات الساعة 4 العصر.', 'بعد الميعاد مش هتقدر تعلّم إلا لو المدير العام فتح المتابعة تاني، والملف ممكن يتحوّل لزميل.']],
+    ['أفتح المتابعة بعد الميعاد (المدير العام)', ['اختار يوم المتابعة ودوس «🔓 افتح المتابعة».', 'اختار كل الموظفين أو موظف واحد، وحدد لحد إمتى.', 'بتتقفل لوحدها في الميعاد، أو اقفلها بدري من «اقفلها دلوقتي».']],
     ['خصم عدم المتابعة', ['الملف المستمر اللي ماتعلّمش عليه قبل الميعاد بيتحسب عليه خصم حسب اللائحة.', 'تقدر تكتب ردك في نفس الصفحة، والمدير العام بيقرر يأكد الخصم أو يعفيك.']]] },
   'messages': { t: 'الرسائل', r: 'staff', what: 'رسائل بينك وبين زمايلك والمدير العام جوه البرنامج.', how: [
     ['أبعت رسالة', ['اختار الشخص من القايمة.', 'اكتب رسالتك وابعتها.', 'لو الكلام عن مهمة، ابعت الرسالة من زرار الرسائل اللي جنب المهمة عشان تتربط بيها.']]] },
@@ -12892,6 +12893,7 @@ const sapHM = () => new Intl.DateTimeFormat('en-GB', { timeZone: 'Africa/Cairo',
 const sapLate = day => day < cairoToday() || (day === cairoToday() && sapHM() > sapDl(day));
 const sapClosed = day => day < cairoToday() || (day === cairoToday() && sapHM() >= SAP_CLOSE);
 let sapReady = null, sapFiles = [], sapChecks = [], sapItems = [], sapAllMe = false, sapTab = 'task', sapDay = '', sapOpen = '', sapDraft = {}, sapBusy = false, sapEl = null;
+let sapReops = [];      // إعادة الفتح بعد الميعاد (sap_reopens): { check_date, user_id ('*' = الكل), until }
 let sapMoves = [], sapPens = [];      // التحويلات (sap_moves)، وخصومات المستخدم في المتابعة (sap_my_pens)
 let sapF = { acc: '', left: false }, sapRepF = { from: '', to: '', acc: '', client: '' };
 const sapDow = d => rD(d).getUTCDay();
@@ -12926,22 +12928,29 @@ async function sapLoad() {
   // sql/sap-move.sql: التحويلات، والممولين اللي اتحوّلوا للمستخدم النهارده، وخصوماته. لو الملف ماتشغّلش كل ده بيفضل فاضي
   const mv = from ? await db.from('sap_moves').select('*').gte('check_date', from) : { data: [] };
   sapMoves = mv.error ? [] : mv.data || [];
+  const ro = from ? await db.from('sap_reopens').select('*').gte('check_date', from) : { data: [] };
+  sapReops = ro.error ? [] : ro.data || [];
   if (!isActing()) {
     const mf = await db.rpc('sap_moved_files');
-    (mf.error ? [] : mf.data || []).forEach(m => { if (!sapFiles.some(f => f.id === m.id)) sapFiles.push({ ...m, mvOnly: true, mvDay: m.check_date }); });
+    (mf.error ? [] : mf.data || []).forEach(m => { const f = sapFiles.find(x => x.id === m.id); if (!f) sapFiles.push({ ...m, mvOnly: true, mvDays: [m.check_date] }); else if (f.mvOnly) f.mvDays.push(m.check_date); });
     const pn = isGM() ? { data: [] } : await db.rpc('sap_my_pens');
     sapPens = pn.error || !Array.isArray(pn.data) ? [] : pn.data;
   }
   if (!sapDay || !sapChecks.includes(sapDay)) sapDay = sapChecks[0] || due;
 }
 const sapMv = (day, fid) => sapMoves.find(m => m.check_date === day && m.file_id === fid);
-const sapOn = (f, day) => !f.mvOnly || f.mvDay === day;      // الممول اللي اتحوّل للمستخدم بيظهر عنده في يوم التحويل بس
+const sapOn = (f, day) => !f.mvOnly || f.mvDays.includes(day);      // الممول اللي اتحوّل للمستخدم بيظهر عنده في يوم التحويل بس
+// المدير العام فتح المتابعة تاني بعد الميعاد: للمستخدم ده أو لكل الموظفين، ولسه ميعاد القفل الجديد ماجاش (sql/sap-move.sql)
+const sapReopLive = day => sapReops.filter(o => o.check_date === day && new Date(o.until) > new Date());
+const sapReop = day => sapReopLive(day).filter(o => o.user_id === '*' || String(o.user_id) === String(currentUser.id)).sort((a, b) => new Date(b.until) - new Date(a.until))[0];
+const sapWhen = iso => new Date(iso).toLocaleString('ar-EG-u-nu-latn', { timeZone: 'Africa/Cairo', weekday: 'long', day: 'numeric', month: 'numeric', hour: 'numeric', minute: '2-digit' });
 // يقدر يعلّم دلوقتي؟ قبل الميعاد صاحب الممول، وبعده اللي اتحوّله الممول لحد ٦ مساءً. المدير العام في أي وقت (للتصحيح)
 function sapOpenNow(f, day) {
   if (!f || !sapCan(f) || !sapOn(f, day)) return false;
   if (isGM() && !isActing()) return true;
   const m = sapMv(day, f.id);
   if (m && String(m.to_user) !== String(currentUser.id)) return false;
+  if (sapReop(day)) return true;
   if (sapClosed(day)) return false;
   return !sapLate(day) || !!m;
 }
@@ -12960,11 +12969,14 @@ function sapOldBanner() {
     <b>⚠ خصم عدم متابعة الساب</b><span class="muted">${pend.map(e => esc(sapDayName(e.d))).join('، ')} · اكتب ردك قبل قرار المدير العام</span>
     <button class="btn-primary btn-sm" style="margin-right:auto" onclick="sapTab='task';navigateTo('sap-check')">اكتب ردك</button></div>` : '';
   if (sapReady !== true || !sapFiles.length || !sapChecks.length) return pb;
-  const day = sapChecks[0], mine = sapFiles.filter(f => sapCan(f) && sapOn(f, day));           // اللي المستخدم يتابعهم ويعلّم عليهم
-  const left = sapLeft(day, mine), done = mine.length - left; if (!left || sapClosed(day)) return pb;
+  return pb + sapChecks.filter((d, i) => (i === 0 && !sapClosed(d)) || (!isGM() && sapReop(d))).map(sapDayBanner).join('');      // آخر يوم متابعة، وأي يوم المدير العام فتحه تاني
+}
+function sapDayBanner(day) {
+  const ro = isGM() ? null : sapReop(day), mine = sapFiles.filter(f => sapCan(f) && sapOn(f, day) && (!ro || sapOpenNow(f, day) || sapItem(day, f.id)));           // اللي المستخدم يتابعهم ويعلّم عليهم
+  const left = sapLeft(day, mine), done = mine.length - left; if (!left) return '';
   const late = sapLate(day), can = mine.some(f => !sapItem(day, f.id) && sapOpenNow(f, day));
-  return pb + `<div class="panel" style="border-right:4px solid ${late ? 'var(--red)' : 'var(--gold)'};display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:12px 16px">
-    <b>🔁 متابعة منظومة الساب – ${sapDayName(day)}</b><span class="muted">اتعمل ${done} من ${mine.length} · التسليم ${sapDlTxt(day)}${late ? ` · <b style="color:var(--red)">${can ? 'متأخرة' : 'الميعاد خلص، والمدير العام بس يحوّل اللي فاضل'}</b>` : ''}</span>
+  return `<div class="panel" style="border-right:4px solid ${late ? 'var(--red)' : 'var(--gold)'};display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:12px 16px">
+    <b>🔁 متابعة منظومة الساب – ${sapDayName(day)}</b><span class="muted">اتعمل ${done} من ${mine.length} · ${ro ? `<b>المدير العام فتحها تاني لحد ${esc(sapWhen(ro.until))}</b>` : `التسليم ${sapDlTxt(day)}`}${late && !ro ? ` · <b style="color:var(--red)">${can ? 'متأخرة' : 'الميعاد خلص، والمدير العام بس يحوّل اللي فاضل'}</b>` : ''}</span>
     <button class="btn-primary btn-sm" style="margin-right:auto" onclick="sapTab='task';sapDay='${day}';navigateTo('sap-check')">افتح المهمة</button></div>`;
 }
 function renderSapCheck(el) {
@@ -12998,14 +13010,14 @@ function sapTaskHtml() {
       <td class="muted" style="font-size:11.5px">${it ? `${esc(it.done_by || '')} · ${new Date(it.done_at).toLocaleString('ar-EG', { timeZone: 'Africa/Cairo', day: 'numeric', month: 'numeric', hour: 'numeric', minute: '2-digit' })}` : '—'}</td></tr>
       ${open ? `<tr><td colspan="5" style="background:#fbfaf6;padding:0 10px 12px">${sapBoxHtml(f)}</td></tr>` : ''}`;
   }).join('');
-  return `${sapMovePanel(day)}<div class="panel"><div class="formgrid">
+  return `${sapReopPanel(day)}${sapMovePanel(day)}<div class="panel"><div class="formgrid">
       <div class="form-group"><label>يوم المتابعة</label><select onchange="sapDay=this.value;sapOpen='';drawSap()">${sapChecks.map(d => `<option value="${d}" ${d === day ? 'selected' : ''}>${sapDayName(d)}${sapLeft(d) ? '' : ' ✓'}</option>`).join('')}</select></div>
       ${sapAllMe ? `<div class="form-group"><label>المحاسب</label><select onchange="sapF.acc=this.value;drawSap()"><option value="">كل المحاسبين</option>${sapAccs().map(a => `<option ${a === sapF.acc ? 'selected' : ''}>${esc(a)}</option>`).join('')}</select></div>` : ''}
       <div class="form-group"><label>عرض</label><select onchange="sapF.left=this.value==='1';drawSap()"><option value="">كل الممولين</option><option value="1" ${sapF.left ? 'selected' : ''}>اللي لسه بس</option></select></div></div>
     <div style="display:flex;align-items:center;gap:12px;background:#f7f9fc;border:1px solid var(--line);border-radius:12px;padding:10px 14px;margin-top:10px">
       <b>اتعمل ${done} من ${all.length}</b><div style="flex:1;height:10px;background:#e8edf5;border-radius:99px;overflow:hidden"><i style="display:block;height:100%;width:${pct}%;background:linear-gradient(90deg,#1e8c56,#2fb070)"></i></div>
       ${docs ? `<span style="color:#2A5C99;font-weight:700">📄 فيه مستندات عند ${docs}</span>` : ''}${late ? '<b style="color:var(--red)">متأخرة</b>' : done === all.length && all.length ? '<b style="color:var(--green)">✓ المهمة خلصت</b>' : ''}</div>
-    <p class="muted" style="font-size:12px;margin-top:8px">${sapAllMe ? 'انت شايف كل الممولين المستمرين.' : 'انت شايف الممولين اللي انت المحاسب المسؤول عنهم بس.'} افتح منظومة الساب ← «مستنداتي» لكل ممول، وعلّم النتيجة. <b>التسليم ${sapDlTxt(day)}</b>، وبعده المدير العام بس يحوّل اللي فاضل لموظف تاني أو لنفس الموظف، وكله بيتقفل الساعة ٦ مساءً. والمتابعة بتدخل في التقييم اليومي كإجراء وزنه ٢.</p></div>
+    <p class="muted" style="font-size:12px;margin-top:8px">${sapAllMe ? 'انت شايف كل الممولين المستمرين.' : 'انت شايف الممولين اللي انت المحاسب المسؤول عنهم بس.'} افتح منظومة الساب ← «مستنداتي» لكل ممول، وعلّم النتيجة. <b>التسليم ${sapDlTxt(day)}</b>، وبعده المدير العام بس يحوّل اللي فاضل لموظف تاني أو لنفس الموظف، وكله بيتقفل الساعة ٦ مساءً، إلا لو المدير العام فتح المتابعة تاني. والمتابعة بتدخل في التقييم اليومي كإجراء وزنه ٢.</p></div>
     <div class="tablewrap"><table><thead><tr><th style="width:34px">م</th><th style="text-align:right">الممول</th><th>يوزر / باسورد منظومة الساب</th><th>نتيجة المتابعة</th><th>اتعلّم بواسطة</th></tr></thead>
     <tbody>${rows || '<tr><td colspan="5" class="empty">كل الممولين اتعلّم عليهم ✓</td></tr>'}</tbody></table></div>`;
 }
@@ -13064,6 +13076,43 @@ function sapSessionFields(d, set, opts, yrs) {
 }
 const sapNewDoc = () => ({ kind: 'assessment', tax: '', years_from: '', years_to: '', form_date: '', note: '' });
 // المدير العام: بعد الميعاد ولحد ٦ مساءً، كل محاسب لسه عنده ممولين وزرار التحويل (لموظف تاني أو لنفس الموظف)
+// المدير العام: يفتح متابعة أي يوم بعد ميعادها، لكل الموظفين أو لموظف، لحد ميعاد بيحدده. والموظف بيشوف إنها مفتوحة له لحد إمتى
+function sapReopPanel(day) {
+  const gm = isGM() && !isActing();
+  if (!gm) { const o = !isGM() && sapReop(day); return o ? `<div class="panel" style="border-right:4px solid var(--gold);padding:12px 16px"><b>🔓 المدير العام فتح متابعة اليوم ده تاني لحد ${esc(sapWhen(o.until))}</b></div>` : ''; }
+  if (!sapFiles.length || !(sapLate(day) || sapClosed(day)) || !sapChecks.includes(day)) return '';
+  const on = sapReopLive(day), name = o => o.user_id === '*' ? 'كل الموظفين' : (users.find(u => String(u.id) === String(o.user_id)) || {}).name || 'موظف';
+  return `<div class="panel" style="border-right:4px solid var(--gold);padding:12px 16px"><div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap"><b>${on.length ? '🔓 المتابعة مفتوحة بعد الميعاد' : '🔒 ميعاد المتابعة خلص'}</b>
+      <span class="muted">${on.length ? 'بتتقفل لوحدها في ميعادها' : 'تقدر تفتحها تاني للموظفين لحد ميعاد انت تحدده'}</span><button class="btn-gold btn-sm" style="margin-right:auto" onclick="sapReopOpen()">🔓 افتح المتابعة</button></div>
+    ${on.map(o => `<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;border:1px solid var(--line);border-radius:10px;padding:8px 12px;margin-top:8px"><b>${esc(name(o))}</b><span class="muted">لحد ${esc(sapWhen(o.until))}</span><button class="btn-ghost btn-sm" style="margin-right:auto" onclick="sapReopEnd('${esc(o.user_id)}',this)">اقفلها دلوقتي</button></div>`).join('')}</div>`;
+}
+// وقت القاهرة (تاريخ وساعة) للحظة واحدة، مهما كانت ساعة الجهاز
+function sapCairoIso(d, t) { const u = Date.parse(`${d}T${t}:00Z`); let x = u; for (let i = 0; i < 2; i++) x = u - (Date.parse(sapCairo(new Date(x)) + 'Z') - x); return new Date(x).toISOString(); }
+function sapReopOpen() {
+  const day = sapDay, today = cairoToday(), t = sapHM() < '17:00' ? '18:00' : '23:59', left = {};
+  sapFiles.filter(f => !f.mvOnly && !sapItem(day, f.id)).forEach(f => { const m = sapMv(day, f.id), u = m ? users.find(x => String(x.id) === String(m.to_user)) : users.find(x => x.status === 'approved' && tpfSame(x.name, f.accountant)); if (u) left[u.id] = (left[u.id] || 0) + 1; });
+  const ppl = users.filter(u => u.status === 'approved' && !u.is_gm).sort((x, y) => (left[y.id] || 0) - (left[x.id] || 0) || String(x.name).localeCompare(String(y.name), 'ar'));
+  openVModal('sapRo', 'فتح المتابعة بعد الميعاد', `<p class="muted" style="margin-bottom:10px">${esc(sapDayName(day))} · الموظف هيقدر يعلّم على ممولينه لحد الميعاد اللي تحدده، وهتوصله رسالة.</p>
+    <div class="form-group"><label for="sapRoTo">تتفتح لـ</label><select id="sapRoTo"><option value="*">كل الموظفين</option>${ppl.map(u => `<option value="${esc(u.id)}">${esc(u.name)}${left[u.id] ? ` (فاضل ${left[u.id]})` : ''}</option>`).join('')}</select></div>
+    <div class="formgrid"><div class="form-group"><label for="sapRoD">لحد يوم</label><input type="date" id="sapRoD" value="${today}" min="${today}" max="${examAddDays(today, 7)}"></div>
+      <div class="form-group"><label for="sapRoT">الساعة</label><input type="time" id="sapRoT" value="${t}"></div></div>
+    <p class="muted" style="font-size:12.5px;margin:8px 0 12px">الفتح مابيلغيش «خصم عدم متابعة الساب» ولا التأخير في التقييم. لو عايز تعفي الموظف، الإعفاء من كشف المرتبات.</p>
+    <div class="actions"><button class="btn-primary" onclick="sapReopSave(this)">🔓 افتح</button></div>`, 520);
+}
+const sapReopErr = e => showToast(sqlMissing(e) ? 'شغّل ملف sap-move.sql الأول من الإعدادات ← «حالة النظام (ملفات SQL)»' : e.message);
+async function sapReopSave(btn) {
+  const to = document.getElementById('sapRoTo').value, d = document.getElementById('sapRoD').value, t = document.getElementById('sapRoT').value;
+  if (!d || !t) return showToast('اختار اليوم والساعة');
+  const until = sapCairoIso(d, t); if (new Date(until) <= new Date()) return showToast('اختار ميعاد قفل لسه ماجاش');
+  btn.disabled = true; const { error } = await db.rpc('sap_reopen', { p_day: sapDay, p_user: to, p_until: until }); btn.disabled = false;
+  if (error) return sapReopErr(error);
+  document.getElementById('sapRo')?.remove(); showToast('المتابعة اتفتحت، ووصلت رسالة للموظفين ✓'); await sapLoad(); drawSap();
+}
+async function sapReopEnd(u, btn) {
+  btn.disabled = true; const { error } = await db.rpc('sap_reopen_end', { p_day: sapDay, p_user: u }); btn.disabled = false;
+  if (error) return sapReopErr(error);
+  showToast('اتقفلت ✓'); await sapLoad(); drawSap();
+}
 let sapMvAccs = [];
 function sapMovePanel(day) {
   if (!isGM() || isActing() || day !== cairoToday() || !sapFiles.length) return '';
@@ -15657,7 +15706,7 @@ const SQL_CHECKS = [
   ['service-offers.sql', 'عروض الخدمات', ['tbl:service_offers']],
   ['service-plan.sql', 'خطة الخدمات', ['col:service_offers.plan_year', 'col:billing_service_types.description']],
   ['sap-check.sql', 'متابعة الساب', ['tbl:sap_checks', 'tbl:sap_check_items', 'fn:sap_files']],
-  ['sap-move.sql', 'مواعيد متابعة الساب والتحويل وخصم عدم المتابعة', ['tbl:sap_moves', 'tbl:sap_replies', 'col:sap_check_items.first_at', 'fn:sap_move', 'fn:sap_pen_days', 'fn:sap_rating2', 'trg:sap_item_guard']],
+  ['sap-move.sql', 'مواعيد متابعة الساب والتحويل وإعادة الفتح وخصم عدم المتابعة', ['tbl:sap_moves', 'tbl:sap_replies', 'tbl:sap_reopens', 'col:sap_check_items.first_at', 'fn:sap_move', 'fn:sap_reopen', 'fn:sap_pen_days', 'fn:sap_rating2', 'trg:sap_item_guard']],
   ['sap-daily.sql', 'المتابعة اليومية للساب وتأكيد الحركات ومقارنة المتابعتين', ['tbl:sap_days', 'tbl:sap_day_items', 'fn:sapd_till', 'fn:sapd_state', 'fn:sapd_start', 'fn:sapd_save', 'fn:sapd_all', 'tbl:sap_conf', 'fn:sapc_state', 'fn:sapc_put', 'trg:a_2_sapc']],
   ['taxpayer-files.sql', 'ملفات الممولين', ['tbl:taxpayer_files', 'tbl:taxpayer_secrets', 'trg:tps_guard']],
   ['status.sql', 'شاشة حالة النظام', ['fn:app_schema_status', 'fn:app_schema_dump']],
