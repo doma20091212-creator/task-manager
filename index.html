@@ -1874,6 +1874,7 @@ body:has(.ms) #hwBar{bottom:auto;top:78px}
         </div>
         <div class="form-group"><label>اسم الإجراء / المهمة *</label><select id="title" required onchange="examToggle();entityToggle()"><option value="">اختر الإجراء</option></select></div>
         <div class="form-group" id="entityBox" style="display:none"><label>الكيان القانوني *</label><select id="legalEntity" onchange="delete this.dataset.auto"></select><div class="muted" id="entityWarn" style="display:none;color:var(--red);font-size:11px">شغّل ملف sql/entities.sql في Supabase الأول</div></div>
+        <div class="form-group" id="stopBox" style="display:none"><label for="stopDate">تاريخ التوقف النهائي</label><input type="date" id="stopDate"><div class="muted" style="font-size:12px">الفحوصات المطلوبة على الممول بتقف عند التاريخ ده.</div></div>
         <div class="form-group" id="weightBox" style="display:none"><label>وزن الإجراء في التقييم *</label><input type="number" min="0" step="any" id="taskWeight" placeholder="من 1 لـ 10"><div class="muted" id="weightHint" style="font-size:11px">الإجراء ده وزنه بيتحدد يدوي حسب حجمه (1 بسيط – 10 أصعب إجراء).</div><div class="muted" id="weightWarn" style="display:none;color:var(--red);font-size:11px">شغّل ملف sql/task-weight.sql في Supabase الأول عشان الوزن يتحفظ</div></div>
         <div class="form-group"><label>المحاسب المسؤول *</label><select id="assignee" required onchange="taskPeopleChange();respHand(this)"></select></div>
         <div class="form-group" id="reviewerBox"><label>المراجع *</label><select id="reviewer" onchange="taskPeopleChange();respHand(this)"></select></div>
@@ -3296,7 +3297,7 @@ function buildNotesWithStages(cleanNotes, stages) {
 function stagesBtn(t, inView) {
   if (outLocked()) return `<button class="btn-ghost btn-sm" type="button" onclick="outTry('${esc(t.id)}')">🔒 مقفولة</button>`;
   const count = getTaskStages(t).length;
-  return `${inView ? '' : tvBtn(t) + ' '}${msTaskBtn(t)}${isTaxPosProc(t) ? '' : `<button class="btn-stages btn-sm" type="button" onclick="openStagesModal('${t.id}')">📋 المراحل${count > 0 ? `<span class="stages-count">${count}</span>` : ''}</button>`}${guideBtn(t)}${taxBtn(t)}${examRepBtn(t)}${ecBtns(t)}${examResBtn(t)}${examAppealBtn(t)}${claimBtn(t)}`;
+  return `${inView ? '' : tvBtn(t) + ' '}${msTaskBtn(t)}${isTaxPosProc(t) ? '' : `<button class="btn-stages btn-sm" type="button" onclick="openStagesModal('${t.id}')">📋 المراحل${count > 0 ? `<span class="stages-count">${count}</span>` : ''}</button>`}${guideBtn(t)}${taxBtn(t)}${stopBtn(t)}${examRepBtn(t)}${ecBtns(t)}${examResBtn(t)}${examAppealBtn(t)}${claimBtn(t)}`;
 }
 
 let stagesHad = new Set();   // المراحل اللي كانت موجودة لما الشاشة اتفتحت
@@ -5457,7 +5458,7 @@ function weightToggle() {
   weightReady().then(ok => { const w = document.getElementById('weightWarn'); if (w) w.style.display = ok ? 'none' : ''; });
 }
 function entityToggle(t) {
-  weightToggle();
+  weightToggle(); stopToggle(t);
   const box = document.getElementById('entityBox'), sel = document.getElementById('legalEntity'); if (!box || !sel) return;
   const opts = ENTITY_PROCS[document.getElementById('title')?.value || ''];
   if (!opts) { box.style.display = 'none'; sel.innerHTML = ''; return; }
@@ -8975,6 +8976,7 @@ function dirTaskRows(t) {
   const out = [], k = f.card || {}, at = `${tName(t) || 'مهمة'} (${getProcedureNo(t)})`, add = (l, dir, cur, go = ['task', t.id]) => out.push({ l, dir: tpfTrim(dir), cur: tpfTrim(cur), at, go });
   if (tpfTrim(t.client) && !tpfSame(t.client, f.approved_name)) add('اسم الممول', f.approved_name, t.client);
   if (ENTITY_PROCS[t.title] && t.legal_entity && dirEnt(f.legal_entity) && dirEnt(t.legal_entity) !== dirEnt(f.legal_entity)) add('الكيان القانوني', f.legal_entity, t.legal_entity);
+  if (stopDate(t) && dirStop(f) && dirStop(f) !== stopDate(t)) add('تاريخ التوقف النهائي', dirStop(f), stopDate(t), ['stop', t.id]);
   const of = ((t.exam || {}).ws || {}).office, a = dirOffice(of), b = dirOffice(k.tax_office);
   if (a && b && !a.includes(b) && !b.includes(a)) add('المأمورية المختصة', k.tax_office, of, ['ws', t.id]);
   if (isGM() && isOpen(t) && !isTaxPosProc(t)) {      // المهام المفتوحة بس: اللي خلصت كانت على المسؤول وقتها
@@ -9013,6 +9015,7 @@ function dirShow(cid, tid = '') {
 }
 async function dirGo(k, id) {
   ['dirM', 'dirAllM', 'tvM'].forEach(m => document.getElementById(m)?.remove());
+  if (k === 'stop') return openStop(id);
   if (k === 'task') return editTask(id);
   if (k === 'ws') return ecWs(id);
   if (k === 'file') { closeForm(); closeStagesModal(); const f = tpfByClient(id); chartSel = pcan('chart-accounts') ? 'c:' + id : 't:' + (f || {}).id; return navigateTo('chart-accounts'); }
@@ -11337,14 +11340,14 @@ async function hwQuickSave(btn) {
 }
 
 // أي طريق بيفتح مهمة أو يشتغل عليها (من أي صفحة أو رسالة) بيقف هنا والمهام مقفولة. دالة جديدة بتفتح مهمة برقمها؟ ضيفها هنا
-['openStagesModal', 'openTaxData', 'openGuide', 'openGuideAdd', 'openExamAppeal', 'openExamResult', 'completeTask', 'openReview', 'openClaimForm', 'ecDocs', 'ecWs', 'ecRep', 'ecOpen'].forEach(n => {
+['openStagesModal', 'openTaxData', 'openStop', 'openGuide', 'openGuideAdd', 'openExamAppeal', 'openExamResult', 'completeTask', 'openReview', 'openClaimForm', 'ecDocs', 'ecWs', 'ecRep', 'ecOpen'].forEach(n => {
   const f = window[n]; window[n] = (id, ...a) => outLocked() ? outTry(id) : f(id, ...a);
 });
 { const f = window.openForm; window.openForm = t => outLocked() ? outTry(t && t.id) : f(t); }
 // أثر الشغل: المهمة اللي اتفتحت، ونوافذ بيانات الممولين. دالة جديدة بتفتح شغل؟ ضيفها هنا
 {
   const task = x => { const t = x && typeof x === 'object' ? x : tasks.find(y => String(y.id) === String(x)); return t && t.id && !outLocked() ? ['فتح مهمة', wtTask(t), t.id] : null; };
-  wtHook(['openStagesModal', 'openTaxData', 'openGuide', 'openExamAppeal', 'openExamResult', 'openReview', 'openClaimForm', 'ecDocs', 'ecWs', 'ecRep', 'ecOpen', 'taskView'], task);
+  wtHook(['openStagesModal', 'openTaxData', 'openStop', 'openGuide', 'openExamAppeal', 'openExamResult', 'openReview', 'openClaimForm', 'ecDocs', 'ecWs', 'ecRep', 'ecOpen', 'taskView'], task);
   wtHook(['openForm'], t => t ? task(t) : ['مهمة جديدة', '']);
   const client = id => { const c = billingClients.find(x => String(x.id) === String(id)) || tpClients.find(x => String(x.id) === String(id)); return c ? ['بيانات ممول', c.name] : null; };
   wtHook(['tcdForm', 'exForm'], client);
@@ -12681,7 +12684,7 @@ function openForm(t = null) {
   populateAssignee(); ['assignee', 'reviewer'].forEach(k => { delete document.getElementById(k).dataset.hand; }); delete document.getElementById('respWarn').dataset.ok;
   document.getElementById('editId').value = t?.id || '';
   document.getElementById('taskClaimSlot').innerHTML = t ? claimBtn(t) : '';
-  examReset(); const le = document.getElementById('legalEntity'); le.innerHTML = ''; delete le.dataset.auto;      // مايفضلش فيه كيان المهمة اللي اتفتحت قبلها
+  examReset(); document.getElementById('stopDate').value = ''; document.getElementById('stopBox').style.display = 'none'; const le = document.getElementById('legalEntity'); le.innerHTML = ''; delete le.dataset.auto;      // مايفضلش فيه كيان المهمة اللي اتفتحت قبلها
   populateTaskPickers(t);
   document.getElementById('formTitle').textContent = t ? `تعديل المهمة — ${getProcedureNo(t)}` : 'إضافة مهمة جديدة';
   document.getElementById('created').value = t?.created_date || todayStr();
@@ -12803,6 +12806,10 @@ async function saveTask(e) {
   if (eisSet_) obj.eisenhower = eisV || null;   // فاضي = تلقائي حسب قواعد المصفوفة
   else if (!wOn && existingTask && existingTask.weight !== null && existingTask.weight !== undefined) obj.weight = null;   // الإجراء اتغيّر لإجراء وزنه ثابت
   if (hasStagesColumn === true) obj.stages = existingStages;
+  if (isStopProc(obj.title)) {
+    const v = document.getElementById('stopDate').value, bad = stopBad(v, obj.client); if (bad) return showToast(bad);
+    if (v !== stopDate(existingTask)) obj.tax_data = { ...((existingTask || {}).tax_data || {}), stop_date: v };
+  }
   if (!(await attachExam(obj))) return;
   if (rReady && !rInst) {                 // المهمة الدورية: هي نفسها أول فترة، والنسخ الجاية بتنزل لوحدها أول كل فترة
     obj.recur = rOn ? rEvery : null;
@@ -13829,6 +13836,7 @@ async function completeTask(id) {
   if (!canEditTask(t)) return denied();
   if (!isGM() && isOpen(t) && t.status !== ST_REV && t.status !== ST_FIN && needsExamResult(t)) return openExamResult(id, true);
   if (!isGM() && isOpen(t) && t.status !== ST_REV && t.status !== ST_FIN && needsTaxSent(t)) return openTaxData(id, true);
+  if (!isGM() && isOpen(t) && t.status !== ST_REV && t.status !== ST_FIN && needsStop(t)) return openStop(id, true);
   if (!isGM() && isOpen(t) && t.status !== ST_REV && t.status !== ST_FIN && needsClosing(t)) return openGuide(id, true);
   if (hasReview) {
     if (canReview(t) && !isGM()) return openReview(id);
@@ -13858,6 +13866,48 @@ const TAX_PARTS = { income: [['tax', 'الضريبة من واقع الإقرا�
   f41: [['tax', 'المبلغ المخصوم']], ins: [['tax', 'الاشتراكات المستحقة']], settle: [['tax', 'فرق التسوية']], prop: [['tax', 'الضريبة العقارية المستحقة']] };
 const tName = t => { const b = (t && t.tax_label) || (t && t.title) || '', v = t && !t.tax_label ? taskVariant(t) : ''; return v ? `${b} (${v})` : b; };
 const canAssignTax = () => isGM() || pcan('tasks-all', 'e') || pcan('clients-data', 'e');
+/* ── تاريخ التوقف النهائي ──
+   بيتكتب على مهمة «التصفية والتوقف النهائي» ومتخزن في tasks.tax_data.stop_date. لو حالة الملف في دليل الحسابات إيقاف ومكتوب تاريخها، الدليل هو المرجع.
+   أول ما يتسجل: الفحوصات المطلوبة والموقف الضريبي بيقفوا عند الفترة اللي فيها التاريخ ده، مش عند النهارده. */
+const isStopProc = title => /التوقف النهائي/.test(title || ''), stopDate = t => t && isStopProc(t.title) ? String((t.tax_data || {}).stop_date || '') : '', needsStop = t => !!t && isStopProc(t.title) && !stopDate(t);
+const dirStop = f => f && tcdEndName(f.file_status) === 'تاريخ التوقف النهائي' ? String((f.card || {}).end_date || '') : '';
+function stopOf(c) { return dirStop(tpfByClient(c.id)) || tasks.filter(t => stopDate(t) && (t.client === c.name || dirCid(t) === String(c.id))).map(stopDate).sort().pop() || ''; }
+// آخر فترة بتتفحص: اللي فيها تاريخ التوقف (بتقفل بيه حتى لو ناقصة)، وإلا آخر فترة خلصت لحد التاريخ المطلوب
+function tpLastPeriod(c, tax, asof) {
+  const s = stopOf(c); let y = tpPeriodOf(c, tax, asof); if (tpEnd(c, tax, y) > asof) y--;
+  return s && s <= asof ? Math.min(tpPeriodOf(c, tax, s), tpPeriodOf(c, tax, asof)) : y;
+}
+function stopBad(d, client) {      // رسالة لو التاريخ مش منطقي
+  if (!d) return ''; if (d > cairoToday()) return 'تاريخ التوقف النهائي ماينفعش يكون بعد النهارده';
+  const c = tpClients.find(x => x.name === client) || billingClients.find(x => x.name === client) || {}; return c.activity_start && d < c.activity_start ? `تاريخ التوقف قبل بداية النشاط (${c.activity_start})` : '';
+}
+function stopToggle(t) {
+  const box = document.getElementById('stopBox'), i = document.getElementById('stopDate'); if (!box) return; if (t) i.value = stopDate(t);
+  i.max = cairoToday(); box.style.display = isStopProc(document.getElementById('title')?.value) ? '' : 'none';
+}
+const stopBtn = t => t && isStopProc(t.title) ? ` <button class="btn-ghost btn-sm" type="button" onclick="openStop('${esc(t.id)}')">🛑 تاريخ التوقف<span class="stages-count" style="background:${stopDate(t) ? 'var(--green)' : ''}">${stopDate(t) ? '✓' : '!'}</span></button>` : '';
+const stopLine = t => t && isStopProc(t.title) ? `<div class="muted">🛑 تاريخ التوقف النهائي: ${stopDate(t) ? esc(stopDate(t)) : '<b style="color:var(--red)">لسه ما اتكتبش</b>'}</div>` : '';
+function openStop(id, finishing = false) {
+  const t = tasks.find(x => x.id === id); if (!t || !isStopProc(t.title)) return;
+  const ed = canEditTask(t) && tpmOk(t.client, 'amt', 2);
+  if (finishing && !ed) return showToast('اطلب من المدير العام يكتب تاريخ التوقف النهائي قبل إنهاء المهمة');
+  openVModal('stopForm', '🛑 تاريخ التوقف النهائي', `<div class="dep-box" style="display:block;background:#f3f0ea"><b>${esc(t.client)}</b> ${dirMark(t)}<div>${esc(tName(t))}</div><div class="muted">${esc(getProcedureNo(t))}</div></div>
+    ${finishing ? '<p style="color:var(--red);margin-top:10px"><b>قبل إنهاء المهمة اكتب تاريخ التوقف النهائي.</b></p>' : ''}
+    <div class="form-group" style="margin-top:12px"><label for="st_date">تاريخ التوقف النهائي *</label><input type="date" id="st_date" max="${cairoToday()}" value="${esc(stopDate(t))}" ${ed ? '' : 'disabled'}></div>
+    <p class="muted">أي فحص مطلوب على الممول هيبقى آخره التاريخ ده، مش تاريخ النهارده.</p>
+    <div class="actions" style="margin-top:12px">${ed ? `<button class="btn-success" onclick="saveStop('${esc(t.id)}', ${finishing})">${finishing ? '✓ حفظ وإنهاء المهمة' : '✓ حفظ'}</button>` : ''}<button class="btn-ghost" onclick="document.getElementById('stopForm').remove()">إغلاق</button></div>`);
+}
+async function saveStop(id, finish) {
+  const t = tasks.find(x => x.id === id); if (!canEditTask(t) || !tpmOk(t.client, 'amt', 2)) return denied();
+  const v = document.getElementById('st_date').value, bad = stopBad(v, t.client);
+  if (!v && (finish || !stopDate(t))) return showToast('اكتب تاريخ التوقف النهائي'); if (bad) return showToast(bad);
+  const { error } = await db.from('tasks').update({ tax_data: { ...(t.tax_data || {}), stop_date: v }, updated_date: todayStr() }).eq('id', id);
+  if (error) return showToast('خطأ: ' + error.message);
+  if (v !== stopDate(t)) logWork('تاريخ التوقف النهائي', wtTask(t), t.id);
+  document.getElementById('stopForm')?.remove(); showToast(v ? 'تم حفظ تاريخ التوقف النهائي ✓' : 'اتمسح تاريخ التوقف النهائي ✓');
+  await fetchTasks(); if (!document.getElementById('reviewForm')) navigateTo(currentView);
+  if (finish) await completeTask(id);
+}
 const needsTaxSent = t => !!t && !!t.tax_kind && !String((t.tax_data || {}).sent_date || '').trim();
 const taxNum = v => { const n = Number(String(v ?? '').replace(/,/g, '')); return Number.isFinite(n) ? n : 0; };
 function taxPeriodLabel(p) {
@@ -15294,6 +15344,7 @@ function taskView(id) {
       ${ex ? row('سنوات الفحص', examYears(e) === '—' ? miss : T(examYears(e))) + row('نوع الضريبة', T(examTypeOf(e)) || miss) + row('نوع الفحص', T(examMethodLabel(e))) : ''}
       ${row('تاريخ الإضافة', T(t.created_date))}${row('تاريخ الاستحقاق', T(t.due_date))}${row('تاريخ الإنجاز', isOpen(t) ? '' : T(t.completed_date) || miss)}${row('الأولوية', T(t.priority))}
       ${ex && isOpen(t) ? row('ميعاد الجلسة', T(e.session_date)) + row('آخر ميعاد للطعن', T(e.appeal_deadline)) : ''}
+      ${isStopProc(t.title) ? row('تاريخ التوقف النهائي', T(stopDate(t)) || miss) : ''}
       ${g && g.docs.length ? row('المستندات', `استلمنا ${ecGot(g.docs)[0]} من ${ecGot(g.docs)[1]}`) : ''}
       ${cyc ? row('ورقة العمل', e.ws ? (e.ws.done ? 'كاملة' : 'مسودة') : 'لسه ما اتكتبتش') + row('تقرير الفحص', e.report ? (e.report.at ? 'اتكتب' : 'مسودة') : 'لسه ما اتكتبش') : ''}
       ${c ? row('المطالبة', `${T(c.claim_no)} · ${esc(claimSt(c)[0])}`) : ''}</div>
@@ -15338,7 +15389,7 @@ function renderTaskReview(el) {
     ${isGM() ? '' : box('⏳ عند المدير العام', get(t => t.status === ST_FIN && (all || isReviewer(t))), '')}
     ${box('📋 مهام شغالة انت مراجعها', get(t => isOpen(t) && t.status !== ST_REV && t.status !== ST_FIN && isReviewer(t)), '')}`;
 }
-const reviewHead = t => `<div class="dep-box" style="display:block;background:#f3f0ea;margin-bottom:12px"><div><b>${esc(t.client)}</b> — ${esc(tName(t))}</div><div class="muted">${taskHtml(t, 3)}</div><div class="muted">${esc(getProcedureNo(t))} | الاستحقاق: ${esc(t.due_date || '—')}</div>${getCleanNotes(t) ? `<div class="muted">${esc(getCleanNotes(t))}</div>` : ''}${guideLine(t)}${taxLine(t)}${reviewLogHtml(t)}</div>`;
+const reviewHead = t => `<div class="dep-box" style="display:block;background:#f3f0ea;margin-bottom:12px"><div><b>${esc(t.client)}</b> — ${esc(tName(t))}</div><div class="muted">${taskHtml(t, 3)}</div><div class="muted">${esc(getProcedureNo(t))} | الاستحقاق: ${esc(t.due_date || '—')}</div>${getCleanNotes(t) ? `<div class="muted">${esc(getCleanNotes(t))}</div>` : ''}${guideLine(t)}${taxLine(t)}${stopLine(t)}${reviewLogHtml(t)}</div>`;
 const reviewNote = '<div class="form-group"><label>ملاحظات (إجبارية عند الإرجاع)</label><textarea id="rvNote" maxlength="1000"></textarea></div>';
 function openReview(id) {
   const t = tasks.find(x => x.id === id); if (!canReview(t)) return denied();
@@ -16979,8 +17030,9 @@ function tpPeriods(c, tax, asof) {
   const sd = tpStartDate(c, tax); if (!sd) return null;
   let a = tpPeriodOf(c, tax, sd), b = tpPeriodOf(c, tax, asof), out = [];
   if (tpEnd(c, tax, b) > asof) b--;   // لحد آخر فترة خلصت
-  if (b < a) b = a;
-  for (let y = a; y <= b && out.length < 80; y++) out.push(tpPeriod(c, tax, y, asof));
+  const last = tpLastPeriod(c, tax, asof); b = Math.max(a, b, last);
+  // بعد تاريخ التوقف: الفترة بتظهر بس لو عليها فحص أو مبالغ متسجلة
+  for (let y = a; y <= b && out.length < 80; y++) { const p = tpPeriod(c, tax, y, asof); if (y <= Math.max(a, last) || p.kind !== 'none' || tpHasMoney(p)) out.push(p); }
   return out;
 }
 // الفترات المتتالية اللي مالهاش مبالغ ونفس الحالة بتتجمع في سطر واحد
@@ -18393,7 +18445,7 @@ const rxPrepOf = (c, tax) => rxPrep.find(p => p.id === rxId(c, tax)) || { stage:
 const rxAcc = c => tpfTrim((tpfByClient(c.id) || {}).accountant) || (!isGM() && (tpmIx[c.id] || {}).acc ? currentUser.name : '');       // الملف مقفول عليه، بس هو المحاسب المسؤول
 const rxMine = () => rxRel().filter(c => tpmOk(c.id, 'req'));
 const rxRel = () => tpClients.filter(c => {
-  const f = tpfByClient(c.id); if (f && f.file_status && f.file_status !== 'مستمر') return false;
+  const f = tpfByClient(c.id); if (f && f.file_status && f.file_status !== 'مستمر' && !(tcdEndName(f.file_status) === 'تاريخ التوقف النهائي' && stopOf(c))) return false;      // المتوقف بيفضل ظاهر لحد ما فحوصاته لغاية التوقف تخلص
   if (!myTpC(c)) return false;                 // عليه مهمة عند ممول زميله: المهمة بس، من غير بيانات الممول
   return isGM() || ownFull(currentUser) || tpfSame(rxAcc(c), currentUser.name) || tasks.some(t => t.client === c.name && (t.assignee === currentUser.name || t.reviewer === currentUser.name));
 });
@@ -18410,13 +18462,12 @@ function rxLabel(c, tax, ys) {
 }
 const rxRange = (a, b) => { const o = []; for (let y = a; y <= b && o.length < 80; y++) o.push(y); return o; };
 function rxClientRows(c, today = cairoToday(), prepOf = rxPrepOf) {
-  const out = [];
+  const out = [], stop = stopOf(c);
   tpTaxes().filter(x => !x.dyn).forEach(tax => {
     const p = prepOf(c, tax); if (p.last_exam === 'na') return;
     const ex = tpExams(c, tax).map(t => ({ t, r: tpExamYears(t) })).filter(x => x.r), closed = ex.filter(x => !isOpen(x.t)), open = ex.filter(x => isOpen(x.t));
     const typed = +p.last_exam || 0, last = Math.max(typed, ...closed.map(x => x.r[1]), 0), sd = tpStartDate(c, tax), first = sd ? tpPeriodOf(c, tax, sd) : 0;
-    let end = tpPeriodOf(c, tax, today); if (tpEnd(c, tax, end) > today) end--;   // آخر فترة خلصت
-    const base = { c, tax, p, last, lastTxt: last ? tpLabel(c, tax, last) : p.last_exam === 'none' ? RX_NONE + ' قبل كده' : closed.length || sd ? RX_NONE + ' قبل كده' : '—', sd };
+    const end = tpLastPeriod(c, tax, today), base = { c, tax, p, last, stop: stop && stop <= today ? stop : '', lastTxt: last ? tpLabel(c, tax, last) : p.last_exam === 'none' ? RX_NONE + ' قبل كده' : closed.length || sd ? RX_NONE + ' قبل كده' : '—', sd };
     // سنين قبل آخر فحص مالهاش فحص متسجل: للتنبيه بس، مش داخلة في المطلوب
     const skip = y => ex.some(x => y >= x.r[0] && y <= x.r[1]) || tpEnt(c, tax, y, 'prescribed').length > 0, lo = first || Math.min(...closed.map(x => x.r[0]), last);
     base.gaps = last ? rxRange(Math.max(lo, typed + 1), last).filter(y => !skip(y)) : [];
@@ -18440,7 +18491,7 @@ function rxRows(all = false) {
 }
 const RX_HEAD = ['م', 'الكود', 'الممول', 'الكيان', 'بداية النشاط', 'تاريخ التسجيل', 'الضريبة', 'آخر سنة اتفحصت', 'السنوات المطلوب فحصها', 'عددها', 'المرحلة', 'رقم الإخطار', 'استلام الإخطار', 'ميعاد الفحص', 'آخر ميعاد للمستندات', 'المحاسب', 'ملاحظات'];
 const rxDocTxt = r => { const l = r.t ? ((hasGuides && guideOf(r.t)) || { docs: [] }).docs : ecPrepDocs(r.tax.title, r.p.method, r.p.docs), [a, b] = ecGot(l); return b ? `${a} من ${b}` : 'المستندات'; };
-const rxNote = r => [r.kind === 'miss' ? `محتاج ${tpStartName(r.tax)} أو آخر سنة اتفحصت` : r.kind === 'exam' ? (r.notice || {}).note : r.p.note, r.kind !== 'exam' && r.gaps.length ? `سنين قبل آخر فحص مالهاش فحص متسجل: ${rxLabel(r.c, r.tax, r.gaps)}` : ''].filter(Boolean).join(' — ');
+const rxNote = r => [r.kind === 'miss' ? `محتاج ${tpStartName(r.tax)} أو آخر سنة اتفحصت` : r.kind === 'exam' ? (r.notice || {}).note : r.p.note, r.stop && r.kind === 'req' ? `آخرها تاريخ التوقف النهائي ${r.stop}` : '', r.kind !== 'exam' && r.gaps.length ? `سنين قبل آخر فحص مالهاش فحص متسجل: ${rxLabel(r.c, r.tax, r.gaps)}` : ''].filter(Boolean).join(' — ');
 const rxCells = (r, i) => { const n = r.notice || {}; return [i + 1, (tpfByClient(r.c.id) || {}).code || '', r.c.name, (tpfByClient(r.c.id) || {}).legal_entity || r.c.legal_entity || '', r.c.activity_start || '', (r.tax.start === 'vat' ? r.c.vat_reg_date : r.tax.start === 'payroll' ? r.c.payroll_reg_date : '') || '', r.tax.label, r.lastTxt, rxLabel(r.c, r.tax, r.ys), r.ys.length || '',
   r.stage ? rxStage(r.stage)[1] : 'ناقص بيانات', n.no || '', n.date || '', n.exam_date || '', n.docs_due || '', rxAcc(r.c) || 'بدون محاسب', rxNote(r)]; };
 const rxChip = k => { const s = rxStage(k); return s ? `<span class="rx-chip" style="display:inline-block;background:${s[3]};color:${s[2]};border-radius:99px;padding:3px 10px;font-weight:700;white-space:nowrap">${s[1]}</span>` : '<span style="color:#b03a2e;font-weight:700">ناقص بيانات</span>'; };

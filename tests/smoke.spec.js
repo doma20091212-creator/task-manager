@@ -2639,3 +2639,39 @@ test('بيانات الممول من دليل الحسابات: المتسجل �
   expect(await page.evaluate(async () => { closeForm(); openForm(); await new Promise(r => setTimeout(r, 300)); document.getElementById('client').value = 'ممول تجريبي'; document.getElementById('category').value = [...document.getElementById('category').options].map(o => o.value).find(c => (PROCEDURES[c] || []).includes('تأسيس جديد')); renderTitleField(document.getElementById('category').value, 'تأسيس جديد'); document.getElementById('title').value = 'تأسيس جديد'; entityToggle(); return [document.getElementById('legalEntity').value, document.getElementById('dirTask').hidden]; })).toEqual(['منشأة فردية', true]);
   expect(errors).toEqual([]);
 });
+
+/* ── تاريخ التوقف النهائي على المهمة ── */
+const STOP_P = 'التصفية والتوقف النهائي ومحو السجل التجاري';
+const stopTask = (d = {}, x = {}) => ({ id: 's1', title: STOP_P, legal_entity: 'منشأة فردية', category: 'تأسيس وتعديلات الشركات', client: 'ممول تجريبي', assignee: 'محاسب تجريبي', reviewer: 'المدير العام', status: 'قيد التنفيذ', due_date: '2027-01-31', created_date: '2027-01-01', created_at: '2027-01-01T08:00:00Z', tax_data: d, stages: [], ...x });
+const rxYears = page => page.evaluate(() => Object.fromEntries(rxClientRows(tpClients[0], '2026-12-22').map(x => [x.tax.key, rxLabel(x.c, x.tax, x.ys)])));
+
+test('تاريخ التوقف النهائي: بيتكتب على المهمة، والفحوصات المطلوبة بتقف عنده', async ({ page }) => {
+  const errors = await openVat(page, [stopTask()]);
+  await page.evaluate(() => navigateTo('required-exams')); await expect(page.locator('#mainContent table')).toBeVisible();
+  expect(await rxYears(page)).toMatchObject({ income: '2019 – 2025', payroll: '2021 – 2025' });
+  await page.evaluate(() => openStop('s1'));
+  for (const bad of ['2099-01-01', '2018-01-01', '']) { await page.fill('#st_date', bad); await page.click('#stopForm .btn-success'); expect(await vatSaved(page)).toBeUndefined(); }      // المستقبل، وقبل بداية النشاط، والفاضي
+  await page.fill('#st_date', '2023-06-30'); await page.click('#stopForm .btn-success'); await expect(page.locator('#stopForm')).toHaveCount(0);
+  expect(await vatSaved(page)).toEqual({ stop_date: '2023-06-30' });
+  await page.evaluate(() => { tasks.find(t => t.id === 's1').tax_data = { stop_date: '2023-06-30' }; navigateTo('required-exams'); });
+  await page.evaluate(() => { tasks.find(t => t.id === 's1').tax_data = { stop_date: '2023-06-30' }; rxDraw(); });
+  expect(await rxYears(page)).toMatchObject({ income: '2019 – 2023', payroll: '2021 – 2023' });      // سنة التوقف داخلة لحد تاريخه
+  await expect(page.locator('#mainContent')).toContainText('آخرها تاريخ التوقف النهائي 2023-06-30');
+  expect(await page.evaluate(() => tpPeriods(tpClients[0], tpTax('income'), '2026-12-22').map(p => p.y))).toEqual([2019, 2020, 2021, 2022, 2023]);
+  // الموقف لتاريخ قبل التوقف زي ما هو
+  expect(await page.evaluate(() => tpPeriods(tpClients[0], tpTax('income'), '2022-03-01').map(p => p.y))).toEqual([2019, 2020, 2021]);
+  // حالة الملف: إيقاف النشاط بيفضل ظاهر بتاريخه من الدليل، وترك المكتب بيختفي
+  expect(await page.evaluate(() => { const f = tpfFiles[0], out = []; f.card = { end_date: '2022-03-01' };
+    for (const s of ['شطب / إيقاف نشاط', 'ترك المكتب', 'مستمر']) { f.file_status = s; out.push([rxRel().length, stopOf(tpClients[0]), dirTaskRows(tasks.find(t => t.id === 's1')).some(r => r.l === 'تاريخ التوقف النهائي')]); } return out; }))
+    .toEqual([[1, '2022-03-01', true], [0, '2023-06-30', false], [1, '2023-06-30', false]]);
+  expect(errors).toEqual([]);
+});
+test('تاريخ التوقف النهائي: خانته في نموذج المهمة للإجراء ده بس، والمحاسب مايقفلش المهمة من غيره', async ({ page }) => {
+  const errors = await openVat(page, [stopTask({ stop_date: '2023-06-30' })]);
+  await page.evaluate(() => editTask('s1')); await expect(page.locator('#stopDate')).toBeVisible(); await expect(page.locator('#stopDate')).toHaveValue('2023-06-30');
+  await page.evaluate(() => { closeForm(); tasks.find(t => t.id === 't-2').title = 'استخراج شهادة'; editTask('t-2'); }); await expect(page.locator('#stopBox')).toBeHidden(); await expect(page.locator('#stopDate')).toHaveValue('');
+  const w = await page.context().newPage(); await w.addInitScript(t => localStorage.setItem('__mock_exam', JSON.stringify(t)), [stopTask()]);
+  errors.push(...await openApp(w, 'worker'));
+  await w.evaluate(() => completeTask('s1')); await expect(w.locator('#stopForm')).toContainText('قبل إنهاء المهمة اكتب تاريخ التوقف النهائي');
+  expect(errors).toEqual([]);
+});
