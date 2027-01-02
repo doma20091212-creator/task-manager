@@ -2041,7 +2041,7 @@ const EN = {
   'المهام': 'Tasks', 'كل المهام': 'All tasks', 'جميع المهام': 'All tasks', 'اليوم': 'Today', 'متابعة اليوم': "Today's follow-up", 'المراجعة والاعتماد': 'Review & approval',
   'المنجزات': 'Completed', 'سجل المنجزات': 'Completed log', 'مواعيد جلسات لجان ومحاكم': 'Committee & court sessions', 'الالتزامات الضريبية': 'Tax obligations', 'الممولين': 'Taxpayers',
   'الفواتير والتحصيل': 'Billing & collection', 'الفواتير': 'Invoices', 'التوريدات': 'Receipts', 'كشف الحساب': 'Account statement', 'إجمالي الحسابات': 'Accounts summary',
-  'خطة الإيراد': 'Revenue plan', 'المطالبات': 'Claims', 'الخزنة والمصروفات': 'Cash & expenses', 'أذون الصرف': 'Payment vouchers', 'إذن صرف نقدية': 'Cash payment voucher',
+  'خطة الإيراد': 'Revenue plan', 'ممول مستقل': 'Independent taxpayer', 'المطالبات': 'Claims', 'الخزنة والمصروفات': 'Cash & expenses', 'أذون الصرف': 'Payment vouchers', 'إذن صرف نقدية': 'Cash payment voucher',
   'العهدة': 'Custody', 'مصروفات المكتب': 'Office expenses', 'ملخص الإدارة المالية': 'Financial summary', 'الإدارة المالية': 'Financial management', 'دليل الحسابات': 'Chart of accounts',
   'الموارد البشرية': 'Human resources', 'التقارير': 'Reports', 'تقييم المحاسبين': 'Accountant ratings', 'مهامي': 'My tasks', 'كل مهامي': 'All my tasks', 'للمراجعة': 'To review',
   'أعمالي اليومية': 'My daily work', 'العهدة والصرف': 'Custody & payments', 'عهدتي': 'My custody', 'ملفي': 'My file', 'الحضور والانصراف': 'Attendance', 'حضوري وانصرافي': 'My attendance',
@@ -4089,7 +4089,7 @@ async function renderClientsData(el) {
   el.innerHTML = `<div class="section-title"><span class="accent">👥</span> ${gm ? 'بيانات الممولين وجدول الأتعاب' : 'بيانات الممولين'}
     <span style="margin-right:auto;display:flex;gap:6px;flex-wrap:wrap">${ed ? `<button class="btn-success btn-sm" onclick="openBillingClientForm()">＋ ممول جديد</button>` : ''}${gm ? `<button class="btn-ghost btn-sm" onclick="document.getElementById('billingImportFileClients').click()">📥 استيراد Excel</button>` : ''}<input type="file" id="billingImportFileClients" accept=".xlsx,.xls" style="display:none" onchange="handleBillingImport(this)"></span></div>
     ${billingReady===false?'<div class="panel" style="border-right:4px solid var(--red);margin-bottom:14px">شغّل <code>sql/billing.sql</code> في Supabase لإتاحة بيانات الممولين.</div>':''}
-    ${dirBar(all.map(c => c.id))}${planStrip()}<div class="panel">${all.length?`<div id="tpClsBar" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px">${chip('', 'إجمالي الممولين', all.length)}${cls.map(([k, n]) => chip(k, k, n)).join('')}</div><div class="tablewrap"><table><thead><tr><th>الممول</th><th>التصنيف</th><th>الكيان</th><th>الحساب المركزي</th>${gm ? '<th>الخدمات والأتعاب</th><th>الإيراد المخطط سنوياً</th>' : ''}${ed ? '<th>إجراء</th>' : ''}</tr></thead><tbody>${list.map(c=>`<tr${c.active?'':' style="opacity:.5"'}><td><b>${esc(c.name)}</b><div>${dirMark(c.id)}</div></td><td>${clsCell(c)}</td><td>${esc(c.legal_entity||'—')}</td><td>${esc(c.central_account||'—')}</td>${gm ? `<td>${esc(serviceSummary(c))}</td><td><b>${fmtMoney(planClientAnnual(c.id))}</b></td>` : ''}${ed ? `<td><button class="btn-ghost btn-sm" onclick="openBillingClientForm('${c.id}')">تعديل</button></td>` : ''}</tr>`).join('')}</tbody></table></div>`:'<div class="empty">لا توجد بيانات ممولين بعد — أضف ممولاً أو استورد ملف Excel.</div>'}</div>`;
+    ${dirBar(all.map(c => c.id))}${planStrip()}<div class="panel">${all.length?`<div id="tpClsBar" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px">${chip('', 'إجمالي الممولين', all.length)}${cls.map(([k, n]) => chip(k, k, n)).join('')}</div><div class="tablewrap"><table><thead><tr><th>الممول</th><th>التصنيف</th><th>الكيان</th><th>الحساب المركزي</th>${gm ? '<th>الخدمات والأتعاب</th><th>الإيراد المخطط سنوياً</th>' : ''}${ed ? '<th>إجراء</th>' : ''}</tr></thead><tbody>${list.map(c=>`<tr${c.active?'':' style="opacity:.5"'}><td><b>${esc(c.name)}</b><div>${dirMark(c.id)}</div></td><td>${clsCell(c)}</td><td>${esc(c.legal_entity||'—')}</td><td>${esc(cenTxt(c))}</td>${gm ? `<td>${esc(serviceSummary(c))}</td><td><b>${fmtMoney(planClientAnnual(c.id))}</b></td>` : ''}${ed ? `<td><button class="btn-ghost btn-sm" onclick="openBillingClientForm('${c.id}')">تعديل</button></td>` : ''}</tr>`).join('')}</tbody></table></div>`:'<div class="empty">لا توجد بيانات ممولين بعد — أضف ممولاً أو استورد ملف Excel.</div>'}</div>`;
 }
 
 function renderScheduleTab() {
@@ -4098,7 +4098,7 @@ function renderScheduleTab() {
   document.getElementById('invoicesBody').innerHTML = `<div class="panel">
     <div style="display:flex;gap:8px;margin-bottom:12px"><button class="btn-success btn-sm" onclick="openNewAccount()">＋ حساب جديد</button></div>
     ${billingClients.length ? `<div class="tablewrap"><table><thead><tr><th>الممول</th><th>الكيان</th><th>المركزي</th>${BILLING_SERVICE_COLS.map(c => `<th>${c.label}</th>`).join('')}<th></th></tr></thead>
-    <tbody>${billingClients.map(c => `<tr${c.active ? '' : ' style="opacity:.5"'}><td style="text-align:right"><b>${esc(c.name)}</b></td><td>${esc(c.legal_entity || '—')}</td><td>${esc(c.central_account || '—')}</td>
+    <tbody>${billingClients.map(c => `<tr${c.active ? '' : ' style="opacity:.5"'}><td style="text-align:right"><b>${esc(c.name)}</b></td><td>${esc(c.legal_entity || '—')}</td><td>${esc(cenTxt(c))}</td>
       ${BILLING_SERVICE_COLS.map(sc => `<td>${cell(c, sc.code)}</td>`).join('')}
       <td><button class="btn-ghost btn-sm" onclick="openBillingClientForm('${c.id}')">تعديل</button></td></tr>`).join('')}</tbody></table></div>`
     : '<div class="empty">لا يوجد ممولين — استورد ملف دليل الحسابات بزر "استيراد من Excel"</div>'}</div>`;
@@ -4674,7 +4674,7 @@ function renderChartDetail() {
     const recs = cashReceipts.filter(r => r.client_id === id), received = sum(recs), feesT = clientFeesTotal(c.name), onAcc = sum(recs.filter(r => r.mode === 'on_account')), open = clientOpenTasks(c).filter(t => tpmTask(t));
     const lbl = code => BILLING_SERVICE_COLS.find(x => x.code === code)?.label || code, rv = can('revenue');
     box.innerHTML = `<div class="panel"><h2><span class="icon">👤</span> ${esc(c.name)}</h2>${dirMark(c.id)}
-      <p class="muted">${esc(c.legal_entity || '—')} · الحساب المركزي: ${esc(c.central_account || '—')}</p>${rv ? `<p class="muted">الإيراد المخطط من الأتعاب: <b>${fmtMoney(planClientAnnual(c.id))}</b> ج.م سنوياً · متوسط شهري <b>${fmtMoney(planClientAnnual(c.id) / 12)}</b> ج.م</p>` : ''}
+      <p class="muted">${esc(c.legal_entity || '—')} · الحساب المركزي: ${esc(cenTxt(c))}</p>${rv ? `<p class="muted">الإيراد المخطط من الأتعاب: <b>${fmtMoney(planClientAnnual(c.id))}</b> ج.م سنوياً · متوسط شهري <b>${fmtMoney(planClientAnnual(c.id) / 12)}</b> ج.م</p>` : ''}
       <div class="actions">${pcan('clients-data', 'e') ? `<button class="btn-ghost btn-sm" onclick="openBillingClientForm('${c.id}')">تعديل بيانات الحساب</button>` : ''}
         ${rv ? `<button class="btn-gold btn-sm" onclick="openInvoiceFor('${c.id}')">🧾 ${INVOICE_TITLE}</button>
         <button class="btn-success btn-sm" onclick="openReceiptVoucher('${c.id}')">＋ إذن توريد نقدية</button>
@@ -5564,6 +5564,9 @@ async function openDisbursementForm(userId = '') {
 }
 
 /* ───────── الحساب المركزي: اختيار من قايمة في نموذج الممول ───────── */
+// الممول المستقل = ممول أفرادي مالوش حساب مركزي، فالخانة الفاضية مش بيان ناقص
+const CEN_SOLO = 'ممول مستقل', cenTxt = c => c ? (c.central_account || '').trim() || CEN_SOLO : '';
+const cenByName = n => cenTxt(billingClients.find(c => c.name === n));      // اسم مش متسجل في الممولين: فاضي
 function centralSelectHtml(cur) {
   const list = [...new Set(billingClients.map(c => (c.central_account || '').trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'ar'));
   if (cur && !list.includes(cur)) list.push(cur);
@@ -5774,7 +5777,7 @@ function ctGo() { Object.assign(balF, { q: '', central: '', st: '', age: '', fu:
 const BAL_HEAD = ['الحساب المركزي', 'الممول', 'الفواتير', 'الرسوم والمصروفات', 'التوريدات', 'الرصيد', 'آخر توريد', 'الرصيد من', 'عمر الرصيد'];
 function balExport() {          // نفس المعروض في الصفحة بفلاتره
   const rows = balRows(accountsSummaryData());
-  return { rows: rows.map(r => [r.central, r.name, r.inv, r.fees, r.received, r.balance, r.last, r.since, r.since ? uncLabels()[balAge(r)] : '']), total: ['الإجمالي', '', ...['inv', 'fees', 'received', 'balance'].map(k => stmtSum(rows, k)), '', '', ''],
+  return { rows: rows.map(r => [cenByName(r.name), r.name, r.inv, r.fees, r.received, r.balance, r.last, r.since, r.since ? uncLabels()[balAge(r)] : '']), total: ['الإجمالي', '', ...['inv', 'fees', 'received', 'balance'].map(k => stmtSum(rows, k)), '', '', ''],
     scope: [BAL_ST[balF.st], balF.central, balF.age === '' ? '' : uncLabels()[balF.age], BAL_FU[balF.fu], balF.q].filter(Boolean).join(' — ') };
 }
 function exportAccountsSummary() {
@@ -5850,10 +5853,10 @@ function uncData() {
 }
 function uncTables(d) {
   const ages = vTable(['م', 'الحساب المركزي', 'الممول', ...d.labels, 'الإجمالي'],
-    d.clients.map((c, k) => `<tr><td>${k + 1}</td><td>${esc(c.central || '—')}</td><td style="text-align:right">${esc(c.name)}</td>${c.b.map(v => `<td>${v ? fmtMoney(v) : '—'}</td>`).join('')}<td><b>${fmtMoney(c.total)}</b></td></tr>`)
+    d.clients.map((c, k) => `<tr><td>${k + 1}</td><td>${esc(cenByName(c.name) || '—')}</td><td style="text-align:right">${esc(c.name)}</td>${c.b.map(v => `<td>${v ? fmtMoney(v) : '—'}</td>`).join('')}<td><b>${fmtMoney(c.total)}</b></td></tr>`)
       .concat(d.clients.length ? [`<tr class="stages-total"><td colspan="3">الإجمالي</td>${d.tb.map(v => `<td>${fmtMoney(v)}</td>`).join('')}<td>${fmtMoney(d.T.rem)}</td></tr>`] : []), 'مفيش ديون غير محصلة');
   const det = vTable(['م', 'الحساب المركزي', 'الممول', 'رقم الفاتورة', 'التاريخ', 'النوع', 'قيمة الفاتورة', 'مورّد مقابل الإجراء', 'مغطى من تحت الحساب', 'المتبقي غير المحصل', 'العمر'],
-    d.shown.map((x, k) => `<tr><td>${k + 1}</td><td>${esc(x.central || '—')}</td><td style="text-align:right">${esc(x.name)}</td><td><b>${esc(x.i.invoice_no)}</b></td><td>${esc(x.i.issue_date)}</td>
+    d.shown.map((x, k) => `<tr><td>${k + 1}</td><td>${esc(cenByName(x.name) || '—')}</td><td style="text-align:right">${esc(x.name)}</td><td><b>${esc(x.i.invoice_no)}</b></td><td>${esc(x.i.issue_date)}</td>
       <td>${UNC_TYPES[x.type]}${x.procNo ? ` <span class="muted">${esc(x.procNo)}</span>` : ''}</td><td>${fmtMoney(x.total)}</td><td>${x.proc ? fmtMoney(x.proc) : '—'}</td><td>${x.acc ? fmtMoney(x.acc) : '—'}</td>
       <td style="color:var(--red)"><b>${fmtMoney(x.rem)}</b></td><td>${d.labels[x.bucket]}<div class="muted">${x.days} يوم</div></td></tr>`)
       .concat(d.shown.length ? [`<tr class="stages-total"><td colspan="6">الإجمالي</td><td>${fmtMoney(d.T.total)}</td><td>${fmtMoney(d.T.proc)}</td><td>${fmtMoney(d.T.acc)}</td><td>${fmtMoney(d.T.rem)}</td><td></td></tr>`] : []), 'مفيش فواتير غير محصلة بالفلاتر دي');
@@ -5919,10 +5922,10 @@ async function saveUncSettings() {
 function exportUncollected() {
   const d = uncData(), rows = [];
   rows.push(['أعمار الدين حسب الممول'], ['م', 'الحساب المركزي', 'الممول', ...d.labels, 'الإجمالي']);
-  d.clients.forEach((c, k) => rows.push([k + 1, c.central, c.name, ...c.b, c.total]));
+  d.clients.forEach((c, k) => rows.push([k + 1, cenByName(c.name), c.name, ...c.b, c.total]));
   rows.push(['', '', 'الإجمالي', ...d.tb, d.T.rem], []);
   rows.push(['تفاصيل الفواتير غير المحصلة'], ['م', 'الحساب المركزي', 'الممول', 'رقم الفاتورة', 'التاريخ', 'النوع', 'رقم الإجراء', 'قيمة الفاتورة', 'مورّد مقابل الإجراء', 'مغطى من تحت الحساب', 'المتبقي غير المحصل', 'العمر بالأيام', 'شريحة العمر']);
-  d.shown.forEach((x, k) => rows.push([k + 1, x.central, x.name, x.i.invoice_no, x.i.issue_date, UNC_TYPES[x.type], x.procNo, x.total, x.proc, x.acc, x.rem, x.days, d.labels[x.bucket]]));
+  d.shown.forEach((x, k) => rows.push([k + 1, cenByName(x.name), x.name, x.i.invoice_no, x.i.issue_date, UNC_TYPES[x.type], x.procNo, x.total, x.proc, x.acc, x.rem, x.days, d.labels[x.bucket]]));
   rows.push(['', '', 'الإجمالي', '', '', '', '', d.T.total, d.T.proc, d.T.acc, d.T.rem]);
   exportRowsExcel('الفواتير_غير_المحصلة', ['الفواتير غير المحصلة — الموقف في ' + d.asof], rows);
 }
@@ -6818,10 +6821,10 @@ function planStrip() {          // شريط الإجمالي في صفحة بي�
 function revenuePlanData() {
   const { year, group } = planState, cl = Object.fromEntries(billingClients.map(c => [c.id, c])), act = new Set(billingClients.filter(c => c.active).map(c => c.id)), mat = {};
   billingServices.filter(s => act.has(s.client_id)).forEach(s => {
-    const c = cl[s.client_id], k = group === 'client' ? c.name : group === 'central' ? ((c.central_account || '').trim() || 'بدون حساب مركزي') : planSvcLabel(s.service_code);
-    const row = mat[k] = mat[k] || Array(12).fill(0); for (let m = 1; m <= 12; m++) row[m - 1] += planAmount(s, m);
+    const c = cl[s.client_id], z = (c.central_account || '').trim(), solo = group === 'central' && !z, name = group === 'client' || solo ? c.name : group === 'central' ? z : planSvcLabel(s.service_code);
+    const k = (solo ? 'solo:' + c.id : 'g:' + name), row = (mat[k] = mat[k] || { name, solo, m: Array(12).fill(0) }).m; for (let m = 1; m <= 12; m++) row[m - 1] += planAmount(s, m);
   });
-  const rows = Object.entries(mat).map(([name, m]) => ({ name, m, total: m.reduce((a, b) => a + b, 0) })).filter(r => r.total > 0).sort((a, b) => b.total - a.total);
+  const rows = Object.values(mat).map(r => ({ ...r, total: r.m.reduce((a, b) => a + b, 0) })).filter(r => r.total > 0).sort((a, b) => b.total - a.total);
   const planned = Array(12).fill(0), billed = Array(12).fill(0), received = Array(12).fill(0);
   rows.forEach(r => r.m.forEach((v, i) => { planned[i] += v; }));
   const mo = d => Number(String(d).slice(5, 7)) - 1, yr = d => String(d || '').slice(0, 4) === String(year);
@@ -6845,7 +6848,7 @@ function planTables(d) {
     `<tr><td style="text-align:right"><b>نسبة التحقق (المفوتر ÷ المخطط)</b></td>${P.map(p => `<td>${pct(planSum(d.billed, p[1]), planSum(d.planned, p[1]))}</td>`).join('')}<td><b>${pct(tot(d.billed), tot(d.planned))}</b></td></tr>`];
   const gl = { service: 'الخدمة', client: 'الممول', central: 'الحساب المركزي' }[planState.group], grand = tot(d.planned);
   const detHead = [gl, ...P.map(p => p[0]), 'الإجمالي', ...(planState.view === 'annual' ? ['متوسط شهري', '% من الإجمالي'] : [])];
-  const detRows = d.rows.map(r => `<tr><td style="text-align:right">${esc(r.name)}</td>${P.map(p => `<td>${z(planSum(r.m, p[1]))}</td>`).join('')}<td><b>${fmtMoney(r.total)}</b></td>${planState.view === 'annual' ? `<td>${fmtMoney(r.total / 12)}</td><td>${pct(r.total, grand)}</td>` : ''}</tr>`);
+  const detRows = d.rows.map(r => `<tr><td style="text-align:right">${esc(r.name)}${r.solo ? ` <small class="muted">(${CEN_SOLO})</small>` : ''}</td>${P.map(p => `<td>${z(planSum(r.m, p[1]))}</td>`).join('')}<td><b>${fmtMoney(r.total)}</b></td>${planState.view === 'annual' ? `<td>${fmtMoney(r.total / 12)}</td><td>${pct(r.total, grand)}</td>` : ''}</tr>`);
   detRows.push(`<tr class="stages-total"><td>الإجمالي</td>${P.map(p => `<td>${z(planSum(d.planned, p[1]))}</td>`).join('')}<td>${fmtMoney(grand)}</td>${planState.view === 'annual' ? `<td>${fmtMoney(grand / 12)}</td><td>100%</td>` : ''}</tr>`);
   return { cmp: vTable(cmpHead, cmpRows, ''), det: vTable(detHead, detRows, 'لا توجد أتعاب مسجّلة — أضفها من بيانات الممولين'), cmpHead, cmpRows, detHead, P, grand };
 }
@@ -6889,7 +6892,7 @@ function exportRevenuePlan() {
   const d = revenuePlanData(), t = planTables(d), strip = h => h.replace(/<[^>]+>/g, '|').split('|').map(x => x.trim()).filter(Boolean);
   const cells = tr => [...tr.matchAll(/<td[^>]*>(.*?)<\/td>/g)].map(m => m[1].replace(/<[^>]+>/g, '').trim());
   const rows = t.cmpRows.map(cells); rows.push([], ['تفصيل الخطة حسب ' + t.detHead[0]]);
-  d.rows.forEach(r => rows.push([r.name, ...t.P.map(p => planSum(r.m, p[1])), r.total]));
+  d.rows.forEach(r => rows.push([r.name + (r.solo ? ` (${CEN_SOLO})` : ''), ...t.P.map(p => planSum(r.m, p[1])), r.total]));
   rows.push(['الإجمالي', ...t.P.map(p => planSum(d.planned, p[1])), t.grand]);
   exportRowsExcel('خطة_الإيراد_' + planState.year, t.cmpHead, rows);
 }
@@ -12002,7 +12005,8 @@ const DQ = {
     fix: async (c, m) => { if (m.every(f => f[0] === 'accountant')) return resp.ready === true && dqTaxId(c) ? respEdit(c.id) : openTpfForm((dqTaxId(c) || {}).id || '', c.id); await fetchBilling(); if (billingReady === false) return showToast('تعذّر تحميل بيانات الممول، حاول تاني'); openBillingClientForm(c.id); }, f: [
     ['name', 'الاسم', 1, c => dqE(c.name)], ['legal_entity', 'الكيان القانوني', 1, c => dqE(c.legal_entity)], ['accountant', 'المحاسب المسؤول', 1, c => dqE((dqTaxId(c) || {}).accountant), () => tpfReady === true && isGM()],
     ['phone', 'رقم الواتساب', 0, c => dqE(c.report_whatsapp) && dqE(c.portal_phone), c => 'report_whatsapp' in c], ['email', 'الإيميل', 0, c => dqE(c.report_email) && dqE(c.portal_email), c => 'report_email' in c],
-    ['central_account', 'الحساب المركزي', 0, c => dqE(c.central_account)]] },
+    // الفاضي = ممول مستقل، فمش بيتحسب ناقص. السطر باقي عشان اسم الخانة في التكليفات القديمة
+    ['central_account', 'الحساب المركزي', 0, c => dqE(c.central_account), () => false]] },
   pos: { label: 'الموقف الضريبي', rows: () => { if (!(can('revenue') || pcan('reports'))) return []; const all = myAllTp(), tm = all ? null : new Set(tpMine().flatMap(c => [c.id, c.name])); return tpEntries.filter(e => e.kind !== 'return' && (all || myTp(e.client_name) || myTp(e.client_id) || tm.has(e.client_id) || tm.has(e.client_name))); }, name: e => `${(tpTax(e.tax) || {}).label || 'بند'} ${e.period || ''} — ${e.client_name || 'من غير ممول'}`, key: e => ({ tok: [e.client_name] }), can: () => pcan('reports'), page: 'tax-position', f: [
     ['tax', 'نوع الضريبة', 1, e => dqE(e.tax)], ['period', 'السنة', 1, e => !(Number(e.period) > 0)], ['amount', 'المبلغ', 1, e => dqAmt(e.amount), e => e.kind === 'payment'],
     ['entry_date', 'تاريخ السداد', 0, e => dqE(e.entry_date), e => e.kind === 'payment']] },
@@ -12153,7 +12157,7 @@ function dqNaAsk(n, field) {
   const more = isGM() && !f[2] ? dqShown.filter(y => y.k === x.k && y.miss.some(z => z[0] === field)) : [];
   dqNaNow = { k: dqStore(x.k, field), f: field, id: String(x.r.id), ids: more.map(y => String(y.r.id)) };
   openVModal('dqNa', `«${esc(f[1])}» غير منطبق`, `<p style="margin-bottom:10px;line-height:1.9">${esc(x.d.name(x.r))}${dqInfo(x.k, x.r) || '<br>'}<span class="muted">التنبيه هيختفي عن الخانة دي، والسبب هيتسجّل باسمك.</span></p>
-    <div class="form-group"><label for="dqNaR">السبب *</label><input id="dqNaR" maxlength="300" placeholder="مثلاً: ممول مستقل مالوش حساب مركزي"></div>
+    <div class="form-group"><label for="dqNaR">السبب *</label><input id="dqNaR" maxlength="300" placeholder="مثلاً: الممول مالوش إيميل"></div>
     ${more.length > 1 ? `<label style="display:flex;gap:8px;align-items:center;margin-bottom:12px"><input type="checkbox" id="dqNaAll" style="width:auto"> طبّقها على كل المعروض (${dqRecs(more.length)})</label>` : ''}
     <div class="actions"><button class="btn-primary" id="dqNaGo" type="button" onclick="dqNaSave()">حفظ</button></div>`, 480);
   document.getElementById('dqNa').style.zIndex = 10003; document.getElementById('dqNaR').focus();
@@ -14511,7 +14515,7 @@ const obVerdict = d => d.late.length ? `<b style="color:#a5322a">متأخر ${d.
 function obYearRows(d) { return d.list.map(t => { const x = t.tax_data || {}, s = taxSums(t), no = s.pay === '—' || !tpmOk(t.client, 'amt'); return [OB_SHORT[t.tax_kind], taxPeriodLabel(t.tax_period), t.due_date, x.sent_date || '', no ? '' : s.due, no ? '' : s.paid, OB_ST[obState(t)][0], t]; }); }
 function obYearHtml() {
   const d = obYearData(), y0 = +cairoToday().slice(0, 4), years = [...new Set([y0 + 1, y0, y0 - 1, d.y, ...obTasks().filter(t => t.client === obF.client).map(t => +t.due_date.slice(0, 4))])].sort((a, b) => b - a);
-  return `<div class="panel"><div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><button class="btn-ghost btn-sm" onclick="obGo({client:''})">→ رجوع للجدول</button><h2 style="margin:0">${esc(d.c.name)}</h2>${dirMark(d.c.id)}<span class="muted">${esc([d.c.legal_entity, d.c.central_account].filter(Boolean).join(' · '))}</span>
+  return `<div class="panel"><div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><button class="btn-ghost btn-sm" onclick="obGo({client:''})">→ رجوع للجدول</button><h2 style="margin:0">${esc(d.c.name)}</h2>${dirMark(d.c.id)}<span class="muted">${esc([d.c.legal_entity, d.c.id !== '' ? cenTxt(d.c) : ''].filter(Boolean).join(' · '))}</span>
       <span style="margin-right:auto;display:flex;gap:6px;flex-wrap:wrap;align-items:center">${d.c.id !== '' && obCanEdit(d.c.id) ? `<button class="btn-ghost btn-sm" onclick="openObClient('${esc(d.c.id)}')">✏️ التزاماته</button>` : ''}<select onchange="obGo({year:this.value})" style="width:auto">${years.map(y => `<option ${y === d.y ? 'selected' : ''}>${y}</option>`).join('')}</select>${obIssueBtns}</span></div>
     <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:14px 0 8px">${obYearLegend}<div>${obVerdict(d)}</div></div>
     ${d.kinds.length ? `<div class="ob-scroll">${obYearGrid(d)}</div>` : '<div class="empty">مفيش التزامات مسجلة للممول ده</div>'}<p class="muted" style="margin-top:8px">كل خانة في شهر الاستحقاق (الشهر اللي بيتقدم فيه الإقرار)، مش شهر الفترة نفسها.</p></div>
@@ -14650,7 +14654,7 @@ function obIssue(kind) {
 function obExcel() {
   const year = !!obF.client, l = year ? obYearData().list : obMonthData().list; if (!l.length) return showToast('مفيش التزامات بالاختيارات دي');
   exportRowsExcel(year ? `التزامات_${obF.client}_${obF.year}` : `جدول_الالتزامات_${obF.month}`, ['رقم الإجراء', 'الممول', 'الحساب المركزي', 'الالتزام', 'الفترة', 'المحاسب', 'المراجع', 'آخر ميعاد', 'تاريخ الإرسال', 'المبلغ', 'المسدد', 'المتبقي', 'الحالة', 'ملاحظات'],
-    l.slice().sort((a, b) => obAcc(a).localeCompare(obAcc(b), 'ar') || a.client.localeCompare(b.client, 'ar') || a.due_date.localeCompare(b.due_date)).map(t => { const s = taxSums(t), has = s.pay !== '—'; return [getProcedureNo(t), t.client, obCentral(t), ALL_TAX_KINDS[t.tax_kind], taxPeriodLabel(t.tax_period), obAcc(t), t.reviewer || '', t.due_date, (t.tax_data || {}).sent_date || '', has ? s.due : '', has ? s.paid : '', has ? s.rest : '', OB_ST[obState(t)][0], (t.tax_data || {}).notes || '']; }));
+    l.slice().sort((a, b) => obAcc(a).localeCompare(obAcc(b), 'ar') || a.client.localeCompare(b.client, 'ar') || a.due_date.localeCompare(b.due_date)).map(t => { const s = taxSums(t), has = s.pay !== '—'; return [getProcedureNo(t), t.client, obCentral(t) || (taxClients.some(c => String(c.id) === String(t.tax_client_id) || c.name === t.client) ? CEN_SOLO : ''), ALL_TAX_KINDS[t.tax_kind], taxPeriodLabel(t.tax_period), obAcc(t), t.reviewer || '', t.due_date, (t.tax_data || {}).sent_date || '', has ? s.due : '', has ? s.paid : '', has ? s.rest : '', OB_ST[obState(t)][0], (t.tax_data || {}).notes || '']; }));
 }
 
 /* ═══════════════════ دليل الإجراءات: المستندات + الخطوات + مستند الإنهاء (sql/guides.sql) ═══════════════════ */
@@ -18445,11 +18449,11 @@ async function renderClientsHome(el) {
   const groups = {}; act.forEach(c => { const z = cen(c); if (z) (groups[z] = groups[z] || { n: 0, debt: 0 }).n++; });
   const debt = gm ? accountsSummaryData() : null; if (debt) debt.rows.forEach(r => { if (groups[r.central] && r.balance > 0) groups[r.central].debt += r.balance; });
   const top = Object.entries(groups).sort((a, b) => b[1].debt - a[1].debt || b[1].n - a[1].n), miss = f => act.filter(f).length;
-  const gaps = [['الكيان القانوني', miss(c => !c.legal_entity)], ['الحساب المركزي', miss(c => !cen(c))], ...(has('activity_start') ? [['تاريخ بداية النشاط', miss(c => !c.activity_start)]] : []), ...(has('report_email') ? [['بيانات إرسال التقارير', miss(c => !c.report_email && !c.report_whatsapp)]] : []), ...(gm ? [['الأتعاب', miss(c => !fees.has(c.id))]] : [])].filter(x => x[1]).sort((a, b) => b[1] - a[1]);
+  const gaps = [['الكيان القانوني', miss(c => !c.legal_entity)], ...(has('activity_start') ? [['تاريخ بداية النشاط', miss(c => !c.activity_start)]] : []), ...(has('report_email') ? [['بيانات إرسال التقارير', miss(c => !c.report_email && !c.report_whatsapp)]] : []), ...(gm ? [['الأتعاب', miss(c => !fees.has(c.id))]] : [])].filter(x => x[1]).sort((a, b) => b[1] - a[1]);
   const cls = tpClsCounts(BC), clsGo = routeAllowed('clients-data');
-  const fresh = has('created_at') ? BC.filter(c => String(c.created_at || '').startsWith(today.slice(0, 7))).length : null, bad = act.filter(c => !c.legal_entity || !cen(c) || (has('activity_start') && !c.activity_start)).length;
+  const fresh = has('created_at') ? BC.filter(c => String(c.created_at || '').startsWith(today.slice(0, 7))).length : null, bad = act.filter(c => !c.legal_entity || (has('activity_start') && !c.activity_start)).length;
   el.innerHTML = `<div class="g" data-p="cl">${gHead('الممولين', `موقف الممولين حتى ${gDay(today)}`, `<button class="g-b" onclick="gExport('الممولين')">تصدير</button>${gm ? '<button class="g-b" onclick="navigateTo(\'revenue-plan\')">خطة الإيراد</button>' : ''}${pcan('clients-data', 'e') ? '<button class="g-b p" onclick="openBillingClientForm()">إضافة ممول</button>' : ''}`)}
-    ${gK4([['إجمالي الممولين', BC.length, cls.map(([k, n]) => `<span class="cl-v">${esc(k)}: ${n}</span>`).join(' ') || 'لا يوجد ممولين'], fresh === null ? ['ممولين موقوفين', BC.length - act.length, 'غير نشطين'] : ['ممولين جدد', fresh, `في ${gMonth(today.slice(0, 7))}`], ['ملفات ناقصة', bad, 'ناقصها بيان أساسي أو أكثر'], gm ? ['الإيراد المخطط سنويًا', fmtMoney(act.reduce((n, c) => n + planClientAnnual(c.id), 0)), 'من جدول الأتعاب'] : ['بدون حساب مركزي', miss(c => !cen(c)), 'من النشطين']])}
+    ${gK4([['إجمالي الممولين', BC.length, cls.map(([k, n]) => `<span class="cl-v">${esc(k)}: ${n}</span>`).join(' ') || 'لا يوجد ممولين'], fresh === null ? ['ممولين موقوفين', BC.length - act.length, 'غير نشطين'] : ['ممولين جدد', fresh, `في ${gMonth(today.slice(0, 7))}`], ['ملفات ناقصة', bad, 'ناقصها بيان أساسي أو أكثر'], gm ? ['الإيراد المخطط سنويًا', fmtMoney(act.reduce((n, c) => n + planClientAnnual(c.id), 0)), 'من جدول الأتعاب'] : ['ممولين مستقلين', miss(c => !cen(c)), 'مالهمش حساب مركزي']])}
     <div class="g-r e">${gBox('تصنيف الممولين', clsGo ? gLink('كل الممولين', tpClsJs('')) : '', gBars(cls.map(([k, n]) => [k, n, clsGo ? tpClsJs(k) : '']), 'لا يوجد ممولين'))}
       ${gBox('الحسابات المركزية', gLink('بيانات الممولين', "navigateTo('clients-data')"), gTable([['الحساب المركزي'], ['عدد الممولين', 'c'], ...(gm ? [['المستحق', 'n']] : [])], top.slice(0, 8).map(([z, x]) => gRow(`<b>${esc(z)}</b>`, [x.n, 'c'], ...(gm ? [[x.debt > 0.005 ? fmtMoney(x.debt) : '—', 'n']] : []))), 'لا توجد حسابات مركزية مسجلة'))}
       </div>${gBox('بيانات ناقصة في ملفات الممولين', gaps.length ? gLink('استكمال البيانات', "navigateTo('clients-data')") : '', gBars(gaps, 'كل البيانات الأساسية مكتملة'))}</div>`;

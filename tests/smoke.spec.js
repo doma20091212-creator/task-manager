@@ -2749,3 +2749,25 @@ test('بعد تاريخ التوقف: الإقرارات الفاضية بتخت
   expect((await go('2026-07-01'))[1]).toBe(1); expect((await go(''))[1]).toBe(0);
   expect(errors).toEqual([]);
 });
+
+test('الممول المستقل: سطر باسمه في خطة الإيراد، والحساب المركزي الفاضي مش بيان ناقص', async ({ page }) => {
+  await page.addInitScript(t => { localStorage.setItem('__mock_tables', JSON.stringify(t)); localStorage.setItem('gmDailyShown:u-gm', new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Cairo' }).format(new Date())); }, {
+    billing_clients: [['1', 'ممول أول', 'مجموعة النور'], ['2', 'ممول ثاني', 'مجموعة النور'], ['3', 'مستقل أول', ''], ['4', 'مجموعة النور', null]].map(([id, name, central_account]) => ({ id, name, central_account, legal_entity: 'الفردي', activity_start: '2020-01-01', active: true })),
+    billing_services: [['1', 100], ['2', 200], ['3', 50], ['4', 10]].map(([client_id, amount], i) => ({ id: 's' + i, client_id, service_code: 'vat_return', frequency: 'monthly', amount })) });
+  const errors = await openApp(page, 'gm');
+  await page.evaluate(() => navigateTo('revenue-plan'));
+  await page.locator('#plGroup').selectOption('central');
+  const det = page.locator('#mainContent table').last().locator('tbody tr');
+  await expect(det).toHaveCount(4);                                                          // المجموعة + اتنين مستقلين (واحد اسمه زي المجموعة) + الإجمالي
+  await expect(det.nth(0)).toContainText('3,600');
+  await expect(det.nth(1)).toContainText('مستقل أول (ممول مستقل)');
+  await expect(det.nth(2)).toContainText('مجموعة النور (ممول مستقل)');
+  await expect(det.nth(3)).toContainText('4,320');
+  const x = await page.evaluate(() => { let o; const f = exportRowsExcel; exportRowsExcel = (...a) => { o = a[2]; }; exportRevenuePlan(); exportRowsExcel = f; return { rows: o.map(r => r[0]), dq: dqScan(['client'])[0].items.filter(i => i.miss.some(m => m[0] === 'central_account')).length, by: [cenByName('ممول أول'), cenByName('مستقل أول'), cenByName('مش متسجل')] }; });
+  expect(x.rows).toContain('مستقل أول (ممول مستقل)');
+  expect(x).toMatchObject({ dq: 0, by: ['مجموعة النور', 'ممول مستقل', ''] });
+  await page.evaluate(() => navigateTo('clients-home'));
+  await expect(page.locator('#mainContent')).toContainText('الحسابات المركزية');
+  await expect(page.locator('#mainContent .g').first()).toContainText('ملفات ناقصة');
+  expect(errors).toEqual([]);
+});
