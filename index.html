@@ -2375,7 +2375,7 @@ async function fetchUsers() {
 async function fetchTasks() {
   const { data, error } = await pageAll(() => db.from('tasks').select('*').order('created_date', { ascending: false }).order('id'));
   if (error) { console.error('fetchTasks error:', error); return; }
-  tasks = (data || []).map(obLink);
+  tasks = (data || []).map(obLink); stopHid = []; stopSplit();
   if (tasks.length > 0) {
     if (hasStagesColumn === null) hasStagesColumn = Object.prototype.hasOwnProperty.call(tasks[0], 'stages');
     if (hasProcedureNoColumn === null) hasProcedureNoColumn = Object.prototype.hasOwnProperty.call(tasks[0], 'procedure_no');
@@ -4749,7 +4749,7 @@ async function fetchTaxpayerFiles() {
   if (f.error) { tpfReady = sqlMissing(f.error) ? false : null; tpfFiles = []; tpfSecrets = {}; return; }
   tpfReady = true; tpfLists = l.data || []; tpfFiles = f.data || [];
   tpfSecrets = Object.fromEntries((s.data || []).map(x => [x.file_id, x]));
-  [billingClients, taxClients, tpClients].forEach(dirFill);
+  [billingClients, taxClients, tpClients].forEach(dirFill); stopSplit();
 }
 
 // فلتر الحالة والمحاسب فوق قايمة الدليل
@@ -4889,6 +4889,7 @@ async function saveTpf(id) {
   document.getElementById('tpfForm').remove(); showToast('تم حفظ ملف الممول ✓'); portalSync();
   await Promise.all([fetchTaxpayerFiles(), fetchResp()]); if (!id && !cid) chartSel = 't:' + fid;
   renderChartList(); renderChartDetail();
+  if (cid && stopAsk({ id: cid, name }) && tcdRow(cid) && tcdEdits(tcdRow(cid))) { tcdForm(cid, 'end_date'); showToast(STOP_ASK); }
 }
 async function deleteTpf(id) {
   if (!isGM()) return denied();
@@ -6715,6 +6716,8 @@ async function attachExam(obj) {
     if (!d.tax) { showToast('اختر نوع الضريبة'); return false; }
     if (!d.years_from && !d.years_to) { showToast('اختر سنوات الفحص (من / إلى)'); return false; }
   }
+  const sc = tpClients.find(x => x.name === obj.client) || billingClients.find(x => x.name === obj.client), st = sc && stopOf(sc), sl = st && tpPeriodOf(sc, { calendar: false }, st), yt = +d.years_to || +d.years_from;
+  if (sl && yt > sl && !(old && old.exam && (+old.exam.years_to || +old.exam.years_from) === yt)) { showToast(`الممول متوقف نهائياً من ${st}، فآخر سنة فحص ليه ${sl}`); return false; }
   const done = examEndNow();
   if (done && !(old && !isOpen(old)) && !isTaxPosProc(obj) && !examVals.ended_sel) { showToast('اختار الفحص خلص فين'); return false; }
   if (!isTaxPosProc(obj) && !d.status && !done) {
@@ -8983,6 +8986,8 @@ function dirTaskRows(t) {
   if (tpfTrim(t.client) && !tpfSame(t.client, f.approved_name)) add('اسم الممول', f.approved_name, t.client);
   if (ENTITY_PROCS[t.title] && t.legal_entity && dirEnt(f.legal_entity) && dirEnt(t.legal_entity) !== dirEnt(f.legal_entity)) add('الكيان القانوني', f.legal_entity, t.legal_entity);
   if (stopDate(t) && dirStop(f) && dirStop(f) !== stopDate(t)) add('تاريخ التوقف النهائي', dirStop(f), stopDate(t), ['stop', t.id]);
+  const sy = isOpen(t) && t.exam && tpExamYears(t), st = sy && stopOf({ id: cid, name: t.client }), sl = st && tpPeriodOf(dirC(cid), { calendar: false }, st);
+  if (sl && sy[1] > sl) add('سنوات الفحص بعد التوقف', `آخرها ${sl}`, examYears(t.exam));
   const of = ((t.exam || {}).ws || {}).office, a = dirOffice(of), b = dirOffice(k.tax_office);
   if (a && b && !a.includes(b) && !b.includes(a)) add('المأمورية المختصة', k.tax_office, of, ['ws', t.id]);
   if (isGM() && isOpen(t) && !isTaxPosProc(t)) {      // المهام المفتوحة بس: اللي خلصت كانت على المسؤول وقتها
@@ -8997,6 +9002,7 @@ function dirRows(cid) {
   const c = dirC(cid), k = f.card || {}, p = tcdExp[cid] || {}, out = [], go = ['client', String(cid)], add = (l, dir, cur, at, g = go) => out.push({ l, dir: tpfTrim(dir), cur: tpfTrim(cur), at, go: g });
   if (c.legal_entity && tpfTrim(f.legal_entity) && dirKind(c.legal_entity) !== dirKind(f.legal_entity)) add('الكيان القانوني', f.legal_entity, c.legal_entity, 'بيانات الممولين');
   if (tpfTrim(f.file_status) && typeof c.active === 'boolean' && c.active !== !tcdEndName(f.file_status)) add('حالة الملف', f.file_status, c.active ? 'فواتيره التلقائية شغالة' : 'فواتيره التلقائية واقفة', 'الفواتير والبورتال', ['status', String(cid)]);
+  if (stopAsk({ id: String(cid), name: f.approved_name })) add(STOP_L, STOP_ASK, 'مش مكتوب', 'دليل الحسابات', ['end', String(cid)]);
   const tel = dirTels(k.phone), mail = dirMails(k.email);
   [['report_whatsapp', 'واتساب إرسال التقارير'], ['portal_phone', 'موبايل دخول البورتال']].forEach(([x, at]) => { const v = dirTels(c[x]); if (tel.length && v.length && !v.some(n => tel.includes(n))) add('الموبايل', k.phone, c[x], at); });
   [['report_email', 'إيميل إرسال التقارير'], ['portal_email', 'إيميل دخول البورتال']].forEach(([x, at]) => { const v = dirMails(c[x]); if (mail.length && v.length && !v.some(n => mail.includes(n))) add('الإيميل', k.email, c[x], at); });
@@ -9012,7 +9018,7 @@ function dirRows(cid) {
 // x = مهمة (اختلافات المهمة نفسها) أو كود ممول (كل اختلافاته)
 const dirMark = x => { const t = x && typeof x === 'object', n = (t ? dirTaskRows(x) : dirRows(x)).length; return n ? `<button type="button" class="dir-w no-print" data-c="${esc(t ? dirCid(x) : x)}" data-t="${esc(t ? x.id : '')}" title="فيه بيان مختلف عن دليل الحسابات" onclick="event.stopPropagation();dirShow(this.dataset.c,this.dataset.t)">⚠ راجع بيانات الممول${n > 1 ? ` (${n})` : ''}</button>` : ''; };
 const dirTable = rows => `<div class="tablewrap"><table class="dir-t"><thead><tr><th>البيان</th><th>في دليل الحسابات</th><th>المسجل حالياً</th><th>مكانه</th><th></th></tr></thead><tbody>${rows.map(r => `<tr><td><b>${esc(r.l)}</b></td><td style="color:var(--green);font-weight:700"><bdi>${esc(r.dir)}</bdi></td><td style="color:var(--red);font-weight:700"><bdi>${esc(r.cur)}</bdi></td><td>${esc(r.at)}</td><td>${r.go && dirCan(r.go) ? `<button type="button" class="btn-ghost btn-sm" data-k="${r.go[0]}" data-i="${esc(r.go[1])}" onclick="dirGo(this.dataset.k,this.dataset.i)">${r.go[0] === 'status' ? 'طبّق حالة الدليل' : 'افتحه'}</button>` : ''}</td></tr>`).join('')}</tbody></table></div>`;
-function dirCan([k, id]) { if (k === 'status') return isGM(); if (k === 'client') return pcan('clients-data', 'e'); const t = tasks.find(x => String(x.id) === String(id)); return !!t && (k === 'ws' ? ecCanWork(t) : canEditTask(t) && canEditForm(t)); }
+function dirCan([k, id]) { if (k === 'status') return isGM(); if (k === 'end') { const x = tcdRow(id); return !!x && tcdEdits(x); } if (k === 'client') return pcan('clients-data', 'e'); const t = tasks.find(x => String(x.id) === String(id)); return !!t && (k === 'ws' ? ecCanWork(t) : canEditTask(t) && canEditForm(t)); }
 function dirShow(cid, tid = '') {
   const t = tid && tasks.find(x => String(x.id) === String(tid)), rows = t ? dirTaskRows(t) : dirRows(cid), f = dirF(cid); if (!f || !rows.length) return showToast('البيانات مطابقة لدليل الحسابات ✓');
   openVModal('dirM', `راجع بيانات الممول: ${esc(f.approved_name)}`, `<p class="muted" style="margin-bottom:12px;line-height:1.9">البيانات دي مختلفة عن دليل الحسابات. المسجل سايبينه زي ما هو، ومفيش حاجة بتتغيّر غير لما تعدّلها بنفسك.</p>${dirTable(rows)}
@@ -9023,6 +9029,7 @@ async function dirGo(k, id) {
   if (k === 'status') return applyStatus(id);
   ['dirM', 'dirAllM', 'tvM'].forEach(m => document.getElementById(m)?.remove());
   if (k === 'stop') return openStop(id);
+  if (k === 'end') return tcdForm(id, 'end_date');
   if (k === 'task') return editTask(id);
   if (k === 'ws') return ecWs(id);
   if (k === 'file') { closeForm(); closeStagesModal(); const f = tpfByClient(id); chartSel = pcan('chart-accounts') ? 'c:' + id : 't:' + (f || {}).id; return navigateTo('chart-accounts'); }
@@ -13877,7 +13884,27 @@ const canAssignTax = () => isGM() || pcan('tasks-all', 'e') || pcan('clients-dat
    بيتكتب على مهمة «التصفية والتوقف النهائي» ومتخزن في tasks.tax_data.stop_date. لو حالة الملف في دليل الحسابات إيقاف ومكتوب تاريخها، الدليل هو المرجع.
    أول ما يتسجل: الفحوصات المطلوبة والموقف الضريبي بيقفوا عند الفترة اللي فيها التاريخ ده، مش عند النهارده. */
 const isStopProc = title => /التوقف النهائي/.test(title || ''), stopDate = t => t && isStopProc(t.title) ? String((t.tax_data || {}).stop_date || '') : '', needsStop = t => !!t && isStopProc(t.title) && !stopDate(t);
-const dirStop = f => f && tcdEndName(f.file_status) === 'تاريخ التوقف النهائي' ? String((f.card || {}).end_date || '') : '';
+const STOP_L = 'تاريخ التوقف النهائي', STOP_ASK = 'اكتب تاريخ التوقف النهائي';
+// تعديل بيانات الممول مفتوح: الحالة والتاريخ المكتوبين دلوقتي هما اللي بيتحسب بيهم، من غير ما يستنى الحفظ
+const dirForm0 = f => { const g = k => document.getElementById('tcd_' + k), on = g('end_date') && g('file_status') && tcdOld && f && String(f.client_id) === String(tcdOld.id); return on ? [g('file_status').value, g('end_date').value] : [(f || {}).file_status, ((f || {}).card || {}).end_date]; };
+const dirStop = f => { const [st, d] = dirForm0(f); return f && tcdEndName(st) === STOP_L ? String(d || '') : ''; };
+// حالة الملف إيقاف نهائي ومفيش تاريخ مكتوب لا في الدليل ولا على المهمة: السنين المطلوبة مابتتحسبش لحد النهارده، بيتطلب التاريخ
+const stopAsk = c => { const f = tpfByClient(c.id); return !!f && tcdEndName(dirForm0(f)[0]) === STOP_L && !stopOf(c); };
+/* إقرارات والتزامات فترتها كلها بعد تاريخ التوقف: مابتظهرش في أي قايمة ولا عدّاد ولا تنبيه. مابتتحذفش: لو التاريخ اتغيّر بترجع لوحدها.
+   اللي عليها أي بيان متسجل بتفضل ظاهرة، والضريبة العقارية كمان لأنها على العقار مش على النشاط. */
+let stopHid = [];
+function stopAfter(cid, kind, period, stop) {
+  const m = /^(\d{4})(?:-(\d{2})|-Q(\d))?$/.exec(period || ''); if (!stop || !m || kind === 'prop') return false;
+  if (kind === 'income') return stop <= tpEnd(dirC(cid), {}, +m[1] - 1);
+  return `${m[1]}-${m[2] || obP2(m[3] ? m[3] * 3 - 2 : 1)}-01` > stop;
+}
+function stopSplit() {
+  const all = [...tasks, ...stopHid], on = {}; tasks = all;
+  const hid = new Set(all.filter(t => { if (!t.tax_kind || !t.tax_period || !isOpen(t) || Object.values(t.tax_data || {}).some(v => String(v ?? '').trim())) return false;
+    const cid = dirCid(t) || String(t.tax_client_id || ''), k = cid + '|' + t.client; if (!(k in on)) on[k] = stopOf({ id: cid, name: t.client }); return stopAfter(cid, t.tax_kind, t.tax_period, on[k]); }));
+  if (hid.size || stopHid.length) { tasks = all.filter(t => !hid.has(t)); stopHid = [...hid]; }
+}
+const stopHidOf = c => stopHid.filter(t => t.client === c.name || dirCid(t) === String(c.id));
 function stopOf(c) { return dirStop(tpfByClient(c.id)) || tasks.filter(t => stopDate(t) && (t.client === c.name || dirCid(t) === String(c.id))).map(stopDate).sort().pop() || ''; }
 // آخر فترة بتتفحص: اللي فيها تاريخ التوقف (بتقفل بيه حتى لو ناقصة)، وإلا آخر فترة خلصت لحد التاريخ المطلوب
 function tpLastPeriod(c, tax, asof) {
@@ -14296,7 +14323,7 @@ async function ensureObTasks() {
     const today = cairoToday(), have = new Set(tasks.map(t => t.id)), rows = [], marks = [];
     obList.filter(o => o.active).forEach(o => {
       const c = taxClients.find(x => String(x.id) === o.client_id); if (!c || c.active === false) return;
-      const list = obPending(o, today); if (!list.length) return;
+      const stop = stopOf(c), list = obPending(o, today).filter(p => !stopAfter(o.client_id, o.kind, p.period, stop)); if (!list.length) return;
       list.forEach(p => {
         const id = `OBL-${o.client_id}-${o.kind}-${p.period}`; if (have.has(id)) return;
         const since = String(o.since).slice(0, 10), row = { id, client: c.name, category: 'الالتزامات الضريبية', title: OB_TITLES[o.kind], assignee: o.accountant, created_date: p.start > since ? p.start : since, due_date: p.due,
@@ -14410,8 +14437,10 @@ function obMonthHtml() {
 
 /* ── سنة الممول كاملة: كل التزام × شهور الاستحقاق ── */
 function obExpected(c, k, y, m) {          // ميعاد متوقع لسه ما نزلتش مهمته (للعرض بس)
-  if (OB_KINDS[k]) { const o = obOf(c.id, k); return !!(o && o.active && obAt(k, y, m)); }
+  if (OB_KINDS[k]) { const o = obOf(c.id, k); const a = o && o.active && obAt(k, y, m); return !!a && !stopAfter(c.id, k, a.period, stopOf(c)); }
   const s = taxClientKinds(c.id).find(x => x.kind === k); if (!s) return false;
+  const per = k === 'income' ? String(y - 1) : s.frequency === 'monthly' ? (m === 1 ? `${y - 1}-12` : `${y}-${obP2(m - 1)}`) : m === 1 ? `${y - 1}-Q4` : `${y}-Q${Math.ceil((m - 1) / 3)}`;
+  if (stopAfter(c.id, k, per, stopOf(c))) return false;
   return k === 'income' ? m === (/شرك/.test(c.legal_entity || '') ? 4 : 3) : s.frequency === 'monthly' || m % 3 === 1;
 }
 function obYearData() {
@@ -17085,7 +17114,7 @@ async function renderTaxPosition(el) {
 function tpClientHtml(c, live) {
   const asof = tpF.asof || cairoToday(), taxes = tpTaxesFor(c).filter(x => !tpF.tax || x.key === tpF.tax);
   const per = c.tax_period === 'fiscal' && c.period_end ? `متداخلة (${c.period_start || '—'} – ${c.period_end})` : 'مطابقة للسنة (يناير – ديسمبر)';
-  let h = `<div class="panel"><h2>⚖️ الموقف الضريبي — ${esc(c.name)} ${live ? dirMark(c.id) : ''}</h2>${voucherMeta([['الكيان', c.legal_entity], ['بداية النشاط', c.activity_start], ['التسجيل في القيمة المضافة', c.vat_reg_date], ...(c.payroll_reg_date ? [['التسجيل في المرتبات', c.payroll_reg_date]] : []), ['الفترة الضريبية', per], ['الموقف حتى', asof]])}</div>`;
+  let h = `<div class="panel"><h2>⚖️ الموقف الضريبي — ${esc(c.name)} ${live ? dirMark(c.id) : ''}</h2>${voucherMeta([['الكيان', c.legal_entity], ['بداية النشاط', c.activity_start], ...(stopOf(c) ? [[STOP_L, stopOf(c)]] : stopAsk(c) && live ? [[STOP_L, STOP_ASK]] : []), ['التسجيل في القيمة المضافة', c.vat_reg_date], ...(c.payroll_reg_date ? [['التسجيل في المرتبات', c.payroll_reg_date]] : []), ['الفترة الضريبية', per], ['الموقف حتى', asof]])}</div>`;
   taxes.forEach(tax => {
     const ps = tpPeriods(c, tax, asof);
     h += `<div class="panel"><h2>${esc(tax.label)}</h2>`;
@@ -17350,7 +17379,7 @@ const tpfBal = B => `<div class="bal"><span>${B < -0.005 ? tpfL('رصيد دائ
 
 function tpfClient(doc, c, asof) {
   const T = tpfSums(c, asof), tot = k => tpR2(T.reduce((n, t) => n + t[k], 0)), D = tot('due'), P = tot('paid'), B = tot('bal'), EX = T.flatMap(tpfExams), name = tpfT(c.name);
-  doc.cover(name, `<div class="m"><div><h1>${tpfL('تقرير الموقف الضريبي', 'Tax position report')}</h1><div class="w">${name}</div><div class="s">${[tpF.tax && T.length && T[0].name, c.legal_entity && tpfT(c.legal_entity), `${tpfL('بداية النشاط', 'Activity start')} ${tpfD(c.activity_start)}`, `${tpfL('الموقف حتى', 'As of')} ${tpfD(asof)}`].filter(Boolean).join(' — ')}</div></div>${tpfBal(B)}</div>`);
+  doc.cover(name, `<div class="m"><div><h1>${tpfL('تقرير الموقف الضريبي', 'Tax position report')}</h1><div class="w">${name}</div><div class="s">${[tpF.tax && T.length && T[0].name, c.legal_entity && tpfT(c.legal_entity), `${tpfL('بداية النشاط', 'Activity start')} ${tpfD(c.activity_start)}`, stopOf(c) && `${tpfL(STOP_L, 'Final stop date')} ${tpfD(stopOf(c))}`, `${tpfL('الموقف حتى', 'As of')} ${tpfD(asof)}`].filter(Boolean).join(' — ')}</div></div>${tpfBal(B)}</div>`);
   // أهم ما في الموقف: كله محسوب من البيانات
   const top = [...T].sort((a, b) => b.bal - a.bal)[0], cnt = k => T.reduce((n, t) => n + t[k].length, 0), nOpen = cnt('open'), nNone = cnt('none'), old = T.map(t => [t, t.none.filter(p => p.stage)]).filter(x => x[1].length);
   const pts = [B > 0.005 && T.length > 1 && top.bal < B - 0.005 && tpfL(`${top.name} وحدها تمثل ${Math.round(top.bal / B * 100)}% من الرصيد المستحق، بمبلغ ${tpfM(top.bal)}.`, `${top.name} alone makes up ${Math.round(top.bal / B * 100)}% of the balance due, at ${tpfM(top.bal)}.`),
@@ -18174,10 +18203,11 @@ function ecList(rows) {
 /* خريطة السنوات: كل شركة جدول، الضرايب بالطول والسنين بالعرض. بتعرض كل فحوصات الشركة حتى اللي الفلتر مخبّيها، عشان الخانة الفاضية تبقى فاضية فعلًا.
    لو فحصين لنفس الضريبة سنينهم متداخلة، كل واحد في سطر. «آخر سنة اتفحصت» المكتوبة في بيانات الممول بتبان «اتفحصت» */
 function ecMap(rows, live) {
-  const names = [...new Set(rows.map(r => r.t.client))].sort((a, b) => String(a).localeCompare(String(b), 'ar')), every = ecCycleTasks(), last = +cairoToday().slice(0, 4) - 1;
+  const names = [...new Set(rows.map(r => r.t.client))].sort((a, b) => String(a).localeCompare(String(b), 'ar')), every = ecCycleTasks(), last0 = +cairoToday().slice(0, 4) - 1;
   return names.map(name => {
     const list = every.filter(t => t.client === name && (!ecF.tax || examTypeOf(t.exam) === ecF.tax)).map(t => ({ t, y: tpExamYears(t) })).sort((a, b) => examTaxCmp(a.t, b.t) || examYearCmp(a.t, b.t)), ok = list.filter(x => x.y && x.y[1] - x.y[0] < 40), no = list.filter(x => !ok.includes(x));
-    const lo = Math.min(last, ...ok.map(x => x.y[0])), hi = Math.max(last, ...ok.map(x => x.y[1])), ys = rxRange(lo, hi), c = tpClients.find(x => x.name === name);
+    const c = tpClients.find(x => x.name === name), stop = c ? stopOf(c) : '', last = stop ? +stop.slice(0, 4) : last0;      // المتوقف: الخريطة آخرها سنة التوقف
+    const lo = Math.min(last, ...ok.map(x => x.y[0])), hi = Math.max(last, ...ok.map(x => x.y[1])), ys = rxRange(lo, hi);
     const taxes = [...new Set([...(ecF.tax ? [ecF.tax] : EXAM_ORDER), ...list.map(x => examTypeOf(x.t.exam))].filter(Boolean))];
     const body = taxes.map(tax => {
       const lanes = [[]], b = tpTaxByExam(tax), p = c && b && !b.dyn ? rxPrepOf(c, b) : {}, seen = +p.last_exam || 0;
@@ -18191,7 +18221,7 @@ function ecMap(rows, live) {
         }
         return `<tr>${li ? '' : `<td class="ec-k" rowspan="${lanes.length}" style="--k:${EC_COL[tax] || '#7a8492'}">${esc(tax)}</td>`}${h}</tr>`; }).join('');
     }).join('');
-    return ecBox(name || 'من غير ممول', list, `<div class="tablewrap"><table class="ec-map" style="min-width:${live ? 150 + ys.length * 82 : 0}px"><colgroup><col style="width:150px">${ys.map(() => '<col>').join('')}</colgroup><thead><tr><th></th>${ys.map(y => `<th>${y}</th>`).join('')}</tr></thead><tbody>${body}</tbody></table></div>${no.length ? `<p class="muted" style="padding:9px 16px">من غير سنوات مسجلة: ${no.map(x => esc(`${ecTaxName(x.t)} (${getProcedureNo(x.t)})`)).join('، ')}</p>` : ''}`);
+    return ecBox(name || 'من غير ممول', list, `${stop ? `<p class="muted" style="padding:9px 16px">🛑 ${STOP_L}: ${esc(stop)}</p>` : ''}<div class="tablewrap"><table class="ec-map" style="min-width:${live ? 150 + ys.length * 82 : 0}px"><colgroup><col style="width:150px">${ys.map(() => '<col>').join('')}</colgroup><thead><tr><th></th>${ys.map(y => `<th>${y}</th>`).join('')}</tr></thead><tbody>${body}</tbody></table></div>${no.length ? `<p class="muted" style="padding:9px 16px">من غير سنوات مسجلة: ${no.map(x => esc(`${ecTaxName(x.t)} (${getProcedureNo(x.t)})`)).join('، ')}</p>` : ''}`);
   }).join('');
 }
 const ecLeg = () => `<div class="ec-leg"><span><i class="ec-c d"></i>خلص، ومكتوب خلص فين</span><span><i class="ec-c w"></i>شغال، ومكتوب المرحلة</span><span><i class="ec-c n"></i>مفيش فحص متسجل${isGM() || pcan('tasks-all') ? '' : ' في المهام اللي ظاهرة ليك'}</span></div>`;
@@ -18452,7 +18482,7 @@ const rxPrepOf = (c, tax) => rxPrep.find(p => p.id === rxId(c, tax)) || { stage:
 const rxAcc = c => tpfTrim((tpfByClient(c.id) || {}).accountant) || (!isGM() && (tpmIx[c.id] || {}).acc ? currentUser.name : '');       // الملف مقفول عليه، بس هو المحاسب المسؤول
 const rxMine = () => rxRel().filter(c => tpmOk(c.id, 'req'));
 const rxRel = () => tpClients.filter(c => {
-  const f = tpfByClient(c.id); if (f && f.file_status && f.file_status !== 'مستمر' && !(tcdEndName(f.file_status) === 'تاريخ التوقف النهائي' && stopOf(c))) return false;      // المتوقف بيفضل ظاهر لحد ما فحوصاته لغاية التوقف تخلص
+  const f = tpfByClient(c.id); if (f && f.file_status && f.file_status !== 'مستمر' && !(tcdEndName(f.file_status) === STOP_L)) return false;      // المتوقف بيفضل ظاهر لحد ما فحوصاته لغاية التوقف تخلص
   if (!myTpC(c)) return false;                 // عليه مهمة عند ممول زميله: المهمة بس، من غير بيانات الممول
   return isGM() || ownFull(currentUser) || tpfSame(rxAcc(c), currentUser.name) || tasks.some(t => t.client === c.name && (t.assignee === currentUser.name || t.reviewer === currentUser.name));
 });
@@ -18469,7 +18499,7 @@ function rxLabel(c, tax, ys) {
 }
 const rxRange = (a, b) => { const o = []; for (let y = a; y <= b && o.length < 80; y++) o.push(y); return o; };
 function rxClientRows(c, today = cairoToday(), prepOf = rxPrepOf) {
-  const out = [], stop = stopOf(c);
+  const out = [], stop = stopOf(c), ask = stopAsk(c);
   tpTaxes().filter(x => !x.dyn).forEach(tax => {
     const p = prepOf(c, tax); if (p.last_exam === 'na') return;
     const ex = tpExams(c, tax).map(t => ({ t, r: tpExamYears(t) })).filter(x => x.r), closed = ex.filter(x => !isOpen(x.t)), open = ex.filter(x => isOpen(x.t));
@@ -18483,6 +18513,7 @@ function rxClientRows(c, today = cairoToday(), prepOf = rxPrepOf) {
     if (tcdOff(c, tax.key)) return;                 // الضريبة مش على نشاطه: مفيش سنين مطلوبة
     const from = Math.max(last ? last + 1 : 0, first);
     if (!from) return out.push({ ...base, kind: 'miss', ys: [], stage: '' });
+    if (ask) { if (from <= end) out.push({ ...base, kind: 'miss', ask, ys: [], stage: '' }); return; }
     const ys = rxRange(from, end).filter(y => !skip(y));
     if (!ys.length) return;
     if (p.stage_to && ys[0] > p.stage_to) base.p = { ...p, stage: 'none', docs: [], note: '' };       // السنين اللي اتجهزت اتفحصت: السنين الجديدة بتبدأ من الأول
@@ -18498,7 +18529,7 @@ function rxRows(all = false) {
 }
 const RX_HEAD = ['م', 'الكود', 'الممول', 'الكيان', 'بداية النشاط', 'تاريخ التسجيل', 'الضريبة', 'آخر سنة اتفحصت', 'السنوات المطلوب فحصها', 'عددها', 'المرحلة', 'رقم الإخطار', 'استلام الإخطار', 'ميعاد الفحص', 'آخر ميعاد للمستندات', 'المحاسب', 'ملاحظات'];
 const rxDocTxt = r => { const l = r.t ? ((hasGuides && guideOf(r.t)) || { docs: [] }).docs : ecPrepDocs(r.tax.title, r.p.method, r.p.docs), [a, b] = ecGot(l); return b ? `${a} من ${b}` : 'المستندات'; };
-const rxNote = r => [r.kind === 'miss' ? `محتاج ${tpStartName(r.tax)} أو آخر سنة اتفحصت` : r.kind === 'exam' ? (r.notice || {}).note : r.p.note, r.stop && r.kind === 'req' ? `آخرها تاريخ التوقف النهائي ${r.stop}` : '', r.kind !== 'exam' && r.gaps.length ? `سنين قبل آخر فحص مالهاش فحص متسجل: ${rxLabel(r.c, r.tax, r.gaps)}` : ''].filter(Boolean).join(' — ');
+const rxNote = r => [r.ask ? STOP_ASK : r.kind === 'miss' ? `محتاج ${tpStartName(r.tax)} أو آخر سنة اتفحصت` : r.kind === 'exam' ? (r.notice || {}).note : r.p.note, r.stop && r.kind === 'req' ? `آخرها تاريخ التوقف النهائي ${r.stop}` : '', r.kind !== 'exam' && r.gaps.length ? `سنين قبل آخر فحص مالهاش فحص متسجل: ${rxLabel(r.c, r.tax, r.gaps)}` : ''].filter(Boolean).join(' — ');
 const rxCells = (r, i) => { const n = r.notice || {}; return [i + 1, (tpfByClient(r.c.id) || {}).code || '', r.c.name, (tpfByClient(r.c.id) || {}).legal_entity || r.c.legal_entity || '', r.c.activity_start || '', (r.tax.start === 'vat' ? r.c.vat_reg_date : r.tax.start === 'payroll' ? r.c.payroll_reg_date : '') || '', r.tax.label, r.lastTxt, rxLabel(r.c, r.tax, r.ys), r.ys.length || '',
   r.stage ? rxStage(r.stage)[1] : 'ناقص بيانات', n.no || '', n.date || '', n.exam_date || '', n.docs_due || '', rxAcc(r.c) || 'بدون محاسب', rxNote(r)]; };
 const rxChip = k => { const s = rxStage(k); return s ? `<span class="rx-chip" style="display:inline-block;background:${s[3]};color:${s[2]};border-radius:99px;padding:3px 10px;font-weight:700;white-space:nowrap">${s[1]}</span>` : '<span style="color:#b03a2e;font-weight:700">ناقص بيانات</span>'; };
@@ -18534,7 +18565,7 @@ function rxDrawPage() {
     <div class="actions"><button class="btn-gold" onclick="rxPreview()">👁 معاينة وطباعة / PDF</button><button class="btn-success" onclick="rxExcel()">⬇ Excel</button>
 </div></div>
     <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-bottom:16px">${RX_STAGES.filter((s, i) => i < 4 || rxF.stage === s[0] || all.some(r => r.stage === s[0])).map(s => `<button type="button" onclick="rxF.stage=rxF.stage==='${s[0]}'?'':'${s[0]}';rxDraw()" style="background:${s[3]};color:${s[2]};border:2px solid ${rxF.stage === s[0] ? s[2] : 'transparent'};border-radius:12px;padding:10px;text-align:center"><span style="display:block;font-size:24px;font-weight:800">${all.filter(r => r.stage === s[0]).length}</span><span style="font-weight:700;font-size:13px">${s[1]}</span></button>`).join('')}</div>
-    ${miss ? `<div class="panel" style="border-right:4px solid var(--gold);padding:12px 16px"><b>فيه ${miss} سطر ناقص بيانات</b> <span class="muted">سنواتهم مش هتتحسب غير لما يتكتب بداية النشاط أو التسجيل في بيانات الممول، أو آخر سنة اتفحصت.</span></div>` : ''}
+    ${miss ? `<div class="panel" style="border-right:4px solid var(--gold);padding:12px 16px"><b>فيه ${miss} سطر ناقص بيانات</b> <span class="muted">سنواتهم مش هتتحسب غير لما يتكتب بداية النشاط أو التسجيل في بيانات الممول، أو آخر سنة اتفحصت، أو تاريخ التوقف النهائي للمتوقف.</span></div>` : ''}
     <div class="panel">${rxTable(rows, true)}</div>`;
 }
 const RX_PDF_CSS = `<style>.mrep .rx-pdf{table-layout:fixed;width:100%;font-size:10px}.mrep .rx-pdf th{padding:5px 2px;font-size:9.5px;white-space:normal;text-align:center;line-height:1.5}.mrep .rx-pdf td{padding:4px 2px;font-size:10px!important;line-height:1.6;overflow-wrap:anywhere;vertical-align:middle}.mrep .rx-pdf .rx-chip{padding:2px 5px!important;border-radius:6px!important;white-space:normal!important}</style>`;   // محرك الـ PDF بيقلب مكان النقطتين والأقواس اللي لازقة في كلمة عربي: ecRlm بتثبّتها
@@ -18563,7 +18594,7 @@ function rxDlgDraw() {
   const inp = (l, k, type = 'text', id = '') => `<div class="form-group"><label>${l}</label><input type="${type}" ${id ? `id="${id}"` : ''} value="${esc(d[k])}" ${ap ? 'disabled' : ''} onchange="rxSet('${k}',this.value)"></div>`;
   const yr = (l, k) => `<div class="form-group"><label>${l}</label><select onchange="rxSet('${k}',this.value)">${r.ys.map(y => `<option value="${y}" ${String(y) === d[k] ? 'selected' : ''}>${esc(tpLabel(r.c, r.tax, y))}</option>`).join('')}</select></div>`;
   const steps = r.kind === 'miss' ? '' : `<div style="display:flex;gap:6px;flex-wrap:wrap;margin:14px 0">${RX_STAGES.filter(s => (exam ? ['docreq', 'notice', 'running'] : ['none', 'docs', 'docreq', 'notice']).includes(s[0]) || (d.stage === s[0]) || r.stage === s[0]).map(s => `<button type="button" class="btn-sm" ${ap || (exam && (r.t.exam.status !== 'docs')) ? 'disabled' : ''} style="flex:1;min-width:120px;border:2px solid ${d.stage === s[0] ? s[2] : 'transparent'};background:${s[3]};color:${s[2]};font-weight:700" onclick="rxSet('stage','${s[0]}')">${d.stage === s[0] ? '✓ ' : ''}${s[1]}</button>`).join('')}</div>`;
-  const showN = exam ? !['assess', 'ws', 'report', 'rep_rev', 'final'].includes(d.stage) : ['notice', 'docreq'].includes(d.stage), lastOpts = [['', 'من مهام الفحص المتسجلة'], ['none', RX_NONE + ' قبل كده'], ['na', RX_NA + ' (الممول مش خاضع ليها)'], ...rxRange(2000, +cairoToday().slice(0, 4)).reverse().map(y => [String(y), tpLabel(r.c, r.tax, y)])];
+  const showN = exam ? !['assess', 'ws', 'report', 'rep_rev', 'final'].includes(d.stage) : ['notice', 'docreq'].includes(d.stage), lastOpts = [['', 'من مهام الفحص المتسجلة'], ['none', RX_NONE + ' قبل كده'], ['na', RX_NA + ' (الممول مش خاضع ليها)'], ...rxRange(2000, Math.max(+d.last || 0, r.stop ? tpLastPeriod(r.c, r.tax, cairoToday()) : +cairoToday().slice(0, 4))).reverse().map(y => [String(y), tpLabel(r.c, r.tax, y)])];
   openVModal('rxForm', '✏️ مرحلة الفحص', `<div class="dep-box" style="display:block;background:#f3f0ea"><b>${esc(r.c.name)} — ${esc(r.tax.label)}</b><div class="muted">${exam ? 'سنوات الفحص' : 'السنوات المطلوبة'}: ${esc(rxLabel(r.c, r.tax, r.ys) || '—')} · آخر سنة اتفحصت: ${esc(r.lastTxt)}</div></div>${steps}
     <div class="formgrid" style="margin-top:10px">${showN ? inp('تاريخ استلام الإخطار *', 'date', 'date') + inp('رقم الإخطار', 'no') + (exam ? '' : yr('السنوات في الإخطار: من *', 'from') + yr('إلى *', 'to')) + (['docreq', 'sent'].includes(d.stage) ? '' : inp('تاريخ الفحص المحدد', 'exam_date', 'date')) + inp('آخر ميعاد للمستندات (تلقائي ١٥ يوم من الاستلام)', 'docs_due', 'date', 'rxDue') : ''}
       ${isGM() && !exam ? `<div class="form-group"><label>آخر سنة اتفحصت</label><select onchange="rxSet('last',this.value)">${lastOpts.map(([v, l]) => `<option value="${v}" ${v === d.last ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select></div>` : ''}
@@ -18661,18 +18692,18 @@ function exReg(k, on) {
 function exDraw() {
   const box = document.getElementById('exBox'), d = exD; if (!box || !d || !d.c) return;
   const c = d.c, can = exCan(c), fis = c.tax_period === 'fiscal', okC = { ...c, vat_reg_date: d.reg.vat === false ? '' : c.vat_reg_date, payroll_reg_date: d.reg.payroll === false ? '' : c.payroll_reg_date };
-  const rows = rxClientRows(okC, cairoToday(), exPrep), miss = exMissing(okC, exPrep), yNow = +cairoToday().slice(0, 4);
+  const rows = rxClientRows(okC, cairoToday(), exPrep), miss = exMissing(okC, exPrep), stop = stopOf(c);
   const date = (k, v, l) => `<input type="date" data-k="${k}" aria-label="${l}" max="${cairoToday()}" value="${esc(v || '')}" onchange="exSet('${k}',this.value)">`;
   const body = TP_BASE.map(tax => {
     const k = tax.key, f = EX_REG[k], off = f && d.reg[k] === false, done = exDone(c, tax), typed = +d.last[k] || 0, cur = done && done >= typed ? String(done) : d.last[k];
     const yn = !f ? '<span class="muted">كل الممولين</span>' : `<span style="display:inline-flex;gap:4px">${[[true, 'نعم', 'var(--green)'], [false, 'لا', 'var(--muted)']].map(([v, l, col]) => `<button type="button" class="btn-sm" aria-pressed="${d.reg[k] === v}" style="border:1px solid ${d.reg[k] === v ? col : 'var(--line)'};background:${d.reg[k] === v ? col : 'var(--card)'};color:${d.reg[k] === v ? '#fff' : 'var(--ink)'};min-width:46px" onclick="exReg('${k}',${v})">${l}</button>`).join('')}</span>`;
     const from = off ? '—' : f ? (d.reg[k] ? date(f, c[f], tpStartName(tax)) : '—') : c.activity_start ? `<b style="white-space:nowrap">${esc(c.activity_start)}</b><div class="muted" style="font-size:11.5px">من بداية النشاط</div>` : '<span class="muted">اكتب بداية النشاط</span>';
-    const opts = [...(done ? [] : [['', 'اختار…'], ['none', RX_NONE]]), ...(!f && d.last[k] === 'na' ? [['na', RX_NA]] : []), ...rxRange(done || 2000, Math.max(done, tpEnd(c, tax, yNow) > cairoToday() ? yNow - 1 : yNow)).reverse().map(y => [String(y), tpLabel(c, tax, y)])];
+    const opts = [...(done ? [] : [['', 'اختار…'], ['none', RX_NONE]]), ...(!f && d.last[k] === 'na' ? [['na', RX_NA]] : []), ...rxRange(done || 2000, Math.max(done, tpLastPeriod(c, tax, cairoToday()))).reverse().map(y => [String(y), tpLabel(c, tax, y)])];
     if (typed && !opts.some(o => +o[0] === typed) && typed > done) opts.push([String(typed), tpLabel(c, tax, typed)]);
     const last = off ? '—' : `<select aria-label="آخر سنة فحص ${esc(tax.label)}" ${can ? '' : 'disabled'} style="min-width:120px" onchange="exLast('${k}',this.value)">${opts.map(([v, l]) => `<option value="${v}" ${v === cur ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select>${done && done >= typed ? '<div class="muted" style="font-size:11.5px">من مهام الفحص</div>' : ''}`;
-    const req = rows.filter(r => r.tax.key === k && r.kind === 'req'), run = rows.filter(r => r.tax.key === k && r.kind === 'exam');
+    const req = rows.filter(r => r.tax.key === k && r.kind === 'req'), ask = rows.some(r => r.tax.key === k && r.ask), run = rows.filter(r => r.tax.key === k && r.kind === 'exam');
     const need = off ? '<span class="muted">غير مسجل</span>' : miss.includes(k) ? `<span style="color:var(--amber);font-weight:700">${f && d.reg[k] === null ? 'اختار نعم أو لا' : f && !c[f] ? 'اكتب تاريخ التسجيل' : !f && !c.activity_start ? 'اكتب بداية النشاط' : 'اختار آخر سنة فحص'}</span>`
-      : (req.map(r => `<b style="color:var(--red);white-space:nowrap">${esc(rxLabel(c, tax, r.ys))}</b> <span class="muted">(${r.ys.length})</span>`).join('') || (run.length ? '' : `<b style="color:var(--green)">${d.last[k] === 'na' ? RX_NA : 'مفيش سنين مطلوبة ✓'}</b>`)) + run.map(r => `<div class="muted" style="font-size:12px">جاري فحص ${esc(rxLabel(c, tax, r.ys))}</div>`).join('');
+      : (req.map(r => `<b style="color:var(--red);white-space:nowrap">${esc(rxLabel(c, tax, r.ys))}</b> <span class="muted">(${r.ys.length})</span>`).join('') || (ask ? `<b style="color:var(--amber)">${STOP_ASK}</b>` : run.length ? '' : `<b style="color:var(--green)">${d.last[k] === 'na' ? RX_NA : 'مفيش سنين مطلوبة ✓'}</b>`)) + run.map(r => `<div class="muted" style="font-size:12px">جاري فحص ${esc(rxLabel(c, tax, r.ys))}</div>`).join('');
     return `<tr data-tax="${k}"><td><b>${esc(tax.label)}</b></td><td data-l="مسجل؟">${yn}</td><td data-l="من تاريخ">${from}</td><td data-l="آخر سنة فحص">${last}</td><td data-l="المطلوب فحصه">${need}</td></tr>`;
   });
   const n = exList().length, more = exLeft().some(x => x.id !== d.id);
@@ -18682,7 +18713,7 @@ function exDraw() {
       ${fis ? `<div class="form-group"><label>الفترة من (يوم/شهر) — إلى (يوم/شهر)</label><div style="display:flex;gap:6px"><input placeholder="01/07" value="${esc(c.period_start || '')}" onchange="exSet('period_start',this.value.trim())"><input placeholder="30/06" value="${esc(c.period_end || '')}" onchange="exSet('period_end',this.value.trim())"></div></div>` : ''}
       ${hasNameEn() && (d.mode === 'bc' || isGM()) ? `<div class="form-group"><label>اسم الممول بالإنجليزي (للتقارير الإنجليزي)</label><input dir="ltr" value="${esc(c.name_en || '')}" onchange="exSet('name_en',this.value.trim())"></div>` : ''}
       ${d.mode === 'ex' && isGM() ? `<div class="form-group"><label>الكيان القانوني</label><select onchange="exSet('legal_entity',this.value)">${['الفردي', 'الشركات'].map(x => `<option ${x === c.legal_entity ? 'selected' : ''}>${x}</option>`).join('')}</select></div>` : ''}</div>
-    ${vTable(['نوع الضريبة', 'مسجل؟', 'من تاريخ', 'آخر سنة فحص ضريبي', 'المطلوب فحصه'], body, '')}
+    ${stop ? `<p class="muted" style="margin:0 0 8px">🛑 المطلوب فحصه آخره تاريخ التوقف النهائي <bdi>${stmDate(stop)}</bdi></p>` : ''}${vTable(['نوع الضريبة', 'مسجل؟', 'من تاريخ', 'آخر سنة فحص ضريبي', 'المطلوب فحصه'], body, '')}
     <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:10px">${d.mode === 'ex' ? '<button type="button" class="btn-success" onclick="exSave()">✓ حفظ</button>' : ''}${more && d.id && d.mode !== 'card' ? `<button type="button" class="btn-gold" onclick="${d.mode === 'ex' ? 'exSave(true)' : `saveBillingClient('${esc(d.id)}',true)`}">حفظ والممول الناقص اللي بعده</button>` : ''}
       ${n ? `<span class="muted" style="margin-right:auto">بيانات الفحص كاملة عند <b>${n - exLeft().length}</b> من <b>${n}</b> ممول</span>` : ''}</div></div>`;
 }
@@ -18814,15 +18845,16 @@ function tcdData(x) {
     if (kind.off.includes(k)) return { k, name, cells: [T('', TCD_OFF), dash, dash, dash, dash, dash] };
     if (p.last_exam === 'na') return { k, name, cells: [T('', reg ? 'غير مسجل' : RX_NA), dash, dash, dash, dash, dash] };
     const from = reg ? c[reg] : c.activity_start, last = Math.max(+p.last_exam || 0, exDone(c, tax)), mine = rows.filter(r => r.tax.key === k), lr = tax.ret ? tpLastReturn(c, tax) : null;
+    const ask = mine.some(r => r.ask), run = mine.filter(r => r.kind === 'exam').map(r => 'جاري فحص ' + rxLabel(c, tax, r.ys)).join('، ');
     const need = miss.includes(k) ? '' : [...mine.filter(r => r.kind === 'req').map(r => rxLabel(c, tax, r.ys)), ...mine.filter(r => r.kind === 'exam').map(r => 'جاري فحص ' + rxLabel(c, tax, r.ys))].join('، ') || 'لا يوجد';
     return { k, name, cells: [T(reg || 'activity_start', from ? 'مسجل' : ''), T(reg || 'activity_start', D(from), { ltr: 1 }), tax.ret ? T(k === 'income' ? '' : k + '_freq', tcdFreq(x, v, tax)) : dash, tax.ret ? T('ret', lr ? lr.label : '') : dash,
-      T('last_' + k, last ? tpLabel(c, tax, last) : p.last_exam === 'none' ? RX_NONE : ''), T('last_' + k, need, { need: need && need !== 'لا يوجد' })] };
+      T('last_' + k, last ? tpLabel(c, tax, last) : p.last_exam === 'none' ? RX_NONE : ''), need && ask ? T('end_date', '', { ask: STOP_ASK, more: run }) : T('last_' + k, need, { need: need && need !== 'لا يوجد' })] };
   });
   const keys = [...secs.flatMap(s => s[1]), ...taxes.flatMap(t => t.cells)].filter(i => !i.t).map(i => i.k);
-  return { v, secs, taxes, end, miss: [...new Set(keys)] };
+  return { v, secs, taxes, end, stop: stopOf(c), miss: [...new Set(keys)] };
 }
 const TCD_TH = ['نوع الضريبة', 'الموقف', 'تاريخ التسجيل', 'دورية الإقرار', 'آخر إقرار', 'آخر سنة فحص', 'المطلوب فحصه'];
-const tcdVal = (i, note) => i.t ? (i.ltr ? `<bdi>${esc(i.t)}</bdi>` : i.wrap ? `<span dir="ltr" style="overflow-wrap:anywhere">${esc(i.t)}</span>` : esc(i.t)) + (i.note && (note || i.n < 0) ? ` <span class="${i.n < 0 ? 'miss' : 'tcd-amb'}">${esc(i.note)}</span>` : '') : `<span class="miss" data-f="${esc(i.k)}">${cwShut() ? 'ناقص' : 'استكمال'}</span>`;
+const tcdVal = (i, note) => i.t ? (i.ltr ? `<bdi>${esc(i.t)}</bdi>` : i.wrap ? `<span dir="ltr" style="overflow-wrap:anywhere">${esc(i.t)}</span>` : esc(i.t)) + (i.note && (note || i.n < 0) ? ` <span class="${i.n < 0 ? 'miss' : 'tcd-amb'}">${esc(i.note)}</span>` : '') : `<span class="miss" data-f="${esc(i.k)}">${i.ask || (cwShut() ? 'ناقص' : 'استكمال')}</span>${i.more ? `<div>${esc(i.more)}</div>` : ''}`;
 const tcdMissTxt = n => n === 0 ? 'البيانات كاملة' : n === 1 ? 'ناقص بيان واحد' : n === 2 ? 'ناقص بيانين' : n <= 10 ? `ناقص ${n} بيانات` : `ناقص ${n} بيان`;
 
 /* ── في دليل الحسابات: البيانات للقراءة، والتعديل من زرار واحد ── */
@@ -18830,7 +18862,11 @@ function tcdPanel(x) {
   const d = tcdData(x), can = tcdEdits(x);
   return `<div class="tcd${cwShut() ? ' cw-shut' : ''}" onclick="tcdFix(event,'${esc(x.id)}')">${cwBar()}<div class="tcd-c tcd-bar"><span class="mu">${tcdMissTxt(d.miss.length)}</span><span class="sp"></span>${can && !cwShut() ? `<button class="btn-ghost btn-sm" onclick="tcdForm('${esc(x.id)}')">تعديل البيانات</button>` : ''}<button class="btn-primary btn-sm" onclick="tcdShow('${esc(x.id)}')">وثيقة بيانات الممول</button></div>
     <div class="tcd-g">${d.secs.map(([t, l]) => `<div class="tcd-c"><h3>${t}</h3><dl>${l.map(i => `<dt>${esc(i.l)}</dt><dd>${tcdVal(i, true)}</dd>`).join('')}</dl></div>`).join('')}</div>
-    <div class="tcd-c"><h3>موقف كل ضريبة</h3><div class="tablewrap"><table><thead><tr>${TCD_TH.map(h => `<th>${h}</th>`).join('')}</tr></thead><tbody>${d.taxes.map(t => `<tr><td><b>${esc(t.name)}</b></td>${t.cells.map(i => `<td${i.need ? ' class="need"' : ''}>${tcdVal(i)}</td>`).join('')}</tr>`).join('')}</tbody></table></div></div></div>`;
+    <div class="tcd-c"><h3>موقف كل ضريبة${d.stop ? ` <span class="mu">حتى تاريخ التوقف النهائي <bdi>${stmDate(d.stop)}</bdi></span>` : ''}</h3><div class="tablewrap"><table><thead><tr>${TCD_TH.map(h => `<th>${h}</th>`).join('')}</tr></thead><tbody>${d.taxes.map(t => `<tr><td><b>${esc(t.name)}</b></td>${t.cells.map(i => `<td${i.need ? ' class="need"' : ''}>${tcdVal(i)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>${stopNote(x.c)}</div></div>`;
+}
+function stopNote(c) {
+  const l = stopHidOf(c).sort((a, b) => String(a.due_date).localeCompare(String(b.due_date)));
+  return l.length ? `<details class="mu" style="margin-top:10px"><summary style="cursor:pointer">إقرارات والتزامات بعد تاريخ التوقف، مش بتظهر في المهام ولا بتتحسب متأخرة (${l.length})</summary><div style="margin-top:6px;line-height:2">${l.map(t => esc(tName(t))).join('، ')}</div></details>` : '';
 }
 function tcdShow(id) { tcdSel = id; tcdMode = 'one'; navigateTo('taxpayer-card'); }
 // الضغط على «استكمال» بيفتح الخانة نفسها في دليل الحسابات
@@ -18870,7 +18906,7 @@ function tcdForm(id, focus = '') {
     <div id="exBox"></div>
     <div class="tcd-foot"><button class="btn-primary" onclick="tcdSave()">حفظ</button><button class="btn-gold" onclick="tcdSave(true)">حفظ والممول الناقص اللي بعده</button><button class="btn-ghost" onclick="document.getElementById('tcdForm').remove()">إلغاء</button></div></div>`, 1000);
   if (v.einv_date && !v.einv) document.getElementById('tcd_einv').value = tcdOld.v.einv = 'yes';
-  document.getElementById('tcd_activity').oninput = () => tcdSync();
+  document.getElementById('tcd_activity').oninput = () => tcdSync(); document.getElementById('tcd_end_date').onchange = () => tcdSync('end_date');
   tcdSync(); if (exHas() && exCan(x.c)) exInit(x.c, 'card').then(() => { tcdExam(); tcdFocus(focus); }); tcdFocus(focus);
 }
 function tcdFocus(k) {
@@ -18889,6 +18925,7 @@ function tcdSync(changed) {
   const cr = !TCD_KIND[kind].nocr || !!(g('cr_no').value || g('cr_exp').value); show('cr_no', cr); show('cr_exp', cr);
   ['imp', 'exp'].forEach(c => ['_no', '_exp'].forEach(e => show(c + e, trade === c || trade === 'both')));
   tcdExam(kind); show('law_date', g('law').value === '6'); show('adv_date', g('adv').value === 'yes'); show('einv_date', g('einv').value === 'yes'); show('partners', !/فرد/.test(g('legal_entity').value));
+  if (['file_status', 'end_date'].includes(changed) && exD && exD.mode === 'card') exDraw();      // السنين المطلوبة بتتحسب على التاريخ الجديد قدامه
 }
 // بيانات الفحص جوه التعديل: الضريبة اللي مش على النشاط بتتحول «غير مسجل»، فبتخرج من «الفحوصات المطلوبة» بعد الحفظ
 function tcdExam(kind) {
@@ -18910,6 +18947,7 @@ async function tcdSave(next = false) {
     if (val === (o.v[k] || '')) continue;
     if (['file_status', 'legal_entity', 'accountant'].includes(k)) { if (gm) up[k] = val || null; } else if (k !== 'reviewer' || gm) row[k] = val;
   }
+  if ('file_status' in up && stopAsk(x.c)) { tcdFocus('end_date'); return showToast(STOP_ASK + ' عشان الفحوصات المطلوبة تقف عنده'); }
   if (at('law').value === '6' && at('turnover').value === TCD_TURN[5] && !confirm('قانون التيسيرات لحد 20 مليون جنيه في السنة، وانت مختار «أكثر من 20 مليون». تكمّل الحفظ؟')) return;
   const ex = exD && exD.mode === 'card' && exD.id === o.id && document.querySelector('#tcdForm #exBox table') ? exRead() : null; if (ex === false) return;
   // الخانات اللي اتغيّرت: بتتكتب بأسمائها في السجل (من غير القيم)، ولو مفيش تغيير مابيتسجلش حاجة
@@ -18999,7 +19037,7 @@ function tcdDoc(x, css = true) {
     <div class="pg"><div class="title"><h1>وثيقة بيانات الممول<span class="en">TAXPAYER DATA SHEET</span></h1><dl class="meta"><dt>كود الملف</dt><dd><bdi>${esc(x.f ? x.f.code || tpfCode(x.f) : '—')}</bdi></dd><dt>تاريخ الطباعة</dt><dd class="num">${today}</dd></dl></div>
       <div style="margin:9px 0 0"><div class="who" style="font-size:18px">${esc(x.c.name)}</div>${v.tax_no ? `<div class="ent">رقم التسجيل الضريبي <bdi>${esc(v.tax_no)}</bdi></div>` : ''}</div>
       <div class="two">${d.secs.map(([t, l]) => `<div><div class="cl"><b>${t}</b></div><dl class="kv">${l.map(i => `<dt>${esc(i.l)}</dt><dd>${tcdVal(i)}</dd>`).join('')}</dl></div>`).join('')}</div>
-      <div class="cl"><b>موقف كل ضريبة</b><span>حتى ${today}</span></div><table><colgroup><col style="width:16%"><col style="width:11%"><col style="width:13%"><col style="width:13%"><col style="width:16%"><col style="width:12%"><col style="width:19%"></colgroup><thead><tr>${TCD_TH.map((h, i) => `<th${i ? '' : ' class="r"'}>${h}</th>`).join('')}</tr></thead>
+      <div class="cl"><b>موقف كل ضريبة</b><span>${d.stop ? `حتى تاريخ التوقف النهائي ${stmDate(d.stop)}` : `حتى ${today}`}</span></div><table><colgroup><col style="width:16%"><col style="width:11%"><col style="width:13%"><col style="width:13%"><col style="width:16%"><col style="width:12%"><col style="width:19%"></colgroup><thead><tr>${TCD_TH.map((h, i) => `<th${i ? '' : ' class="r"'}>${h}</th>`).join('')}</tr></thead>
         <tbody>${d.taxes.map(t => `<tr><td class="r bal">${esc(t.name)}</td>${t.cells.map(i => `<td>${tcdVal(i)}</td>`).join('')}</tr>`).join('')}</tbody></table>
       <div class="sign"><div class="s"><b>إعداد</b><i></i>${esc(v.accountant || 'المحاسب المسؤول')}</div><div class="s"><b>مراجعة</b><i></i>${esc(v.reviewer || 'المراجع')}</div><div class="stamp"><div class="s" style="flex:1"><b>اعتماد</b><i></i>المدير المسئول</div><div class="c"><div>ختم<br>المكتب</div></div></div></div></div>
     ${micro}<div class="ft"><div class="in"><span>طبعها: ${esc(currentUser.name)}، <bdi>${today}</bdi></span><span>${esc(tcdTitle(x))}</span></div></div></div></div>`;
@@ -19052,7 +19090,7 @@ function tcdPrintPicked() {
 function tcdExcel() {                 // المختارين، ولو مفيش اختيار فاللي ظاهر في الجدول
   const hits = tcdHits(), rows = tcdPick.size && hits.some(h => tcdPick.has(h.x.id)) ? hits.filter(h => tcdPick.has(h.x.id)) : hits; if (!rows.length) return showToast('مفيش بيانات');
   const heads = []; rows.forEach(({ d }) => d.secs.forEach(s => s[1].forEach(i => { if (!heads.includes(i.l)) heads.push(i.l); })));
-  const th = TCD_TH.slice(1), tx = TP_BASE.flatMap((t, n) => th.map(h => `${rows[0].d.taxes[n].name}: ${h}`)), out = i => !i ? '' : i.t || 'استكمال';
+  const th = TCD_TH.slice(1), tx = TP_BASE.flatMap((t, n) => th.map(h => `${rows[0].d.taxes[n].name}: ${h}`)), out = i => !i ? '' : i.t || [i.ask || 'استكمال', i.more].filter(Boolean).join('، ');
   exportRowsExcel('وثيقة_بيانات_الممولين', [...heads, ...tx, 'عدد البيانات الناقصة'], rows.map(({ d }) => { const m = Object.fromEntries(d.secs.flatMap(s => s[1]).map(i => [i.l, i])); return [...heads.map(h => out(m[h])), ...d.taxes.flatMap(t => t.cells.map(out)), d.miss.length]; }));
 }
 
@@ -19351,7 +19389,7 @@ function esParse(aoa) {
     const cc = { ...c, ...put };
     TP_BASE.forEach(tax => {
       const k = tax.key, f = EX_REG[k], old = rxPrepOf(c, tax).last_exam || '', done = exDone(c, tax), raw = clean(get('l_' + k)), ln = 'آخر سنة فحص ' + tax.label;
-      const n = norm(raw), y = tpYear(examNorm(raw)), max = tpEnd(cc, tax, +today.slice(0, 4)) > today ? +today.slice(0, 4) - 1 : +today.slice(0, 4);
+      const n = norm(raw), y = tpYear(examNorm(raw)), max = tpLastPeriod(cc, tax, today);
       let v = !raw ? '' : n === norm(RX_NONE) ? 'none' : n === norm(RX_NA) ? 'na' : y && y >= 1990 && y <= Math.max(max, done) ? String(y) : null;
       if (v === null) { err(`${ln}: مش مفهومة أو السنة لسه ما خلصتش (${raw})`); v = ''; }
       if (f) {

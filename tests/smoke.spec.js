@@ -2684,3 +2684,31 @@ test('حالة الممول مكان واحد: حالة الملف بتوقف ا
   expect(await page.evaluate(() => window.__act.at(-1))).toBe(false);
   expect(errors).toEqual([]);
 });
+/* ── أثر التوقف النهائي في كل مكان ── */
+const openStopCard = async (page, card) => {
+  await page.evaluate(() => { chartSel = 'c:' + tpfFiles[0].client_id; navigateTo('chart-accounts'); }); await expect(page.locator('.tcd')).toBeVisible(); await page.waitForTimeout(400);
+  await page.evaluate(card => { const f = tpfFiles[0]; f.file_status = 'شطب / إيقاف نشاط'; f.card = card; rxReady = true; rxPrep = TP_BASE.map(t => ({ id: rxId(tpClients[0], t), stage: 'none', last_exam: 'none', note: '' })); stopSplit(); renderChartDetail(); }, card);
+};
+const retTask = (kind, period, x = {}) => ({ id: `r-${kind}-${period}`, title: 'إقرار ' + kind, category: 'الالتزامات الضريبية', client: 'ممول تجريبي', assignee: 'محاسب تجريبي', reviewer: 'المدير العام', status: 'جديد', tax_kind: kind, tax_period: period, tax_data: {}, due_date: '2026-06-30', created_date: '2026-01-01', stages: [], ...x });
+test('التوقف من غير تاريخ: موقف كل ضريبة بيطلب التاريخ بدل ما يحسب لحد النهارده، وبالتاريخ بيقف عنده', async ({ page }) => {
+  await cardSet(page, {}); const errors = await openVat(page, []);
+  await openStopCard(page, {});
+  const need = page.locator('.tcd table .miss[data-f="end_date"]'); await expect(need.first()).toHaveText('اكتب تاريخ التوقف النهائي');
+  expect(await page.evaluate(() => [rxClientRows(tpClients[0]).filter(r => r.kind === 'req').length, rxMine().length, dirRows(tpClients[0].id).some(r => r.cur === 'مش مكتوب')])).toEqual([0, 1, true]);
+  await need.first().click(); await expect(page.locator('#tcd_end_date')).toBeFocused(); await expect(page.locator('#exBox')).toContainText('اكتب تاريخ التوقف النهائي');
+  await page.fill('#tcd_end_date', '2023-06-30'); await page.locator('#tcd_end_date').dispatchEvent('change');
+  await expect(page.locator('#exBox')).toContainText('2019 – 2023'); await expect(page.locator('#exBox')).toContainText('30/06/2023');      // قبل الحفظ
+  await page.evaluate(() => { document.getElementById('tcdForm').remove(); tpfFiles[0].card = { end_date: '2023-06-30' }; renderChartDetail(); });
+  await expect(page.locator('.tcd')).toContainText('حتى تاريخ التوقف النهائي'); await expect(page.locator('.tcd')).toContainText('2019 – 2023'); await expect(need).toHaveCount(0);
+  expect(errors).toEqual([]);
+});
+test('بعد تاريخ التوقف: الإقرارات الفاضية بتختفي من كل القوايم وبترجع لو التاريخ اتغيّر، والفحص الزيادة بيتنبّه عليه', async ({ page }) => {
+  await cardSet(page, {}); const errors = await openVat(page, [retTask('vat', '2026-06'), retTask('vat', '2026-07'), retTask('f41', '2026-Q2'), retTask('f41', '2026-Q3'), retTask('income', '2026'), retTask('income', '2027'), retTask('prop', '2027'), retTask('payroll', '2026-08', { tax_data: { tax: '100' } }),
+    { ...stopTask(), id: 'ex1', title: 'فحص ضريبة الدخل', exam: { tax: 'ضريبة الدخل', years_from: '2025', years_to: '2027', status: 'docs' } }]);
+  const go = d => page.evaluate(d => { const f = tpfFiles[0]; f.file_status = 'شطب / إيقاف نشاط'; f.card = { end_date: d }; stopSplit(); return [tasks.filter(t => /^r-/.test(t.id)).map(t => t.id).sort(), stopHid.length]; }, d);
+  expect(await go('2026-06-15')).toEqual([['r-f41-2026-Q2', 'r-income-2026', 'r-payroll-2026-08', 'r-prop-2027', 'r-vat-2026-06'], 3]);
+  expect(await page.evaluate(() => dirTaskRows(tasks.find(t => t.id === 'ex1')).filter(r => /سنوات/.test(r.l)).map(r => [r.dir, r.cur]))).toEqual([['آخرها 2026', '2025 – 2027']]);
+  await openStopCard(page, { end_date: '2026-06-15' }); await expect(page.locator('.tcd details')).toContainText('(3)');
+  expect((await go('2026-07-01'))[1]).toBe(1); expect((await go(''))[1]).toBe(0);
+  expect(errors).toEqual([]);
+});
