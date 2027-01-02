@@ -2525,3 +2525,83 @@ test('شرح الصفحة: المدير العام بيشوف شرح المرت�
   await expect(page.locator('#helpBtn')).toBeVisible();
   expect(errors, errors.join('\n')).toHaveLength(0);
 });
+
+/* ── إقرار القيمة المضافة بالتفاصيل ── */
+const vatTask = (id, m, d = {}, x = {}) => ({ id, title: 'إقرار القيمة المضافة', client: 'ممول تجريبي', tax_client_id: '1', tax_kind: 'vat', tax_period: m, tax_label: 'إقرار القيمة المضافة ' + m, assignee: 'محاسب تجريبي', reviewer: 'المدير العام', status: 'جديد', due_date: '2027-01-31', created_at: '2027-01-01T08:00:00Z', tax_data: d, stages: [], ...x });
+async function openVat(page, list) {
+  await page.addInitScript(t => localStorage.setItem('__mock_exam', JSON.stringify(t)), list);
+  await page.addLocatorHandler(page.locator('#rpPreview'), () => page.evaluate(() => document.getElementById('rpPreview')?.remove()));      // تقرير أول اليوم اللي بيتفتح لوحده
+  const errors = await openApp(page, 'gm');
+  await page.evaluate(() => { const f = db.from.bind(db); window.__saved = []; db.from = n => { const b = f(n); return n !== 'tasks' ? b : new Proxy(b, { get: (o, k) => k === 'update' ? v => { window.__saved.push(v.tax_data); return f(n); } : o[k] }); }; });
+  return errors;
+}
+const vatFill = async (page, o) => { for (const [k, v] of Object.entries(o)) await page.fill('#tx_' + k, v); };
+const vatSaved = page => page.evaluate(() => window.__saved.at(-1));
+
+test('إقرار القيمة المضافة: الحسابات، والرصيد السابق من الشهر اللي قبله، وضريبة الجدول لوحدها', async ({ page }) => {
+  const errors = await openVat(page, [vatTask('v11', '2026-11', { vat: 1, sent_date: '2026-12-20', tax: 0, cr: 12400 }), vatTask('v12', '2026-12')]);
+  await page.evaluate(() => openTaxData('v12'));
+  await vatFill(page, { sent_date: '2027-01-02', s14: '700,000', s5: '١٠٠٠٠٠', sx: '50000', se: '200000', pl: '370000', plt: '51800', pm: '150000', pmt: '21000', jb: '40000', jt: '3200' });
+  await expect(page.locator('#tx_s14t')).toHaveValue('98,000.00');
+  await expect(page.locator('#tx_s5t')).toHaveValue('5,000.00');
+  for (const [k, v] of [['s', '1,050,000.00'], ['t1', '103,000.00'], ['t2', '72,800.00'], ['n3', '30,200.00'], ['n5', '17,800.00'], ['j', '3,200.00'], ['all', '21,000.00']]) await expect(page.locator('#vt_' + k)).toHaveText(v);
+  await expect(page.locator('#vt_res_l')).toHaveText('الضريبة واجبة السداد');
+  await vatFill(page, { tax_paid: '17800' });
+  await page.click('#taxForm .btn-success');                                  // سداد من غير تاريخ مابيتحفظش
+  expect(await vatSaved(page)).toBeUndefined();
+  await vatFill(page, { tax_date: '2027-01-02' });
+  await page.click('#taxForm .btn-success'); await expect(page.locator('#taxForm')).toHaveCount(0);
+  const d = await vatSaved(page);
+  expect(d).toMatchObject({ vat: 1, prev: 12400, tax: 17800, cr: 0, jt: 3200, tax_paid: 17800, tax_date: '2027-01-02', jt_paid: '', s5: 100000 });
+  // المسدد من القيمة المضافة مابيغطّيش ضريبة الجدول
+  expect(await page.evaluate(d => [taxSums({ tax_kind: 'vat', tax_data: d }), taxSums({ tax_kind: 'vat', tax_data: { ...d, tax_paid: 21000 } }).pay, taxSums({ tax_kind: 'vat', tax_data: { ...d, jt_paid: 3200 } }).pay], d)).toEqual([{ due: 21000, paid: 17800, rest: 3200, pay: 'جزئي' }, 'جزئي', 'مسدد']);
+  expect(errors).toEqual([]);
+});
+
+test('إقرار القيمة المضافة: الرصيد الدائن بيقفل السداد ويترحّل، والجدول يفضل مطلوب', async ({ page }) => {
+  await openVat(page, [vatTask('v12', '2026-12'), vatTask('v01', '2027-01', { vat: 1, prev: 5, tax: 0, cr: 5 })]);
+  await page.evaluate(() => openTaxData('v12'));
+  await vatFill(page, { s14: '300000', s5: '60000', pl: '210000', plt: '29400', pm: '300000', pmt: '42000', prev: '12400', jb: '30000', jt: '2400' });
+  await expect(page.locator('#vt_n3')).toHaveText('(26,400.00)');
+  await expect(page.locator('#vt_res_l')).toHaveText('رصيد دائن');
+  await expect(page.locator('#vt_n5')).toHaveText('38,800.00');
+  await expect(page.locator('#vt_note')).toContainText('شهر 01 - 2027');
+  await expect(page.locator('#vt_tax_box')).toBeHidden();
+  await expect(page.locator('#vt_jt_box')).toBeVisible();
+  await vatFill(page, { jt: '0' }); await expect(page.locator('#vt_jt_box')).toBeHidden();
+  await vatFill(page, { jt: '12x' }); await page.click('#taxForm .btn-success'); expect(await vatSaved(page)).toBeUndefined();      // حاجة مش رقم
+  await vatFill(page, { jt: '2400' }); await page.click('#taxForm .btn-success'); await expect(page.locator('#taxForm')).toHaveCount(0);
+  const d = await vatSaved(page); expect(d).toMatchObject({ tax: 0, cr: 38800, jt: 2400, prev: 12400 });
+  await expect(page.locator('body')).toContainText('افتح إقرار شهر 01 - 2027');      // الشهر اللي بعده متسجل برصيد قديم
+});
+
+test('إقرار القيمة المضافة: القديم اللي فيه مبلغ بس مابيضيعش، والفترات بترجع صح', async ({ page }) => {
+  await openVat(page, [vatTask('v12', '2026-12', { sent_date: '2027-01-02', tax: 9000, tax_paid: 9000, tax_date: '2027-01-02' })]);
+  await page.evaluate(() => openTaxData('v12'));
+  await expect(page.locator('#vt_n5')).toHaveText('9,000.00');
+  await page.click('#taxForm .btn-success'); await expect(page.locator('#taxForm')).toHaveCount(0);
+  const d = await vatSaved(page); expect(d).toMatchObject({ tax: 9000, tax_paid: 9000, tax_date: '2027-01-02' }); expect(d.vat).toBeUndefined();
+  expect(await page.evaluate(() => [vatShift('2027-01', -1), vatShift('2026-12', 1), vatShift('2027-Q1', -1), vatShift('2026', 1)])).toEqual(['2026-12', '2027-01', '2026-Q4', '']);
+});
+
+test('إقرار القيمة المضافة في «مبالغ الإقرارات والسداد»: الإجماليات والتفاصيل وExcel', async ({ page }) => {
+  const a = { vat: 1, sent_date: '2027-01-02', s14: 700000, s14t: 98000, pl: 370000, plt: 51800, prev: 12400, tax: 33800, cr: 0, tax_paid: 33800, tax_date: '2027-01-02', jb: 40000, jt: 3200 };
+  const errors = await openVat(page, [vatTask('v12', '2026-12', a), vatTask('old', '2026-12', { tax: 9000 }, { client: 'ممول قديم', tax_client_id: '2' })]);
+  const o = await page.evaluate(() => {
+    hasTax = true; taxFilter = { ...TAX_F0 }; const el = document.createElement('div'); document.getElementById('mainContent').append(el); renderTaxReports(el);
+    const r = el.querySelector('.vat-open'), det = () => r.closest('tr').nextElementSibling.hidden, h0 = det(); r.click();
+    return { h0, h1: det(), det: el.querySelector('.vat-det').textContent, foot: [...el.querySelector('.vat-rep').rows].pop().textContent, xls: [vatXlsHead().length, vatXlsRow(tasks.find(t => t.id === 'v12').tax_data).length], print: taxRepHtml(taxRows(), false).includes('vat-det') };
+  });
+  expect([o.h0, o.h1, o.print]).toEqual([true, false, false]);
+  expect(o.det).toContain('مشتريات مستوردة'); expect(o.foot).toContain('42,800.00'); expect(o.xls[0]).toBe(o.xls[1]);
+  expect(errors).toEqual([]);
+});
+
+test('عداد الالتزامات: عدد الممولين وتم التقديم والمتبقي', async ({ page }) => {
+  const sent = { sent_date: '2027-01-02' }, pay = { tax_kind: 'payroll' }, two = { client: 'ممول تاني', tax_client_id: '2' };
+  const errors = await openVat(page, [vatTask('a', '2026-12', sent), vatTask('b', '2026-12', {}, pay), vatTask('c', '2026-12', { ...sent, tax: 500 }, two)]);
+  const o = await page.evaluate(() => { navigateTo('obligations'); obGo({ month: '2027-01' }); const d = obMonthData(); return { t: obTallies(d).map(([n, x]) => [n, x.all, x.sent, x.left]), late: obTally(d.inMonth, '2027-02-01').late, cards: document.querySelectorAll('.ob-tc').length, pdf: obReport().html.includes('عدد الممولين') }; });
+  // ممول قدّم القيمة المضافة ولسه المرتبات = متبقي في الإجمالي، والتقديم من غير سداد محسوب تقديم
+  expect(o).toEqual({ t: [['كل الالتزامات', 2, 1, 1], ['القيمة المضافة', 2, 2, 0], ['المرتبات', 1, 0, 1]], late: 1, cards: 3, pdf: true });
+  expect(errors).toEqual([]);
+});

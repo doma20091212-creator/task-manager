@@ -364,7 +364,27 @@ textarea{min-height:72px;resize:vertical}
 body{font-family:'Inter','Cairo','Segoe UI',Tahoma,Arial,sans-serif;color:var(--ink);font-size:14.5px;line-height:1.55;-webkit-font-smoothing:antialiased}
 button,input,select,textarea{font-family:inherit}
 
+/* إقرار القيمة المضافة */
+.vr{border:1px solid var(--line);border-radius:12px;overflow:hidden;margin-top:14px}
+.vr .r{display:grid;grid-template-columns:30px 1.35fr 1fr 1fr;gap:10px;align-items:center;padding:10px 14px;border-top:1px solid var(--line)}
+.vr .r:first-child{border-top:0}.vr .h{background:var(--raised);font-size:12.5px;color:var(--muted);padding:7px 14px;font-weight:600}
+.vr .n{width:25px;height:25px;border-radius:50%;background:var(--accent-soft);color:var(--accent-ink);display:grid;place-items:center;font-weight:700;font-size:13px}
+.vr input,.vp input.money{margin:0;width:100%;direction:ltr;text-align:right;font-variant-numeric:tabular-nums}.vr input[aria-invalid=true],.vp input[aria-invalid=true]{border-color:var(--bad)}
+.vr .l b{display:block;line-height:1.6}.vr small{color:var(--muted);font-size:12px;line-height:1.7;font-weight:400}.vr .warn{color:var(--bad)}
+.vr .v{font-weight:700;font-size:16.5px;padding-right:13px;font-variant-numeric:tabular-nums}.vr .c{background:var(--raised)}
+.vr .s{padding-top:6px;padding-bottom:6px;border-top-color:var(--line-soft)}.vr .s .n{visibility:hidden}.vr .s .l b{font-weight:500}.vr .s .muted{padding-right:13px}
+.vr .r.g{display:block;padding:9px 14px 5px}.vr .g b{color:var(--accent-ink)}
+.vr .f{padding:14px;background:var(--accent);color:var(--on-accent)}.vr .f.cr{background:var(--good)}.vr .f b,.vr .f small,.vr .f .v{color:var(--on-accent)}.vr .f .n{background:var(--on-accent);color:var(--accent)}.vr .f .v{font-size:21px;padding-right:0}
+.vp{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;align-items:end;border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-top:12px}.vp>b{grid-column:1/-1;color:var(--accent-ink)}.vp .form-group{margin:0}.vp .rest{font-weight:700;padding:9px 0;color:var(--bad)}.vp .rest.ok{color:var(--good)}
+.vn{background:var(--good-soft);color:var(--good);border-radius:12px;padding:11px 14px;margin-top:12px;line-height:1.8}.vtot{display:flex;justify-content:space-between;margin-top:12px;padding:0 14px;font-size:16px}
+.vat-rep{font-size:12.5px}.vat-rep th,.vat-rep td{white-space:nowrap;padding:9px 6px}.vat-rep th{font-size:12px}.vat-rep td:first-child{white-space:normal;min-width:130px}.vat-open{background:none;border:0;padding:4px 0;color:inherit;font-weight:700;cursor:pointer;text-align:right}.vat-det{display:flex;flex-wrap:wrap;gap:16px 44px;text-align:right;padding:8px 14px}.vat-det>div{flex:1 1 260px}.vat-det .g3{display:grid;grid-template-columns:1.3fr 1fr 1fr;gap:5px 14px;margin-top:6px}
+@media(max-width:600px){.vr .h{display:none}.vr .r{grid-template-columns:28px 1fr 1fr}.vr .l{grid-column:2/4}.vr .a{grid-column:2}.vr .b{grid-column:3}.vr .a:empty{display:none}.vr .a:empty+.b{grid-column:2/4}.vr .v{padding-right:0}
+  .vr .a:not(:empty)::before{content:"الإجمالي";font-size:12.5px;color:var(--muted)}.vr .a:not(:empty)+.b::before{content:"الضريبة";font-size:12.5px;color:var(--muted);display:block}.vp{grid-template-columns:1fr}}
+
 /* جدول الالتزامات */
+.ob-tal{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:12px;margin-top:14px}.ob-tc{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 16px}.ob-tc>b{color:var(--accent-ink);font-size:15px}
+.ob-tc .nums{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:6px 0 10px}.ob-tc .nums span{color:var(--muted);font-size:12.5px;line-height:1.7}.ob-tc strong{display:block;font-size:25px;line-height:1.4;color:var(--strong);font-variant-numeric:tabular-nums}.ob-tc .ok strong{color:var(--good)}.ob-tc .left strong{color:var(--warn-ink)}
+.ob-tc .bar{height:6px;border-radius:3px;background:var(--line-soft);overflow:hidden}.ob-tc .bar i{display:block;height:100%;background:var(--good)}.ob-tc small{display:block;color:var(--bad);margin-top:6px}
 .ob-sum{background:var(--navy);color:#fff;border-radius:var(--radius);padding:16px 22px;display:flex;flex-wrap:wrap;align-items:center;gap:14px 28px;margin:14px 0}
 .ob-big b{display:block;font-size:32px;line-height:1.35;color:var(--gold-light)}.ob-big small{color:#c9d3e2;font-size:12.5px}
 .ob-lg{display:flex;flex-wrap:wrap;gap:6px 20px;font-size:13px;margin-top:9px}.ob-lg i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-left:6px;vertical-align:-1px}
@@ -2166,6 +2186,7 @@ const EN = {
   // ── الالتزامات الضريبية ──
   'إقرار الدخل': 'Income tax return', 'الربع الأول': 'Q1', 'الربع الثاني': 'Q2', 'الربع الثالث': 'Q3', 'الربع الرابع': 'Q4', 'الضريبة من واقع الإقرار': 'Tax per return', 'ضريبة التوزيعات': 'Dividends tax',
   'المساهمة التكافلية': 'Solidarity contribution', 'ضريبة الإقرار': 'Return tax', 'ضريبة المرتبات': 'Payroll tax', 'مسدد': 'Paid', 'جزئي': 'Partial', 'لم يُسدد': 'Unpaid', 'لم يُقدَّم': 'Not filed', 'مقدَّم': 'Filed',
+  'ضريبة المبيعات ١': 'Output tax 1', 'ضريبة المدخلات ٢': 'Input tax 2', 'المستحقة ٣': 'Net tax 3', 'رصيد سابق ٤': 'Credit b/f 4', 'واجبة السداد ٥': 'Payable 5', 'رصيد دائن': 'Credit balance', 'ضريبة الجدول ٦': 'Table tax 6', 'لا يوجد سداد': 'No payment due',
   'شهري': 'Monthly', 'ربع سنوي': 'Quarterly', 'سنوي': 'Annual', 'فترة الإقرار': 'Return period', 'تاريخ الإرسال': 'Submission date', 'تاريخ السداد': 'Payment date', 'الضريبة المسددة': 'Tax paid', 'سنة': 'Year',
   'من غير محاسب': 'No accountant', 'اتبعت': 'Submitted', 'لسه ما اتبعتش': 'Not submitted yet', 'كل الإقرارات': 'All returns', 'إقرار': 'Return', 'اتبعت منهم': 'submitted', 'لم يُرسل': 'Not submitted', 'لسه': 'Pending',
   'الالتزامات الضريبية لم تُفعّل بعد': 'Tax obligations are not enabled yet', 'يرجى تشغيل ملف': 'Please run the file', 'نوع الإقرار': 'Return type', 'السنة': 'Year', 'كل السنين': 'All years', 'كل المراجعين': 'All reviewers',
@@ -13740,7 +13761,7 @@ const OB_KINDS = { f41: 'نموذج 41 خصم وتحصيل', ins: 'التأمي�
 const OB_SHORT = { ...TAX_KINDS, f41: 'نموذج 41', ins: 'التأمينات', settle: 'تسوية المرتبات', prop: 'الضريبة العقارية' };
 const TAX_Q = { Q1: 'الربع الأول', Q2: 'الربع الثاني', Q3: 'الربع الثالث', Q4: 'الربع الرابع' };
 // خانات كل إقرار: [مبلغ الضريبة، المسدد منها، تاريخ السداد]
-const TAX_PARTS = { income: [['tax', 'الضريبة من واقع الإقرار'], ['div', 'ضريبة التوزيعات'], ['takaful', 'المساهمة التكافلية']], vat: [['tax', 'ضريبة الإقرار']], payroll: [['tax', 'ضريبة المرتبات']],
+const TAX_PARTS = { income: [['tax', 'الضريبة من واقع الإقرار'], ['div', 'ضريبة التوزيعات'], ['takaful', 'المساهمة التكافلية']], vat: [['tax', 'الضريبة واجبة السداد'], ['jt', 'ضريبة الجدول']], payroll: [['tax', 'ضريبة المرتبات']],
   f41: [['tax', 'المبلغ المخصوم']], ins: [['tax', 'الاشتراكات المستحقة']], settle: [['tax', 'فرق التسوية']], prop: [['tax', 'الضريبة العقارية المستحقة']] };
 const tName = t => { const b = (t && t.tax_label) || (t && t.title) || '', v = t && !t.tax_label ? taskVariant(t) : ''; return v ? `${b} (${v})` : b; };
 const canAssignTax = () => isGM() || pcan('tasks-all', 'e') || pcan('clients-data', 'e');
@@ -13753,7 +13774,10 @@ function taxPeriodLabel(p) {
 function taxSums(t) {
   const d = t.tax_data || {}, parts = TAX_PARTS[t.tax_kind] || [];
   const due = parts.reduce((n, [k]) => n + taxNum(d[k]), 0), paid = parts.reduce((n, [k]) => n + taxNum(d[k + '_paid']), 0);
-  return { due, paid, rest: due - paid, pay: !parts.some(([k]) => String(d[k] ?? '') !== '') ? '—' : due <= 0 ? 'لا يوجد' : paid >= due ? 'مسدد' : paid > 0 ? 'جزئي' : 'لم يُسدد' };
+  // القيمة المضافة وضريبة الجدول كل واحدة بتتسدد لوحدها، فالزيادة في واحدة مابتغطّيش التانية
+  const rest = t.tax_kind === 'vat' ? parts.reduce((n, [k]) => n + Math.max(0, vatR(taxNum(d[k]) - taxNum(d[k + '_paid']))), 0) : due - paid;
+  if (t.tax_kind === 'vat' && due > 0) return { due, paid, rest, pay: rest <= 0 ? 'مسدد' : paid > 0 ? 'جزئي' : 'لم يُسدد' };
+  return { due, paid, rest, pay: !parts.some(([k]) => String(d[k] ?? '') !== '') ? '—' : due <= 0 ? 'لا يوجد' : paid >= due ? 'مسدد' : paid > 0 ? 'جزئي' : 'لم يُسدد' };
 }
 const taxState = t => (t.tax_data || {}).sent_date ? 'sent' : t.due_date && t.due_date < cairoToday() ? 'late' : 'open';
 const TAX_STATE = { open: ['لم يُقدَّم', 'p-open'], sent: ['مقدَّم', 'p-done'], late: ['متأخر', 'p-late'] };
@@ -13779,8 +13803,102 @@ function taxBtn(t) {
 function taxLine(t) {
   if (!t || !t.tax_kind || !tpmOk(t.client, 'amt')) return '';
   const d = t.tax_data || {}, s = taxSums(t);
-  return `<div class="muted">🧾 تاريخ الإرسال: ${d.sent_date ? esc(d.sent_date) : '<b style="color:var(--red)">لسه ما اتكتبش</b>'}${s.pay !== '—' ? ` — الضريبة: ${fmtMoney(s.due)} — المسدد: ${fmtMoney(s.paid)} (${s.pay})` : ''}</div>`;
+  return `<div class="muted">🧾 تاريخ الإرسال: ${d.sent_date ? esc(d.sent_date) : '<b style="color:var(--red)">لسه ما اتكتبش</b>'}${s.pay !== '—' ? ` — الضريبة: ${fmtMoney(s.due)} — المسدد: ${fmtMoney(s.paid)} (${s.pay})` : ''}${taxNum(d.cr) > 0 ? ` — رصيد دائن: ${fmtMoney(d.cr)}` : ''}</div>`;
 }
+/* ── إقرار القيمة المضافة ──
+   المتخزن في tax_data: إجمالي وضريبة كل بند (VAT_KEYS)، prev = الرصيد الدائن السابق، cr = الرصيد الدائن اللي بيترحّل،
+   tax = واجبة السداد (٣ − ٤ لو موجبة)، jt = ضريبة الجدول (بتتسدد كاملة لوحدها)، vat: 1 = متسجل بالشكل ده. من غيرها الإقرار قديم وفيه tax بس */
+const VAT_SALES = [['s14', 'مبيعات 14%', 0.14], ['s5', 'مبيعات 5%', 0.05], ['sx', 'مبيعات معفاة', 'معفاة'], ['se', 'مبيعات تصدير', '0%']];
+const VAT_BUYS = [['pl', 'مشتريات محلية'], ['pm', 'مشتريات مستوردة']];
+const VAT_MAIN = [...VAT_SALES.flatMap(([k, , x]) => typeof x === 'string' ? [k] : [k, k + 't']), ...VAT_BUYS.flatMap(([k]) => [k, k + 't'])], VAT_KEYS = [...VAT_MAIN, 'jb', 'jt'];
+const vatR = n => Math.round((n + Number.EPSILON) * 100) / 100;
+const vatM = n => Number(n || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const vatSg = n => n < 0 ? `(${vatM(-n)})` : vatM(n);
+// رقم مكتوب بفواصل أو أرقام عربي. فاضي = ''، وغلط = NaN
+function vatIn(v) {
+  const x = String(v ?? '').replace(/[٠-٩]/g, c => '٠١٢٣٤٥٦٧٨٩'.indexOf(c)).replace(/٫/g, '.').replace(/[,٬\s]/g, '');
+  return x === '' ? '' : /^\d*\.?\d*$/.test(x) && x !== '.' ? vatR(Number(x)) : NaN;
+}
+function vatCalc(d) {
+  const sum = l => vatR(l.reduce((n, k) => n + taxNum(d[k]), 0));
+  const s = sum(VAT_SALES.map(x => x[0])), t1 = sum(['s14t', 's5t']), p = sum(VAT_BUYS.map(x => x[0])), t2 = sum(VAT_BUYS.map(x => x[0] + 't'));
+  const n3 = vatR(t1 - t2), prev = taxNum(d.prev), n5 = vatR(n3 - prev);
+  return { s, t1, p, t2, n3, prev, due: Math.max(0, n5), cr: Math.max(0, -n5), j: taxNum(d.jt) };
+}
+function vatShift(p, by) {      // الفترة اللي قبل أو بعد: 2026-12 أو 2026-Q4
+  const m = /^(\d{4})-(?:(\d{2})|Q(\d))$/.exec(p || ''); if (!m) return '';
+  const q = m[3] ? 4 : 12, i = +m[1] * q + (+(m[2] || m[3]) - 1) + by, n = i % q + 1, y = Math.floor(i / q);
+  return m[3] ? `${y}-Q${n}` : `${y}-${String(n).padStart(2, '0')}`;
+}
+function vatNear(t, by) {
+  const p = vatShift(t.tax_period, by); if (!p) return null;
+  const l = tasks.filter(x => x.id !== t.id && x.tax_kind === 'vat' && x.tax_period === p && (t.tax_client_id && x.tax_client_id ? x.tax_client_id === t.tax_client_id : x.client === t.client));
+  return l.find(x => (x.tax_data || {}).vat) || l[0] || null;
+}
+// رصيد الإقرار اللي قبله. null = الإقرار مش متسجل بالشكل الجديد، والرصيد بيتكتب بالإيد
+const vatPrev = t => { const x = vatNear(t, -1); return x && (x.tax_data || {}).vat ? taxNum(x.tax_data.cr) : null; };
+function vatForm(t, d, dis) {
+  const inp = (k, l, x = '') => `<input class="money" inputmode="decimal" autocomplete="off" id="tx_${k}" aria-label="${l}" value="${String(d[k] ?? '') === '' ? '' : vatM(d[k])}" oninput="${x}vatLive()" onblur="vatFmt(this)" ${dis}>`;
+  const row = (n, l, sub, a, b, c = '') => `<div class="r ${c}"><span class="n">${n}</span><div class="l"><b>${l}</b>${sub ? `<small>${sub}</small>` : ''}</div><div class="a">${a}</div><div class="b">${b}</div></div>`;
+  const line = ([k, l, x]) => row('', l, '', inp(k, l + ' - الإجمالي', typeof x === 'number' ? `vatAuto('${k}',${x});` : ''), typeof x === 'string' ? `<span class="muted">${x}</span>` : inp(k + 't', l + ' - الضريبة'), 's');
+  const v = id => `<div class="v" id="vt_${id}"></div>`, grp = (l, h = '') => `<div class="r g"><b>${l}</b>${h ? ` <small>${h}</small>` : ''}</div>`;
+  const pv = vatPrev(t), from = taxPeriodLabel(vatShift(t.tax_period, -1)), old = !d.vat && String(d.tax ?? '') !== '';
+  const moved = pv !== null && d.vat && vatR(pv - taxNum(d.prev)) !== 0;
+  const pay = (k, l) => `<div class="vp" id="vt_${k}_box"><b>${l}</b><div class="form-group"><label for="tx_${k}_paid">المسدد</label>${inp(k + '_paid', l)}</div><div class="form-group"><label for="tx_${k}_date">تاريخ السداد</label><input type="date" id="tx_${k}_date" value="${esc(d[k + '_date'] || '')}" ${dis}></div><div class="form-group"><label>الباقي</label><div class="rest" id="vt_${k}_rest"></div></div></div>`;
+  return `<div class="vr" id="vatBox" data-old="${old ? taxNum(d.tax) : ''}" data-vat="${d.vat ? 1 : ''}" data-next="${esc(taxPeriodLabel(vatShift(t.tax_period, 1)))}">
+    <div class="r h"><span></span><span>البيان</span><span>الإجمالي</span><span>الضريبة</span></div>
+    ${grp('المبيعات')}${VAT_SALES.map(line).join('')}${row('١', 'إجمالي المبيعات', '', v('s'), v('t1'), 'c')}
+    ${grp('المدخلات')}${VAT_BUYS.map(line).join('')}${row('٢', 'إجمالي المدخلات', '', v('p'), v('t2'), 'c')}
+    ${row('٣', 'الضريبة المستحقة', '١ − ٢', '', v('n3'), 'c')}
+    ${row('٤', 'الرصيد الدائن السابق', pv !== null ? `من إقرار ${esc(from)}${moved ? `<br><b class="warn">كان ${vatM(d.prev)} واتغيّر. اضغط حفظ عشان يتحدّث</b>` : ''}` : `إقرار ${esc(from)} مش متسجل بالتفاصيل. لو فيه رصيد اكتبه`, '', pv !== null ? `<input type="hidden" id="tx_prev" value="${pv}"><div class="v">${vatM(pv)}</div>` : inp('prev', 'الرصيد الدائن السابق'), 'c')}
+    <div class="r f" id="vt_res"><span class="n">٥</span><div class="l"><b id="vt_res_l"></b><small>٣ − ٤</small></div><div class="a"></div><div class="b">${v('n5')}</div></div>
+    ${grp('ضريبة الجدول', 'بتتسدد بالكامل لوحدها، من غير خصم مدخلات أو رصيد سابق')}${row('', 'مبيعات ضريبة جدول', '', inp('jb', 'مبيعات ضريبة جدول - الإجمالي'), inp('jt', 'مبيعات ضريبة جدول - الضريبة'), 's')}
+    <div class="r f" id="vt_jres"><span class="n">٦</span><div class="l"><b>ضريبة الجدول واجبة السداد</b></div><div class="a"></div><div class="b">${v('j')}</div></div></div>
+    <div class="vn" id="vt_note"></div>${pay('tax', 'سداد القيمة المضافة')}${pay('jt', 'سداد ضريبة الجدول')}
+    <div class="vtot" id="vt_tot"><b>إجمالي المطلوب سداده</b><b id="vt_all"></b></div>`;
+}
+const vatEl = k => document.getElementById('tx_' + k);
+function vatFmt(el) { const v = vatIn(el.value); el.setAttribute('aria-invalid', Number.isNaN(v)); if (v !== '' && !Number.isNaN(v)) el.value = vatM(v); }
+function vatAuto(k, rate) { const v = vatIn(vatEl(k).value); if (!Number.isNaN(v)) vatEl(k + 't').value = v === '' ? '' : vatM(vatR(v * rate)); }
+// اللي مكتوب في الفورم. bad = أول خانة فيها حاجة مش رقم
+function vatRead() {
+  const d = {}, box = document.getElementById('vatBox').dataset; let bad = null;
+  for (const k of [...VAT_KEYS, 'prev', 'tax_paid', 'jt_paid']) { const v = vatIn(vatEl(k).value); if (Number.isNaN(v)) { bad = bad || vatEl(k); d[k] = ''; } else d[k] = v; }
+  const has = l => l.some(k => d[k] !== ''), c = vatCalc(d);
+  // إقرار قديم فيه الضريبة بس ولسه ماتكتبش تفاصيله: الضريبة بتفضل زي ما هي
+  const full = has(VAT_MAIN) || (box.old === '' && (has(['jb', 'jt']) || !!box.vat));
+  if (!full) { c.due = box.old === '' ? 0 : Number(box.old); c.cr = 0; }
+  return { d, c, full, bad, old: box.old, next: box.next };
+}
+function vatLive() {
+  if (!document.getElementById('vatBox')) return;
+  const { d, c, full, old, next } = vatRead(), set = (id, v) => { document.getElementById('vt_' + id).textContent = v; }, show = (id, on) => { document.getElementById('vt_' + id).style.display = on ? '' : 'none'; };
+  for (const k of ['s', 't1', 'p', 't2', 'j']) set(k, vatM(c[k]));
+  const cr = c.cr > 0; set('n3', vatSg(c.n3)); set('n5', vatM(cr ? c.cr : c.due)); set('res_l', cr ? 'رصيد دائن' : 'الضريبة واجبة السداد');
+  document.getElementById('vt_res').classList.toggle('cr', cr);
+  show('note', cr || (!full && old !== ''));
+  set('note', cr ? `القيمة المضافة: لا يوجد سداد. الرصيد الدائن ${vatM(c.cr)} جنيه هيترحّل لوحده لإقرار ${next}.` : 'الإقرار ده متسجل قبل كده بمبلغ الضريبة بس. اكتب تفاصيله فوق عشان الرصيد يترحّل للإقرار الجديد.');
+  for (const [k, due] of [['tax', c.due], ['jt', c.j]]) {
+    const rest = vatR(due - taxNum(d[k + '_paid'])), el = document.getElementById(`vt_${k}_rest`); show(k + '_box', due > 0);
+    el.textContent = `${vatM(Math.abs(rest))} · ${rest < 0 ? 'زيادة عن المطلوب' : rest === 0 ? 'مسدد بالكامل' : taxNum(d[k + '_paid']) > 0 ? 'جزئي' : 'لم يُسدد'}`; el.classList.toggle('ok', rest === 0);
+  }
+  show('jres', c.j > 0); show('tot', c.due > 0 && c.j > 0); set('all', vatM(vatR(c.due + c.j)));
+}
+// بيانات الحفظ، أو null لو فيه حاجة غلط (والرسالة بتطلع)
+function vatSave(sent_date, notes) {
+  const { d, c, full, bad, old } = vatRead();
+  if (bad) { bad.focus(); showToast('فيه خانة مكتوب فيها حاجة مش رقم'); return null; }
+  const out = { sent_date, notes, ...Object.fromEntries([...VAT_KEYS, 'prev'].map(k => [k, d[k]])), tax: full ? c.due : old === '' ? '' : Number(old), cr: full ? c.cr : '' };
+  if (full) out.vat = 1;
+  for (const [k, due, l] of [['tax', c.due, 'القيمة المضافة'], ['jt', c.j, 'ضريبة الجدول']]) {
+    out[k + '_paid'] = due > 0 ? d[k + '_paid'] : ''; out[k + '_date'] = due > 0 ? vatEl(k + '_date').value : '';
+    if (out[k + '_paid'] > 0 && !out[k + '_date']) { vatEl(k + '_date').focus(); showToast(`اكتب تاريخ سداد ${l}`); return null; }
+  }
+  return out;
+}
+// رصيد اتغيّر بعد ما الإقرار اللي بعده اتسجل: اسم الإقرار اللي محتاج يتفتح ويتحفظ
+function vatStale(t, d) { const x = vatNear(t, 1), y = (x || {}).tax_data || {}; return d.vat && y.vat && vatR(taxNum(d.cr) - taxNum(y.prev)) !== 0 ? taxPeriodLabel(x.tax_period) : ''; }
+
 function openTaxData(id, finishing = false) {
   const t = tasks.find(x => x.id === id); if (!t || !t.tax_kind) return;
   if (!tpmOk(t.client, 'amt', finishing ? 2 : 1)) return showToast('مبالغ إقرارات الممول ده مقفولة عليك. اطلب من المدير العام يفتحها');
@@ -13788,18 +13906,20 @@ function openTaxData(id, finishing = false) {
   const money = k => `<input type="number" step="0.01" min="0" class="money" id="tx_${k}" value="${esc(d[k] ?? '')}" ${dis}>`;
   const date = k => `<input type="date" id="tx_${k}" value="${esc(d[k] || '')}" ${dis}>`;
   const cell = (l, h) => `<div class="form-group" style="flex:1 1 150px;margin:0"><label>${l}</label>${h}</div>`;
-  const parts = TAX_PARTS[t.tax_kind].map(([k, label]) => `<div style="border:1px solid #e5e0d5;border-radius:10px;padding:10px;margin-top:10px"><b>${label}</b><div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:6px">${cell('المبلغ', money(k))}${cell('المسدد', money(k + '_paid'))}${cell('تاريخ السداد', date(k + '_date'))}</div></div>`).join('');
+  const vat = t.tax_kind === 'vat', parts = vat ? vatForm(t, d, dis) : TAX_PARTS[t.tax_kind].map(([k, label]) => `<div style="border:1px solid #e5e0d5;border-radius:10px;padding:10px;margin-top:10px"><b>${label}</b><div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:6px">${cell('المبلغ', money(k))}${cell('المسدد', money(k + '_paid'))}${cell('تاريخ السداد', date(k + '_date'))}</div></div>`).join('');
   openVModal('taxForm', '🧾 بيانات الإقرار', `<div class="dep-box" style="display:block;background:#f3f0ea"><b>${esc(tName(t))}</b><div class="muted">${esc(getProcedureNo(t))} | المحاسب: ${esc(t.assignee || '—')} | آخر ميعاد: ${esc(t.due_date || '—')}<br>${taskHtml(t, 19)}</div></div>
     ${finishing ? '<p style="color:var(--red);margin-top:10px"><b>قبل إنهاء المهمة يرجى كتابة تاريخ إرسال الإقرار.</b></p>' : ''}
     <div class="form-group" style="margin-top:12px"><label>تاريخ إرسال الإقرار *</label>${date('sent_date')}</div>
     ${parts}
     <div class="form-group" style="margin-top:10px"><label>ملاحظات</label><input id="tx_notes" maxlength="500" value="${esc(d.notes || '')}" ${dis}></div>
-    <div class="actions" style="margin-top:12px">${ed ? `<button class="btn-success" onclick="saveTaxData('${t.id}', ${finishing})">${finishing ? '✓ حفظ وإنهاء المهمة' : '✓ حفظ'}</button>` : ''}<button class="btn-ghost" onclick="document.getElementById('taxForm').remove()">إغلاق</button></div>`, 640);
+    <div class="actions" style="margin-top:12px">${ed ? `<button class="btn-success" onclick="saveTaxData('${t.id}', ${finishing})">${finishing ? '✓ حفظ وإنهاء المهمة' : '✓ حفظ'}</button>` : ''}<button class="btn-ghost" onclick="document.getElementById('taxForm').remove()">إغلاق</button></div>`, vat ? 720 : 640);
+  if (vat) vatLive();
 }
 async function saveTaxData(id, finish) {
   const t = tasks.find(x => x.id === id); if (!canEditTask(t) || !tpmOk(t.client, 'amt', 2)) return denied();
-  const v = k => (document.getElementById('tx_' + k)?.value || '').trim(), d = { sent_date: v('sent_date'), notes: v('notes').slice(0, 500) };
-  for (const [k] of TAX_PARTS[t.tax_kind]) {
+  const v = k => (document.getElementById('tx_' + k)?.value || '').trim(), vat = t.tax_kind === 'vat', d = vat ? vatSave(v('sent_date'), v('notes').slice(0, 500)) : { sent_date: v('sent_date'), notes: v('notes').slice(0, 500) };
+  if (!d) return;
+  for (const [k] of vat ? [] : TAX_PARTS[t.tax_kind]) {
     for (const f of [k, k + '_paid']) { if (v(f) !== '' && !(taxNum(v(f)) >= 0)) return showToast('المبالغ لازم تكون أرقام موجبة'); d[f] = v(f) === '' ? '' : taxNum(v(f)); }
     d[k + '_date'] = v(k + '_date');
   }
@@ -13807,7 +13927,8 @@ async function saveTaxData(id, finish) {
   const { error } = await db.from('tasks').update({ tax_data: d, updated_date: todayStr() }).eq('id', id);
   if (error) return showToast('خطأ: ' + error.message);
   if (JSON.stringify(d) !== JSON.stringify({ ...d, ...(t.tax_data || {}) }) || !t.tax_data) logWork('بيانات الإقرار', wtTask(t), t.id);
-  document.getElementById('taxForm')?.remove(); showToast('تم حفظ بيانات الإقرار ✓');
+  document.getElementById('taxForm')?.remove(); const stale = vat ? vatStale(t, d) : '';
+  showToast(stale ? `تم الحفظ. الرصيد الدائن اتغيّر، افتح إقرار ${stale} واحفظه عشان يتحدّث` : 'تم حفظ بيانات الإقرار ✓');
   await fetchTasks(); if (!document.getElementById('reviewForm')) navigateTo(currentView);
   if (finish) await completeTask(id);
 }
@@ -13824,7 +13945,7 @@ function taxRows() {
     .sort((a, b) => (b.tax_period || '').localeCompare(a.tax_period || '') || (a.client || '').localeCompare(b.client || '', 'ar'));
 }
 const TAX_BASE = ['رقم الإجراء', 'اسم الممول', 'الإجراء', 'فترة الإقرار', 'المحاسب', 'المراجع', 'تاريخ الإرسال'];
-// خانات كل نوع: القيمة المضافة والمرتبات خانة واحدة، والدخل كل خانات بيانات الإقرار
+// خانات كل نوع (القيمة المضافة ليها جدولها vatRepTable): المرتبات خانة واحدة، والدخل كل خانات بيانات الإقرار
 const taxRepParts = k => TAX_PARTS[k] || [];
 const taxRepHead = k => { const p = taxRepParts(k); return p.length > 1 ? p.flatMap(([, l]) => [l, l + ' — المسدد', l + ' — تاريخ السداد']) : [p[0][1], 'الضريبة المسددة', 'تاريخ السداد']; };
 function taxRepKinds(rows) { return ['vat', 'income', 'payroll', ...Object.keys(OB_KINDS)].map(k => [k, rows.filter(t => t.tax_kind === k)]).filter(([, r]) => r.length); }
@@ -13833,11 +13954,42 @@ function taxFilterText() {
   return [f.kind && ALL_TAX_KINDS[f.kind], f.freq && TAX_FREQ[f.freq], f.year && 'سنة ' + f.year, f.client && 'الممول: ' + f.client,
     f.accountant && 'المحاسب: ' + (f.accountant === '-' ? 'من غير محاسب' : f.accountant), rv && 'المراجع: ' + rv, f.sent && (f.sent === 'sent' ? 'اتبعت' : 'لسه ما اتبعتش')].filter(Boolean).join(' — ') || 'كل الإقرارات';
 }
+// إقرار القيمة المضافة: الإجماليات في السطر، وعلى الشاشة الضغط على اسم الممول بيفتح التفاصيل تحته
+const VAT_HEAD = ['الممول', 'تاريخ الإرسال', 'ضريبة المبيعات ١', 'ضريبة المدخلات ٢', 'المستحقة ٣', 'رصيد سابق ٤', 'واجبة السداد ٥', 'رصيد دائن', 'ضريبة الجدول ٦', 'المسدد', 'تاريخ السداد'];
+function vatToggle(b) { const r = b.closest('tr').nextElementSibling, on = r.hidden; r.hidden = !on; b.setAttribute('aria-expanded', on); b.firstElementChild.textContent = on ? '▾' : '◂'; }
+function vatDetail(d) {
+  const box = (t, L) => `<div><b>${t}</b><div class="g3"><span class="muted">النوع</span><span class="muted">الإجمالي</span><span class="muted">الضريبة</span>${L.map(([k, l, x]) => `<span>${l}</span><span>${vatM(d[k])}</span><span>${typeof x === 'string' ? x : vatM(d[k === 'jb' ? 'jt' : k + 't'])}</span>`).join('')}</div></div>`;
+  return `<div class="vat-det">${box('المبيعات', VAT_SALES)}${box('المدخلات', VAT_BUYS)}${taxNum(d.jb) || taxNum(d.jt) ? box('ضريبة الجدول', [['jb', 'مبيعات ضريبة جدول']]) : ''}</div>`;
+}
+function vatRepTable(rows, screen) {
+  const n = VAT_HEAD.length + (screen ? 1 : 0), per = [...new Set(rows.map(t => t.tax_period))], tot = Array(8).fill(0), m = (v, st = '') => `<td${st ? ` style="${st}"` : ''}>${v ? vatM(v) : '—'}</td>`;
+  const body = per.map(p => { const g = rows.filter(t => t.tax_period === p);
+    return `<tr><td colspan="${n}" style="text-align:right;background:#f3ecd8;font-weight:700;color:#1C3457"><bdi>${esc(taxPeriodLabel(p))}</bdi><span style="margin-right:18px;font-weight:600;color:#555">${g.length} إقرار</span><span style="margin-right:12px;font-weight:600;color:#555">اتبعت منهم ${g.filter(x => (x.tax_data || {}).sent_date).length}</span></td></tr>` + g.map(t => {
+      const d = t.tax_data || {}, c = vatCalc(d), s = taxSums(t), full = !!d.vat, due = taxNum(d.tax), none = '<td>—</td>';
+      [full ? c.t1 : 0, full ? c.t2 : 0, full ? c.n3 : 0, full ? c.prev : 0, due, taxNum(d.cr), c.j, s.paid].forEach((v, i) => { tot[i] += v; });
+      const dates = [...new Set([d.tax_date, d.jt_date].filter(Boolean))], pay = dates.length ? dates.map(esc).join('<br>') : s.pay === 'لم يُسدد' ? '<b style="color:#C2483E">لم يُسدد</b>' : s.pay === 'لا يوجد' ? 'لا يوجد سداد' : '—';
+      const who = `<small style="display:block;color:#666">${esc(getProcedureNo(t))} · <span>${esc(t.assignee || 'من غير محاسب')}</span>${t.reviewer ? ` · <span>المراجع</span>: <span>${esc(t.reviewer)}</span>` : ''}</small>`;
+      const name = screen && full ? `<button type="button" class="vat-open" aria-expanded="false" onclick="vatToggle(this)"><span>◂</span> ${esc(t.client || '')}</button>` : esc(t.client || '');
+      return `<tr><td style="text-align:right">${name}${who}</td><td>${d.sent_date ? esc(d.sent_date) : '<b style="color:#C2483E">لم يُرسل</b>'}</td>${full ? m(c.t1) + m(c.t2) + `<td>${vatSg(c.n3)}</td>` + m(c.prev) : none.repeat(4)}${m(due, 'font-weight:700')}${m(taxNum(d.cr), 'font-weight:700;color:#1b6b47')}${m(c.j, 'font-weight:700')}${m(s.paid)}<td>${pay}</td>${screen ? `<td><button class="btn-ghost btn-sm" aria-label="بيانات الإقرار" onclick="openTaxData('${t.id}')">🧾</button></td>` : ''}</tr>${screen && full ? `<tr hidden><td colspan="${n}">${vatDetail(d)}</td></tr>` : ''}`;
+    }).join(''); }).join('');
+  // الرصيد بيترحّل من شهر للي بعده، فجمعه على أكتر من فترة بيعدّه مرتين
+  const sum = tot.map((v, i) => `<td>${(i === 3 || i === 5) && per.length > 1 ? '—' : vatSg(vatR(v))}</td>`).join('');
+  const w = [200, 76, 88, 88, 88, 80, 88, 80, 80, 88, 76];
+  const inner = `<thead><tr>${VAT_HEAD.map(h => `<th>${h}</th>`).join('')}${screen ? '<th></th>' : ''}</tr></thead><tbody>${body}<tr style="font-weight:700;background:#f3f0ea"><td colspan="2">الإجمالي — ${rows.length} إقرار</td>${sum}<td></td>${screen ? '<td></td>' : ''}</tr></tbody>`;
+  return screen ? `<div class="tablewrap"><table class="vat-rep">${inner}</table></div>` : `<table class="taxpdf" style="table-layout:fixed;font-size:10.5px"><colgroup>${w.map(x => `<col style="width:${x}px">`).join('')}</colgroup>${inner}</table>`;
+}
+const vatXlsHead = () => [...[...VAT_SALES, ...VAT_BUYS].flatMap(([, l, x]) => typeof x === 'string' ? [l] : [l, l + ' — الضريبة']), 'إجمالي المبيعات', 'ضريبة المبيعات ١', 'إجمالي المدخلات', 'ضريبة المدخلات ٢', 'المستحقة ٣', 'رصيد سابق ٤', 'واجبة السداد ٥', 'رصيد دائن', 'المسدد', 'تاريخ السداد', 'مبيعات ضريبة جدول', 'ضريبة الجدول ٦', 'ضريبة الجدول — المسدد', 'ضريبة الجدول — تاريخ السداد'];
+function vatXlsRow(d) {
+  const n = k => d[k] === '' || d[k] == null ? '' : taxNum(d[k]), c = vatCalc(d), f = v => d.vat ? v : '';
+  return [...VAT_MAIN.map(n), f(c.s), f(c.t1), f(c.p), f(c.t2), f(c.n3), f(c.prev), n('tax'), n('cr'), n('tax_paid'), d.tax_date || '', n('jb'), n('jt'), n('jt_paid'), d.jt_date || ''];
+}
 // screen = true بيزود زرار بيانات الإقرار في آخر كل سطر
+const taxRepTitle = (k, rs, top) => { const sent = rs.filter(t => (t.tax_data || {}).sent_date).length; return `<div style="display:flex;align-items:baseline;gap:14px;margin:${top ? 0 : 16}px 0 6px;color:#1C3457"><b style="font-size:17px">${ALL_TAX_KINDS[k]}</b><span style="color:#666;font-weight:600;font-size:12.5px">${rs.length} إقرار</span><span style="color:#666;font-weight:600;font-size:12.5px">اتبعت ${sent}</span><span style="color:#666;font-weight:600;font-size:12.5px">لسه ${rs.length - sent}</span></div>`; };
 function taxRepHtml(rows, screen) {
   const val = v => v === '' || v == null ? '—' : fmtMoney(taxNum(v));
   return taxRepKinds(rows).map(([k, rs], i) => {
-    const parts = taxRepParts(k), two = parts.length > 1, ncol = TAX_BASE.length + parts.length * 3 + (screen ? 1 : 0), sent = rs.filter(t => (t.tax_data || {}).sent_date).length, tot = {};
+    if (k === 'vat') return `<div${i && !screen ? ' data-pdf-newpage' : ''}>${taxRepTitle(k, rs, i && !screen)}${vatRepTable(rs, screen)}</div>`;
+    const parts = taxRepParts(k), two = parts.length > 1, ncol = TAX_BASE.length + parts.length * 3 + (screen ? 1 : 0), tot = {};
     const thead = two
       ? `<tr>${TAX_BASE.map(h => `<th rowspan="2">${h}</th>`).join('')}${parts.map(([, l]) => `<th colspan="3" style="text-align:center">${l}</th>`).join('')}${screen ? '<th rowspan="2"></th>' : ''}</tr><tr>${parts.map(() => '<th>المبلغ</th><th>المسدد</th><th>تاريخ السداد</th>').join('')}</tr>`
       : `<tr>${[...TAX_BASE, ...taxRepHead(k)].map(h => `<th>${h}</th>`).join('')}${screen ? '<th></th>' : ''}</tr>`;
@@ -13845,13 +13997,13 @@ function taxRepHtml(rows, screen) {
     for (const t of rs) {
       const d = t.tax_data || {};
       if (t.tax_period !== lastP) { lastP = t.tax_period; const g = rs.filter(x => x.tax_period === lastP);
-        body += `<tr><td colspan="${ncol}" style="text-align:right;background:#f3ecd8;font-weight:700;color:#1C3457"><span>${esc(taxPeriodLabel(lastP))}</span><span style="margin-right:18px;font-weight:600;color:#555">${g.length} إقرار</span><span style="margin-right:12px;font-weight:600;color:#555">اتبعت منهم ${g.filter(x => (x.tax_data || {}).sent_date).length}</span></td></tr>`; }
+        body += `<tr><td colspan="${ncol}" style="text-align:right;background:#f3ecd8;font-weight:700;color:#1C3457"><bdi>${esc(taxPeriodLabel(lastP))}</bdi><span style="margin-right:18px;font-weight:600;color:#555">${g.length} إقرار</span><span style="margin-right:12px;font-weight:600;color:#555">اتبعت منهم ${g.filter(x => (x.tax_data || {}).sent_date).length}</span></td></tr>`; }
       const money = parts.map(([p]) => { if (d[p] !== '' && d[p] != null) { tot[p] = (tot[p] || 0) + taxNum(d[p]); tot[p + '_paid'] = (tot[p + '_paid'] || 0) + taxNum(d[p + '_paid']); }
         return `<td>${val(d[p])}</td><td>${val(d[p + '_paid'])}</td><td>${esc(d[p + '_date'] || '—')}</td>`; }).join('');
       body += `<tr><td>${esc(getProcedureNo(t))}</td><td style="text-align:right">${esc(t.client || '')}</td><td style="text-align:right">${taskCell(t, 2)}</td><td>${TAX_FREQ[taxFreq(t.tax_period)]}</td><td>${esc(t.assignee || 'من غير محاسب')}</td><td>${esc(t.reviewer || '—')}</td><td>${d.sent_date ? esc(d.sent_date) : '<b style="color:#C2483E">لم يُرسل</b>'}</td>${money}${screen ? `<td style="white-space:nowrap"><button class="btn-ghost btn-sm" onclick="openTaxData('${t.id}')">🧾</button></td>` : ''}</tr>`;
     }
     body += `<tr style="font-weight:700;background:#f3f0ea"><td colspan="${TAX_BASE.length}">الإجمالي — ${rs.length} إقرار</td>${parts.map(([p]) => `<td>${fmtMoney(tot[p] || 0)}</td><td>${fmtMoney(tot[p + '_paid'] || 0)}</td><td></td>`).join('')}${screen ? '<td></td>' : ''}</tr>`;
-    const title = `<div style="display:flex;align-items:baseline;gap:14px;margin:${i && !screen ? 0 : 16}px 0 6px;color:#1C3457"><b style="font-size:17px">${ALL_TAX_KINDS[k]}</b><span style="color:#666;font-weight:600;font-size:12.5px">${rs.length} إقرار</span><span style="color:#666;font-weight:600;font-size:12.5px">اتبعت ${sent}</span><span style="color:#666;font-weight:600;font-size:12.5px">لسه ${rs.length - sent}</span></div>`;
+    const title = taxRepTitle(k, rs, i && !screen);
     // في الـ PDF: عرض أعمدة ثابت عشان الجدول ما يطلعش برّه الصفحة، وكل نوع إقرار يبدأ في صفحة جديدة
     const w = two ? [76, 92, 100, 40, 58, 58, 62, ...parts.flatMap(() => [58, 58, 62])] : [82, 130, 196, 50, 80, 80, 78, 112, 112, 100];
     const table = screen ? `<div class="tablewrap"><table><thead>${thead}</thead><tbody>${body}</tbody></table></div>`
@@ -13889,9 +14041,9 @@ function exportTaxReport() {
   if (typeof XLSX === 'undefined') return showToast('تعذر تحميل مكتبة Excel');
   const wb = XLSX.utils.book_new(), n = v => (v === '' || v == null ? '' : taxNum(v)); wb.Workbook = { Views: [{ RTL: true }] };
   for (const [k, rs] of taxRepKinds(rows)) {
-    const parts = taxRepParts(k), head = [...TAX_BASE.slice(0, 3), 'الفترة', ...TAX_BASE.slice(3), ...taxRepHead(k), 'ملاحظات'];
+    const parts = taxRepParts(k), head = [...TAX_BASE.slice(0, 3), 'الفترة', ...TAX_BASE.slice(3), ...(k === 'vat' ? vatXlsHead() : taxRepHead(k)), 'ملاحظات'];
     const data = rs.map(t => { const d = t.tax_data || {};
-      return [getProcedureNo(t), t.client || '', taskTxt(t, 2), taxPeriodLabel(t.tax_period), TAX_FREQ[taxFreq(t.tax_period)], t.assignee || '', t.reviewer || '', d.sent_date || '', ...parts.flatMap(([p]) => [n(d[p]), n(d[p + '_paid']), d[p + '_date'] || '']), d.notes || '']; });
+      return [getProcedureNo(t), t.client || '', taskTxt(t, 2), taxPeriodLabel(t.tax_period), TAX_FREQ[taxFreq(t.tax_period)], t.assignee || '', t.reviewer || '', d.sent_date || '', ...(k === 'vat' ? vatXlsRow(d) : parts.flatMap(([p]) => [n(d[p]), n(d[p + '_paid']), d[p + '_date'] || ''])), d.notes || '']; });
     const ws = XLSX.utils.aoa_to_sheet([head, ...data]); ws['!views'] = [{ rightToLeft: true }];
     XLSX.utils.book_append_sheet(wb, ws, ALL_TAX_KINDS[k]);
   }
@@ -14049,6 +14201,14 @@ function obMonthData() {
   return { today, inMonth, list, cols, late, groups: Object.entries(groups).sort((a, b) => (a[0] === 'من غير محاسب') - (b[0] === 'من غير محاسب') || a[0].localeCompare(b[0], 'ar')).map(([acc, cl]) => ({ acc, list: Object.values(cl).flat(), clients: Object.entries(cl).sort((a, b) => a[0].localeCompare(b[0], 'ar')) })) };
 }
 const obCount = (l, s) => l.filter(t => obState(t) === s).length;
+// عداد الممولين: الممول «تم التقديم» لما كل إقراراته المطلوبة (من النوع ده) ليها تاريخ إرسال، حتى لو السداد ناقص
+function obTally(l, today = cairoToday()) {
+  const m = {}; l.forEach(t => { const k = String(t.tax_client_id || t.client || ''); (m[k] = m[k] || []).push(t); });
+  const g = Object.values(m), left = g.filter(x => x.some(t => !(t.tax_data || {}).sent_date));
+  return { all: g.length, sent: g.length - left.length, left: left.length, late: left.filter(x => x.some(t => !(t.tax_data || {}).sent_date && t.due_date < today)).length };
+}
+const obTallies = d => [...(d.cols.length > 1 ? [['كل الالتزامات', d.inMonth]] : []), ...d.cols.map(k => [OB_SHORT[k], d.inMonth.filter(t => t.tax_kind === k)])].map(([n, l]) => [n, obTally(l, d.today)]);
+const obTallyHtml = d => !d.inMonth.length ? '' : `<div class="ob-tal">${obTallies(d).map(([n, x]) => `<div class="ob-tc"><b>${esc(n)}</b><div class="nums"><span><strong>${x.all}</strong>عدد الممولين</span><span class="ok"><strong>${x.sent}</strong>تم التقديم</span><span class="left"><strong>${x.left}</strong>متبقي</span></div><div class="bar"><i style="width:${x.sent * 100 / x.all}%"></i></div>${x.late ? `<small>منهم ${x.late} فات ميعادهم</small>` : ''}</div>`).join('')}</div>`;
 const obPct = l => { const d = obCount(l, 'ok'); return !l.length ? 0 : d === l.length ? 100 : Math.min(99, Math.round(d * 100 / l.length)); };
 const obBar = (l, h = 6) => `<div style="display:flex;gap:2px;height:${h}px;border-radius:${h / 2}px;overflow:hidden">${['ok', 'pay', 'op', 'la'].map(s => { const n = obCount(l, s); return n ? `<span style="flex:${n};background:${OB_ST[s][1]}"></span>` : ''; }).join('')}</div>`;
 const obDot = s => `<span class="ob-dot" style="${s === 'op' ? `border:3px solid ${OB_ST.op[1]};background:#fff` : `background:${OB_ST[s][1]}`}">${s === 'op' ? '' : OB_ST[s][3]}</span>`;
@@ -14095,7 +14255,7 @@ function obMonthHtml() {
       ${d.groups.map(g => { const la = obCount(g.list, 'la'); return `<tr class="ob-g"><td colspan="${d.cols.length + 1}"><bdi>${esc(g.acc)}</bdi><span>${g.clients.length} ممول · خلص ${obCount(g.list, 'ok')} من ${g.list.length}${la ? ` · <b style="color:#a5322a">متأخر ${la}</b>` : ''}</span></td></tr>`
         + g.clients.map(([n, l]) => `<tr><td><button type="button" class="ob-name" data-c="${esc(n)}" onclick="obGo({client:this.dataset.c,year:obF.month.slice(0,4)})" title="سنة الممول كاملة">${esc(n)}</button></td>${d.cols.map(k => { const c = l.filter(t => t.tax_kind === k); return `<td>${c.length ? c.map(obCell).join('') : obF.st ? '' : obEmpty(n, k, g.acc, d)}</td>`; }).join('')}</tr>`).join(''); }).join('')}</tbody></table></div>`;
   const late = !d.late.length || obF.st ? '' : `<div class="panel" style="border-right:4px solid var(--red);margin-top:14px"><h2>متأخر من شهور قبل كده (${d.late.length})</h2>${vTable(['الممول', 'الالتزام', 'المحاسب', 'آخر ميعاد', 'التأخير', ''], d.late.map(t => `<tr><td style="text-align:right"><b>${esc(t.client)}</b></td><td>${taskCell(t, 19)}</td><td>${esc(obAcc(t))}</td><td>${esc(t.due_date)}</td><td><b style="color:var(--red)">${esc(obText(t))}</b></td><td><button class="btn-ghost btn-sm" onclick="openTaxData('${esc(t.id)}')">🧾 بيانات الإقرار</button></td></tr>`), '')}</div>`;
-  return filters + sum + grid + late;
+  return filters + obTallyHtml(d) + sum + grid + late;
 }
 
 /* ── سنة الممول كاملة: كل التزام × شهور الاستحقاق ── */
@@ -14249,6 +14409,7 @@ function obReport() {
   const who = obF.acc || (obSeesAll() ? '' : currentUser.name), title = `جدول الالتزامات — ${obMonthName(obF.month)}${who ? ' — ' + who : ''}`, gm = !obSeesAll() && users.find(u => u.is_gm && u.status === 'approved' && u.phone);
   const cell = l => l.length ? l.map(obPill).join('<br>') : '—';
   return { title, html: OB_PDF_CSS + head(title) + ecRlm(voucherMeta([['شهر الاستحقاق', obMonthName(obF.month)], ['المحاسب', who || 'كل المحاسبين'], ['خلص', `${obCount(d.list, 'ok')} من ${d.list.length}`], ['ناقص سداد أو بيانات', String(obCount(d.list, 'pay'))], ['لسه في الميعاد', String(obCount(d.list, 'op'))], ['متأخر', String(obCount(d.list, 'la'))]])
+    + `<table class="ob-pdf" style="margin-bottom:12px"><thead><tr>${['الإقرار', 'عدد الممولين', 'تم التقديم', 'متبقي'].map(h => `<th>${h}</th>`).join('')}</tr></thead><tbody>${obTallies(d).map(([n, x]) => `<tr><td style="text-align:right"><b>${esc(n)}</b></td><td>${x.all}</td><td>${x.sent}</td><td>${x.left}</td></tr>`).join('')}</tbody></table>`
     + `<table class="ob-pdf"><thead><tr><th>الممول</th>${d.cols.map(k => `<th>${esc(OB_SHORT[k])}<div style="font-weight:400;font-size:9.5px">${esc(obHead(k, d.inMonth.filter(t => t.tax_kind === k)))}</div></th>`).join('')}</tr></thead><tbody>${d.groups.map(g => `<tr class="g"><td colspan="${d.cols.length + 1}"><bdi>${esc(g.acc)}</bdi> — خلص ${obCount(g.list, 'ok')} من ${g.list.length}</td></tr>${g.clients.map(([n, l]) => `<tr><td style="text-align:right"><b>${esc(n)}</b></td>${d.cols.map(k => `<td>${cell(l.filter(t => t.tax_kind === k))}</td>`).join('')}</tr>`).join('')}`).join('')}</tbody></table>`
     + (d.late.length && !obF.st ? `<h3 style="margin:14px 0 6px">متأخر من شهور قبل كده</h3><table class="ob-pdf"><thead><tr>${['الممول', 'الالتزام', 'المحاسب', 'آخر ميعاد', 'التأخير'].map(h => `<th>${h}</th>`).join('')}</tr></thead><tbody>${d.late.map(t => `<tr><td style="text-align:right">${esc(t.client)}</td><td>${taskCell(t, 19)}</td><td>${esc(obAcc(t))}</td><td>${esc(t.due_date)}</td><td>${obPill(t)}</td></tr>`).join('')}</tbody></table>` : '')),
     opts: { wide: true, ...(!obSeesAll() ? { to: gm ? gm.name : '' } : {}) } };
