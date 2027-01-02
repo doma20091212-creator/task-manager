@@ -2605,3 +2605,37 @@ test('عداد الالتزامات: عدد الممولين وتم التقدي
   expect(o).toEqual({ t: [['كل الالتزامات', 2, 1, 1], ['القيمة المضافة', 2, 2, 0], ['المرتبات', 1, 0, 1]], late: 1, cards: 3, pdf: true });
   expect(errors).toEqual([]);
 });
+
+test('بيانات الممول من دليل الحسابات: المتسجل بيفضل، والمختلف عليه «راجع بيانات الممول»', async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem('__mock_card', JSON.stringify({ tax_office: 'مأمورية المعادي', phone: '01000000001', email: 'dir@test.local', vat_freq: 'quarterly' }));
+    const t = { client: 'ممول تجريبي', assignee: 'محاسب تجريبي', reviewer: 'المدير العام', category: 'تأسيس وتعديلات الشركات', stages: [], legal_entity: null, procedure_no: 'P' };
+    localStorage.setItem('__mock_exam', JSON.stringify([
+      { ...t, id: 't-same', title: 'تأسيس جديد', status: 'مكتمل', legal_entity: 'منشأة فردية' },
+      { ...t, id: 't-diff', title: 'تأسيس جديد', status: 'مكتمل', legal_entity: 'شركة مساهمة' },
+      { ...t, id: 't-who', title: 'مهمة', status: 'قيد التنفيذ', assignee: 'حد تاني' },
+      { ...t, id: 't-old', title: 'مهمة', status: 'مكتمل', assignee: 'حد تاني' },
+      { ...t, id: 't-name', title: 'مهمة', status: 'مكتمل', client: 'ممول  تجريبى' },
+      { ...t, id: 't-off', title: 'فحص ضريبة الدخل', status: 'مكتمل', exam: { ws: { office: 'مأمورية ضرائب حلوان' } } }]));
+    localStorage.setItem('__mock_tables', JSON.stringify({ billing_clients: [{ id: '1', name: 'ممول تجريبي', legal_entity: 'الشركات', active: true, report_whatsapp: '+201000000001', report_email: '', portal_email: 'c1@test.local', portal_phone: '01011111111' }] }));
+  });
+  const errors = await openApp(page, 'gm');
+  const r = await page.evaluate(() => { const f = id => dirTaskRows(tasks.find(t => t.id === id)).map(x => [x.l, x.dir, x.cur]); return ['t-same', 't-diff', 't-who', 't-old', 't-name', 't-off'].map(f); });
+  expect(r).toEqual([[], [['الكيان القانوني', 'فردي', 'شركة مساهمة']], [['المحاسب المسؤول', 'محاسب تجريبي', 'حد تاني']], [], [['اسم الممول', 'ممول تجريبي', 'ممول  تجريبى']], [['المأمورية المختصة', 'مأمورية المعادي', 'مأمورية ضرائب حلوان']]]);
+  await page.evaluate(() => navigateTo('clients-data'));
+  await expect(page.locator('#mainContent .resp-warn')).toContainText('ممول واحد بياناته مختلفة');
+  // الواتساب نفس الرقم بكود الدولة، فمش اختلاف. المتسجل «الشركات» لسه زي ما هو
+  expect(await page.evaluate(() => [billingClients[0].legal_entity, dirRows('1').filter(x => !x.go || x.go[0] === 'client').map(x => x.l + '|' + x.at)])).toEqual(['الشركات', ['الكيان القانوني|بيانات الممولين', 'الموبايل|موبايل دخول البورتال', 'الإيميل|إيميل دخول البورتال']]);
+  await page.locator('#mainContent table .dir-w').first().click();
+  await expect(page.locator('#dirM')).toContainText('دليل الحسابات');
+  await page.locator('#dirM tr', { hasText: 'الكيان القانوني' }).first().getByRole('button', { name: 'افتحه' }).click();
+  await expect(page.locator('#bcEntity')).toHaveValue('الشركات');
+  await expect(page.locator('#bcRcEm')).toHaveValue('dir@test.local');      // الفاضي بياخد من الدليل
+  await page.evaluate(() => { document.getElementById('bcForm').remove(); navigateTo('tasks-all'); });
+  await expect(page.locator('#mainContent table .dir-w')).toHaveCount(4);
+  await page.evaluate(() => editTask('t-diff'));
+  await expect(page.locator('#dirTask')).toContainText('المسجل «شركة مساهمة»، وفي دليل الحسابات «فردي»');
+  await expect(page.locator('#legalEntity')).toHaveValue('شركة مساهمة');
+  expect(await page.evaluate(async () => { closeForm(); openForm(); await new Promise(r => setTimeout(r, 300)); document.getElementById('client').value = 'ممول تجريبي'; document.getElementById('category').value = [...document.getElementById('category').options].map(o => o.value).find(c => (PROCEDURES[c] || []).includes('تأسيس جديد')); renderTitleField(document.getElementById('category').value, 'تأسيس جديد'); document.getElementById('title').value = 'تأسيس جديد'; entityToggle(); return [document.getElementById('legalEntity').value, document.getElementById('dirTask').hidden]; })).toEqual(['منشأة فردية', true]);
+  expect(errors).toEqual([]);
+});
