@@ -2372,21 +2372,10 @@ test('إجمالي الممولين وتصنيفهم حسب حالة الملف�
   await expect(rows).toHaveCount(1); await expect(rows).toContainText('ممول ثالث');
   await page.locator('#tpClsBar').getByRole('button', { name: 'إجمالي الممولين (4)' }).click();
   await expect(rows).toHaveCount(4);
-  // التعديل: ملف موجود بيتحدث، وممول من غير ملف بيتعمله ملف، والبورتال بيتبلّغ في المرتين
-  await page.evaluate(() => {
-    window.__w = []; window.__p = 0; portalSync = () => { window.__p++; };
-    const from = db.from.bind(db);
-    db.from = t => t !== 'taxpayer_files' ? from(t) : { select: (...a) => from(t).select(...a), update: v => ({ eq: async (k, id) => { window.__w.push(['update', id, v]); return { error: null }; } }), insert: async v => { window.__w.push(['insert', v.client_id, v]); return { error: null }; } };
-  });
-  await page.getByLabel('تصنيف ممول أول').selectOption('موقوف مؤقتاً');
-  await expect.poll(() => page.evaluate(() => window.__p)).toBe(1);
-  await expect(page.getByLabel('تصنيف ممول رابع')).toBeVisible();
-  await page.getByLabel('تصنيف ممول رابع').selectOption('مستمر');
-  await expect.poll(() => page.evaluate(() => window.__p)).toBe(2);
-  const w = await page.evaluate(() => window.__w);
-  expect(w.map(x => [x[0], x[1], x[2].file_status])).toEqual([['update', 'TPF-0', 'موقوف مؤقتاً'], ['insert', '4', 'مستمر']]);
-  expect(w[1][2]).toMatchObject({ approved_name: 'ممول رابع', serial: 4 });
-  expect(await page.evaluate(() => { currentUser = { ...users.find(u => !u.is_gm) }; window.__w = []; return saveTpCls('1', 'مستمر').then(() => window.__w.length); })).toBe(0);
+  // هنا للمشاهدة بس: التغيير من دليل الحسابات
+  await expect(page.locator('#mainContent tbody select')).toHaveCount(0);
+  await page.getByLabel('تغيير حالة ممول أول من الدليل').click();
+  expect(await page.evaluate(() => [currentView, chartSel])).toEqual(['chart-accounts', 'c:1']);
   expect(errors).toEqual([]);
 });
 
@@ -2673,5 +2662,25 @@ test('تاريخ التوقف النهائي: خانته في نموذج الم�
   const w = await page.context().newPage(); await w.addInitScript(t => localStorage.setItem('__mock_exam', JSON.stringify(t)), [stopTask()]);
   errors.push(...await openApp(w, 'worker'));
   await w.evaluate(() => completeTask('s1')); await expect(w.locator('#stopForm')).toContainText('قبل إنهاء المهمة اكتب تاريخ التوقف النهائي');
+  expect(errors).toEqual([]);
+});
+test('حالة الممول مكان واحد: حالة الملف بتوقف الفواتير التلقائية بس', async ({ page }) => {
+  const errors = await openApp(page, 'gm'); page.removeAllListeners('dialog'); page.on('dialog', d => d.accept());
+  await page.evaluate(async () => { const f = db.from.bind(db); window.__act = []; db.from = n => { const b = f(n); return n !== 'billing_clients' ? b : new Proxy(b, { get: (o, k) => k === 'update' ? v => { window.__act.push(v.active); return f(n); } : o[k] }); }; await fetchBilling(); await fetchTaxpayerFiles(); });
+  await page.evaluate(() => { navigateTo('chart-accounts'); });
+  const st = async v => { await page.evaluate(() => openTpfForm('TPF-1')); await page.evaluate(v => { const s = document.getElementById('tpf_file_status'); s.add(new Option(v, v)); s.value = v; }, v); await page.locator('#tpfForm .btn-primary, #tpfForm .btn-success').first().click(); await expect(page.locator('#tpfForm')).toHaveCount(0); await page.waitForTimeout(200); return page.evaluate(v => { tpfFiles[0].file_status = v; const c = billingClients.find(x => x.id === '1'), last = window.__act.at(-1); c.active = last; return [window.__act.length, last]; }, v); };
+  expect(await st('شطب / إيقاف نشاط')).toEqual([1, false]);
+  expect(await st('ترك المكتب')).toEqual([1, false]);                     // واقف أصلاً: مفيش كتابة
+  expect(await st('مستمر')).toEqual([2, true]);
+  // متوقف: لسه بيظهر في الفاتورة اليدوية وإذن التوريد
+  await page.evaluate(() => { billingClients[0].active = false; tpfFiles[0].file_status = 'شطب / إيقاف نشاط'; openInvoiceBuilder(); });
+  await expect(page.locator('#invClient option')).toHaveText(['ممول تجريبي (شطب / إيقاف نشاط)']);
+  await page.evaluate(() => { document.getElementById('invBuilder').remove(); openReceiptVoucher(); }); await expect(page.locator('#rcClient option')).toHaveCount(1);
+  await page.evaluate(() => { document.getElementById('rcForm').remove(); openBillingClientForm('1'); });
+  await expect(page.locator('#bcActive')).toHaveCount(0); await expect(page.locator('#bcStatus')).toHaveValue('شطب / إيقاف نشاط');
+  // مسجل قبل كده بحالتين مختلفتين: بيتطبق بضغطة
+  await page.evaluate(() => { document.getElementById('bcForm').remove(); billingClients[0].active = true; tpClients = []; taxClients = []; dirShow('1'); });
+  await page.locator('#dirM button', { hasText: 'طبّق حالة الدليل' }).click(); await expect(page.locator('#dirM')).toHaveCount(0);
+  expect(await page.evaluate(() => window.__act.at(-1))).toBe(false);
   expect(errors).toEqual([]);
 });
