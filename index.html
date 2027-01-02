@@ -4114,7 +4114,7 @@ function openBillingClientForm(id = '') {
     <div class="grid2" style="gap:10px"><div class="form-group"><label>اسم الممول *</label><input id="bcName" value="${esc(c.name || '')}"></div>
       <div class="form-group"><label>الكيان القانوني</label><select id="bcEntity">${opt('الفردي', c.legal_entity, 'الفردي')}${opt('الشركات', c.legal_entity, 'الشركات')}</select></div>
       <div class="form-group"><label>الحساب المركزي</label>${centralSelectHtml((c.central_account || '').trim())}</div>
-      ${id ? `<div class="form-group"><label for="bcStatus">حالة الملف</label><input id="bcStatus" value="${esc(tpCls(c))}" disabled><div class="muted" style="font-size:12px">بتتغيّر من دليل الحسابات. غير المستمر بتقف فواتيره التلقائية بس.</div></div>` : ''}</div>
+      ${id ? `<div class="form-group"><label for="bcStatus">حالة الملف</label><input id="bcStatus" value="${esc(tpCls(c))}" disabled><div class="muted" style="font-size:12px">للمشاهدة بس، وبتتغيّر من دليل الحسابات. غير المستمر بتقف فواتيره التلقائية والتزاماته وحساب البورتال، والفاتورة بإيدك شغالة عادي.</div></div>` : ''}</div>
     ${tpClientFields(c)}
     ${rcFields(c)}
     ${plFields(c)}

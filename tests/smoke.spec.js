@@ -442,10 +442,10 @@ test('الممولين: اسم واحد، دخول البورتال، والحذ
   await expect(page.locator('#bcPlEm')).toHaveValue('c1@test.local');
   await page.locator('#bcPlEm').fill('مش إيميل');
   expect(await page.evaluate(() => plRead('1'))).toBe(false);
-  await page.evaluate(() => { window.confirm = m => { (window.__asked = window.__asked || []).push(m); return window.__asked.length < 2; }; });
+  await page.evaluate(() => { window.confirm = () => true; window.__t = []; const f = showToast; showToast = m => { window.__t.push(m); f(m); }; });
   await page.getByRole('button', { name: 'حذف الممول' }).click();
-  await expect.poll(() => page.evaluate(() => window.__asked.length)).toBe(2);
-  expect(await page.evaluate(() => window.__asked[1])).toContain('مهام: 2');
+  await expect.poll(() => page.evaluate(() => window.__t.join())).toContain('مهام: 2');
+  expect(await page.evaluate(() => window.__t.join())).toContain('غيّر «حالة الملف» من دليل الحسابات');      // الإيقاف من مكان واحد
   expect(errors).toEqual([]);
 });
 
